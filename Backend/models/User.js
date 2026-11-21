@@ -53,6 +53,12 @@ const userSchema = new Schema(
       unique: true,
       sparse: true,
     },
+    // Sign in with Apple: Apple's stable per-app user id (the token's "sub").
+    appleId: {
+      type: String,
+      unique: true,
+      sparse: true,
+    },
     phone: {
       type: String,
       unique: true,

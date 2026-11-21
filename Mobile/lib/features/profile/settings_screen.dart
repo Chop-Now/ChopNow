@@ -8,6 +8,7 @@ import '../../core/providers/auth_provider.dart';
 import '../../core/services/biometric_service.dart';
 import '../../core/services/local_storage_service.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/app_links.dart';
 import '../../shared/animations/scale_tap.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -198,11 +199,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           _NavTile(
               icon: Icons.privacy_tip_outlined,
               label: 'Privacy Policy',
-              onTap: () => _openUrl('https://chopnow.app/privacy')),
+              onTap: () => _openUrl(AppLinks.privacyPolicy)),
           _NavTile(
               icon: Icons.assignment_outlined,
               label: 'Terms of Service',
-              onTap: () => _openUrl('https://chopnow.app/terms')),
+              onTap: () => _openUrl(AppLinks.termsOfService)),
           _NavTile(
               icon: Icons.bug_report_outlined,
               label: 'Report a Problem',

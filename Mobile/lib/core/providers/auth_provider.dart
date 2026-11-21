@@ -249,6 +249,33 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
+  /// Signs in (or registers, per the backend's appleLogin) with the identity
+  /// token from Sign in with Apple. [rawNonce] is the un-hashed nonce the sign-in
+  /// started with; [firstName]/[lastName] are only available on the very first
+  /// Apple sign-in, so they are sent along whenever Apple provides them.
+  Future<void> loginWithApple({
+    required String identityToken,
+    required String rawNonce,
+    String? firstName,
+    String? lastName,
+    String? preferredRole,
+  }) async {
+    state = const AuthLoading();
+    try {
+      final res = await ApiClient.instance.post(AppEndpoints.appleLogin, data: {
+        'identityToken': identityToken,
+        'rawNonce': rawNonce,
+        if (firstName != null && firstName.isNotEmpty) 'firstName': firstName,
+        if (lastName != null && lastName.isNotEmpty) 'lastName': lastName,
+      });
+      await _saveAndSetState(res.data, preferredRole: preferredRole);
+    } on DioException catch (e) {
+      state = AuthError(ApiException.fromDioError(e).message);
+    } catch (e) {
+      state = AuthError(e.toString());
+    }
+  }
+
   Future<void> switchRole(String newRole) async {
     if (state is! AuthAuthenticated) return;
     try {

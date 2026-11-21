@@ -7,8 +7,10 @@ import '../../core/providers/auth_provider.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/api_endpoints.dart';
 import '../../core/services/biometric_service.dart';
+import '../../core/services/apple_auth_service.dart';
 import '../../core/services/google_auth_service.dart';
 import '../../core/theme/app_colors.dart';
+import '../../shared/widgets/buttons/apple_auth_button.dart';
 import '../../shared/widgets/buttons/cn_buttons.dart';
 import '../../shared/widgets/buttons/google_auth_button.dart';
 import '../../shared/widgets/inputs/cn_text_field.dart';
@@ -50,6 +52,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   bool _biometricEnabled = false;
   IconData _biometricIcon = Icons.vpn_key_rounded;
   bool _googleSigningIn = false;
+  bool _appleSigningIn = false;
 
   @override
   void initState() {
@@ -129,6 +132,32 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       }
     } finally {
       if (mounted) setState(() => _googleSigningIn = false);
+    }
+  }
+
+  Future<void> _signInWithApple() async {
+    HapticFeedback.mediumImpact();
+    _clearErrors();
+    setState(() => _appleSigningIn = true);
+    try {
+      final result = await AppleAuthService.signIn();
+      if (result == null) return; // cancelled
+      final preferredRole =
+          _selectedRole == _LoginRole.business ? 'business_owner' : 'consumer';
+      await ref.read(authProvider.notifier).loginWithApple(
+            identityToken: result.identityToken,
+            rawNonce: result.rawNonce,
+            firstName: result.firstName,
+            lastName: result.lastName,
+            preferredRole: preferredRole,
+          );
+    } catch (e) {
+      if (mounted) {
+        setState(() =>
+            _localError = 'Apple sign-in failed. Please try again.');
+      }
+    } finally {
+      if (mounted) setState(() => _appleSigningIn = false);
     }
   }
 
@@ -267,6 +296,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                 onBiometricTap: _loginWithBiometrics,
                 onGoogleTap: _signInWithGoogle,
                 googleSigningIn: _googleSigningIn,
+                onAppleTap: _signInWithApple,
+                appleSigningIn: _appleSigningIn,
               ),
       ),
     );
@@ -547,6 +578,8 @@ class _LoginFormStep extends StatelessWidget {
   final VoidCallback onBiometricTap;
   final VoidCallback onGoogleTap;
   final bool googleSigningIn;
+  final VoidCallback onAppleTap;
+  final bool appleSigningIn;
 
   const _LoginFormStep({
     super.key,
@@ -571,6 +604,8 @@ class _LoginFormStep extends StatelessWidget {
     required this.onBiometricTap,
     required this.onGoogleTap,
     required this.googleSigningIn,
+    required this.onAppleTap,
+    required this.appleSigningIn,
   });
 
   @override
@@ -593,9 +628,18 @@ class _LoginFormStep extends StatelessWidget {
           // credential can't supply).
           if (!isBusinessRole) ...[
             GoogleAuthButton(
-              onTap: googleSigningIn ? null : onGoogleTap,
+              onTap: (googleSigningIn || appleSigningIn) ? null : onGoogleTap,
               isLoading: googleSigningIn,
             ),
+            // Apple requires Sign in with Apple wherever another third-party
+            // login (Google) is offered. iPhone/iPad only.
+            if (AppleAuthService.isSupported) ...[
+              const SizedBox(height: 10),
+              AppleAuthButton(
+                onTap: (googleSigningIn || appleSigningIn) ? null : onAppleTap,
+                isLoading: appleSigningIn,
+              ),
+            ],
             const SizedBox(height: 18),
             Row(
               children: [

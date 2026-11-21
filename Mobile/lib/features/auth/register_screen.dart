@@ -1,10 +1,14 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/providers/auth_provider.dart';
+import '../../core/services/apple_auth_service.dart';
+import '../../core/utils/app_links.dart';
 import '../../core/services/google_auth_service.dart';
 import '../../core/theme/app_colors.dart';
+import '../../shared/widgets/buttons/apple_auth_button.dart';
 import '../../shared/widgets/buttons/google_auth_button.dart';
 import '../../shared/widgets/inputs/cn_text_field.dart';
 import '../../shared/widgets/layout/auth_shell.dart';
@@ -32,16 +36,25 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
   bool _obscurePassword = true;
   bool _agreedToTerms = false;
   bool _googleSigningIn = false;
+  bool _appleSigningIn = false;
+  late final TapGestureRecognizer _termsTap;
+  late final TapGestureRecognizer _privacyTap;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
     _tabController.addListener(() => setState(() {}));
+    _termsTap = TapGestureRecognizer()
+      ..onTap = () => AppLinks.open(AppLinks.termsOfService);
+    _privacyTap = TapGestureRecognizer()
+      ..onTap = () => AppLinks.open(AppLinks.privacyPolicy);
   }
 
   @override
   void dispose() {
+    _termsTap.dispose();
+    _privacyTap.dispose();
     _tabController.dispose();
     _firstNameCtrl.dispose();
     _lastNameCtrl.dispose();
@@ -116,9 +129,23 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
           if (_selectedRole == 'consumer') ...[
             GoogleAuthButton(
               label: 'Sign up with Google',
-              onTap: _googleSigningIn ? null : _signUpWithGoogle,
+              onTap: (_googleSigningIn || _appleSigningIn)
+                  ? null
+                  : _signUpWithGoogle,
               isLoading: _googleSigningIn,
             ),
+            // Apple requires Sign in with Apple wherever another third-party
+            // login (Google) is offered. iPhone/iPad only.
+            if (AppleAuthService.isSupported) ...[
+              const SizedBox(height: 10),
+              AppleAuthButton(
+                label: 'Sign up with Apple',
+                onTap: (_googleSigningIn || _appleSigningIn)
+                    ? null
+                    : _signUpWithApple,
+                isLoading: _appleSigningIn,
+              ),
+            ],
             const SizedBox(height: 18),
             Row(
               children: [
@@ -224,10 +251,31 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
                       ),
                     ),
                     const SizedBox(width: 10),
-                    const Expanded(
-                      child: Text(
-                        'I agree to the Terms of Service and Privacy Policy',
-                        style: TextStyle(
+                    Expanded(
+                      child: Text.rich(
+                        TextSpan(
+                          text: 'I agree to the ',
+                          children: [
+                            TextSpan(
+                              text: 'Terms of Service',
+                              recognizer: _termsTap,
+                              style: const TextStyle(
+                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.w600,
+                                  decoration: TextDecoration.underline),
+                            ),
+                            const TextSpan(text: ' and '),
+                            TextSpan(
+                              text: 'Privacy Policy',
+                              recognizer: _privacyTap,
+                              style: const TextStyle(
+                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.w600,
+                                  decoration: TextDecoration.underline),
+                            ),
+                          ],
+                        ),
+                        style: const TextStyle(
                             fontSize: 13,
                             color: AppColors.textSecondary,
                             height: 1.4),
@@ -304,6 +352,31 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
           .loginWithGoogle(idToken, preferredRole: 'consumer');
     } finally {
       if (mounted) setState(() => _googleSigningIn = false);
+    }
+  }
+
+  Future<void> _signUpWithApple() async {
+    HapticFeedback.mediumImpact();
+    setState(() => _appleSigningIn = true);
+    try {
+      final result = await AppleAuthService.signIn();
+      if (result == null) return; // cancelled
+      await ref.read(authProvider.notifier).loginWithApple(
+            identityToken: result.identityToken,
+            rawNonce: result.rawNonce,
+            firstName: result.firstName,
+            lastName: result.lastName,
+            preferredRole: 'consumer',
+          );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+              content: Text('Apple sign-up failed. Please try again.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _appleSigningIn = false);
     }
   }
 

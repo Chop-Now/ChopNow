@@ -5,6 +5,7 @@ class AppEndpoints {
   static const String register = '/users/register';
   static const String login = '/users/login';
   static const String googleLogin = '/users/google-login';
+  static const String appleLogin = '/users/apple-login';
   static const String sendOtp = '/users/send-otp';
   static const String verifyOtp = '/users/verify-otp';
   static const String forgotPassword = '/users/forgot-password';

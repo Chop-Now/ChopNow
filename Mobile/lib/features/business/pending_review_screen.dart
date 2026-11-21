@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/app_links.dart';
 import '../../core/providers/auth_provider.dart';
 import '../../shared/widgets/buttons/cn_buttons.dart';
 
@@ -10,7 +11,7 @@ class PendingReviewScreen extends ConsumerWidget {
   const PendingReviewScreen({super.key});
 
   void _visitFaq(BuildContext context) async {
-    final uri = Uri.parse('https://chopnow.com/faq');
+    final uri = Uri.parse(AppLinks.faq);
     if (await canLaunchUrl(uri)) launchUrl(uri);
   }
 

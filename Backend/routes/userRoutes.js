@@ -6,6 +6,7 @@ const {
   registerUser,
   loginUser,
   googleLogin,
+  appleLogin,
   getUserProfile,
   updateUserProfile,
   uploadAvatar,
@@ -55,6 +56,7 @@ const {
   validateSendOTP,
   validateVerifyOTP,
   validateGoogleLogin,
+  validateAppleLogin,
 } = require('../middleware/validation');
 const { checkRegistrationAllowed } = require('../middleware/platformSettings');
 
@@ -122,6 +124,7 @@ router.post('/register', checkRegistrationAllowed, validateRegister, registerUse
  */
 router.post('/login', validateLogin, loginUser);
 router.post('/google-login', validateGoogleLogin, googleLogin);
+router.post('/apple-login', validateAppleLogin, appleLogin);
 
 // Email verification
 router.get('/verify-email', verifyEmail);

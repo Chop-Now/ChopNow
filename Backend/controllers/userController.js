@@ -18,6 +18,7 @@ const {
   sendSensitiveChangeOTP,
 } = require('../utils/emailService');
 const { OAuth2Client } = require('google-auth-library');
+const appleAuth = require('../utils/appleAuth');
 const {
   REFRESH_TOKEN_COOKIE,
   setAuthCookies,
@@ -1000,6 +1001,99 @@ const googleLogin = async (req, res) => {
     }
 
     res.status(500).json({ message: 'Google authentication failed' });
+  }
+};
+
+/**
+ * @desc    Sign in with Apple (login / signup) from the iOS app
+ * @route   POST /api/users/apple-login
+ * @access  Public
+ *
+ * Apple only sends the person's name the very first time they use the app, and the client
+ * passes it along as firstName/lastName. The email can be Apple's private relay address.
+ */
+const appleLogin = async (req, res) => {
+  try {
+    if (!appleAuth.isConfigured()) {
+      return res.status(503).json({ message: 'Sign in with Apple is not available right now.' });
+    }
+
+    const { identityToken, rawNonce } = req.body;
+    const givenName = typeof req.body.firstName === 'string' ? req.body.firstName.trim() : '';
+    const familyName = typeof req.body.lastName === 'string' ? req.body.lastName.trim() : '';
+
+    let claims;
+    try {
+      claims = await appleAuth.verifyAppleIdentityToken(identityToken, { rawNonce });
+    } catch (verifyError) {
+      logger.warn({ err: verifyError }, 'Apple identity token verification failed');
+      return res.status(401).json({ message: 'Invalid Apple sign-in' });
+    }
+
+    const appleId = claims.sub;
+    const email = typeof claims.email === 'string' ? claims.email.toLowerCase().trim() : '';
+    // Apple sends this as either a boolean or the string "true".
+    const emailVerified = claims.email_verified === true || claims.email_verified === 'true';
+
+    // Look the person up by their Apple id first; fall back to a VERIFIED email so an existing
+    // ChopNow account is not duplicated. An unverified email must never log into someone else's account.
+    const lookup = [{ appleId }];
+    if (email && emailVerified) lookup.push({ email });
+    let user = await User.findOne({ $or: lookup }).select('+tokenVersion');
+
+    if (!user) {
+      if (!email || !emailVerified) {
+        return res.status(400).json({
+          message:
+            'Apple did not share a verified email address, so we cannot create your account. ' +
+            'Please sign up with email instead.',
+        });
+      }
+      const salt = await bcrypt.genSalt(12);
+      const passwordHash = await bcrypt.hash(crypto.randomBytes(16).toString('hex'), salt);
+
+      user = await User.create({
+        email,
+        appleId,
+        firstName: givenName || 'Apple',
+        lastName: familyName || 'User',
+        roles: ['consumer'],
+        activeRole: 'consumer',
+        emailVerified: true,
+        passwordHash, // required by the model; Apple users never use it
+        status: 'active',
+      });
+      logger.info({ userId: user._id }, 'New user registered via Apple');
+    } else {
+      if (user.status === 'suspended') {
+        return res.status(403).json({ message: 'Account suspended' });
+      }
+      if (!user.appleId) {
+        user.appleId = appleId;
+        if (emailVerified && !user.emailVerified) user.emailVerified = true;
+        await user.save();
+      }
+    }
+
+    const refreshTokenValue = generateRefreshToken(user._id, user.tokenVersion);
+    const csrfToken = setAuthCookies(res, refreshTokenValue);
+
+    res.json({
+      _id: user._id,
+      email: user.email,
+      roles: user.roles,
+      activeRole: user.activeRole,
+      role: user.activeRole, // Backward compatibility
+      firstName: user.firstName,
+      lastName: user.lastName,
+      avatar: user.avatar,
+      token: generateToken(user._id, user.tokenVersion),
+      refreshToken: refreshTokenValue,
+      csrfToken,
+    });
+  } catch (error) {
+    logger.error({ err: error }, 'Apple login error');
+    res.status(500).json({ message: 'Apple authentication failed' });
   }
 };
 
@@ -2066,6 +2160,7 @@ module.exports = {
   registerUser,
   loginUser,
   googleLogin,
+  appleLogin,
   getUserProfile,
   updateUserProfile,
   uploadAvatar,

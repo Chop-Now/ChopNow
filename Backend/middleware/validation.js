@@ -300,6 +300,15 @@ const validateGoogleLogin = [
   handleValidationErrors,
 ];
 
+// Sign in with Apple: guards the request shape only; the token itself is verified in appleLogin.
+const validateAppleLogin = [
+  body('identityToken').isString().notEmpty().withMessage('identityToken is required'),
+  body('rawNonce').optional().isString().isLength({ max: 200 }),
+  body('firstName').optional().isString().isLength({ max: 50 }),
+  body('lastName').optional().isString().isLength({ max: 50 }),
+  handleValidationErrors,
+];
+
 // Send OTP (email login) validation - C3 fix: this route previously had no
 // validation at all, so a non-string 'email' (e.g. a Mongo operator object like
 // {"$ne": null}) reached User.findOne({ email }) unvalidated.
@@ -424,6 +433,7 @@ module.exports = {
   validateSendOTP,
   validateVerifyOTP,
   validateGoogleLogin,
+  validateAppleLogin,
   validatePayoutRequest,
   validatePayoutStatus,
   validateCreateDispute,

@@ -184,3 +184,20 @@ last page off of the stack...)`.
   `imageQuality` percentage via `image_picker`); server caps raw upload at
   5MB (images) / 10MB (docs) via `multer`, which is the real enforcement
   point, but there's no guaranteed post-compression byte target.
+
+## Sign in with Apple + public links
+
+- Apple requires Sign in with Apple wherever another third-party login (Google) is offered.
+  iOS only: `lib/core/services/apple_auth_service.dart` + `AppleAuthButton`, shown under the Google
+  button on the login and sign-up screens. The app sends Apple's identity token and the raw nonce to
+  `POST /users/apple-login`; the backend (`Backend/utils/appleAuth.js`) verifies signature, issuer,
+  audience (`APPLE_CLIENT_ID`, the bundle id `com.chopnow.chopnow`), expiry and nonce. With
+  `APPLE_CLIENT_ID` unset the route answers 503, so the feature is off until it is set on the server.
+- `ios/Runner/Runner.entitlements` carries `com.apple.developer.applesignin`. Like push, it needs a
+  PAID Apple Developer team to provision; builds on a free personal team will not sign.
+- **Not done yet:** when an account that signed in with Apple is deleted, Apple wants its token
+  revoked through their REST API (needs a Sign-in-with-Apple key `.p8`, Key ID and Team ID from the
+  paid account). Until then deletion removes our data but does not call Apple.
+- All website links live in `lib/core/utils/app_links.dart`. `test/app_links_test.dart` reads
+  `../Frontend/src/App.jsx` and fails if a link points at a page the website does not serve (the app
+  used to link `/privacy` and `/terms`, which 404; store reviewers open the privacy link).
