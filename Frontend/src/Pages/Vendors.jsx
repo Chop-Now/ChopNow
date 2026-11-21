@@ -7,7 +7,7 @@ import { CheckCircle2, Store } from 'lucide-react';
 import SEO from '../Components/SEO';
 import Header from '../Components/Header';
 import Footer from '../Components/Footer';
-import api from '../services/api';
+import { sendVendorInterest } from '../services/vendorInterest';
 import { company } from '../config/company';
 import { vendorSteps } from '../config/vendors';
 import { usePlatformSettings } from '../context/PlatformSettingsContext';
@@ -45,7 +45,7 @@ const VendorInterestForm = () => {
     e.preventDefault();
     setSending(true);
     try {
-      await api.post('/api/contact/vendor-interest', form, { silent: true });
+      await sendVendorInterest(form);
       setSent(true);
       setForm(EMPTY);
     } catch (error) {
