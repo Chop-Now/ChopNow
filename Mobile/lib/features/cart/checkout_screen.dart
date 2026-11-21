@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -8,11 +9,14 @@ import 'package:geolocator/geolocator.dart';
 import 'package:geocoding/geocoding.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/api_endpoints.dart';
+import '../../core/api/api_exception.dart';
 import '../../core/models/order_model.dart';
+import '../../core/models/user_model.dart';
 import '../../core/providers/cart_provider.dart';
 import '../../core/providers/orders_provider.dart';
 import '../../core/providers/auth_provider.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/delivery_spot.dart';
 import 'mobile_money_payment_sheet.dart';
 import '../../shared/widgets/buttons/cn_buttons.dart';
 import '../../shared/widgets/inputs/cn_text_field.dart';
@@ -34,20 +38,74 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   String? _quoteError;
   bool _quoteLoading = false;
   String? _quotedFor;
+  final _recipientPhoneCtrl = TextEditingController();
+  bool _phonePrefilled = false;
+
+  UserAddress? _selectedAddress() => ref
+      .read(currentUserProvider)
+      ?.addresses
+      .where((a) => a.id == _selectedAddressId)
+      .firstOrNull;
+
+  /// A delivery is priced by the courier for the exact spot, so a different
+  /// spot is a different quote.
+  String _spotKey() {
+    if (_deliveryType != 'delivery') return '';
+    final c = _selectedAddress()?.coordinates;
+    return deliverySpotFrom(c) == null ? 'nospot' : '${c![0]},${c[1]}';
+  }
 
   String _signature(List<CartItem> items) =>
-      '$_deliveryType|${items.map((i) => '${i.listing.id}x${i.quantity}').join(',')}';
+      '$_deliveryType|${_spotKey()}|${items.map((i) => '${i.listing.id}x${i.quantity}').join(',')}';
+
+  /// What the server expects for the delivery, or null when there is no real
+  /// map spot yet (never a guessed one).
+  Map<String, dynamic>? _deliveryDetails({required bool withPhone}) {
+    final addr = _selectedAddress();
+    if (addr == null) return null;
+    final user = ref.read(currentUserProvider);
+    final name = '${user?.firstName ?? ''} ${user?.lastName ?? ''}'.trim();
+    return buildDeliveryDetails(
+      addressText: '${addr.street}, ${addr.city ?? 'Kigali'}',
+      coordinates: addr.coordinates,
+      recipientPhone: withPhone ? _recipientPhoneCtrl.text : null,
+      recipientName: name,
+    );
+  }
+
+  String _errorText(Object e) => e is DioException
+      ? ApiException.fromDioError(e).message
+      : e.toString().replaceAll('Exception: ', '');
+
+  // The courier can take up to ~10 s per shop to price a delivery, so a delivery
+  // quote or checkout is given far longer than the app's usual 30 s.
+  static const _courierTimeout = Duration(seconds: 90);
+
+  @override
+  void dispose() {
+    _recipientPhoneCtrl.dispose();
+    super.dispose();
+  }
 
   Future<void> _refreshQuote(List<CartItem> items) async {
     final signature = _signature(items);
     setState(() => _quoteLoading = true);
     try {
-      final response = await ApiClient.instance.post(AppEndpoints.ordersQuote, data: {
-        'items': items
-            .map((i) => {'listing': i.listing.id, 'quantity': i.quantity})
-            .toList(),
-        'fulfillmentType': _deliveryType,
-      });
+      final details =
+          _deliveryType == 'delivery' ? _deliveryDetails(withPhone: false) : null;
+      final response = await ApiClient.instance.post(
+        AppEndpoints.ordersQuote,
+        data: {
+          'items': items
+              .map((i) => {'listing': i.listing.id, 'quantity': i.quantity})
+              .toList(),
+          'fulfillmentType': _deliveryType,
+          if (details != null) 'deliveryDetails': details,
+        },
+        options: _deliveryType == 'delivery'
+            ? Options(receiveTimeout: _courierTimeout)
+            : null,
+      );
       if (!mounted || signature != _quotedFor) return;
       setState(() {
         _quote = Map<String, dynamic>.from(response.data as Map);
@@ -57,7 +115,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       if (!mounted || signature != _quotedFor) return;
       setState(() {
         _quote = null;
-        _quoteError = e.toString().replaceAll('Exception: ', '');
+        _quoteError = _errorText(e);
       });
     } finally {
       if (mounted && signature == _quotedFor) setState(() => _quoteLoading = false);
@@ -68,7 +126,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   String? _error;
   String? _selectedAddressId;
 
-  Future<List<double>> _resolveCoordinates(String street, String city) async {
+  /// [longitude, latitude] for a typed address, or null when it cannot be
+  /// found. It never guesses: a made-up spot would be priced and sent a rider.
+  Future<List<double>?> _resolveCoordinates(String street, String city) async {
     try {
       final query = '$street, $city';
       final locations = await locationFromAddress(query);
@@ -78,10 +138,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     } catch (e) {
       if (kDebugMode) debugPrint('Geocoding failed for $street, $city: $e');
     }
-    return [30.0619, -1.9441]; // Default to Kigali coordinates
+    return null;
   }
 
-  Future<void> _fillWithCurrentLocation(
+  Future<List<double>> _fillWithCurrentLocation(
     TextEditingController streetCtrl,
     TextEditingController cityCtrl,
     void Function(void Function()) ss,
@@ -129,6 +189,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         cityCtrl.text = 'Kigali';
       });
     }
+    return [position.longitude, position.latitude];
   }
 
   void _showAddAddressBottomSheet(BuildContext context) {
@@ -137,6 +198,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     final cityCtrl = TextEditingController();
     bool isAdding = false;
     String? addError;
+    // The exact point from "Autofill GPS", used as long as the street text is
+    // left as filled in (typing a different address means looking it up again).
+    List<double>? gpsCoords;
+    String? gpsStreet;
 
     showModalBottomSheet(
       context: context,
@@ -168,8 +233,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                     addError = null;
                                   });
                                   try {
-                                    await _fillWithCurrentLocation(
+                                    gpsCoords = await _fillWithCurrentLocation(
                                         streetCtrl, cityCtrl, ss);
+                                    gpsStreet = streetCtrl.text;
                                     HapticFeedback.selectionClick();
                                   } catch (e) {
                                     ss(() {
@@ -243,8 +309,21 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                 final cityVal = cityCtrl.text.trim().isEmpty
                                     ? 'Kigali'
                                     : cityCtrl.text.trim();
-                                final coords = await _resolveCoordinates(
-                                    streetVal, cityVal);
+                                final coords = (gpsCoords != null &&
+                                        streetVal == gpsStreet)
+                                    ? gpsCoords
+                                    : await _resolveCoordinates(
+                                        streetVal, cityVal);
+                                final spotIssue = coords == null
+                                    ? 'We could not find that address on the map. Tap "Autofill GPS" while you are there, or add more detail (street and area).'
+                                    : deliverySpotProblem(coords);
+                                if (spotIssue != null) {
+                                  ss(() {
+                                    addError = spotIssue;
+                                    isAdding = false;
+                                  });
+                                  return;
+                                }
                                 final data = {
                                   'label': labelCtrl.text.trim().isEmpty
                                       ? 'Home'
@@ -331,7 +410,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     final methods =
         _methods.where((m) => m['key'] != 'cash' || cashEnabled).toList();
     if (!cashEnabled && _paymentMethod == 'cash') _paymentMethod = 'momo';
-    final canPlace = !_isLoading && !_quoteLoading && _quote != null && _quoteError == null;
 
     final user = ref.watch(currentUserProvider);
     final addresses = user?.addresses ?? [];
@@ -340,6 +418,27 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           orElse: () => addresses.first);
       _selectedAddressId = defAddr.id;
     }
+    // The rider calls this number: start from the profile one so most people
+    // never have to type it.
+    if (!_phonePrefilled && (user?.phone ?? '').trim().isNotEmpty) {
+      _phonePrefilled = true;
+      _recipientPhoneCtrl.text = user!.phone!.trim();
+    }
+
+    final selectedAddr = _selectedAddress();
+    final courierPriced = options?['courierDelivery'] == true;
+    final needsLocation = options?['deliveryNeedsLocation'] == true;
+    final phoneProblem = recipientPhoneProblem(_recipientPhoneCtrl.text);
+    final deliveryReady = _deliveryType != 'delivery' ||
+        (selectedAddr != null &&
+            deliverySpotProblem(selectedAddr.coordinates) == null &&
+            phoneProblem == null &&
+            !needsLocation);
+    final canPlace = !_isLoading &&
+        !_quoteLoading &&
+        _quote != null &&
+        _quoteError == null &&
+        deliveryReady;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -373,6 +472,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                 options: options,
                 loading: _quoteLoading || (_quote == null && _quoteError == null),
                 error: _quoteError,
+                courierPricing: _deliveryType == 'delivery' && selectedAddr != null,
+                onRetry: () => _refreshQuote(cartItems),
               ),
             ),
             const SizedBox(height: 14),
@@ -398,9 +499,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                   _DeliveryOption(
                     icon: Icons.delivery_dining_rounded,
                     label: 'Delivery',
-                    subtitle: deliveryFeePerVendor == null
-                        ? 'Delivered to your door'
-                        : 'Delivered to your door — +RWF ${deliveryFeePerVendor.toStringAsFixed(0)}${vendors.length > 1 ? ' per vendor' : ''}',
+                    subtitle: courierPriced
+                        ? 'Delivered to your door by our courier — priced for your address'
+                        : deliveryFeePerVendor == null
+                            ? 'Delivered to your door'
+                            : 'Delivered to your door — +RWF ${deliveryFeePerVendor.toStringAsFixed(0)}${vendors.length > 1 ? ' per vendor' : ''}',
                     value: 'delivery',
                     groupValue: _deliveryType,
                     onChanged: (v) {
@@ -491,6 +594,19 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                             fontSize: 12,
                                             color: AppColors.textSecondary),
                                       ),
+                                      if (deliverySpotProblem(addr.coordinates) !=
+                                          null)
+                                        Padding(
+                                          padding:
+                                              const EdgeInsets.only(top: 4),
+                                          child: Text(
+                                            deliverySpotProblem(
+                                                addr.coordinates)!,
+                                            style: const TextStyle(
+                                                fontSize: 11.5,
+                                                color: AppColors.error),
+                                          ),
+                                        ),
                                     ],
                                   ),
                                 ),
@@ -515,7 +631,30 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                 fontWeight: FontWeight.bold,
                                 color: AppColors.primary)),
                       ),
-                    ]
+                    ],
+                    const SizedBox(height: 14),
+                    CnTextField(
+                      label: 'Phone the rider can call',
+                      controller: _recipientPhoneCtrl,
+                      hint: '0788 123 456',
+                      keyboardType: TextInputType.phone,
+                      prefixIcon: Icons.phone_outlined,
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    if (_recipientPhoneCtrl.text.trim().isNotEmpty &&
+                        phoneProblem != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(phoneProblem,
+                            style: const TextStyle(
+                                fontSize: 12, color: AppColors.error)),
+                      ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'Our courier rider will call this number when they arrive.',
+                      style: TextStyle(
+                          fontSize: 11.5, color: AppColors.textTertiary),
+                    ),
                   ],
                 ),
               ),
@@ -623,23 +762,21 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     try {
       Map<String, dynamic>? deliveryDetails;
       if (_deliveryType == 'delivery') {
-        final user = ref.read(currentUserProvider);
         // Use where+firstOrNull to avoid StateError if selection is stale
-        final addr = user?.addresses
-            .where((a) => a.id == _selectedAddressId)
-            .firstOrNull;
+        final addr = _selectedAddress();
         if (addr == null) {
           throw Exception('Please add or select a delivery address.');
         }
-        final coords = addr.coordinates;
-        if (coords == null || coords.length < 2) {
-          throw Exception(
-              'Your saved address has no GPS coordinates. Please re-add it using the GPS button.');
+        // A real map spot and a number the rider can call: the courier prices
+        // and books for exactly this, so neither may be guessed.
+        final spotIssue = deliverySpotProblem(addr.coordinates);
+        if (spotIssue != null) throw Exception(spotIssue);
+        final phoneIssue = recipientPhoneProblem(_recipientPhoneCtrl.text);
+        if (phoneIssue != null) throw Exception(phoneIssue);
+        deliveryDetails = _deliveryDetails(withPhone: true);
+        if (deliveryDetails == null) {
+          throw Exception('Please choose a delivery address with a map location.');
         }
-        deliveryDetails = {
-          'address': '${addr.street}, ${addr.city ?? 'Kigali'}',
-          'location': {'lat': coords[1], 'lng': coords[0]},
-        };
       }
 
       // One checkout for the whole cart: the server splits it into one order
@@ -656,6 +793,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             'paymentMethod': _paymentMethod == 'cash' ? 'cash' : 'mobile_money',
           },
         },
+        options: _deliveryType == 'delivery'
+            ? Options(receiveTimeout: _courierTimeout)
+            : null,
       );
       final data = Map<String, dynamic>.from(response.data as Map);
       final orders = ((data['orders'] as List?) ?? const [])
@@ -703,7 +843,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       );
     } catch (e) {
       setState(() {
-        _error = e.toString().replaceAll('Exception: ', '');
+        _error = _errorText(e);
       });
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -718,12 +858,18 @@ class _QuoteSummary extends StatelessWidget {
   final Map<String, dynamic>? options;
   final bool loading;
   final String? error;
+
+  /// A delivery is being priced by the courier (slower than a normal quote).
+  final bool courierPricing;
+  final VoidCallback? onRetry;
   const _QuoteSummary({
     required this.vendors,
     required this.totals,
     required this.options,
     required this.loading,
     required this.error,
+    this.courierPricing = false,
+    this.onRetry,
   });
 
   String _rwf(num? v) => 'RWF ${(v ?? 0).toStringAsFixed(0)}';
@@ -751,25 +897,44 @@ class _QuoteSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (error != null) {
-      return Text(error!,
-          style: const TextStyle(color: AppColors.error, fontSize: 13));
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(error!,
+              style: const TextStyle(color: AppColors.error, fontSize: 13)),
+          if (onRetry != null)
+            TextButton(
+              onPressed: onRetry,
+              child: const Text('Try again',
+                  style: TextStyle(
+                      color: AppColors.primary, fontWeight: FontWeight.w700)),
+            ),
+        ],
+      );
     }
     if (loading || totals == null) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 8),
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(
           children: [
-            SizedBox(
+            const SizedBox(
                 width: 16,
                 height: 16,
                 child: CircularProgressIndicator(strokeWidth: 2)),
-            SizedBox(width: 10),
-            Text('Calculating your total…',
-                style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                  courierPricing
+                      ? 'Getting your delivery price from our courier. This can take up to a minute…'
+                      : 'Calculating your total…',
+                  style: const TextStyle(
+                      fontSize: 13, color: AppColors.textSecondary)),
+            ),
           ],
         ),
       );
     }
+    final needsLocation = options?['deliveryNeedsLocation'] == true;
     final taxPercent = (options?['taxPercent'] as num?) ?? 0;
     final taxLabel = options?['taxLabel']?.toString() ?? 'Tax';
     return Column(
@@ -803,6 +968,22 @@ class _QuoteSummary extends StatelessWidget {
                       _rwf(item['subtotal'] as num?)),
                 if (((pricing['deliveryFee'] as num?) ?? 0) > 0)
                   _line('Delivery', _rwf(pricing['deliveryFee'] as num?)),
+                if (vendor['courier'] is Map &&
+                    (vendor['courier']['distanceKm'] != null ||
+                        vendor['courier']['estMinutes'] != null))
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 2),
+                    child: Text(
+                      [
+                        if (vendor['courier']['distanceKm'] is num)
+                          'About ${(vendor['courier']['distanceKm'] as num).toStringAsFixed(1)} km',
+                        if (vendor['courier']['estMinutes'] is num)
+                          'around ${(vendor['courier']['estMinutes'] as num).round()} min',
+                      ].join(' · '),
+                      style: const TextStyle(
+                          fontSize: 11.5, color: AppColors.textTertiary),
+                    ),
+                  ),
                 const SizedBox(height: 8),
               ],
             );
@@ -812,9 +993,11 @@ class _QuoteSummary extends StatelessWidget {
         _line('Subtotal', _rwf(totals!['subtotal'] as num?)),
         _line(
             vendors.length > 1 ? 'Delivery (${vendors.length} vendors)' : 'Delivery',
-            ((totals!['deliveryFee'] as num?) ?? 0) == 0
-                ? 'Free'
-                : _rwf(totals!['deliveryFee'] as num?)),
+            needsLocation
+                ? 'Choose your address'
+                : ((totals!['deliveryFee'] as num?) ?? 0) == 0
+                    ? 'Free'
+                    : _rwf(totals!['deliveryFee'] as num?)),
         if (((totals!['tax'] as num?) ?? 0) > 0)
           _line('$taxLabel ($taxPercent%)', _rwf(totals!['tax'] as num?)),
         const SizedBox(height: 4),

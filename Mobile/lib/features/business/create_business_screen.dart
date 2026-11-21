@@ -10,6 +10,9 @@ import '../../core/providers/business_provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../shared/widgets/buttons/cn_buttons.dart';
 import '../../shared/widgets/inputs/cn_text_field.dart';
+import '../../core/utils/delivery_spot.dart';
+import '../../core/utils/rwanda_phone.dart';
+import '../../core/api/api_exception.dart';
 
 class CreateBusinessScreen extends ConsumerStatefulWidget {
   const CreateBusinessScreen({super.key});
@@ -198,10 +201,15 @@ class _CreateBusinessScreenState extends ConsumerState<CreateBusinessScreen> {
               CnTextField(
                 label: 'Business Phone *',
                 controller: _phoneCtrl,
-                hint: '+250 7XX XXX XXX',
+                hint: '0788 123 456',
                 keyboardType: TextInputType.phone,
-                validator: (v) =>
-                    v == null || v.trim().isEmpty ? 'Required' : null,
+                // Customers and courier riders call this number, so it has to be
+                // a Rwandan mobile (the same rule the server applies).
+                validator: (v) => v == null || v.trim().isEmpty
+                    ? 'Required'
+                    : (isRwandaMobile(v)
+                        ? null
+                        : 'Please enter a Rwandan mobile number (for example 0788 123 456)'),
               ),
               const SizedBox(height: 12),
               CnTextField(
@@ -258,16 +266,21 @@ class _CreateBusinessScreenState extends ConsumerState<CreateBusinessScreen> {
     );
   }
 
-  Future<List<double>> _resolveCoordinates(String query) async {
+  /// [longitude, latitude] for the shop's address, or null if it cannot be
+  /// found inside Rwanda. It never invents a point: the courier collects from
+  /// the shop's pin, so a made-up one sends riders to the wrong place. The real
+  /// location is set when the shop submits its documents for review.
+  Future<List<double>?> _resolveCoordinates(String query) async {
     try {
       final locations = await locationFromAddress(query);
       if (locations.isNotEmpty) {
-        return [locations.first.longitude, locations.first.latitude];
+        final coords = [locations.first.longitude, locations.first.latitude];
+        if (shopLocationProblem(coords) == null) return coords;
       }
     } catch (e) {
       if (kDebugMode) debugPrint('Geocoding failed for business address: $e');
     }
-    return [30.0619, -1.9403]; // Default Kigali coordinates
+    return null;
   }
 
   Future<void> _pickLogo() async {
@@ -286,11 +299,7 @@ class _CreateBusinessScreenState extends ConsumerState<CreateBusinessScreen> {
     });
     try {
       final phoneVal = _phoneCtrl.text.trim();
-      final formattedPhone = phoneVal.startsWith('+')
-          ? phoneVal
-          : (phoneVal.startsWith('0')
-              ? '+250${phoneVal.substring(1)}'
-              : phoneVal);
+      final formattedPhone = toInternationalRwandaMobile(phoneVal) ?? phoneVal;
       final coords = await _resolveCoordinates(_addressCtrl.text.trim());
 
       final businessData = {
@@ -304,10 +313,13 @@ class _CreateBusinessScreenState extends ConsumerState<CreateBusinessScreen> {
         'address': {
           'street': _addressCtrl.text.trim(),
           'city': 'Kigali', // Default city
-          'location': {
-            'type': 'Point',
-            'coordinates': coords,
-          },
+          // Only a point that was really found is sent. Without one the shop
+          // is asked to set its location when it submits for review.
+          if (coords != null)
+            'location': {
+              'type': 'Point',
+              'coordinates': coords,
+            },
         },
       };
 
@@ -334,7 +346,7 @@ class _CreateBusinessScreenState extends ConsumerState<CreateBusinessScreen> {
         context.go('/business/dashboard');
       }
     } catch (e) {
-      setState(() => _error = e.toString().replaceAll('Exception: ', ''));
+      setState(() => _error = ApiException.fromDioError(e).message);
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }

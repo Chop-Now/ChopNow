@@ -1,3 +1,5 @@
+import '../utils/order_helpers.dart' as helpers;
+
 class Order {
   final String id;
   final String status;
@@ -14,6 +16,10 @@ class Order {
   /// share this id and are paid with a single mobile-money payment.
   final String? checkoutGroup;
 
+  /// The order exactly as the server sent it, for the fields (courier,
+  /// delivery details, pricing) the order screens read directly.
+  final Map<String, dynamic> raw;
+
   const Order({
     required this.id,
     required this.status,
@@ -26,6 +32,7 @@ class Order {
     this.readyAt,
     this.co2Saved,
     this.checkoutGroup,
+    this.raw = const {},
   });
 
   factory Order.fromJson(Map<String, dynamic> json) {
@@ -49,7 +56,8 @@ class Order {
           (json['totalAmount'] as num?)?.toDouble() ??
           0,
       paymentMethod: json['paymentMethod'] ?? json['payment']?['paymentMethod'],
-      deliveryType: json['deliveryType'],
+      // The server calls this field fulfillmentType ('pickup' | 'delivery').
+      deliveryType: (json['fulfillmentType'] ?? json['deliveryType'])?.toString(),
       business: businessMap,
       createdAt: json['createdAt'] != null
           ? DateTime.tryParse(json['createdAt'].toString())
@@ -59,6 +67,7 @@ class Order {
           : null,
       co2Saved: (json['co2Saved'] as num?)?.toInt(),
       checkoutGroup: json['checkoutGroup']?.toString(),
+      raw: Map<String, dynamic>.from(json),
     );
   }
 
@@ -78,10 +87,19 @@ class Order {
   bool get awaitingPayment =>
       status == 'pending_payment' && paymentMethod != 'cash';
 
-  /// Mirrors Order.canBeCancelled() on the backend, which is what actually
-  /// enforces this - the UI only uses it to decide whether to show the button.
-  bool get canBeCancelled =>
-      const ['pending_payment', 'paid', 'confirmed'].contains(status);
+  bool get isDelivery => deliveryType == 'delivery';
+
+  /// The courier's booking reference once a rider has been booked.
+  String? get courierReference => helpers.courierReference(raw);
+
+  /// A courier rider is booked: the order can no longer be cancelled and
+  /// ChopNow (not the shop) confirms the delivery.
+  bool get isCourierBooked => helpers.isCourierBooked(raw);
+
+  /// Mirrors Order.canBeCancelled() on the backend plus the "no cancelling
+  /// once a rider is booked" rule, which is what actually enforces this - the
+  /// UI only uses it to decide whether to show the button.
+  bool get canBeCancelled => helpers.customerCanCancel({...raw, 'status': status});
 }
 
 class OrderItem {

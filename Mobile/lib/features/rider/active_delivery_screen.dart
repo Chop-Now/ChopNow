@@ -519,7 +519,7 @@ class _ActiveDeliveryScreenState extends ConsumerState<ActiveDeliveryScreen>
                       urlTemplate:
                           'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
                       subdomains: const ['a', 'b', 'c', 'd'],
-                      userAgentPackageName: 'com.chopnow.app',
+                      userAgentPackageName: 'com.chopnow.chopnow',
                     ),
                     MarkerLayer(markers: markers),
                   ],

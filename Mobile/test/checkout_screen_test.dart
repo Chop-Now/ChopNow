@@ -202,12 +202,9 @@ void main() {
       await pumpCheckout(tester);
       await tester.pumpAndSettle();
 
-      // _refreshQuote's catch renders `e.toString()` verbatim (not run
-      // through ApiException.fromDioError like the rest of the app does),
-      // so the visible text is DioException's raw toString, not the
-      // backend's "message" field - flagged separately, not asserted on
-      // literally here since it's an implementation detail of Dio's
-      // formatting.
+      // The server's own message is what the customer sees (it used to be
+      // Dio's raw exception text).
+      expect(find.text('Pricing unavailable'), findsOneWidget);
       expect(find.text('Calculating your total…'), findsNothing);
       expect(find.text('Chop Test'), findsNothing);
       final button =
@@ -281,10 +278,8 @@ void main() {
       await tester.tap(find.byType(CnPrimaryButton).last);
       await tester.pumpAndSettle();
 
-      // Same as the quote-failure case: _placeOrder's catch also renders
-      // `e.toString()` verbatim rather than ApiException.fromDioError(e)
-      // .message, so it's Dio's raw exception text on screen, not the
-      // backend's "message" field - flagged separately.
+      // The customer sees the server's own message.
+      expect(find.text('Listing no longer available'), findsOneWidget);
       expect(find.text('Placing Order...'), findsNothing);
       final button =
           tester.widget<CnPrimaryButton>(find.byType(CnPrimaryButton).last);
@@ -332,7 +327,7 @@ void main() {
       expect(find.text('confirmation:o1'), findsNothing);
     });
 
-    testWidgets('delivery without a saved address surfaces a clear error',
+    testWidgets('delivery without a saved address cannot be placed, and says why',
         (tester) async {
       handler = (options) {
         expect(options.path, AppEndpoints.ordersQuote);
@@ -346,11 +341,14 @@ void main() {
       await tester.tap(find.byType(ScaleTap).at(1));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byType(CnPrimaryButton).last);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Please add or select a delivery address.'),
+      // The button stays off until there is an address with a map spot (it
+      // used to let the tap through and fail afterwards), and the card tells
+      // the customer what to do.
+      expect(find.text('No addresses saved yet. Please add a delivery address.'),
           findsOneWidget);
+      final button =
+          tester.widget<CnPrimaryButton>(find.byType(CnPrimaryButton).last);
+      expect(button.onTap, isNull);
     });
   });
 }

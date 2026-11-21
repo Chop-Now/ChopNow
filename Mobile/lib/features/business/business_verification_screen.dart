@@ -13,6 +13,9 @@ import '../../core/providers/auth_provider.dart';
 import '../../core/api/api_endpoints.dart';
 import '../../shared/widgets/inputs/cn_text_field.dart';
 import '../../shared/widgets/buttons/cn_buttons.dart';
+import '../../core/utils/delivery_spot.dart';
+import '../../core/utils/rwanda_phone.dart';
+import '../../core/api/api_exception.dart';
 
 class BusinessVerificationScreen extends ConsumerStatefulWidget {
   const BusinessVerificationScreen({super.key});
@@ -35,6 +38,9 @@ class _BusinessVerificationScreenState
   String? _businessId;
   String? _businessType;
   List<double>? _locationCoords;
+  // The address text the location belongs to: change the address and the
+  // location is looked up again instead of keeping a stale pin.
+  String? _locationFor;
 
   @override
   void initState() {
@@ -67,11 +73,20 @@ class _BusinessVerificationScreenState
         setState(() {
           _businessId = items.first['_id'] ?? items.first['id'];
           _businessType = items.first['type'];
-          if (items.first['contact']?['phone'] != null) {
-            _phoneCtrl.text = items.first['contact']['phone'];
-          }
+          final phone = items.first['phone'] ?? items.first['contact']?['phone'];
+          if (phone != null) _phoneCtrl.text = phone.toString();
           if (items.first['address']?['street'] != null) {
             _addressCtrl.text = items.first['address']['street'];
+          }
+          // A location already on file is kept - unless it is the old made-up
+          // one, which was never a real spot.
+          final raw = items.first['location']?['coordinates'];
+          if (raw is List && raw.length >= 2) {
+            final coords = raw.map((e) => (e as num).toDouble()).toList();
+            if (shopLocationProblem(coords) == null) {
+              _locationCoords = coords;
+              _locationFor = _addressCtrl.text.trim();
+            }
           }
         });
       }
@@ -118,7 +133,10 @@ class _BusinessVerificationScreenState
             .join(', ');
         setState(() {
           _addressCtrl.text = street.isEmpty ? 'Unnamed Location' : street;
+          _locationFor = _addressCtrl.text.trim();
         });
+      } else {
+        _locationFor = _addressCtrl.text.trim();
       }
     } catch (e) {
       setState(() => _error = e.toString().replaceAll('Exception: ', ''));
@@ -164,23 +182,41 @@ class _BusinessVerificationScreenState
     });
 
     try {
-      // Geolocate the typed address if location coordinates are not captured yet
-      if (_locationCoords == null && _addressCtrl.text.isNotEmpty) {
-        try {
-          final query = '${_addressCtrl.text.trim()}, Kigali';
-          final locations = await locationFromAddress(query);
-          if (locations.isNotEmpty) {
-            _locationCoords = [
-              locations.first.longitude,
-              locations.first.latitude
-            ];
+      // The shop's REAL location is required: the courier collects from this
+      // pin, so it is never guessed. Use the GPS point or the one on file while
+      // the address text still matches it; otherwise look the address up.
+      final typed = _addressCtrl.text.trim();
+      _locationCoords = await pickShopLocation(
+        current: _locationCoords,
+        currentFor: _locationFor,
+        typedAddress: typed,
+        lookup: (address) async {
+          try {
+            final found = await locationFromAddress('$address, Kigali');
+            return found.isEmpty
+                ? null
+                : [found.first.longitude, found.first.latitude];
+          } catch (_) {
+            return null;
           }
-        } catch (_) {}
-        _locationCoords ??= [30.0619, -1.9403]; // Fallback Kigali coords
+        },
+      );
+      if (_locationCoords != null) _locationFor = typed;
+      final locationIssue = shopLocationProblem(_locationCoords);
+      if (locationIssue != null) {
+        _locationCoords = null;
+        setState(() {
+          _error = locationIssue;
+          _isLoading = false;
+        });
+        return;
       }
 
       final formData = FormData();
-      formData.fields.add(MapEntry('phone', _phoneCtrl.text.trim()));
+      formData.fields.add(MapEntry(
+          'phone',
+          toInternationalRwandaMobile(_phoneCtrl.text) ??
+              _phoneCtrl.text.trim()));
       formData.fields.add(MapEntry('address', _addressCtrl.text.trim()));
       formData.fields.add(MapEntry('location',
           '{"lat": ${_locationCoords![1]}, "lng": ${_locationCoords![0]}}'));
@@ -203,7 +239,7 @@ class _BusinessVerificationScreenState
       }
     } catch (e) {
       setState(() {
-        _error = e.toString().replaceAll('Exception: ', '');
+        _error = ApiException.fromDioError(e).message;
       });
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -327,11 +363,13 @@ class _BusinessVerificationScreenState
               CnTextField(
                 label: 'Business Phone Number *',
                 controller: _phoneCtrl,
-                hint: '+250 7XX XXX XXX',
+                hint: '0788 123 456',
                 keyboardType: TextInputType.phone,
-                validator: (v) => v == null || v.trim().length < 9
-                    ? 'Required valid phone'
-                    : null,
+                // Customers and courier riders call this number, so it has to be
+                // a Rwandan mobile (the same rule the server applies).
+                validator: (v) => isRwandaMobile(v)
+                    ? null
+                    : 'Please enter a Rwandan mobile number (for example 0788 123 456)',
               ),
               const SizedBox(height: 12),
 

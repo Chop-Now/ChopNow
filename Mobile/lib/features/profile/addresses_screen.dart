@@ -10,6 +10,7 @@ import '../../core/theme/app_colors.dart';
 import '../../shared/widgets/buttons/cn_buttons.dart';
 import '../../shared/widgets/inputs/cn_text_field.dart';
 import '../../shared/widgets/feedback/cn_states.dart';
+import '../../core/utils/delivery_spot.dart';
 
 class AddressesScreen extends ConsumerStatefulWidget {
   const AddressesScreen({super.key});
@@ -61,7 +62,9 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
     );
   }
 
-  Future<List<double>> _resolveCoordinates(String street, String city) async {
+  /// [longitude, latitude] for a typed address, or null when it cannot be
+  /// found. It never guesses: a made-up spot would be priced and sent a rider.
+  Future<List<double>?> _resolveCoordinates(String street, String city) async {
     try {
       final query = '$street, $city';
       final locations = await locationFromAddress(query);
@@ -71,10 +74,10 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
     } catch (e) {
       if (kDebugMode) debugPrint('Geocoding failed for $street, $city: $e');
     }
-    return [30.0619, -1.9441]; // Default to Kigali coordinates
+    return null;
   }
 
-  Future<void> _fillWithCurrentLocation(
+  Future<List<double>> _fillWithCurrentLocation(
     TextEditingController streetCtrl,
     TextEditingController cityCtrl,
     void Function(void Function()) ss,
@@ -122,6 +125,7 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
         cityCtrl.text = 'Kigali';
       });
     }
+    return [position.longitude, position.latitude];
   }
 
   void _showAddressSheet(BuildContext context, {UserAddress? existing}) {
@@ -130,6 +134,10 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
     final cityCtrl = TextEditingController(text: existing?.city ?? '');
     bool isLoading = false;
     String? error;
+    // The exact point from "Autofill GPS", used while the street text is left
+    // as filled in (typing a different address means looking it up again).
+    List<double>? gpsCoords;
+    String? gpsStreet;
 
     showModalBottomSheet(
       context: context,
@@ -161,8 +169,9 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
                                     error = null;
                                   });
                                   try {
-                                    await _fillWithCurrentLocation(
+                                    gpsCoords = await _fillWithCurrentLocation(
                                         streetCtrl, cityCtrl, ss);
+                                    gpsStreet = streetCtrl.text;
                                     HapticFeedback.selectionClick();
                                   } catch (e) {
                                     ss(() {
@@ -227,8 +236,31 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
                                 final cityVal = cityCtrl.text.trim().isEmpty
                                     ? 'Kigali'
                                     : cityCtrl.text.trim();
-                                final coords = await _resolveCoordinates(
-                                    streetVal, cityVal);
+                                // Keep the spot already on file when only the
+                                // label changed; use the GPS point when the
+                                // street is as filled in; otherwise look it up.
+                                final unchanged = existing != null &&
+                                    streetVal == existing.street &&
+                                    cityVal == (existing.city ?? 'Kigali') &&
+                                    deliverySpotProblem(existing.coordinates) ==
+                                        null;
+                                final coords = unchanged
+                                    ? existing.coordinates
+                                    : (gpsCoords != null &&
+                                            streetVal == gpsStreet)
+                                        ? gpsCoords
+                                        : await _resolveCoordinates(
+                                            streetVal, cityVal);
+                                final spotIssue = coords == null
+                                    ? 'We could not find that address on the map. Tap "Autofill GPS" while you are there, or add more detail (street and area).'
+                                    : deliverySpotProblem(coords);
+                                if (spotIssue != null) {
+                                  ss(() {
+                                    error = spotIssue;
+                                    isLoading = false;
+                                  });
+                                  return;
+                                }
                                 final data = {
                                   'label': labelCtrl.text.trim().isEmpty
                                       ? 'Home'
@@ -351,6 +383,13 @@ class _AddressCard extends StatelessWidget {
                       (address.city != null ? ', ${address.city}' : ''),
                   style: const TextStyle(
                       fontSize: 13, color: AppColors.textSecondary)),
+              if (deliverySpotProblem(address.coordinates) != null)
+                const Padding(
+                  padding: EdgeInsets.only(top: 4),
+                  child: Text(
+                      'Not located on the map - tap edit and use the GPS button, or add more detail.',
+                      style: TextStyle(fontSize: 12, color: AppColors.error)),
+                ),
             ],
           )),
           IconButton(

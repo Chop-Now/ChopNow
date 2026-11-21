@@ -5,6 +5,8 @@ import '../../core/api/api_client.dart';
 import '../../core/api/api_endpoints.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/order_helpers.dart';
+import '../orders/widgets/delivery_info_card.dart';
 import 'widgets/biz_ui.dart';
 import '../../shared/widgets/feedback/cn_states.dart';
 import '../../shared/widgets/inputs/animated_segmented_control.dart';
@@ -51,22 +53,11 @@ class _BusinessOrdersScreenState extends ConsumerState<BusinessOrdersScreen>
 
     List<int>? badgeCounts;
     asyncOrders.whenData((allOrders) {
-      final newOrders = allOrders.where((o) {
-        final status = o['status']?.toString() ?? '';
-        final payment = o['payment'] is Map ? o['payment'] : {};
-        final method = payment['paymentMethod']?.toString() ?? '';
-        return status == 'pending' ||
-            status == 'paid' ||
-            (status == 'pending_payment' && method == 'cash');
-      }).length;
-      final activeOrders = allOrders
-          .where((o) => ['confirmed', 'preparing', 'ready_for_pickup']
-              .contains(o['status']))
+      int count(String tab) => allOrders
+          .where((o) =>
+              o is Map && vendorTabFor(Map<String, dynamic>.from(o)) == tab)
           .length;
-      final doneOrders = allOrders
-          .where((o) => ['completed', 'cancelled'].contains(o['status']))
-          .length;
-      badgeCounts = [newOrders, activeOrders, doneOrders];
+      badgeCounts = [count('new'), count('active'), count('done')];
     });
 
     return Scaffold(
@@ -121,21 +112,15 @@ class _BusinessOrdersScreenState extends ConsumerState<BusinessOrdersScreen>
             message: e.toString(),
             onRetry: () => ref.invalidate(_businessOrdersProvider)),
         data: (allOrders) {
-          final newOrders = allOrders.where((o) {
-            final status = o['status']?.toString() ?? '';
-            final payment = o['payment'] is Map ? o['payment'] : {};
-            final method = payment['paymentMethod']?.toString() ?? '';
-            return status == 'pending' ||
-                status == 'paid' ||
-                (status == 'pending_payment' && method == 'cash');
-          }).toList();
-          final activeOrders = allOrders
-              .where((o) => ['confirmed', 'preparing', 'ready_for_pickup']
-                  .contains(o['status']))
+          // 'out_for_delivery' is active, so a shop still sees the courier
+          // reference and help line while the rider is on the way.
+          List<dynamic> inTab(String tab) => allOrders
+              .where((o) =>
+                  o is Map && vendorTabFor(Map<String, dynamic>.from(o)) == tab)
               .toList();
-          final doneOrders = allOrders
-              .where((o) => ['completed', 'cancelled'].contains(o['status']))
-              .toList();
+          final newOrders = inTab('new');
+          final activeOrders = inTab('active');
+          final doneOrders = inTab('done');
 
           return RefreshIndicator(
             color: AppColors.primary,
@@ -147,17 +132,20 @@ class _BusinessOrdersScreenState extends ConsumerState<BusinessOrdersScreen>
                     orders: newOrders,
                     emptyMessage: 'No new orders',
                     onUpdate: (id, status) => _updateStatus(id, status),
+                    onCancel: (id, decline) => _cancelOrder(id, decline: decline),
                     onVerifyPickup: (id) => _showVerifyPickupDialog(id)),
                 _OrderList(
                     orders: activeOrders,
                     emptyMessage: 'No active orders',
                     onUpdate: (id, status) => _updateStatus(id, status),
+                    onCancel: (id, decline) => _cancelOrder(id, decline: decline),
                     onVerifyPickup: (id) => _showVerifyPickupDialog(id)),
                 _OrderList(
                     orders: doneOrders,
                     emptyMessage: 'No completed orders',
                     showActions: false,
                     onUpdate: (_, __) {},
+                    onCancel: (_, __) {},
                     onVerifyPickup: (_) {}),
               ],
             ),
@@ -167,25 +155,87 @@ class _BusinessOrdersScreenState extends ConsumerState<BusinessOrdersScreen>
     );
   }
 
+  void _snack(String message, {bool error = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(message),
+        backgroundColor: error ? AppColors.error : AppColors.primary));
+  }
+
+  Future<bool> _confirm(String title, String message, String yes) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      useRootNavigator: false,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Not yet')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, true), child: Text(yes)),
+        ],
+      ),
+    );
+    return ok == true;
+  }
+
   Future<void> _updateStatus(String orderId, String newStatus) async {
+    // Sending a delivery out books the courier rider: say so first, because
+    // once a rider is booked the order can no longer be cancelled.
+    if (newStatus == 'out_for_delivery') {
+      final go = await _confirm(
+          'Send this order out?',
+          'This books a courier rider to collect it from you. Only do it when the food is ready to hand over. Once a rider is booked, the order can no longer be cancelled.',
+          'Book the rider');
+      if (!go) return;
+    }
+    if (newStatus == 'completed') {
+      final go = await _confirm('Mark as delivered?',
+          'Only do this once the customer has received the food.', 'Delivered');
+      if (!go) return;
+    }
     HapticFeedback.mediumImpact();
     try {
       await ApiClient.instance
           .put(AppEndpoints.orderStatus(orderId), data: {'status': newStatus});
       ref.invalidate(_businessOrdersProvider);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-              content: Text('Order status updated to $newStatus'),
-              backgroundColor: AppColors.primary),
-        );
-      }
-    } on Exception catch (e) {
-      final msg = e is ApiException ? e.message : 'Failed to update order';
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(msg), backgroundColor: AppColors.error));
-      }
+      _snack(switch (newStatus) {
+        'confirmed' => 'Order accepted',
+        'preparing' => 'Marked as preparing',
+        'ready_for_pickup' => 'Marked as ready for pickup',
+        'out_for_delivery' => 'Sent out: a courier rider has been booked',
+        'completed' => 'Order completed',
+        _ => 'Order updated',
+      });
+    } catch (e) {
+      // The server's own words (for example "the courier cannot take this
+      // order right now"), not a generic failure.
+      _snack(ApiException.fromDioError(e).message, error: true);
+    }
+  }
+
+  /// Declines a new order, or cancels one already accepted. The customer is
+  /// refunded and told why; the reason is optional but shown to them.
+  Future<void> _cancelOrder(String orderId, {required bool decline}) async {
+    // The dialog owns its text controller (it is still on screen while it
+    // animates closed, so it must not be disposed from out here). It returns
+    // the reason ('' when none was typed), or null if the shop kept the order.
+    final reason = await showDialog<String>(
+      context: context,
+      useRootNavigator: false,
+      builder: (_) => _CancelReasonDialog(decline: decline),
+    );
+    if (reason == null) return;
+    HapticFeedback.mediumImpact();
+    try {
+      await ApiClient.instance.put(AppEndpoints.cancelOrder(orderId),
+          data: {if (reason.isNotEmpty) 'reason': reason});
+      ref.invalidate(_businessOrdersProvider);
+      _snack(decline ? 'Order declined' : 'Order cancelled');
+    } catch (e) {
+      _snack(ApiException.fromDioError(e).message, error: true);
     }
   }
 
@@ -214,12 +264,8 @@ class _BusinessOrdersScreenState extends ConsumerState<BusinessOrdersScreen>
               backgroundColor: AppColors.primary),
         );
       }
-    } on Exception catch (e) {
-      final msg = e is ApiException ? e.message : 'Verification failed';
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(msg), backgroundColor: AppColors.error));
-      }
+    } catch (e) {
+      _snack(ApiException.fromDioError(e).message, error: true);
     }
   }
 
@@ -251,13 +297,64 @@ class _BusinessOrdersScreenState extends ConsumerState<BusinessOrdersScreen>
               backgroundColor: AppColors.primary),
         );
       }
-    } on Exception catch (e) {
-      final msg = e is ApiException ? e.message : 'Verification failed';
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(msg), backgroundColor: AppColors.error));
-      }
+    } catch (e) {
+      _snack(ApiException.fromDioError(e).message, error: true);
     }
+  }
+}
+
+// ── Cancel / decline dialog ────────────────────────────────────────────────
+
+class _CancelReasonDialog extends StatefulWidget {
+  final bool decline;
+  const _CancelReasonDialog({required this.decline});
+
+  @override
+  State<_CancelReasonDialog> createState() => _CancelReasonDialogState();
+}
+
+class _CancelReasonDialogState extends State<_CancelReasonDialog> {
+  final _reason = TextEditingController();
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.decline ? 'Decline this order?' : 'Cancel this order?'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+                'The customer is told and any payment is refunded. This cannot be undone.'),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _reason,
+              maxLength: 300,
+              maxLines: 2,
+              decoration: const InputDecoration(
+                  labelText: 'Reason (shown to the customer)',
+                  hintText: 'For example: we have run out'),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Keep order')),
+        TextButton(
+            onPressed: () => Navigator.pop(context, _reason.text.trim()),
+            child: Text(widget.decline ? 'Decline' : 'Cancel order',
+                style: const TextStyle(color: AppColors.error))),
+      ],
+    );
   }
 }
 
@@ -487,11 +584,13 @@ class _OrderList extends StatelessWidget {
   final String emptyMessage;
   final bool showActions;
   final void Function(String id, String status) onUpdate;
+  final void Function(String id, bool decline) onCancel;
   final void Function(String id) onVerifyPickup;
   const _OrderList(
       {required this.orders,
       required this.emptyMessage,
       required this.onUpdate,
+      required this.onCancel,
       required this.onVerifyPickup,
       this.showActions = true});
 
@@ -511,6 +610,7 @@ class _OrderList extends StatelessWidget {
           order: orders[i],
           showActions: showActions,
           onUpdate: onUpdate,
+          onCancel: onCancel,
           onVerifyPickup: onVerifyPickup),
     );
   }
@@ -522,11 +622,13 @@ class _BusinessOrderCard extends StatelessWidget {
   final dynamic order;
   final bool showActions;
   final void Function(String id, String status) onUpdate;
+  final void Function(String id, bool decline) onCancel;
   final void Function(String id) onVerifyPickup;
   const _BusinessOrderCard(
       {required this.order,
       required this.showActions,
       required this.onUpdate,
+      required this.onCancel,
       required this.onVerifyPickup});
 
   @override
@@ -541,11 +643,8 @@ class _BusinessOrderCard extends StatelessWidget {
                 .trim()
             : 'Customer';
 
-    final payment = order['payment'] is Map ? order['payment'] : {};
-    final method = payment['paymentMethod']?.toString() ?? '';
-    final isNew = status == 'pending' ||
-        status == 'paid' ||
-        (status == 'pending_payment' && method == 'cash');
+    final json = Map<String, dynamic>.from(order as Map);
+    final isNew = vendorTabFor(json) == 'new';
 
     final (color, label) = isNew
         ? (AppColors.warning, 'NEW')
@@ -553,6 +652,7 @@ class _BusinessOrderCard extends StatelessWidget {
             'confirmed' => (AppColors.primary, 'CONFIRMED'),
             'preparing' => (AppColors.primary, 'PREPARING'),
             'ready_for_pickup' => (AppColors.success, 'READY'),
+            'out_for_delivery' => (const Color(0xFF7C3AED), 'ON THE WAY'),
             'completed' => (AppColors.success, 'COMPLETED'),
             'cancelled' => (AppColors.error, 'CANCELLED'),
             _ => (AppColors.textSecondary, status.toUpperCase()),
@@ -570,7 +670,7 @@ class _BusinessOrderCard extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-                'ORDER #${orderId.length > 5 ? orderId.substring(orderId.length - 5).toUpperCase() : orderId}',
+                'ORDER #${order['orderNumber']?.toString() ?? (orderId.length > 5 ? orderId.substring(orderId.length - 5).toUpperCase() : orderId)}',
                 style: const TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 14,
@@ -643,61 +743,90 @@ class _BusinessOrderCard extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 16),
+        // For a shop the order total is the FOOD money only: the server never
+        // shows a shop the delivery fee or what the courier charged.
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text('RWF ${order['total'] ?? order['totalAmount'] ?? 0}',
+          Text('RWF ${orderTotal(json).toStringAsFixed(0)}',
               style: const TextStyle(
                   fontWeight: FontWeight.w900,
                   color: AppColors.textPrimary,
                   fontSize: 18)),
-          Text(order['fulfillmentType'] == 'delivery' ? 'Delivery' : 'Pickup',
+          Text(isDeliveryOrder(json) ? 'Delivery' : 'Pickup',
               style: const TextStyle(
                   fontSize: 13,
                   color: AppColors.textSecondary,
                   fontWeight: FontWeight.w600)),
         ]),
+        if (vendorAmount(json) != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+                'You receive RWF ${vendorAmount(json)!.toStringAsFixed(0)} after ChopNow\'s fee',
+                style: const TextStyle(
+                    fontSize: 12, color: AppColors.textSecondary)),
+          ),
+        if (isDeliveryOrder(json) &&
+            !['completed', 'cancelled'].contains(status) &&
+            !isNew) ...[
+          const SizedBox(height: 12),
+          DeliveryInfoCard(order: json, forVendor: true),
+        ],
         if (showActions) ...[
           const SizedBox(height: 16),
-          _actionButtons(order),
+          _actionButtons(json),
         ],
       ]),
     );
   }
 
-  Widget _actionButtons(dynamic order) {
-    final status = order['status']?.toString() ?? 'pending';
+  Widget _actionButtons(Map<String, dynamic> order) {
     final orderId = order['_id']?.toString() ?? '';
-    final payment = order['payment'] is Map ? order['payment'] : {};
-    final method = payment['paymentMethod']?.toString() ?? '';
+    final actions = vendorActionsFor(order);
+    // No buttons, e.g. once a courier rider is booked: ChopNow (not the shop)
+    // confirms that delivery.
+    if (actions.isEmpty) return const SizedBox.shrink();
 
-    final isNew = status == 'pending' ||
-        status == 'paid' ||
-        (status == 'pending_payment' && method == 'cash');
+    Widget button(VendorAction a) => switch (a) {
+          VendorAction.accept => _FilledBtn(
+              label: 'Accept', onTap: () => onUpdate(orderId, 'confirmed')),
+          VendorAction.decline => _OutlineBtn(
+              label: 'Decline',
+              color: AppColors.error,
+              onTap: () => onCancel(orderId, true)),
+          VendorAction.startPreparing => _FilledBtn(
+              label: 'Start Preparing',
+              onTap: () => onUpdate(orderId, 'preparing')),
+          VendorAction.markReady => _FilledBtn(
+              label: 'Mark as Ready',
+              onTap: () => onUpdate(orderId, 'ready_for_pickup')),
+          VendorAction.verifyPickup => _FilledBtn(
+              label: 'Verify & Complete',
+              onTap: () => onVerifyPickup(orderId)),
+          VendorAction.sendOut => _FilledBtn(
+              label: 'Send out for delivery',
+              onTap: () => onUpdate(orderId, 'out_for_delivery')),
+          VendorAction.markDelivered => _FilledBtn(
+              label: 'Mark as delivered',
+              onTap: () => onUpdate(orderId, 'completed')),
+          VendorAction.cancel => _OutlineBtn(
+              label: 'Cancel order',
+              color: AppColors.error,
+              onTap: () => onCancel(orderId, false)),
+        };
 
-    if (isNew) {
-      return Row(children: [
-        Expanded(
-            child: _OutlineBtn(
-                label: 'Reject',
-                color: AppColors.error,
-                onTap: () => onUpdate(orderId, 'cancelled'))),
-        const SizedBox(width: 12),
-        Expanded(
-            child: _FilledBtn(
-                label: 'Accept', onTap: () => onUpdate(orderId, 'confirmed'))),
-      ]);
-    }
-
-    return switch (status) {
-      'confirmed' => _FilledBtn(
-          label: 'Start Preparing',
-          onTap: () => onUpdate(orderId, 'preparing')),
-      'preparing' => _FilledBtn(
-          label: 'Mark as Ready',
-          onTap: () => onUpdate(orderId, 'ready_for_pickup')),
-      'ready_for_pickup' => _FilledBtn(
-          label: 'Verify & Complete', onTap: () => onVerifyPickup(orderId)),
-      _ => const SizedBox.shrink(),
-    };
+    return Column(children: [
+      for (var i = 0; i < actions.length; i += 2)
+        Padding(
+          padding: EdgeInsets.only(top: i == 0 ? 0 : 10),
+          child: Row(children: [
+            Expanded(child: button(actions[i])),
+            if (i + 1 < actions.length) ...[
+              const SizedBox(width: 12),
+              Expanded(child: button(actions[i + 1])),
+            ],
+          ]),
+        ),
+    ]);
   }
 }
 

@@ -48,6 +48,10 @@ class _PayoutsScreenState extends ConsumerState<PayoutsScreen> {
   String _preferredMethod = 'mobile'; // 'bank' or 'mobile'
   bool _isEditing = false;
   bool _isSavingSettings = false;
+  // Saving payout details is two steps: we email a 6-digit code, then the
+  // owner types it in and the details are saved (same as the website).
+  bool _codeSent = false;
+  final _codeCtrl = TextEditingController();
   bool _isRequestingPayout = false;
   String? _error;
   String? _businessId;
@@ -68,6 +72,7 @@ class _PayoutsScreenState extends ConsumerState<PayoutsScreen> {
     _mobileAccountNameCtrl.dispose();
     _mobilePhoneCtrl.dispose();
     _withdrawAmountCtrl.dispose();
+    _codeCtrl.dispose();
     super.dispose();
   }
 
@@ -124,6 +129,26 @@ class _PayoutsScreenState extends ConsumerState<PayoutsScreen> {
     });
 
     try {
+      // Step 1: ask for the emailed code. Step 2 (below) saves with it.
+      if (!_codeSent) {
+        await ApiClient.instance.post(AppEndpoints.requestSensitiveChangeOtp,
+            data: {'changeType': 'payout settings'});
+        if (mounted) {
+          setState(() => _codeSent = true);
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+              content: Text('We emailed you a 6-digit code. Enter it to save.'),
+              backgroundColor: AppColors.primary));
+        }
+        return;
+      }
+      final code = _codeCtrl.text.trim();
+      if (!RegExp(r'^\d{6}$').hasMatch(code)) {
+        setState(() => _error = 'Enter the 6-digit code from your email');
+        return;
+      }
+      await ApiClient.instance
+          .post(AppEndpoints.verifySensitiveChangeOtp, data: {'otp': code});
+
       final payoutInfo = {
         'preferredMethod': _preferredMethod,
         'bankName': _bankNameCtrl.text.trim(),
@@ -144,17 +169,23 @@ class _PayoutsScreenState extends ConsumerState<PayoutsScreen> {
       HapticFeedback.heavyImpact();
 
       if (mounted) {
+        // Replace the earlier "we emailed you a code" message instead of
+        // queueing behind it.
+        ScaffoldMessenger.of(context).clearSnackBars();
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
               content: Text('Payout info updated successfully'),
               backgroundColor: AppColors.primary),
         );
-        setState(() => _isEditing = false);
+        setState(() {
+          _isEditing = false;
+          _codeSent = false;
+          _codeCtrl.clear();
+        });
       }
-    } on Exception catch (e) {
-      setState(() {
-        _error = e is ApiException ? e.message : e.toString();
-      });
+    } catch (e) {
+      // The server's own words (a wrong or expired code, a bad phone number...).
+      setState(() => _error = ApiException.fromDioError(e).message);
     } finally {
       if (mounted) setState(() => _isSavingSettings = false);
     }
@@ -205,9 +236,9 @@ class _PayoutsScreenState extends ConsumerState<PayoutsScreen> {
               backgroundColor: AppColors.primary),
         );
       }
-    } on Exception catch (e) {
+    } catch (e) {
       if (mounted) {
-        final msg = e is ApiException ? e.message : e.toString();
+        final msg = ApiException.fromDioError(e).message;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(msg), backgroundColor: AppColors.error),
         );
@@ -433,6 +464,9 @@ class _PayoutsScreenState extends ConsumerState<PayoutsScreen> {
                     setState(() {
                       if (_isEditing) {
                         _isEditing = false;
+                        _codeSent = false;
+                        _codeCtrl.clear();
+                        _error = null;
                         _fetchBusinessInfo(); // Revert
                       } else {
                         _isEditing = true;
@@ -601,12 +635,30 @@ class _PayoutsScreenState extends ConsumerState<PayoutsScreen> {
                                 color: AppColors.error, fontSize: 12)),
                         const SizedBox(height: 8),
                       ],
+                      if (_codeSent) ...[
+                        CnTextField(
+                          label: '6-digit code from your email',
+                          controller: _codeCtrl,
+                          hint: '123456',
+                          keyboardType: TextInputType.number,
+                          maxLength: 6,
+                        ),
+                        const SizedBox(height: 4),
+                        const Text(
+                            'Changing where your money is paid needs this code, to keep your earnings safe.',
+                            style: TextStyle(
+                                fontSize: 11.5,
+                                color: AppColors.textSecondary)),
+                        const SizedBox(height: 12),
+                      ],
                       SizedBox(
                         width: double.infinity,
                         child: CnPrimaryButton(
                           label: _isSavingSettings
-                              ? 'Saving Settings...'
-                              : 'Save Payment Info',
+                              ? (_codeSent ? 'Saving...' : 'Sending code...')
+                              : (_codeSent
+                                  ? 'Confirm & Save'
+                                  : 'Email me a code to save'),
                           isLoading: _isSavingSettings,
                           onTap: _isSavingSettings ? null : _saveSettings,
                         ),

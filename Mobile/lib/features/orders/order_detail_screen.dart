@@ -11,6 +11,7 @@ import '../../core/theme/app_colors.dart';
 import '../../shared/widgets/feedback/cn_states.dart';
 import '../../shared/widgets/buttons/cn_buttons.dart';
 import '../cart/mobile_money_payment_sheet.dart';
+import 'widgets/delivery_info_card.dart';
 
 class OrderDetailScreen extends ConsumerWidget {
   final String orderId;
@@ -133,6 +134,12 @@ class _OrderDetailView extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
+            // Where it is going, the courier reference and the help line once a
+            // rider is booked, and a one-tap call to the shop.
+            if (order.isDelivery) ...[
+              DeliveryInfoCard(order: order.raw),
+              const SizedBox(height: 12),
+            ],
             // CO2 Impact
             if ((order.co2Saved ?? 0) > 0)
               Container(

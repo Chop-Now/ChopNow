@@ -12,6 +12,8 @@ import '../../core/providers/auth_provider.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/api_endpoints.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/order_helpers.dart';
+import 'widgets/delivery_info_card.dart';
 import '../../shared/widgets/feedback/cn_states.dart';
 import '../../shared/widgets/buttons/cn_buttons.dart';
 import '../../shared/animations/scale_tap.dart';
@@ -221,7 +223,7 @@ class _OrderTrackingScreenState extends ConsumerState<OrderTrackingScreen>
                 urlTemplate:
                     'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
                 subdomains: const ['a', 'b', 'c', 'd'],
-                userAgentPackageName: 'com.chopnow.app',
+                userAgentPackageName: 'com.chopnow.chopnow',
               ),
               MarkerLayer(markers: markers),
             ],
@@ -456,6 +458,12 @@ class _OrderTrackingScreenState extends ConsumerState<OrderTrackingScreen>
                         status == 'ready_for_pickup'))
                   _StoreInfoCard(business: order['business']),
 
+                // ── Delivery details: address, courier reference + help line ──
+                if (isDelivery) ...[
+                  DeliveryInfoCard(order: Map<String, dynamic>.from(order)),
+                  const SizedBox(height: 12),
+                ],
+
                 // ── Order Progress Timeline ──
                 Container(
                   padding: const EdgeInsets.all(16),
@@ -535,7 +543,7 @@ class _OrderTrackingScreenState extends ConsumerState<OrderTrackingScreen>
                                       fontWeight: FontWeight.w700,
                                       color: AppColors.primary)),
                               Text(
-                                  'RWF ${order['total'] ?? order['totalAmount'] ?? 0}',
+                                  'RWF ${orderTotal(Map<String, dynamic>.from(order)).toStringAsFixed(0)}',
                                   style: const TextStyle(
                                       fontWeight: FontWeight.w900,
                                       fontSize: 18,

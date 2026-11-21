@@ -6,6 +6,11 @@ class AppEndpoints {
   static const String login = '/users/login';
   static const String googleLogin = '/users/google-login';
   static const String appleLogin = '/users/apple-login';
+  // Changing where a shop's money is paid needs a code emailed to the owner.
+  static const String requestSensitiveChangeOtp =
+      '/users/request-sensitive-change-otp';
+  static const String verifySensitiveChangeOtp =
+      '/users/verify-sensitive-change-otp';
   static const String sendOtp = '/users/send-otp';
   static const String verifyOtp = '/users/verify-otp';
   static const String forgotPassword = '/users/forgot-password';
