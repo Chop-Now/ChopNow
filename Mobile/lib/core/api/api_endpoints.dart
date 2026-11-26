@@ -104,6 +104,7 @@ class AppEndpoints {
   static const String impactBadges = '/analytics/impact/badges';
   static const String impactSeries = '/analytics/impact/series';
   static const String businessAnalytics = '/analytics/business/overview';
+  static const String businessSalesSeries = '/analytics/business/series';
 
   // ── Payouts ──────────────────────────────────────────────────────────────
   static const String payouts = '/payouts';

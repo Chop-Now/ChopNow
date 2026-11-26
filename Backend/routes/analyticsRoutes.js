@@ -5,6 +5,7 @@ const router = guardIdParams(express.Router());
 const {
   getPlatformOverview,
   getBusinessOverview,
+  getBusinessSalesSeries,
   getImpactLeaderboard,
   getMyImpact,
   getRecentActivity,
@@ -34,6 +35,12 @@ router.get(
   protect,
   authorize('admin', 'business_owner', 'manager'),
   getBusinessOverview
+);
+router.get(
+  '/business/series',
+  protect,
+  authorize('admin', 'business_owner', 'manager'),
+  getBusinessSalesSeries
 );
 router.get('/impact/my', protect, getMyImpact);
 router.get('/impact/series', protect, getImpactSeries);

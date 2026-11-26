@@ -57,7 +57,10 @@ import '../../features/business/orders/vendor_orders_screen.dart';
 import '../../features/business/orders/vendor_order_detail_screen.dart';
 import '../../features/business/orders/verify_pickup_screen.dart';
 import '../../features/business/orders/pickup_confirmed_screen.dart';
-import '../../features/business/analytics_screen.dart';
+import '../../features/business/analytics/vendor_analytics_screen.dart';
+import '../../features/business/reviews/vendor_reviews_screen.dart';
+import '../../features/business/more/vendor_more_screen.dart';
+import '../../features/business/more/shop_profile_screen.dart';
 import '../../features/business/create_business_screen.dart';
 import '../../features/business/verification/application_status_screen.dart';
 import '../../features/business/verification/verify_details_screen.dart';
@@ -210,6 +213,15 @@ final routerProvider = Provider<GoRouter>((ref) {
               listing: state.extra is Map<String, dynamic>
                   ? state.extra as Map<String, dynamic>
                   : null)),
+      GoRoute(
+          path: '/business/analytics',
+          builder: (_, __) => const VendorAnalyticsScreen()),
+      GoRoute(
+          path: '/business/reviews',
+          builder: (_, __) => const VendorReviewsScreen()),
+      GoRoute(
+          path: '/business/shop',
+          builder: (_, __) => const ShopProfileScreen()),
       GoRoute(
           path: '/business/orders/verify',
           builder: (_, __) => const VerifyPickupScreen()),
@@ -416,8 +428,8 @@ final routerProvider = Provider<GoRouter>((ref) {
               path: '/business/orders',
               builder: (_, __) => const VendorOrdersScreen()),
           GoRoute(
-              path: '/business/analytics',
-              builder: (_, __) => const AnalyticsScreen()),
+              path: '/business/more',
+              builder: (_, __) => const VendorMoreScreen()),
           GoRoute(
               path: '/business/payouts',
               builder: (_, __) => const VendorPayoutsScreen()),

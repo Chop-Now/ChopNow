@@ -109,6 +109,7 @@ const getBusinessReviews = async (req, res) => {
 
     const reviews = await Review.find(query)
       .populate('customer', 'firstName lastName avatar')
+      .populate('order', 'orderNumber')
       .skip(skip)
       .limit(limit)
       .sort({ createdAt: -1 })
