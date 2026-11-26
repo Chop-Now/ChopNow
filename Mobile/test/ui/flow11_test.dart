@@ -31,7 +31,7 @@ class _Probe implements ConnectivityProbe {
 
 void signIn(WidgetRef r) {
   // ignore: invalid_use_of_protected_member
-  r.read(authProvider.notifier).state = AuthAuthenticated(
+  r.read(authProvider.notifier).state = const AuthAuthenticated(
     token: 't',
     user: AppUser(
       id: 'u1',
@@ -39,9 +39,9 @@ void signIn(WidgetRef r) {
       lastName: 'K',
       email: 'a@b.rw',
       phone: '0788000000',
-      roles: const ['consumer'],
+      roles: ['consumer'],
       activeRole: 'consumer',
-      addresses: const [],
+      addresses: [],
     ),
   );
 }

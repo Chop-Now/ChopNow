@@ -6,10 +6,9 @@ import 'package:geolocator/geolocator.dart';
 import 'package:geocoding/geocoding.dart';
 import '../../core/models/user_model.dart';
 import '../../core/providers/auth_provider.dart';
-import '../../core/theme/app_colors.dart';
-import '../../shared/widgets/buttons/cn_buttons.dart';
-import '../../shared/widgets/inputs/cn_text_field.dart';
-import '../../shared/widgets/feedback/cn_states.dart';
+import '../../ui/cn_tokens.dart';
+import '../../ui/widgets/cn_button.dart';
+import '../../ui/widgets/cn_text_field.dart';
 import '../../core/utils/delivery_spot.dart';
 
 class AddressesScreen extends ConsumerStatefulWidget {
@@ -26,27 +25,38 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
     final addresses = user?.addresses ?? [];
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: CnColors.surface,
       appBar: AppBar(
         title: const Text('My Addresses',
             style: TextStyle(
-                fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
-        backgroundColor: AppColors.surface,
-        foregroundColor: AppColors.textPrimary,
+                fontWeight: FontWeight.w800, color: CnColors.onSurface)),
+        backgroundColor: CnColors.surfaceContainerLowest,
+        foregroundColor: CnColors.onSurface,
         elevation: 0,
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showAddressSheet(context),
-        backgroundColor: AppColors.primary,
+        backgroundColor: CnColors.primaryContainer,
         icon: const Icon(Icons.add_location_alt_rounded, color: Colors.white),
         label: const Text('Add Address',
-            style: TextStyle(color: AppColors.surface, fontWeight: FontWeight.w700)),
+            style: TextStyle(color: CnColors.surfaceContainerLowest, fontWeight: FontWeight.w700)),
       ),
       body: addresses.isEmpty
-          ? const CnEmptyState(
-              title: 'No addresses yet',
-              subtitle: 'Add a delivery address to make checkout faster',
-              icon: Icons.location_on_outlined,
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.location_on_outlined, size: 48, color: CnColors.outline),
+                    const SizedBox(height: 12),
+                    Text('No addresses yet', textAlign: TextAlign.center, style: CnText.headlineMd.copyWith(color: CnColors.primary)),
+                    const SizedBox(height: 6),
+                    Text('Add a delivery address to make checkout faster',
+                        textAlign: TextAlign.center, style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
+                  ],
+                ),
+              ),
             )
           : ListView.separated(
               padding: const EdgeInsets.all(16),
@@ -159,7 +169,7 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
                             style: const TextStyle(
                                 fontSize: 17,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.textPrimary)),
+                                color: CnColors.onSurface)),
                         TextButton.icon(
                           onPressed: isLoading
                               ? null
@@ -186,39 +196,32 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
                                   }
                                 },
                           icon: const Icon(Icons.my_location,
-                              size: 16, color: AppColors.primary),
+                              size: 16, color: CnColors.primaryContainer),
                           label: const Text('Autofill GPS',
                               style: TextStyle(
-                                  color: AppColors.primary,
+                                  color: CnColors.primaryContainer,
                                   fontWeight: FontWeight.bold,
                                   fontSize: 13)),
                         ),
                       ],
                     ),
                     const SizedBox(height: 16),
-                    CnTextField(
-                        label: 'Label',
-                        controller: labelCtrl,
-                        hint: 'Home, Work, Other…'),
+                    CnTextField(label: 'Label', controller: labelCtrl, hint: 'Home, Work, Other…', style: CnFieldStyle.card, height: 56),
                     const SizedBox(height: 12),
-                    CnTextField(
-                        label: 'Street Address',
-                        controller: streetCtrl,
-                        hint: 'KN 5 Rd, Nyarugenge'),
+                    CnTextField(label: 'Street Address', controller: streetCtrl, hint: 'KN 5 Rd, Nyarugenge', style: CnFieldStyle.card, height: 56),
                     const SizedBox(height: 12),
-                    CnTextField(
-                        label: 'City', controller: cityCtrl, hint: 'Kigali'),
+                    CnTextField(label: 'City', controller: cityCtrl, hint: 'Kigali', style: CnFieldStyle.card, height: 56),
                     if (error != null) ...[
                       const SizedBox(height: 8),
                       Text(error!,
                           style: const TextStyle(
-                              color: AppColors.error, fontSize: 13)),
+                              color: CnColors.error, fontSize: 13)),
                     ],
                     const SizedBox(height: 20),
-                    CnPrimaryButton(
+                    CnButton.cta(
                       label: existing == null ? 'Add Address' : 'Save Changes',
-                      isLoading: isLoading,
-                      onTap: isLoading
+                      loading: isLoading,
+                      onPressed: isLoading
                           ? null
                           : () async {
                               if (streetCtrl.text.trim().isEmpty) {
@@ -309,7 +312,7 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
           TextButton(
               onPressed: () => Navigator.pop(context, true),
               child: const Text('Delete',
-                  style: TextStyle(color: AppColors.error))),
+                  style: TextStyle(color: CnColors.error))),
         ],
       ),
     );
@@ -334,10 +337,10 @@ class _AddressCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: CnColors.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-            color: address.isDefault ? AppColors.primary : AppColors.border,
+            color: address.isDefault ? CnColors.primaryContainer : CnColors.outlineVariant,
             width: address.isDefault ? 1.5 : 1),
       ),
       child: Row(
@@ -345,10 +348,10 @@ class _AddressCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-                color: AppColors.primarySurface,
+                color: CnColors.primaryFixed,
                 borderRadius: BorderRadius.circular(8)),
             child: const Icon(Icons.location_on_rounded,
-                color: AppColors.primary, size: 20),
+                color: CnColors.primaryContainer, size: 20),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -360,19 +363,19 @@ class _AddressCard extends StatelessWidget {
                     style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary)),
+                        color: CnColors.onSurface)),
                 if (address.isDefault) ...[
                   const SizedBox(width: 6),
                   Container(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                        color: AppColors.primarySurface,
+                        color: CnColors.primaryFixed,
                         borderRadius: BorderRadius.circular(100)),
                     child: const Text('Default',
                         style: TextStyle(
                             fontSize: 10,
-                            color: AppColors.primary,
+                            color: CnColors.primaryContainer,
                             fontWeight: FontWeight.w700)),
                   ),
                 ],
@@ -382,23 +385,23 @@ class _AddressCard extends StatelessWidget {
                   address.street +
                       (address.city != null ? ', ${address.city}' : ''),
                   style: const TextStyle(
-                      fontSize: 13, color: AppColors.textSecondary)),
+                      fontSize: 13, color: CnColors.onSurfaceVariant)),
               if (deliverySpotProblem(address.coordinates) != null)
                 const Padding(
                   padding: EdgeInsets.only(top: 4),
                   child: Text(
                       'Not located on the map - tap edit and use the GPS button, or add more detail.',
-                      style: TextStyle(fontSize: 12, color: AppColors.error)),
+                      style: TextStyle(fontSize: 12, color: CnColors.error)),
                 ),
             ],
           )),
           IconButton(
               icon: const Icon(Icons.edit_outlined,
-                  color: AppColors.primary, size: 20),
+                  color: CnColors.primaryContainer, size: 20),
               onPressed: onEdit),
           IconButton(
               icon: const Icon(Icons.delete_outline_rounded,
-                  color: AppColors.error, size: 20),
+                  color: CnColors.error, size: 20),
               onPressed: onDelete),
         ],
       ),

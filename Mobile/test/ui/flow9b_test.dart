@@ -488,8 +488,8 @@ void main() {
   });
 
   group('New listing, step 2', () {
-    ListingDraft ready() => ListingDraft(
-          photo: const TakenPhoto(path: '/tmp/none.jpg', name: 'a.jpg', bytes: 1000),
+    ListingDraft ready() => const ListingDraft(
+          photo: TakenPhoto(path: '/tmp/none.jpg', name: 'a.jpg', bytes: 1000),
           name: 'Sourdough Loaf',
           category: 'baked-goods',
           description: 'Fresh baked this morning',

@@ -32,7 +32,7 @@ void main() {
     });
     installFakeApi(extra: (o) {
       if (o.path == AppEndpoints.businessById('b1')) {
-        return FakeResponse(200, {
+        return const FakeResponse(200, {
           '_id': 'b1',
           'name': 'Brioche Bakery Kigali',
           'type': 'bakery',

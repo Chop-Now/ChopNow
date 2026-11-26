@@ -61,17 +61,17 @@ Map<String, dynamic> delivery(String id, {String status = 'assigned', num fee = 
       if (deliveredAt != null) 'statusTimestamps': {'deliveredAt': deliveredAt},
     };
 
-AppUser rider() => AppUser(
+AppUser rider() => const AppUser(
       id: 'u1',
       firstName: 'Jean',
       lastName: 'Paul',
       email: 'j@p.rw',
       phone: '0788345678',
-      roles: const ['consumer', 'rider'],
+      roles: ['consumer', 'rider'],
       activeRole: 'rider',
-      addresses: const [],
+      addresses: [],
       riderStatus: 'approved',
-      riderDetails: const {'vehicleType': 'motorcycle', 'licensePlate': 'RA 123 A', 'phone': '+250788345678'},
+      riderDetails: {'vehicleType': 'motorcycle', 'licensePlate': 'RA 123 A', 'phone': '+250788345678'},
     );
 
 Iterable<RequestOptions> _sent(String method, String path) => _calls.where((c) => c.method == method && c.path == path);
@@ -145,7 +145,7 @@ void main() {
       if (o.method == 'GET' && o.path == AppEndpoints.myDeliveries) return FakeResponse(200, {'deliveries': _mine});
       if (o.method == 'GET' && o.path == AppEndpoints.availableDeliveries) return FakeResponse(200, {'deliveries': _available});
       if (o.method == 'GET' && o.path == AppEndpoints.orderById('o1')) {
-        return FakeResponse(200, {
+        return const FakeResponse(200, {
           'order': {
             '_id': 'o1',
             'orderNumber': 'CN-8502',

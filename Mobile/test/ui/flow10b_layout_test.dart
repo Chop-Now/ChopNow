@@ -71,7 +71,7 @@ Future<void> _show(WidgetTester t, Widget screen, double scale, Size size) async
   ]);
   await t.pump(const Duration(milliseconds: 50));
   // ignore: invalid_use_of_protected_member
-  c.read(authProvider.notifier).state = AuthAuthenticated(
+  c.read(authProvider.notifier).state = const AuthAuthenticated(
     token: 't',
     user: AppUser(
       id: 'u1',
@@ -79,11 +79,11 @@ Future<void> _show(WidgetTester t, Widget screen, double scale, Size size) async
       lastName: 'Uwimanimpaye-Nshuti',
       email: 'j@p.rw',
       phone: '0788345678',
-      roles: const ['consumer', 'rider'],
+      roles: ['consumer', 'rider'],
       activeRole: 'rider',
-      addresses: const [],
+      addresses: [],
       riderStatus: 'approved',
-      riderDetails: const {'vehicleType': 'motorcycle', 'licensePlate': 'RA 123 A', 'phone': '+250788345678'},
+      riderDetails: {'vehicleType': 'motorcycle', 'licensePlate': 'RA 123 A', 'phone': '+250788345678'},
     ),
   );
   await t.pump();

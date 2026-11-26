@@ -26,7 +26,7 @@ Future<void> open(WidgetTester t, {Size size = const Size(390, 3200), double sca
   // would sign the test user out again, so sign in once more.
   await t.pump(const Duration(milliseconds: 50));
   // ignore: invalid_use_of_protected_member
-  c.read(authProvider.notifier).state = AuthAuthenticated(
+  c.read(authProvider.notifier).state = const AuthAuthenticated(
     token: 't',
     user: AppUser(
       id: 'u1',
@@ -34,9 +34,9 @@ Future<void> open(WidgetTester t, {Size size = const Size(390, 3200), double sca
       lastName: 'K',
       email: 'a@b.rw',
       phone: '0788000000',
-      roles: const ['consumer', 'business_owner'],
+      roles: ['consumer', 'business_owner'],
       activeRole: 'business_owner',
-      addresses: const [],
+      addresses: [],
     ),
   );
   await t.pump();

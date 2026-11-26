@@ -44,7 +44,7 @@ AppUser user({String status = 'none', Map<String, dynamic>? details, String phon
 Future<ProviderContainer> open(WidgetTester t, {AppUser? u, Size size = const Size(390, 3000), double scale = 1.0}) async {
   final c = await pumpOrderScreen(
     t,
-    BecomeRiderScreen(clock: clock),
+    const BecomeRiderScreen(clock: clock),
     _nav,
     size: size,
     scale: scale,
@@ -278,7 +278,7 @@ void main() {
 
     testWidgets('approved: opens the rider home (adding the role if needed)', (t) async {
       _override = (o) async => o.path == AppEndpoints.addRole
-          ? FakeResponse(200, {
+          ? const FakeResponse(200, {
               'user': {
                 '_id': 'u1',
                 'firstName': 'Ama',

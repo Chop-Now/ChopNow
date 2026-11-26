@@ -21,9 +21,9 @@ root `CLAUDE.md` for everything in `Mobile/`.
   Stitch HTML, e.g. `Symbols.arrow_forward`).
 - **Light only.** The design has no dark variant; `main.dart` forces light and
   caps system text size at 130%.
-- **Legacy bridge:** `AppColors` / `AppTypography` still exist but now map to
-  the new palette so screens not yet rebuilt compile and look on-brand. Delete
-  them when the last old screen is replaced.
+- **No legacy design left:** `AppColors`, `AppTypography`, `AppShadows`, `AppSpacing` and the old
+  `shared/widgets` kit are deleted. `lib/core/theme/app_theme.dart` builds the Material theme straight
+  from `CnColors` / `CnText` (light only). Use `lib/ui` for everything new.
 - **Rebuilt so far:** splash, onboarding (3 slides), welcome, and all of flow 2
   (choose role, customer/rider account, vendor step 1 + 2, verify email, email
   verified, log in, 3-step password reset + success). Everything else is still

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/platform_settings_provider.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../ui/cn_tokens.dart';
 import '../../../core/utils/app_links.dart';
 import '../../../core/utils/order_helpers.dart';
 
@@ -41,9 +41,9 @@ class DeliveryInfoCard extends ConsumerWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: CnColors.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: CnColors.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -52,9 +52,9 @@ class DeliveryInfoCard extends ConsumerWidget {
               style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary)),
+                  color: CnColors.onSurface)),
           const SizedBox(height: 10),
-          const Divider(height: 1, color: AppColors.border),
+          const Divider(height: 1, color: CnColors.outlineVariant),
           const SizedBox(height: 10),
           if (address.isNotEmpty)
             _Row(icon: Icons.location_on_outlined, text: address),
@@ -87,7 +87,7 @@ class DeliveryInfoCard extends ConsumerWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppColors.primarySurface,
+                color: CnColors.primaryFixed,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Column(
@@ -97,19 +97,19 @@ class DeliveryInfoCard extends ConsumerWidget {
                       style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary)),
+                          color: CnColors.onSurface)),
                   const SizedBox(height: 4),
                   Row(
                     children: [
                       const Text('Delivery reference: ',
                           style: TextStyle(
-                              fontSize: 12.5, color: AppColors.textSecondary)),
+                              fontSize: 12.5, color: CnColors.onSurfaceVariant)),
                       Flexible(
                         child: SelectableText(reference,
                             style: const TextStyle(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w800,
-                                color: AppColors.textPrimary)),
+                                color: CnColors.onSurface)),
                       ),
                     ],
                   ),
@@ -125,13 +125,13 @@ class DeliveryInfoCard extends ConsumerWidget {
                     const Text(
                         'ChopNow marks this order delivered once the rider has handed the food over.',
                         style: TextStyle(
-                            fontSize: 12, color: AppColors.textSecondary)),
+                            fontSize: 12, color: CnColors.onSurfaceVariant)),
                   ] else ...[
                     const SizedBox(height: 8),
                     const Text(
                         'Because a rider is booked, this order can no longer be cancelled. If something is wrong, call the delivery help line.',
                         style: TextStyle(
-                            fontSize: 12, color: AppColors.textSecondary)),
+                            fontSize: 12, color: CnColors.onSurfaceVariant)),
                   ],
                 ],
               ),
@@ -165,12 +165,12 @@ class _Row extends StatelessWidget {
   Widget build(BuildContext context) => Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 16, color: AppColors.textSecondary),
+          Icon(icon, size: 16, color: CnColors.onSurfaceVariant),
           const SizedBox(width: 8),
           Expanded(
             child: Text(text,
                 style: const TextStyle(
-                    fontSize: 13, color: AppColors.textPrimary, height: 1.3)),
+                    fontSize: 13, color: CnColors.onSurface, height: 1.3)),
           ),
         ],
       );
@@ -199,11 +199,11 @@ class _CallRow extends StatelessWidget {
                     style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary)),
+                        color: CnColors.onSurface)),
                 const SizedBox(height: 2),
                 Text(detail,
                     style: const TextStyle(
-                        fontSize: 12.5, color: AppColors.textSecondary)),
+                        fontSize: 12.5, color: CnColors.onSurfaceVariant)),
               ],
             ),
           ),
@@ -216,8 +216,8 @@ class _CallRow extends StatelessWidget {
             icon: const Icon(Icons.phone_outlined, size: 16),
             label: Text(buttonLabel),
             style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.primary,
-              side: const BorderSide(color: AppColors.primary),
+              foregroundColor: CnColors.primaryContainer,
+              side: const BorderSide(color: CnColors.primaryContainer),
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20)),
               padding:

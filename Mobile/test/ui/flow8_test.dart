@@ -100,7 +100,7 @@ Future<ProviderContainer> open(
     // moment after the test signs in and would sign the test user out again.
     await t.pump(const Duration(milliseconds: 50));
     // ignore: invalid_use_of_protected_member
-    c.read(authProvider.notifier).state = AuthAuthenticated(
+    c.read(authProvider.notifier).state = const AuthAuthenticated(
       token: 't',
       user: AppUser(
         id: 'u1',
@@ -108,9 +108,9 @@ Future<ProviderContainer> open(
         lastName: 'K',
         email: 'a@b.rw',
         phone: '0788000000',
-        roles: const ['consumer'],
+        roles: ['consumer'],
         activeRole: 'consumer',
-        addresses: const [],
+        addresses: [],
       ),
     );
     await t.pump();

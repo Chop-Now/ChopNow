@@ -120,7 +120,7 @@ Future<ProviderContainer> pumpOrderScreen(
   final container = ProviderScope.containerOf(t.element(find.byType(MaterialApp)));
   if (signedIn) {
     // ignore: invalid_use_of_protected_member
-    container.read(authProvider.notifier).state = AuthAuthenticated(
+    container.read(authProvider.notifier).state = const AuthAuthenticated(
       token: 't',
       user: AppUser(
         id: 'u1',
@@ -128,9 +128,9 @@ Future<ProviderContainer> pumpOrderScreen(
         lastName: 'K',
         email: 'a@b.rw',
         phone: '0788000000',
-        roles: const ['consumer'],
+        roles: ['consumer'],
         activeRole: 'consumer',
-        addresses: const [],
+        addresses: [],
       ),
     );
   }

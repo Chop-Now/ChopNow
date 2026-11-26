@@ -389,7 +389,7 @@ void main() {
   group('Application status', () {
     testWidgets('pending: reference, shop, when sent, and a way out', (t) async {
       _shop = shopJson(verification: 'pending', extra: {'submittedAt': DateTime.now().toUtc().toIso8601String()});
-      await open(t, ApplicationStatusScreen(clock: DateTime.now));
+      await open(t, const ApplicationStatusScreen(clock: DateTime.now));
       expect(find.text('Application pending review'), findsOneWidget);
       expect(find.text('We will notify you in the app once reviewed.'), findsOneWidget);
       expect(find.text('#VND-b1'.toUpperCase()), findsOneWidget);

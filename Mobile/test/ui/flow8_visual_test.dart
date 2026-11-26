@@ -56,15 +56,15 @@ Map<String, dynamic> _note(
       if (business != null) 'relatedBusiness': business,
     };
 
-AppUser _aline() => AppUser(
+AppUser _aline() => const AppUser(
       id: 'u1',
       firstName: 'Aline',
       lastName: 'Mugisha',
       email: 'aline.mugisha@gmail.com',
       phone: '0788123456',
-      roles: const ['consumer'],
+      roles: ['consumer'],
       activeRole: 'consumer',
-      addresses: const [],
+      addresses: [],
     );
 
 void main() {
