@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status-bar icon for notifications: the ChopNow mark as a single flat shape.
+     Android draws small icons as a mask, so this must not be the opaque launcher tile. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="234"
+    android:viewportHeight="239">
+    <group android:translateX="-230.833" android:translateY="-660.833">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="16"
+            android:strokeLineJoin="round"
+            android:strokeLineCap="round"
+            android:pathData="M424.385,697.387C379.881,657.316 311.633,659.699 270.033,702.777C228.433,745.855 228.433,814.145 270.033,857.223C311.633,900.301 379.881,902.684 424.385,862.613L437.322,876.98L456.526,804.406L382.341,815.919L395.278,830.286C369.987,853.058 331.718,853.503 305.905,831.326C280.091,809.149 274.764,771.25 293.465,742.817C312.166,714.383 349.075,704.263 379.663,719.182L424.385,697.387Z" />
+    </group>
+</vector>
