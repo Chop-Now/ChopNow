@@ -627,3 +627,20 @@ one suite at a time (`npx cross-env NODE_ENV=test jest --runInBand`): the suites
 share one database. Checkout uses transactions, so use a replica set (a
 single-node `--replSet` instance works); the test setup refuses any URI that
 contains `replicaSet` or is not clearly a test database.
+
+## Launch audit facts (Nov 2026)
+
+- **Opening links:** use `AppLinks.open` (it launches directly and returns a bool). Never gate on `canLaunchUrl`:
+  on Android 11+ it is false for any scheme not in the manifest `<queries>` (https, tel, sms, mailto, geo are
+  declared). A new scheme needs a `<queries>` entry AND, on iOS, an `LSApplicationQueriesSchemes` entry.
+- **`ios/Runner/GoogleService-Info.plist` was once truncated to 0 bytes by a merge**; check it is not empty after
+  a merge. Google Sign-In also receives the iOS client id in code (`google_auth_service.dart`).
+- **Android Google Sign-In needs SHA-1/SHA-256 fingerprints** (debug, release, Play App Signing) registered in Firebase,
+  then a fresh `google-services.json` (it must contain a `client_type: 1` entry). Without them sign-in fails.
+- **Notification small icon** is `@drawable/ic_stat_chopnow` (flat mark). Do not point it at the launcher mipmap
+  (Android draws that as a white square).
+- `ios/Runner/PrivacyInfo.xcprivacy` must list every data type the app collects; update it with new features
+  (rider ID photos, payment phone numbers, crash reports are covered by UserID/DeviceID/PurchaseHistory/CrashData/
+  OtherUserContent/Name/Email/PhoneNumber/PreciseLocation/PhotosOrVideos).
+- Keep `pubspec.yaml` free of packages `lib/` does not import (a check: grep `package:<name>/`); unused ones add
+  native code and size.
