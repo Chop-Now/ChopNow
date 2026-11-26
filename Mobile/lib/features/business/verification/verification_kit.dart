@@ -1,0 +1,147 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_symbols_icons/symbols.dart';
+
+import '../../../core/models/business_model.dart';
+import '../../../core/providers/auth_provider.dart';
+import '../../../core/providers/business_provider.dart';
+import '../../../core/providers/platform_settings_provider.dart';
+import '../../../core/utils/app_links.dart';
+import '../../../ui/cn_tokens.dart';
+import '../../../ui/widgets/cn_button.dart';
+
+/// Pieces shared by the vendor verification screens (Stitch flow 9A).
+
+/// "● Step 1 of 3   Business Details" with a three-part progress bar.
+class StepHeader extends StatelessWidget {
+  const StepHeader({super.key, required this.step, required this.label, this.total = 3});
+
+  final int step;
+  final int total;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: const BoxDecoration(
+                      color: CnColors.primary, shape: BoxShape.circle),
+                ),
+                const SizedBox(width: 6),
+                Text('Step $step of $total',
+                    style: CnText.bodySemibold.copyWith(color: CnColors.primary)),
+              ],
+            ),
+            Text(label,
+                style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Semantics(
+          label: 'Step $step of $total',
+          child: Row(
+            children: [
+              for (var i = 1; i <= total; i++) ...[
+                Expanded(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 300),
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: i <= step ? CnColors.primary : CnColors.surfaceContainerHigh,
+                      borderRadius: BorderRadius.circular(CnRadius.full),
+                    ),
+                  ),
+                ),
+                if (i < total) const SizedBox(width: 8),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The first shop of the signed-in vendor, or null while loading/none.
+final myShopProvider = Provider<AsyncValue<Business?>>((ref) {
+  return ref.watch(myBusinessesProvider).whenData((l) => l.isEmpty ? null : l.first);
+});
+
+/// "Need help? Contact support at help@... or call +250..." with each part
+/// shown only when the server has it.
+class SupportLine extends ConsumerWidget {
+  const SupportLine({super.key, this.prefix = 'Need help? Contact support', this.light = false});
+
+  final String prefix;
+  final bool light;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(platformSettingsProvider).valueOrNull;
+    final email = s?.supportEmail;
+    final phone = s?.supportPhone;
+    final color = light ? CnColors.onPrimaryContainer : CnColors.onSurfaceVariant;
+    final link = light ? CnColors.sunnyYellow : CnColors.primaryContainer;
+    Widget tap(String text, String url) => GestureDetector(
+          onTap: () => AppLinks.open(url),
+          child: Text(text,
+              style: CnText.labelMd.copyWith(
+                  color: link, decoration: TextDecoration.underline)),
+        );
+    if (email == null && phone == null) {
+      return TextButton(
+        onPressed: () => context.push('/contact'),
+        child: Text('Contact us', style: CnText.labelLg.copyWith(color: link)),
+      );
+    }
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 6,
+      children: [
+        Text(prefix, style: CnText.labelMd.copyWith(color: color, fontWeight: FontWeight.w400)),
+        if (email != null) tap(email, 'mailto:$email'),
+        if (email != null && phone != null)
+          Text('or call', style: CnText.labelMd.copyWith(color: color, fontWeight: FontWeight.w400)),
+        if (phone != null) tap(phone, 'tel:${phone.replaceAll(' ', '')}'),
+      ],
+    );
+  }
+}
+
+/// Leaves the vendor area for the customer app (a vendor still waiting for
+/// approval can browse and order as a customer).
+Future<void> goToCustomerApp(BuildContext context, WidgetRef ref) async {
+  final auth = ref.read(authProvider);
+  if (auth is AuthAuthenticated && auth.user.roles.contains('consumer')) {
+    await ref.read(authProvider.notifier).switchRole('consumer');
+    if (context.mounted) context.go('/home');
+  } else {
+    context.go('/home');
+  }
+}
+
+/// A pill button used for the secondary actions on these screens.
+Widget quietButton(String label, VoidCallback? onTap) => CnButton.text(label: label, onPressed: onTap);
+
+/// The icon for a shop type card.
+IconData shopTypeIcon(String key) => switch (key) {
+      'farmer' => Symbols.psychiatry,
+      'supermarket' => Symbols.shopping_cart,
+      'bakery' => Symbols.bakery_dining,
+      'restaurant' => Symbols.restaurant,
+      'cafe' => Symbols.local_cafe,
+      _ => Symbols.storefront,
+    };

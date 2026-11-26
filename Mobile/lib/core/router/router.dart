@@ -54,8 +54,10 @@ import '../../features/business/create_listing_details_screen.dart';
 import '../../features/business/business_orders_screen.dart';
 import '../../features/business/analytics_screen.dart';
 import '../../features/business/create_business_screen.dart';
-import '../../features/business/business_verification_screen.dart';
-import '../../features/business/pending_review_screen.dart';
+import '../../features/business/verification/application_status_screen.dart';
+import '../../features/business/verification/verify_details_screen.dart';
+import '../../features/business/verification/verify_documents_screen.dart';
+import '../../features/business/verification/verify_review_screen.dart';
 import '../../features/business/payouts_screen.dart';
 import '../../features/rider/rider_shell.dart';
 import '../../features/rider/rider_dashboard_screen.dart';
@@ -178,10 +180,19 @@ final routerProvider = Provider<GoRouter>((ref) {
           path: '/become-rider', builder: (_, __) => const BecomeRiderScreen()),
       GoRoute(
           path: '/business/verify',
-          builder: (_, __) => const BusinessVerificationScreen()),
+          builder: (_, __) => const VerifyDetailsScreen()),
+      GoRoute(
+          path: '/business/verify/documents',
+          builder: (_, __) => const VerifyDocumentsScreen()),
+      GoRoute(
+          path: '/business/verify/review',
+          builder: (_, __) => const VerifyReviewScreen()),
       GoRoute(
           path: '/business/pending-review',
-          builder: (_, __) => const PendingReviewScreen()),
+          builder: (_, __) => const ApplicationStatusScreen()),
+      GoRoute(
+          path: '/business/approved',
+          builder: (_, __) => const VendorApprovedScreen()),
       GoRoute(
         path: '/listings/:id',
         builder: (_, state) =>

@@ -19,6 +19,20 @@ class Business {
   final Map<String, dynamic>? stats;
   final Map<String, dynamic>? payoutInfo;
 
+  /// The shop's map point as the server stores it: [longitude, latitude].
+  final List<double>? locationCoords;
+
+  /// How many verification documents are on file, and when the application
+  /// was sent in.
+  final int documentCount;
+  final DateTime? submittedAt;
+
+  /// What the reviewer said: why it was not approved, what is still needed, or
+  /// a welcome note on approval.
+  final String? rejectionReason;
+  final String? infoRequestMessage;
+  final String? approvalMessage;
+
   const Business({
     required this.id,
     required this.name,
@@ -38,6 +52,12 @@ class Business {
     this.balance = 0.0,
     this.stats,
     this.payoutInfo,
+    this.locationCoords,
+    this.documentCount = 0,
+    this.submittedAt,
+    this.rejectionReason,
+    this.infoRequestMessage,
+    this.approvalMessage,
   });
 
   bool get isPending => verificationStatus == 'pending';
@@ -49,6 +69,22 @@ class Business {
   bool get isUnverified => verificationStatus == 'unverified';
 
   factory Business.fromJson(Map<String, dynamic> json) {
+    final verification =
+        json['verification'] is Map ? json['verification'] as Map : const {};
+    String? text(dynamic v) {
+      final t = v?.toString().trim();
+      return (t == null || t.isEmpty) ? null : t;
+    }
+
+    List<double>? coords;
+    final rawCoords = json['location'] is Map ? json['location']['coordinates'] : null;
+    if (rawCoords is List &&
+        rawCoords.length >= 2 &&
+        rawCoords[0] is num &&
+        rawCoords[1] is num) {
+      coords = [(rawCoords[0] as num).toDouble(), (rawCoords[1] as num).toDouble()];
+    }
+
     // Address can be a string or a structured object (e.g. { street, city, text })
     String? addressStr;
     if (json['address'] != null) {
@@ -95,6 +131,13 @@ class Business {
       payoutInfo: json['payoutInfo'] is Map
           ? Map<String, dynamic>.from(json['payoutInfo'] as Map)
           : null,
+      locationCoords: coords,
+      documentCount:
+          verification['documents'] is List ? (verification['documents'] as List).length : 0,
+      submittedAt: DateTime.tryParse('${verification['submittedAt']}'),
+      rejectionReason: text(verification['rejectionReason']),
+      infoRequestMessage: text(verification['infoRequestMessage']),
+      approvalMessage: text(verification['approvalMessage']),
     );
   }
 
