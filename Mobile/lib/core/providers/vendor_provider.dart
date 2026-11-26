@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../api/api_client.dart';
 import '../api/api_endpoints.dart';
 import '../api/api_exception.dart';
 import '../utils/order_helpers.dart' show Json, VendorAction;
+import '../utils/vendor_payouts.dart';
 
 export '../utils/order_helpers.dart' show Json;
 import '../services/socket_service.dart';
@@ -124,3 +126,22 @@ class VendorOrderService {
 }
 
 final vendorOrderServiceProvider = Provider<VendorOrderService>((ref) => const VendorOrderService());
+
+/// The shop's balance, what is held, what is pending, and its payout requests.
+final vendorPayoutsProvider = FutureProvider<PayoutSummary>((ref) async {
+  final res = await ApiClient.instance.get(AppEndpoints.payoutsMe, queryParameters: {'limit': 50});
+  return PayoutSummary.fromJson(res.data);
+});
+
+/// The shop's balance history (for the statement).
+Future<List<Json>> fetchLedger() async {
+  final res = await ApiClient.instance.get(AppEndpoints.payoutsLedger, queryParameters: {'limit': 200});
+  return _items(res.data, const ['entries', 'data']);
+}
+
+/// Opens the phone's share sheet with the statement. Replaceable in tests.
+typedef StatementSharer = Future<void> Function(String csv, String subject);
+
+final statementSharerProvider = Provider<StatementSharer>((ref) => (csv, subject) async {
+      await Share.share(csv, subject: subject);
+    });

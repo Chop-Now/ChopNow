@@ -63,7 +63,7 @@ import '../../features/business/verification/application_status_screen.dart';
 import '../../features/business/verification/verify_details_screen.dart';
 import '../../features/business/verification/verify_documents_screen.dart';
 import '../../features/business/verification/verify_review_screen.dart';
-import '../../features/business/payouts_screen.dart';
+import '../../features/business/payouts/vendor_payouts_screen.dart';
 import '../../features/rider/rider_shell.dart';
 import '../../features/rider/rider_dashboard_screen.dart';
 import '../../features/rider/active_delivery_screen.dart';
@@ -420,7 +420,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               builder: (_, __) => const AnalyticsScreen()),
           GoRoute(
               path: '/business/payouts',
-              builder: (_, __) => const PayoutsScreen()),
+              builder: (_, __) => const VendorPayoutsScreen()),
         ],
       ),
 

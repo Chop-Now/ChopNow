@@ -109,6 +109,7 @@ class AppEndpoints {
   static const String payouts = '/payouts';
   static const String payoutsMe = '/payouts/me';
   static const String payoutsRequest = '/payouts/request';
+  static const String payoutsLedger = '/payouts/ledger';
 
   // ── Settings ─────────────────────────────────────────────────────────────
   static const String settings = '/settings';
