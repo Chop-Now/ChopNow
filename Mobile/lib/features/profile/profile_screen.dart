@@ -1,291 +1,218 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_symbols_icons/symbols.dart';
+
 import '../../core/models/user_model.dart';
 import '../../core/providers/auth_provider.dart';
-import '../../core/theme/app_colors.dart';
-import '../../shared/animations/scale_tap.dart';
+import '../../core/providers/favorites_provider.dart';
+import '../../core/providers/impact_provider.dart';
+import '../../core/providers/notifications_provider.dart';
+import '../../core/utils/constants.dart';
+import '../../ui/cn_tokens.dart';
+import '../../ui/widgets/cn_button.dart';
+import '../home/discovery_header.dart';
+import 'account_kit.dart';
 
-class ProfileScreen extends ConsumerStatefulWidget {
+/// Stitch flow 8A: Profile & settings hub (a consumer tab).
+///
+/// Beyond the design, it keeps what the app already had: My Addresses (needed
+/// for delivery), Switch Role (for people with more than one role), and the
+/// account-settings screen (sign-in options, sessions, delete account).
+class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
   @override
-  ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
-}
-
-class _ProfileScreenState extends ConsumerState<ProfileScreen> {
-  static const _sheetRadius = 28.0;
-
-  final _headerKey = GlobalKey();
-  final _scrollController = ScrollController();
-  // Drives only the header layer's rebuild (via ValueListenableBuilder) so
-  // scrolling doesn't rebuild the whole list every frame.
-  final _scrollOffset = ValueNotifier<double>(0);
-  // Reasonable initial guess so there's no flash of 0 height before the
-  // first frame is measured.
-  double _headerHeight = 260;
-
-  @override
-  void initState() {
-    super.initState();
-    _scrollController.addListener(_onScroll);
-  }
-
-  @override
-  void dispose() {
-    _scrollController.removeListener(_onScroll);
-    _scrollController.dispose();
-    _scrollOffset.dispose();
-    super.dispose();
-  }
-
-  void _onScroll() {
-    // Negative offset = top overscroll bounce; treat as 0 so the header
-    // doesn't grow past its natural height.
-    _scrollOffset.value = _scrollController.offset.clamp(0.0, double.infinity);
-  }
-
-  void _measureHeader() {
-    final renderObject = _headerKey.currentContext?.findRenderObject();
-    if (renderObject is! RenderBox) return;
-    if (renderObject.size.height != _headerHeight) {
-      setState(() => _headerHeight = renderObject.size.height);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    WidgetsBinding.instance.addPostFrameCallback((_) => _measureHeader());
-
+  Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authProvider);
     final user = auth is AuthAuthenticated ? auth.user : null;
-    final name = '${user?.firstName ?? ''} ${user?.lastName ?? ''}'.trim();
-    final avatarUrl = user?.avatar;
-    final role = auth is AuthAuthenticated ? auth.user.activeRole : 'consumer';
+    final favourites = ref.watch(favoritesProvider).valueOrNull?.length;
+    final meals = ref.watch(impactProvider).valueOrNull?.meals;
+    final unread = ref.watch(unreadCountProvider).valueOrNull ?? 0;
+    final isVendor = user?.roles.contains('business_owner') ?? false;
 
     return Scaffold(
-      // White, not green — so bottom overscroll bounce reveals white, not
-      // green. The green comes from the backdrop layer below instead.
-      backgroundColor: AppColors.surface,
-      body: Stack(
+      backgroundColor: CnColors.surface,
+      body: Column(
         children: [
-          // ── 1. Green backdrop (bottom layer, fixed) ──
-          // Extends one corner-radius past the header so the sheet's rounded
-          // top corners always have green behind their notches, at any
-          // scroll position.
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: _headerHeight + _sheetRadius,
-            child: const ColoredBox(color: AppColors.primary),
-          ),
-
-          // ── 2. Scrolling sheet — slides up over the green backdrop ──
-          CustomScrollView(
-            controller: _scrollController,
-            physics: const BouncingScrollPhysics(
-                parent: AlwaysScrollableScrollPhysics()),
-            slivers: [
-              SliverToBoxAdapter(child: SizedBox(height: _headerHeight)),
-              SliverToBoxAdapter(
-                child: Container(
-                  constraints: BoxConstraints(
-                      minHeight:
-                          MediaQuery.of(context).size.height - _headerHeight),
-                  decoration: const BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.vertical(
-                        top: Radius.circular(_sheetRadius)),
-                  ),
+          const DiscoveryHeader(title: 'Profile'),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(
+                  CnSpace.margin, CnSpace.md, CnSpace.margin, CnSpace.xl),
+              children: [
+                _Title(),
+                const SizedBox(height: CnSpace.md),
+                if (user != null) _IdentityCard(user: user),
+                const AccountSectionLabel('Account & features'),
+                AccountCard(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: CnSpace.md, vertical: 4),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Padding(
-                        padding: EdgeInsets.fromLTRB(20, 28, 20, 8),
-                        child: Text(
-                          'Profile',
-                          style: TextStyle(
-                              fontSize: 28,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.textPrimary),
-                        ),
-                      ),
-                      _Row(
-                          icon: Icons.receipt_long_outlined,
-                          label: 'Order History',
-                          onTap: () => context.go('/orders')),
-                      _Row(
-                          icon: Icons.person_outline_rounded,
-                          label: 'Account',
-                          onTap: () => context.push('/profile/edit')),
-                      _Row(
-                          icon: Icons.location_on_outlined,
-                          label: 'My Addresses',
-                          onTap: () => context.push('/profile/addresses')),
-                      _Row(
-                          icon: Icons.favorite_border_rounded,
-                          label: 'Favorites',
-                          onTap: () => context.push('/profile/favorites')),
-                      const _RowDivider(),
-                      _Row(
-                          icon: Icons.eco_outlined,
-                          label: 'My Impact',
-                          onTap: () => context.push('/impact')),
-                      if (user != null && user.roles.length > 1)
-                        _Row(
-                          icon: Icons.swap_horiz_rounded,
-                          label: 'Switch Role',
-                          onTap: () =>
-                              _showRoleSwitcher(context, ref, user, role),
-                        ),
-                      if (user != null && !user.isRider)
-                        _Row(
-                          icon: Icons.directions_bike_outlined,
-                          label: 'Earn with ChopNow',
-                          onTap: () => context.push('/become-rider'),
-                        ),
-                      _Row(
-                          icon: Icons.settings_outlined,
-                          label: 'Settings',
-                          onTap: () => context.push('/profile/settings')),
-                      _Row(
-                          icon: Icons.help_outline_rounded,
-                          label: 'Help & FAQ',
-                          onTap: () => _showHelpFAQ(context)),
-                      _Row(
-                          icon: Icons.info_outline_rounded,
-                          label: 'About ChopNow',
-                          onTap: () => _showAboutDialog(context)),
-                      _Row(
-                          icon: Icons.privacy_tip_outlined,
-                          label: 'Privacy Policy',
-                          onTap: () => _showPrivacyPolicy(context)),
-                      const SizedBox(height: 8),
-                      _Row(
-                        icon: Icons.logout_rounded,
-                        label: 'Log out',
-                        showChevron: false,
-                        onTap: () async {
-                          HapticFeedback.mediumImpact();
-                          final confirm = await _showLogoutConfirm(context);
-                          if (confirm == true && context.mounted) {
-                            ref.read(authProvider.notifier).logout();
-                          }
-                        },
-                      ),
-                      const SizedBox(height: 24),
-                      const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 20),
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: Text(
-                            'Version 1.0.0 (1)',
-                            style: TextStyle(
-                                fontSize: 13, color: AppColors.textTertiary),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 32),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-
-          // ── 3. Header content (top layer) ──
-          // Deliberately has NO background color: ColoredBox is opaque to hit
-          // testing, so a colored wrapper here would swallow scroll drags and
-          // taps meant for the list. The green is painted by layer 1 instead;
-          // this layer contributes only its own tappable widgets.
-          // Clipped to exactly the part the rising sheet hasn't covered yet,
-          // which both produces the slide-over reveal and stops the hidden
-          // part from absorbing touches (ClipRect clips hit tests too).
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: ValueListenableBuilder<double>(
-              valueListenable: _scrollOffset,
-              builder: (context, offset, child) {
-                final visible = _headerHeight <= 0
-                    ? 1.0
-                    : ((_headerHeight - offset) / _headerHeight)
-                        .clamp(0.0, 1.0);
-                return ClipRect(
-                  child: Align(
-                    alignment: Alignment.topCenter,
-                    heightFactor: visible,
-                    child: child,
-                  ),
-                );
-              },
-              child: SafeArea(
-                key: _headerKey,
-                bottom: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      ScaleTap(
-                        onTap: () => _showHelpFAQ(context),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 18, vertical: 10),
-                          decoration: BoxDecoration(
-                            color: AppColors.accent,
-                            borderRadius: BorderRadius.circular(100),
-                          ),
-                          child: const Text('Help',
-                              style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 14)),
-                        ),
-                      ),
-                      const SizedBox(height: 28),
-                      ScaleTap(
+                      SettingsRow(
+                        icon: Symbols.person,
+                        label: 'Profile details',
+                        hint: 'Edit',
+                        hintColor: Colors.transparent,
+                        hintTextColor: CnColors.onSurfaceVariant,
                         onTap: () => context.push('/profile/edit'),
-                        child: Row(
-                          children: [
-                            _Avatar(url: avatarUrl, name: name, size: 64),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    name.isEmpty ? 'ChopNow User' : name,
-                                    style: const TextStyle(
-                                        fontSize: 24,
-                                        fontWeight: FontWeight.w800,
-                                        color: Colors.white),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    _roleLabel(role),
-                                    style: TextStyle(
-                                        fontSize: 14,
-                                        color: Colors.white
-                                            .withValues(alpha: 0.85)),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Icon(Icons.chevron_right_rounded,
-                                color: Colors.white.withValues(alpha: 0.85),
-                                size: 26),
-                          ],
+                      ),
+                      const RowDivider(),
+                      SettingsRow(
+                        icon: Symbols.lock,
+                        label: 'Password & Security',
+                        onTap: () => context.push('/profile/settings'),
+                      ),
+                      const RowDivider(),
+                      SettingsRow(
+                        icon: Symbols.location_on,
+                        label: 'My addresses',
+                        onTap: () => context.push('/profile/addresses'),
+                      ),
+                      const RowDivider(),
+                      SettingsRow(
+                        icon: Symbols.favorite,
+                        label: 'Favourites',
+                        iconBackground: CnColors.tertiaryFixed,
+                        iconColor: CnColors.onTertiaryContainer,
+                        hint: favourites == null
+                            ? null
+                            : '$favourites ${favourites == 1 ? 'item' : 'items'}',
+                        hintColor: CnColors.surfaceContainer,
+                        hintTextColor: CnColors.onSurfaceVariant,
+                        onTap: () => context.push('/profile/favorites'),
+                      ),
+                      const RowDivider(),
+                      SettingsRow(
+                        icon: Symbols.compost,
+                        label: 'My Impact',
+                        hint: (meals == null || meals == 0)
+                            ? null
+                            : '$meals ${meals == 1 ? 'meal' : 'meals'}',
+                        hintColor: CnColors.primaryFixed,
+                        hintTextColor: CnColors.onPrimaryFixedVariant,
+                        onTap: () => context.push('/impact'),
+                      ),
+                      const RowDivider(),
+                      SettingsRow(
+                        icon: Symbols.notifications,
+                        label: 'Notifications',
+                        iconBackground: CnColors.secondaryFixed,
+                        iconColor: CnColors.secondary,
+                        hint: unread > 0 ? '$unread new' : null,
+                        onTap: () => context.push('/notifications'),
+                      ),
+                      if (user != null && user.roles.length > 1) ...[
+                        const RowDivider(),
+                        SettingsRow(
+                          icon: Symbols.swap_horiz,
+                          label: 'Switch role',
+                          onTap: () => _showRoleSwitcher(context, ref, user),
                         ),
+                      ],
+                    ],
+                  ),
+                ),
+                if (user != null && !user.isRider) ...[
+                  const SizedBox(height: CnSpace.md),
+                  _PromoCard(
+                    dark: true,
+                    icon: Symbols.electric_bike,
+                    eyebrow: 'Earn with ChopNow',
+                    title: 'Become a ChopNow rider',
+                    body: 'Earn by delivering orders around Kigali.',
+                    action: 'Become a rider',
+                    actionIcon: Symbols.arrow_forward,
+                    onTap: () => context.push('/become-rider'),
+                  ),
+                ],
+                if (!isVendor) ...[
+                  const SizedBox(height: CnSpace.md),
+                  _PromoCard(
+                    dark: false,
+                    icon: Symbols.storefront,
+                    eyebrow: 'Partner with us',
+                    title: 'Sell Surplus on ChopNow',
+                    body: 'Join Kigali bakeries, restaurants and supermarkets '
+                        'turning surplus into revenue.',
+                    action: 'Register as a Vendor',
+                    actionIcon: Symbols.add_business,
+                    onTap: () => context.push('/sell'),
+                  ),
+                ],
+                const AccountSectionLabel('Support & legal'),
+                AccountCard(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: CnSpace.md, vertical: 4),
+                  child: Column(
+                    children: [
+                      SettingsRow(
+                        icon: Symbols.help_center,
+                        label: 'Help & FAQ',
+                        iconBackground: CnColors.surfaceContainerHigh,
+                        onTap: () => context.push('/help'),
+                      ),
+                      const RowDivider(),
+                      SettingsRow(
+                        icon: Symbols.support_agent,
+                        label: 'Contact us',
+                        iconBackground: CnColors.surfaceContainerHigh,
+                        hint: 'Write to us',
+                        hintColor: Colors.transparent,
+                        hintTextColor: CnColors.onSurfaceVariant,
+                        onTap: () => context.push('/contact'),
+                      ),
+                      const RowDivider(),
+                      SettingsRow(
+                        icon: Symbols.description,
+                        label: 'Terms of Service',
+                        iconBackground: CnColors.surfaceContainerHigh,
+                        onTap: () => context.push('/legal/terms'),
+                      ),
+                      const RowDivider(),
+                      SettingsRow(
+                        icon: Symbols.verified_user,
+                        label: 'Privacy Policy',
+                        iconBackground: CnColors.surfaceContainerHigh,
+                        onTap: () => context.push('/legal/privacy'),
                       ),
                     ],
                   ),
                 ),
-              ),
+                const SizedBox(height: CnSpace.md),
+                AccountCard(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: CnSpace.md, vertical: 4),
+                  child: SettingsRow(
+                    icon: Symbols.logout,
+                    label: 'Log out',
+                    subtitle: 'Stay signed in to catch breakfast drops',
+                    iconBackground: CnColors.errorContainer,
+                    iconColor: CnColors.onErrorContainer,
+                    labelColor: CnColors.onErrorContainer,
+                    onTap: () => _confirmLogout(context, ref),
+                  ),
+                ),
+                const SizedBox(height: CnSpace.lg),
+                Center(
+                  child: Text(
+                    'ChopNow Rwanda v${AppConstants.appVersion}',
+                    style: CnText.labelMd.copyWith(
+                        color: CnColors.onSurfaceVariant,
+                        fontWeight: FontWeight.w500),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Center(
+                  child: Text(
+                    'Good Food, Not Waste',
+                    style: CnText.labelSm.copyWith(
+                        color: CnColors.outline, fontWeight: FontWeight.w500),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -293,244 +220,78 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
-  Future<bool?> _showLogoutConfirm(BuildContext context) {
-    return showCupertinoDialog<bool>(
+  Future<void> _confirmLogout(BuildContext context, WidgetRef ref) async {
+    HapticFeedback.mediumImpact();
+    final yes = await showDialog<bool>(
       context: context,
       useRootNavigator: false,
-      builder: (ctx) => CupertinoTheme(
-        data: const CupertinoThemeData(primaryColor: AppColors.primary),
-        child: CupertinoAlertDialog(
-          title: const Text('Log out'),
-          content: const Text('Are you sure you want to log out?'),
-          actions: [
-            CupertinoDialogAction(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
-            ),
-            CupertinoDialogAction(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Yes'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showHelpFAQ(BuildContext context) {
-    showDialog(
-      context: context,
-      useRootNavigator: false,
-      builder: (_) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Help & FAQ',
-            style: TextStyle(
-                fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
-        content: const Text(
-          'Frequently Asked Questions:\n\n'
-          'Q: What is ChopNow?\n'
-          'A: ChopNow helps you rescue surplus food from local restaurants and cafés at a discount, saving money and reducing waste.\n\n'
-          'Q: How do I collect my order?\n'
-          'A: Show the 6-digit pickup code on your tracking screen to the vendor at the counter.',
-          style: TextStyle(color: AppColors.textSecondary, height: 1.5),
-        ),
+      builder: (ctx) => AlertDialog(
+        backgroundColor: CnColors.surface,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(CnRadius.lg)),
+        title: Text('Log out?',
+            style: CnText.headlineMd.copyWith(color: CnColors.primary)),
+        content: Text('You can log back in any time.',
+            style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Close',
-                style: TextStyle(
-                    color: AppColors.primary, fontWeight: FontWeight.bold)),
-          )
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text('Stay signed in',
+                style: CnText.labelLg.copyWith(color: CnColors.primary)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text('Log out',
+                style: CnText.labelLg.copyWith(color: CnColors.error)),
+          ),
         ],
       ),
     );
+    if (yes == true) ref.read(authProvider.notifier).logout();
   }
 
-  void _showAboutDialog(BuildContext context) {
-    showDialog(
+  void _showRoleSwitcher(BuildContext context, WidgetRef ref, AppUser user) {
+    String label(String r) => switch (r) {
+          'business_owner' => 'Business owner',
+          'rider' => 'Rider',
+          _ => 'Customer',
+        };
+    showModalBottomSheet<void>(
       context: context,
-      useRootNavigator: false,
-      builder: (_) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('About ChopNow',
-            style: TextStyle(
-                fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
-        content: const Text(
-          'ChopNow is dedicated to eliminating food waste while making premium food affordable for everyone. Join us in sustaining tomorrow, one meal at a time.',
-          style: TextStyle(color: AppColors.textSecondary, height: 1.5),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cool!',
-                style: TextStyle(
-                    color: AppColors.primary, fontWeight: FontWeight.bold)),
-          )
-        ],
-      ),
-    );
-  }
-
-  void _showPrivacyPolicy(BuildContext context) {
-    showDialog(
-      context: context,
-      useRootNavigator: false,
-      builder: (_) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Privacy Policy',
-            style: TextStyle(
-                fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
-        content: const Text(
-          'We value your privacy. ChopNow secure-stores only data needed to complete your orders, match delivery partners, and ensure safety. Your private info is never sold.',
-          style: TextStyle(color: AppColors.textSecondary, height: 1.5),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Close',
-                style: TextStyle(
-                    color: AppColors.primary, fontWeight: FontWeight.bold)),
-          )
-        ],
-      ),
-    );
-  }
-
-  static String _roleLabel(String role) => switch (role) {
-        'business_owner' => 'Business Owner',
-        'rider' => 'Rider',
-        _ => 'Consumer',
-      };
-
-  void _showRoleSwitcher(
-      BuildContext context, WidgetRef ref, AppUser? appUser, String current) {
-    final List<String> roles = (appUser?.roles ?? const ['consumer'])
-        .map((e) => e.toString())
-        .toList();
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: AppColors.surface,
+      backgroundColor: CnColors.surface,
+      showDragHandle: true,
       shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (_) => Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                    color: AppColors.border,
-                    borderRadius: BorderRadius.circular(2))),
-            const SizedBox(height: 20),
-            const Text('Switch Role',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 16),
-            ...roles.map((r) => ListTile(
-                  leading: Icon(
-                      r == current
-                          ? Icons.radio_button_checked
-                          : Icons.radio_button_off,
-                      color: AppColors.primary),
-                  title: Text(_roleLabel(r),
-                      style: const TextStyle(fontWeight: FontWeight.w600)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(CnRadius.lg))),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+              CnSpace.margin, 0, CnSpace.margin, CnSpace.md),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Switch role',
+                  style: CnText.headlineMd.copyWith(color: CnColors.primary)),
+              const SizedBox(height: 8),
+              for (final r in user.roles.where((r) => r != 'admin'))
+                SettingsRow(
+                  icon: r == user.activeRole
+                      ? Symbols.radio_button_checked
+                      : Symbols.radio_button_unchecked,
+                  label: label(r),
+                  chevron: false,
                   onTap: () async {
                     await ref.read(authProvider.notifier).switchRole(r);
-                    if (context.mounted) {
-                      Navigator.pop(context);
-                      final target = switch (r) {
-                        'business_owner' => '/business/dashboard',
-                        'rider' => '/rider/dashboard',
-                        _ => '/home',
-                      };
-                      context.go(target);
-                    }
+                    if (!ctx.mounted) return;
+                    Navigator.pop(ctx);
+                    if (!context.mounted) return;
+                    context.go(switch (r) {
+                      'business_owner' => '/business/dashboard',
+                      'rider' => '/rider/dashboard',
+                      _ => '/home',
+                    });
                   },
-                )),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Avatar extends StatelessWidget {
-  final String? url;
-  final String name;
-  final double size;
-  const _Avatar({this.url, required this.name, required this.size});
-
-  @override
-  Widget build(BuildContext context) {
-    final initials = name.isNotEmpty
-        ? name
-            .split(' ')
-            .take(2)
-            .map((w) => w.isEmpty ? '' : w[0].toUpperCase())
-            .join()
-        : '?';
-    return CircleAvatar(
-      radius: size / 2,
-      backgroundColor: AppColors.primaryLight.withValues(alpha: 0.9),
-      backgroundImage: url != null &&
-              url!.isNotEmpty &&
-              (url!.startsWith('http://') || url!.startsWith('https://'))
-          ? NetworkImage(url!)
-          : null,
-      child: url == null ||
-              url!.isEmpty ||
-              !(url!.startsWith('http://') || url!.startsWith('https://'))
-          ? Text(initials,
-              style: TextStyle(
-                  fontSize: size * 0.35,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white))
-          : null,
-    );
-  }
-}
-
-/// A single flat, borderless profile list row: outline icon, label, chevron.
-/// Deliberately no background chip or subtitle — matches a plain settings-list style.
-class _Row extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final bool showChevron;
-  const _Row({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.showChevron = true,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-          child: Row(
-            children: [
-              Icon(icon, size: 24, color: AppColors.textPrimary),
-              const SizedBox(width: 18),
-              Expanded(
-                child: Text(label,
-                    style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.textPrimary)),
-              ),
-              if (showChevron)
-                const Icon(Icons.chevron_right_rounded,
-                    color: AppColors.textTertiary, size: 22),
+                ),
             ],
           ),
         ),
@@ -539,11 +300,230 @@ class _Row extends StatelessWidget {
   }
 }
 
-class _RowDivider extends StatelessWidget {
-  const _RowDivider();
+class _Title extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-        child: Divider(height: 1, color: AppColors.border),
-      );
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Settings',
+                  style: CnText.displayMd.copyWith(color: CnColors.primary)),
+              const SizedBox(height: 2),
+              Text('Manage your ChopNow Kigali account',
+                  style: CnText.bodyMd
+                      .copyWith(color: CnColors.onSurfaceVariant)),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        Container(
+          margin: const EdgeInsets.only(top: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: CnColors.secondaryFixed,
+            borderRadius: BorderRadius.circular(CnRadius.full),
+          ),
+          child: Text('KIGALI ZONE',
+              style: CnText.labelSm
+                  .copyWith(color: CnColors.onSecondaryContainer)),
+        ),
+      ],
+    );
+  }
+}
+
+class _IdentityCard extends StatelessWidget {
+  const _IdentityCard({required this.user});
+
+  final AppUser user;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = displayName(user.firstName, user.lastName, fallback: 'Your account');
+    return AccountCard(
+      child: Row(
+        children: [
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              ProfileAvatar(
+                initials: initialsOf(user.firstName, user.lastName),
+                url: user.avatar,
+                size: 56,
+              ),
+              Positioned(
+                right: -2,
+                bottom: -2,
+                child: Container(
+                  width: 20,
+                  height: 20,
+                  decoration: BoxDecoration(
+                    color: CnColors.secondaryContainer,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                        color: CnColors.surfaceContainerLowest, width: 2),
+                  ),
+                  child: const Icon(Symbols.eco,
+                      size: 11, color: CnColors.primary),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(width: CnSpace.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: CnText.titleSm.copyWith(color: CnColors.primary)),
+                Text(user.email,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: CnText.labelMd.copyWith(
+                        color: CnColors.onSurfaceVariant,
+                        fontWeight: FontWeight.w400)),
+              ],
+            ),
+          ),
+          Semantics(
+            button: true,
+            label: 'Edit profile',
+            excludeSemantics: true,
+            onTap: () => context.push('/profile/edit'),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => context.push('/profile/edit'),
+              child: Container(
+                width: 48,
+                height: 48,
+                alignment: Alignment.center,
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: const BoxDecoration(
+                    color: CnColors.surfaceContainer,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Symbols.edit,
+                      size: 18, color: CnColors.primary),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The rider and vendor invitation cards.
+class _PromoCard extends StatelessWidget {
+  const _PromoCard({
+    required this.dark,
+    required this.icon,
+    required this.eyebrow,
+    required this.title,
+    required this.body,
+    required this.action,
+    required this.actionIcon,
+    required this.onTap,
+  });
+
+  final bool dark;
+  final IconData icon;
+  final String eyebrow;
+  final String title;
+  final String body;
+  final String action;
+  final IconData actionIcon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = dark ? CnColors.onPrimary : CnColors.primary;
+    final muted = dark ? CnColors.onPrimaryContainer : CnColors.onSurfaceVariant;
+    return AccountCard(
+      color: dark ? CnColors.forest : CnColors.secondaryFixed.withValues(alpha: 0.55),
+      padding: const EdgeInsets.all(CnSpace.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: dark
+                      ? CnColors.onPrimary.withValues(alpha: 0.12)
+                      : CnColors.secondaryContainer,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon,
+                    size: 22,
+                    color: dark ? CnColors.sunnyYellow : CnColors.primary),
+              ),
+              const SizedBox(width: CnSpace.md - 4),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(eyebrow.toUpperCase(),
+                        style: CnText.labelSm.copyWith(
+                            color: dark
+                                ? CnColors.sunnyYellow
+                                : CnColors.secondary)),
+                    Text(title, style: CnText.titleSm.copyWith(color: fg)),
+                    const SizedBox(height: 2),
+                    Text(body, style: CnText.bodyMd.copyWith(color: muted)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: CnSpace.md - 4),
+          dark
+              ? Semantics(
+                  button: true,
+                  label: action,
+                  excludeSemantics: true,
+                  onTap: onTap,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onTap,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 40),
+                      child: Row(
+                        children: [
+                          Text(action,
+                              style: CnText.labelLg
+                                  .copyWith(color: CnColors.sunnyYellow)),
+                          const SizedBox(width: 6),
+                          Icon(actionIcon,
+                              size: 18, color: CnColors.sunnyYellow),
+                        ],
+                      ),
+                    ),
+                  ),
+                )
+              : CnButton.filled(
+                  label: action,
+                  leading: actionIcon,
+                  height: 46,
+                  background: CnColors.forest,
+                  foreground: CnColors.onPrimary,
+                  shadow: const [],
+                  onPressed: onTap,
+                ),
+        ],
+      ),
+    );
+  }
 }

@@ -177,7 +177,7 @@ class OrderDetailView extends ConsumerWidget {
 
         // ── Pickup pass or delivery details ──
         if (showPass) ...[
-          _PickupPass(order: order, code: code),
+          PickupPassCard(order: order, code: code),
           const SizedBox(height: 24),
         ],
         if (delivery && !cancelled) ...[
@@ -186,7 +186,7 @@ class OrderDetailView extends ConsumerWidget {
         ],
 
         // ── The shop ──
-        _ShopCard(order: order, windowText: windowText, delivery: delivery),
+        OrderShopCard(order: order, windowText: windowText, delivery: delivery),
         const SizedBox(height: 24),
 
         // ── Items ──
@@ -395,17 +395,17 @@ class _CancelledCard extends StatelessWidget {
 }
 
 /// The QR and 6-character code a shop checks at the counter.
-class _PickupPass extends StatefulWidget {
-  const _PickupPass({required this.order, required this.code});
+class PickupPassCard extends StatefulWidget {
+  const PickupPassCard({super.key, required this.order, required this.code});
 
   final Order order;
   final String code;
 
   @override
-  State<_PickupPass> createState() => _PickupPassState();
+  State<PickupPassCard> createState() => _PickupPassCardState();
 }
 
-class _PickupPassState extends State<_PickupPass> {
+class _PickupPassCardState extends State<PickupPassCard> {
   bool _copied = false;
 
   Future<void> _copy() async {
@@ -695,8 +695,9 @@ class _Line extends StatelessWidget {
       );
 }
 
-class _ShopCard extends StatelessWidget {
-  const _ShopCard({
+class OrderShopCard extends StatelessWidget {
+  const OrderShopCard({
+    super.key,
     required this.order,
     required this.windowText,
     required this.delivery,

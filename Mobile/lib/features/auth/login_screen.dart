@@ -98,6 +98,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   // ── Actions ──
   void _submit() {
+    ref.read(loginNoticeProvider.notifier).state = null;
     setState(() {
       _submitted = true;
       _localError = null;
@@ -199,6 +200,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     // not about the fields, so it is shown as a notice above the button.
     final notice =
         _localError ?? (wrongCredentials ? null : serverMessage);
+    final info = ref.watch(loginNoticeProvider);
 
     return CnFormPage(
       onBack: () => context.canPop() ? context.pop() : context.go('/welcome'),
@@ -288,6 +290,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ),
             ),
           ),
+          if (info != null && notice == null) ...[
+            CnBanner.success(info),
+            const SizedBox(height: CnSpace.sm),
+          ],
           if (notice != null) ...[
             CnBanner.error(notice),
             const SizedBox(height: CnSpace.sm),

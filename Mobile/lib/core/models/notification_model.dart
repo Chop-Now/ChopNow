@@ -9,6 +9,15 @@ class AppNotification {
   final DateTime? createdAt;
   final Map<String, dynamic>? metadata;
 
+  /// What the notification is about, when the server links it to something.
+  /// `GET /notifications` fills these (order number and status only);
+  /// `GET /notifications/:id` fills the full order.
+  final String? orderId;
+  final String? orderNumber;
+  final String? listingId;
+  final String? businessId;
+  final String? businessName;
+
   const AppNotification({
     required this.id,
     required this.title,
@@ -17,9 +26,23 @@ class AppNotification {
     required this.isRead,
     this.createdAt,
     this.metadata,
+    this.orderId,
+    this.orderNumber,
+    this.listingId,
+    this.businessId,
+    this.businessName,
   });
 
   factory AppNotification.fromJson(Map<String, dynamic> json) {
+    // A related record is either a bare id or a populated object.
+    String? idOf(dynamic v) {
+      if (v is Map) return (v['_id'] ?? v['id'])?.toString();
+      final s = v?.toString();
+      return (s == null || s.isEmpty) ? null : s;
+    }
+
+    final order = json['relatedOrder'];
+    final business = json['relatedBusiness'];
     return AppNotification(
       id: json['_id'] ?? json['id'] ?? '',
       title: json['title'] ?? '',
@@ -29,9 +52,31 @@ class AppNotification {
       createdAt: json['createdAt'] != null
           ? DateTime.tryParse(json['createdAt'].toString())
           : null,
-      metadata: json['metadata'] as Map<String, dynamic>?,
+      metadata: json['metadata'] is Map
+          ? Map<String, dynamic>.from(json['metadata'] as Map)
+          : null,
+      orderId: idOf(order),
+      orderNumber: order is Map ? order['orderNumber']?.toString() : null,
+      listingId: idOf(json['relatedListing']),
+      businessId: idOf(business),
+      businessName: business is Map ? business['name']?.toString() : null,
     );
   }
+
+  AppNotification copyWith({bool? isRead}) => AppNotification(
+        id: id,
+        title: title,
+        body: body,
+        type: type,
+        isRead: isRead ?? this.isRead,
+        createdAt: createdAt,
+        metadata: metadata,
+        orderId: orderId,
+        orderNumber: orderNumber,
+        listingId: listingId,
+        businessId: businessId,
+        businessName: businessName,
+      );
 
   /// An icon for each kind of notification the server sends
   /// (Backend/models/Notification.js). The last few are older names kept so

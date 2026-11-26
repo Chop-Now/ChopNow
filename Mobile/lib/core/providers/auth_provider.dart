@@ -44,6 +44,10 @@ class AuthError extends AuthState {
 }
 
 // ── Auth Notifier ─────────────────────────────────────────────────────────────
+/// A one-off message for the login screen, for example after a password
+/// change signs this device out. The login screen shows it once and clears it.
+final loginNoticeProvider = StateProvider<String?>((ref) => null);
+
 class AuthNotifier extends StateNotifier<AuthState> {
   AuthNotifier() : super(const AuthInitial()) {
     _checkExistingAuth();
@@ -358,6 +362,45 @@ class AuthNotifier extends StateNotifier<AuthState> {
     } on DioException catch (e) {
       throw ApiException.fromDioError(e);
     }
+  }
+
+  /// Step 1 of changing the password: the server checks the current password
+  /// and emails a 6-digit code to the account's address.
+  Future<void> requestPasswordChangeCode(String currentPassword) async {
+    try {
+      await ApiClient.instance.post(AppEndpoints.passwordRequestOtp,
+          data: {'currentPassword': currentPassword});
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  /// Step 2: the emailed code plus the new password. The server then signs
+  /// the account out everywhere (every earlier token stops working), so this
+  /// device signs out too and the person logs in with the new password.
+  Future<void> changePassword({
+    required String code,
+    required String newPassword,
+  }) async {
+    try {
+      await ApiClient.instance.put(AppEndpoints.changePassword,
+          data: {'otp': code, 'newPassword': newPassword});
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+    await logout();
+  }
+
+  /// Deletes the account for good (`DELETE /users/profile`). The server
+  /// refuses with a reason while an order is in progress, which is thrown as
+  /// an [ApiException] for the screen to show. On success this device signs out.
+  Future<void> deleteAccount() async {
+    try {
+      await ApiClient.instance.delete(AppEndpoints.profile);
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+    await logout();
   }
 
   Future<String> uploadAvatar(String filePath) async {

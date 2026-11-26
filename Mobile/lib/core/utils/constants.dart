@@ -1,4 +1,7 @@
 class AppConstants {
+  /// Shown on the Profile screen. `test/app_version_test.dart` checks it matches pubspec.yaml.
+  static const String appVersion = '1.0.0';
+
   AppConstants._();
 
   // API base URL — points at the deployed Render backend by default, so

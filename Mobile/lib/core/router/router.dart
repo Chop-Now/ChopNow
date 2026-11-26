@@ -31,8 +31,15 @@ import '../../features/orders/order_detail_screen.dart';
 import '../../features/orders/review_screen.dart';
 import '../../features/orders/dispute_screen.dart';
 import '../../features/orders/dispute_submitted_screen.dart';
+import '../../features/notifications/notification_detail_screen.dart';
 import '../../features/notifications/notifications_screen.dart';
 import '../../features/profile/profile_screen.dart';
+import '../../features/help/contact_screen.dart';
+import '../../features/help/help_screen.dart';
+import '../../features/help/legal_screen.dart';
+import '../../features/help/message_sent_screen.dart';
+import '../../features/help/sell_surplus_screen.dart';
+import '../../features/profile/change_password_screen.dart';
 import '../../features/profile/edit_profile_screen.dart';
 import '../../features/profile/addresses_screen.dart';
 import '../../features/impact/badges_screen.dart';
@@ -68,7 +75,14 @@ bool _isGuestBrowsable(String path) =>
     path.startsWith('/browse') ||
     path == '/search' ||
     path.startsWith('/listings/') ||
-    (path.startsWith('/business/') && path.endsWith('/profile'));
+    (path.startsWith('/business/') && path.endsWith('/profile')) ||
+    // Public information anyone may read before signing up: help, contact,
+    // privacy and terms (store reviewers open these signed out) and the
+    // "sell surplus" pitch.
+    path == '/help' ||
+    path.startsWith('/contact') ||
+    path.startsWith('/legal/') ||
+    path == '/sell';
 
 /// Sign-up screens a person must be able to stay on after the account has been
 /// created (the sign-up call signs them in, and these screens finish the job:
@@ -276,6 +290,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           path: '/notifications',
           builder: (_, __) => const NotificationsScreen()),
       GoRoute(
+        path: '/notifications/:id',
+        builder: (_, state) => NotificationDetailScreen(
+            notificationId: state.pathParameters['id']!),
+      ),
+      GoRoute(
           path: '/profile/edit',
           builder: (_, __) => const EditProfileScreen()),
       GoRoute(
@@ -287,6 +306,23 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
           path: '/profile/settings',
           builder: (_, __) => const SettingsScreen()),
+      GoRoute(
+          path: '/profile/password',
+          builder: (_, __) => const ChangePasswordScreen()),
+      GoRoute(path: '/help', builder: (_, __) => const HelpScreen()),
+      GoRoute(path: '/contact', builder: (_, __) => const ContactScreen()),
+      GoRoute(
+        path: '/contact/sent',
+        builder: (_, state) => MessageSentScreen(
+          receipt: state.extra is ContactReceipt
+              ? state.extra as ContactReceipt
+              : null,
+        ),
+      ),
+      GoRoute(
+          path: '/legal/privacy', builder: (_, __) => LegalScreen.privacy()),
+      GoRoute(path: '/legal/terms', builder: (_, __) => LegalScreen.terms()),
+      GoRoute(path: '/sell', builder: (_, __) => const SellSurplusScreen()),
       GoRoute(
         path: '/business/:id/profile',
         builder: (_, state) =>

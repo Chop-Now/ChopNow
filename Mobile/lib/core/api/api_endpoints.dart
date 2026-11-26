@@ -84,9 +84,11 @@ class AppEndpoints {
   static String favoriteBusiness(String id) => '/favorites/$id';
 
   // ── Notifications ─────────────────────────────────────────────────────────
+  static const String contact = '/contact';
   static const String notifications = '/notifications';
   static const String notificationsMarkAllRead = '/notifications/read-all';
   static const String notificationsUnreadCount = '/notifications/unread/count';
+  static String notificationById(String id) => '/notifications/$id';
   static String markNotificationRead(String id) => '/notifications/$id/read';
   static String deleteNotification(String id) => '/notifications/$id';
 

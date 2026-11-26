@@ -168,6 +168,54 @@ root `CLAUDE.md` for everything in `Mobile/`.
   - Tests: `impact_logic_test` (model, badges, series, formats), `impact_test`
     (behaviour, fake server), `flow7_layout_test` (every screen x 6 widths x text
     1.0/1.3, big numbers, long names), `flow7_visual_test` (goldens).
+- **Flow 8 (account, notifications, help) rebuilt:** Notifications (list, detail,
+  empty), Profile hub (`/profile`, a shell tab), Account settings, Edit profile,
+  Change password, Delete account; Help & FAQ, Contact us + Message sent, Privacy
+  Policy, Terms of Service, Sell Surplus. Shared pieces: `features/profile/
+  account_kit.dart` (top bar, card, settings row, avatar). Facts that are not
+  obvious from the code:
+  - **Notification tabs/times/actions are pure rules** in `core/utils/
+    notification_display.dart` (server types are `Backend/models/Notification.js`).
+    A card only offers an action ("View code", "Receipt", "Review"...) when the
+    server linked an order/listing. The list asks for 100 (server default is 20).
+    The detail screen reads `GET /notifications/:id` (marks it read) and, for
+    `order_ready`, reuses `PickupPassCard` / `OrderShopCard` from the order screen.
+  - **Change password has two steps.** Stitch drew one form; the server verifies the
+    current password and EMAILS a 6-digit code (`/users/profile/password/request-otp`),
+    then takes code + new password. When it succeeds the server invalidates every
+    token, so this device signs out and the login screen shows `loginNoticeProvider`.
+  - **Delete account is real now** (`DELETE /users/profile`; the old screen only said
+    "email us"). Wording is what the server does: profile/cart/favourites/notifications
+    are deleted, past orders and payments STAY on record, and it refuses (409, reason
+    shown) while an order is in progress or a shop has money owed. Stitch's "all order
+    history erased" would have been untrue. Apple's token revocation is still open
+    (see Sign in with Apple above).
+  - Not built from Stitch: Edit profile's "Country & City" and "Preferred
+    Neighborhood" (the server stores neither) and "MoMo Verified"; FAQ "Was this
+    helpful?" thumbs (nowhere to store them); the Contact "Priority" row. The old
+    "Active sessions / Sign out all" dialog is gone (it only signed out this device).
+    Kept beyond Stitch: My addresses and Switch role on Profile.
+  - **Privacy and Terms are the website's full text, not Stitch's summary.**
+    `tool/gen_legal_content.py` converts `Frontend/src/Pages/{PrivacyPolicy,
+    TermsOfService,FAQ}.jsx` into `lib/features/help/legal_content.dart`. After the
+    website text changes, run `python tool/gen_legal_content.py` from `Mobile/`;
+    `test/legal_content_test.dart` fails until you do. The FAQ also has two payment
+    answers written for the app (`faq_data.dart`).
+  - Contact posts `{name, email, message, subject, orderNumber}` to `POST /contact`
+    (subject and order number are new, optional); the server returns a `reference`
+    (MSG-XXXXXXXX) that is also in the support email, shown on "Message sent".
+    Support email/phone come from `GET /settings/public` and are hidden when unset.
+  - `/help`, `/contact*`, `/legal/*` and `/sell` are open to signed-out visitors
+    (store reviewers open the privacy policy). The profile screen shows the app
+    version from `AppConstants.appVersion` (a test keeps it equal to pubspec).
+  - "Register your business" on Sell Surplus: signed out -> vendor sign-up; a signed-in
+    customer confirms, gets `business_owner` (`add-role` + `switch-role`) and goes to
+    `/business/create`; a vendor goes to the dashboard.
+  - Tests: `notification_display_test`, `legal_content_test` (pure + website sync),
+    `flow8_test` (behaviour, fake server), `flow8_layout_test` (every screen x 6
+    widths x text 1.0/1.3), `flow8_visual_test` (goldens). In widget tests the helper
+    signs in AFTER the screen is built and the app's start-up auth check can sign the
+    test user out again, so `flow8_test.dart`'s `open()` re-asserts the sign-in.
 - **Flow 2 facts that are not obvious from the code:**
   - Sign-up screens are in `lib/features/auth/`. Rider signs up on the same
     form as a customer, then `addRiderRole()` and `/become-rider`.
