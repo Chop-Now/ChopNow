@@ -27,6 +27,11 @@ Map<String, dynamic> listingJson(
   int quantity = 5,
   String street = 'Nyarutarama, KG 9 Ave',
   double? rating = 4.8,
+  // The shop's map point as the server sends it: [longitude, latitude].
+  List<double>? shopPoint,
+  String? shopType,
+  double? shopRating,
+  int shopReviews = 0,
 }) =>
     {
       '_id': id,
@@ -45,6 +50,11 @@ Map<String, dynamic> listingJson(
         '_id': shopId,
         'name': shop,
         'address': {'street': street},
+        if (shopType != null) 'type': shopType,
+        if (shopPoint != null)
+          'location': {'type': 'Point', 'coordinates': shopPoint},
+        if (shopRating != null)
+          'rating': {'average': shopRating, 'count': shopReviews},
       },
       if (distance != null) 'distance': distance,
       if (rating != null) 'rating': rating,

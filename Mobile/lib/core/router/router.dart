@@ -63,6 +63,7 @@ import '../../features/rider/active_delivery_screen.dart';
 import '../../features/rider/rider_earnings_screen.dart';
 import '../../features/rider/rider_profile_screen.dart';
 import '../../features/rider/become_rider_screen.dart';
+import '../../features/home/browse_map_screen.dart';
 import '../../features/home/browse_screen.dart';
 import '../../features/profile/settings_screen.dart';
 import '../../features/profile/favorites_screen.dart';
@@ -335,6 +336,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         routes: [
           GoRoute(path: '/home', builder: (_, __) => const HomeScreen()),
           GoRoute(path: '/browse', builder: (_, __) => const BrowseScreen()),
+          GoRoute(path: '/browse/map', builder: (_, __) => const BrowseMapScreen()),
           GoRoute(path: '/orders', builder: (_, __) => const OrderHistoryScreen()),
           GoRoute(
               path: '/impact',

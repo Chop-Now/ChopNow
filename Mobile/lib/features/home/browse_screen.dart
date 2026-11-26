@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../ui/cn_tokens.dart';
+import 'browse_view_toggle.dart';
 import 'discovery_header.dart';
 import 'discovery_providers.dart';
 
@@ -55,6 +56,15 @@ class BrowseScreen extends ConsumerWidget {
                   style: CnText.bodyMd.copyWith(
                     color: CnColors.onSurfaceVariant,
                     fontWeight: FontWeight.w400,
+                  ),
+                ),
+                const SizedBox(height: CnSpace.md),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: BrowseViewToggle(
+                    mapSelected: false,
+                    onList: () {},
+                    onMap: () => context.go('/browse/map'),
                   ),
                 ),
                 const SizedBox(height: CnSpace.md),
