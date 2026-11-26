@@ -66,7 +66,7 @@ class CartNotifier extends StateNotifier<List<CartItem>> {
       // increment
       final items = [...state];
       final current = items[idx];
-      if (current.quantity < listing.quantity) {
+      if (current.quantity < listing.maxPerCart) {
         items[idx] = current.copyWith(quantity: current.quantity + 1);
         state = items;
         _persist();

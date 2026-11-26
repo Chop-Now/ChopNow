@@ -72,9 +72,6 @@ dependencies:
   share_plus: ^10.0.0
   url_launcher: ^6.3.0
 
-  # Typography
-  google_fonts: ^6.2.1
-
   # Utilities
   logger: ^2.4.0
   equatable: ^2.0.5
@@ -88,6 +85,7 @@ dependencies:
   firebase_crashlytics: ^4.3.10
   sign_in_with_apple: ^7.0.1
   crypto: ^3.0.8
+  material_symbols_icons: ^4.2960.0
 
 dev_dependencies:
   flutter_test:
@@ -116,3 +114,17 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/
+    - assets/brand/
+  fonts:
+    - family: Poppins
+      fonts:
+        - asset: assets/fonts/Poppins-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Poppins-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Poppins-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Poppins-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Poppins-ExtraBold.ttf
+          weight: 800

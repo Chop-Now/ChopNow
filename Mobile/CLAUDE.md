@@ -3,24 +3,213 @@
 This file is a living list of project-specific facts and conventions for this
 Flutter app. Keep entries short and factual. Update it whenever corrected.
 
-## Brand colours
+## Design system (complete rebrand, in progress)
 
-The approved palette (Moringa `#0F3D2E` / Now Yellow `#FFC531` / Pepper
-`#E8552F` / Fufu `#FAF3E4` / Char `#17150F`), its usage proportions, contrast
-pairings, and logo lockups live in the **root `CLAUDE.md`** — single source of
-truth, shared with the web app. Don't duplicate the values here; they drift.
+The app is being rebuilt screen by screen to match the approved Stitch design
+("ChopNow Food Rescue App" project, design system "ChopNow Kigali"). This
+**replaces** the old green/orange brand and the older Moringa palette in the
+root `CLAUDE.md` for everything in `Mobile/`.
 
-Mobile-side notes:
-
-- All colours belong in `lib/core/theme/app_colors.dart` (consumed by
-  `app_theme.dart`). 18 files currently hardcode `Color(0x…)` outside it — a
-  palette migration has to sweep those too, not just retheme `AppColors`.
-- `AppColors` is still on the **legacy** green/orange brand (`primary`
-  `#00A86B`, `accent` `#FF7A00`). The palette swap hasn't happened yet; the
-  web app's Home/FAQ/Privacy/Terms pages are already migrated.
-- `AppColors.success` is currently the same green as the brand `primary`.
-  Moringa is also a green, so when migrating keep success visually distinct
-  from the brand colour or success/error states stop reading correctly.
+- **Tokens:** `lib/ui/cn_tokens.dart` — `CnColors` (exact Stitch tokens),
+  `CnText` (Poppins type scale), `CnSpace`, `CnRadius`, `CnShadow`. New
+  screens use these and nothing else; no ad-hoc hex values.
+- **Widgets:** `lib/ui/widgets/` — `CnButton` (pill: filled / outlined /
+  text), `CnLogoMark` / `CnLogoLockup` / `CnAppIconBadge` (logo with rounded
+  edges, drawn from `assets/brand/logo_mark.svg`), `CnPageDots`.
+- **Fonts:** Poppins is bundled in `assets/fonts` (no runtime font download).
+  Icons are Material Symbols via `material_symbols_icons` (same names as the
+  Stitch HTML, e.g. `Symbols.arrow_forward`).
+- **Light only.** The design has no dark variant; `main.dart` forces light and
+  caps system text size at 130%.
+- **Legacy bridge:** `AppColors` / `AppTypography` still exist but now map to
+  the new palette so screens not yet rebuilt compile and look on-brand. Delete
+  them when the last old screen is replaced.
+- **Rebuilt so far:** splash, onboarding (3 slides), welcome, and all of flow 2
+  (choose role, customer/rider account, vendor step 1 + 2, verify email, email
+  verified, log in, 3-step password reset + success). Everything else is still
+  the old UI until its flow is rebuilt.
+- **Flow 3 (discovery) rebuilt:** Home, Search (suggestions, results, filters
+  sheet, no results), Browse (category tiles), category list, Favourites (+
+  empty), vendor store (+ guest "log in to add" sheet), and the consumer
+  bottom bar. **Not done:** the Browse map view (needs real map tiles and shop
+  coordinates). Facts that are not obvious from the code:
+  - The consumer bar is `CnBottomNav` (Home, Browse, Orders, Impact, Profile;
+    dark forest bar, yellow active tab). Stitch drew it light on some screens
+    and dark on others; the app uses dark everywhere. The cart is opened from
+    the header bag, not a tab. `/impact` is now a shell route so the bar shows.
+  - Data/filters live in `features/home/discovery_providers.dart`
+    (`filterListings` is pure; Home, Search, Category and the filters sheet's
+    live count all use it). Category chips map to the server's category keys
+    (`fruit-veg`, `baked-goods`, `meals`, `dairy`, `beverages`, `pantry`);
+    "Organic Veggies" and "Fresh Fruits" share `fruit-veg`.
+  - Stitch's Dietary (Vegetarian/Vegan/Halal) and Fulfillment filters were NOT
+    built: the backend stores neither. The sheet has "Avoid allergens"
+    instead, which only hides deals whose shop lists that allergen. "Trending
+    searches" are the titles of deals on offer now (the server has no trend
+    data). Recent searches are kept on the phone (SharedPreferences).
+  - Add-to-cart and favourite go through `listing_actions.dart`; a signed-out
+    visitor gets `showGuestPrompt` (cn_guest_sheet.dart) instead.
+  - Category tiles use a brand gradient plus a large emoji because the Stitch
+    photos need a Google sign-in; drop real photos into the tile when ready.
+  - Tests: `discovery_kit.dart` (fixtures + fake server), `home_test`,
+    `search_test`, `browse_test`, `listing_display_test`,
+    `discovery_layout_test` (every screen x 6 sizes x text 1.0/1.3),
+    `discovery_visual_test` (goldens).
+- **Flow 4 (product and cart) rebuilt:** product page (+ sold-out / over
+  view with similar deals), the "Added to your cart!" sheet, and the cart in
+  Pickup and Delivery modes. Facts that are not obvious from the code:
+  - The cart owns the Pickup/Delivery switch (`fulfillmentProvider`) and a
+    courier note (`deliveryNotesProvider`); checkout starts on that choice and
+    sends the note as `deliveryDetails.instructions` (capped at 200 chars).
+    The cart does NOT quote a delivery fee: the courier prices the exact
+    address at checkout (see the Courier section), so the cart says so.
+  - `/cart` is a root route (own back button and checkout bar), not a shell
+    tab, so there is no second bottom bar under the checkout bar.
+  - The product page shows only what the server has: allergens, CO2 saved,
+    stock ("Only N left" at 5 or fewer), the pickup window. Stitch's
+    Ingredients, Vegetarian badge and "Limit per customer" are not built (no
+    such fields), and "Notify me when available" is not built (no endpoint).
+  - Quantity is capped at the shop's stock; the product stepper adds N copies
+    through `CartNotifier.addItem`, which also caps at stock.
+  - Tests: `product_cart_test`, `flow4_layout_test`, `flow4_visual_test`.
+- **Flow 5 (payment) rebuilt:** the Payment screen (`cart/checkout_screen.dart`,
+  route `/checkout`), the Mobile Money number sheet, "Check your phone", the
+  failure screen, and the order confirmation (paid pickup / paid delivery /
+  pay in person). Facts that are not obvious from the code:
+  - A mobile-money payment is one `PaymentSession` (`features/payment/
+    payment_session.dart`): it places the order lazily (only after the person
+    confirms their number, so closing the sheet creates nothing), asks
+    `/payments/deposit` for the prompt, then watches the live order feed plus
+    polling for 2 minutes. A retry after a failure reuses the same order; it
+    never places a second one. The countdown counts one-second ticks, not the
+    wall clock, so it is testable.
+  - Only a provider-declined payment says "No amount was charged". A timeout
+    says the order will update on its own if they did approve, because an
+    approval can still arrive after our wait.
+  - The number field refuses a number on the other network (MTN is 78/79,
+    Airtel 72/73) before anything is created.
+  - Checkout works out the selected address BEFORE building the quote
+    signature; the old order priced a courier delivery twice on first open.
+  - The old `showMobileMoneyPaymentSheet` is gone. "Complete payment" on an
+    unpaid order (order_detail_screen) uses the same session + number sheet.
+  - The confirmation reads the order (`orderNumber`, `pickupDetails.pickupCode`,
+    `deliveryDetails.estimatedDeliveryTime`). The server has no delivery
+    verification code, so Stitch's "Delivery verification code" card is not built.
+  - Tests: `payment_checkout_test`, `payment_flow_test`, `flow5_layout_test`,
+    `flow5_visual_test`. In widget tests, drive `session.start()` with pumps
+    (awaiting HTTP directly hangs under the fake clock) and let a started
+    session run out (`pump(3 minutes)`) so no timer is left pending.
+- **Flow 6 (orders and tracking) rebuilt:** Order history (Active / Past), Order
+  details, Track order, the Cancel sheet, the review ("Order delivered - rate"),
+  Report a problem and Report received. Facts that are not obvious from the code:
+  - Shared pieces are in `features/orders/widgets/order_kit.dart` (top bar with
+    back / Help / profile, status pill, stepper, card, Help sheet). What an order
+    prints (number, shop, steps, status words, refund wording, impact) is in
+    `core/utils/order_display.dart`; filters and the reorder plan are in
+    `core/utils/order_filters.dart`. Both are pure and unit-tested.
+  - **The server does not send a listing's pickup window with an order.** It is
+    read from the listings (`orderPickupWindowProvider`, one `/listings/:id` per
+    item). This also fixes the Flow 5 confirmation, whose pickup window never
+    showed in production.
+  - The orders list is fetched with `limit=100` (the server default is 10).
+    `Order.isActive` now includes `preparing` (such an order used to be in no tab).
+  - Stitch features NOT built because the server has nowhere to keep them:
+    review "highlight" chips (the server stores a 1-5 rating and a 500-char
+    comment), a cancel reason (the server ignores a customer's reason), dispute
+    photos (the server wants photo URLs and there is no customer upload route),
+    and the rider's live name/number for a courier booking (a courier delivery
+    has a booking reference and the delivery help line instead; a name, number
+    and live point appear only when the delivery record has them).
+  - Stitch's support address `support@chopnow.com` is a placeholder in the
+    backend. Support phone/email come from `GET /settings/public`
+    (`supportPhone`, `supportEmail`); a line is hidden when the server has none.
+  - The cancel sheet only promises a refund for a mobile-money order that was
+    really paid, and says "as the payment provider allows" (no time promise);
+    the amount shown is "You paid", not a refund figure.
+  - "Reorder" adds only what is still on offer (each listing re-read, capped at
+    its stock), says what was left out, and opens the shop if nothing is left.
+  - `/orders/:id/tracking` shows the order itself for a pickup order; the map
+    draws only real points (delivery record or shop/drop-off coordinates), none
+    invented. "Pickup QR" encodes the 6-character pickup code.
+  - The report's case reference is the last 6 characters of the dispute id (the
+    server has no ticket number). Text uses plain "CO2" (no subscript two):
+    Poppins has no subscript-2 glyph.
+  - Tests: `order_display_test` (pure rules), `orders_test` (behaviour with a fake
+    server; uses `helpers/orders_host.dart` / `orders_kit.dart`),
+    `flow6_layout_test` (every screen x 6 widths x text 1.0/1.3),
+    `flow6_visual_test` (goldens). Behaviour tests use a tall surface because a
+    ListView builds only what is on screen.
+- **Flow 7 (impact) rebuilt:** My Impact (`/impact`, a shell tab), Impact over
+  time (`/impact/over-time`), Your Badges (`/impact/badges`) with the badge
+  detail sheet, and How we calculate impact (`/impact/how-it-works`). The old
+  `impact_dashboard_screen.dart` is gone. Facts that are not obvious from the code:
+  - Data: `GET /analytics/impact/my` (totals + the last 12 months) typed as
+    `Impact` (`core/models/impact_model.dart`, `impactProvider`), and the public
+    `GET /analytics/impact/methodology` as `ImpactMethod`. A signed-out visitor
+    never asks the server (My Impact shows "Log in to see your impact").
+  - **The server has no badge system and never records when a badge was earned.**
+    Badges are worked out in `core/utils/impact_badges.dart` from the real totals
+    (First Rescue 1 meal, Food Waste Warrior 20 meals, Carbon Crusader 50 kg
+    CO2e, Kigali Legend 100 meals). A badge is earned when the total passes its
+    target; no earned-on date and no "Verified" are shown. Stitch's other badges
+    (Kimironko Hero, Weekend Savior...) depend on data we do not have.
+  - Impact over time offers Week and Month only. Month = the server's 12 months;
+    Week = the last 7 days built from the person's own completed orders
+    (`order.impact`, by completion day). Stitch's Year tab is not built: the
+    server reports only 12 months, so there is no honest per-year figure.
+  - Recent rescues come from the orders list (completed orders with `impact`).
+  - **The factor table is the server's**, not Stitch's (Stitch invented
+    categories such as "Organic Veggies"/"Instant Food" and numbers). Categories
+    the server marks `basis: estimate` get a "*" and a footnote. The text says
+    methane avoided from landfill is NOT counted (it is not), unlike Stitch's copy.
+  - "Share my impact" uses share_plus with only real totals (`shareText`).
+  - Text uses "CO2" (Poppins has no subscript two); `Order` impact figures are
+    already net of refunds (`reversedFraction`).
+  - Tests: `impact_logic_test` (model, badges, series, formats), `impact_test`
+    (behaviour, fake server), `flow7_layout_test` (every screen x 6 widths x text
+    1.0/1.3, big numbers, long names), `flow7_visual_test` (goldens).
+- **Flow 2 facts that are not obvious from the code:**
+  - Sign-up screens are in `lib/features/auth/`. Rider signs up on the same
+    form as a customer, then `addRiderRole()` and `/become-rider`.
+  - The sign-up call signs the person in immediately, so the router
+    (`_isSignedInAuthFlow`) lets a signed-in person stay on
+    `/auth/register/account`, `/auth/register/vendor/location`,
+    `/auth/verify-email` and `/auth/email-verified`. Any other `/auth/*` path
+    sends a signed-in person home. Add new post-sign-up screens to that list.
+  - Email verification is by emailed **link** (not a typed code); the verify
+    screen resends it and re-reads the profile ("I have verified my email").
+  - Vendor sign-up = `registerAsBusinessOwner` (adds the role with
+    `switchToNew: true`, otherwise the server keeps them on "consumer" and
+    `/business/*` bounces to `/home`) then `createBusiness`. If the account is
+    made but the shop fails, the screen stays signed in and the button becomes
+    "Save my shop", which retries only the shop. A shop is sent a map point
+    only if a real one was found (GPS or geocoded inside Rwanda); never a guess.
+  - Password reset checks the code with `/users/verify-reset-otp` (does not use
+    the code up) before the new-password step; the server also requires a
+    lowercase letter, so the checklist has a fourth row beyond Stitch's three.
+  - Login dropped the old "who's chopping" role step and the phone-OTP tab (not
+    in the Stitch design); the server's active role decides where you land.
+  - `CnTextField` switches every `InputDecoration` border off explicitly: the
+    app theme sets enabled/focused borders and `InputDecoration.collapsed`
+    does not override them, which drew a second outline inside each field.
+- **Deliberate deviations from Stitch (flow 2):** type cards and role subtitles
+  wrap instead of truncating; the verify-email envelope is Now Yellow (Stitch's
+  dark gold nearly vanishes on the forest tile); the vendor map preview is a
+  drawn street map, not a photo; the logo mark has rounded edges (requested).
+- **Tests:** `test/ui/auth_flow_test.dart` (behaviour, fake server),
+  `auth_layout_test.dart` (every screen x 6 phone sizes x text 1.0/1.3),
+  `auth_visual_test.dart` (goldens, `--run-skipped --tags golden`). Tests that
+  sign in must close the real Socket.IO client (`testAuth` helper), or the test
+  ends with a pending 20 s timer.
+- **Git safety:** tag `pre-stitch-ui-replacement` marks the last commit with
+  the old UI (`git checkout pre-stitch-ui-replacement -- Mobile/lib` to see it).
+- **Visual snapshots:** `flutter test --run-skipped --tags golden
+  --update-goldens test/ui` writes PNGs to `test/ui/goldens/` for comparison
+  with Stitch. They are skipped in normal runs (font rendering differs by OS).
+- **Stitch reference:** a screen's exact HTML/CSS can be copied from Stitch
+  with Export → Code to Clipboard (one screen at a time, max 16 per export).
+  The hero photos in Stitch need a Google sign-in; capture them from the
+  canvas instead of downloading the links.
 
 ## Stack
 
@@ -238,3 +427,38 @@ Backend commits: b3a0e54 (Moving Man courier), d07e8fd (vendor requirements), 1f
   `e.toString()` (that is Dio's raw text).
 - **Not done / still to check on a real device:** the rider role's screens were left as they were (a courier
   delivery has no app rider); the new screens were tested with fakes, not on a phone.
+
+## Backend additions for the app (Nov 2026) - these REPLACE the "not built" notes above
+
+The Stitch features that were left out because the server could not store them
+are now built. Every backend change is additive (new optional fields and
+endpoints, nothing renamed or retyped), so the web app is unaffected.
+
+| Feature | Backend | App |
+| ------- | ------- | --- |
+| Dietary tags, ingredients, limit per customer | `Listing.dietary` (vegetarian, vegan, halal, gluten-free), `.ingredients` (500), `.limitPerCustomer` (1-100); limit enforced in `checkoutService.buildQuote` across a person's non-cancelled orders | Filters sheet "Dietary preferences" (client-side, vegan counts as vegetarian); product page badges, Ingredients card, "Limit N per customer" stepper cap; cart cap (`Listing.maxPerCart`) |
+| Fulfillment filter | the existing vendor-set `Listing.fulfillment`; checkout already refuses delivery for a "pickup" listing | Pickup (= everything) / Delivery (= `fulfillment == delivery`) cards |
+| Notify me when available | `StockAlert` + `GET/POST/DELETE /listings/:id/notify-me`; fired (once) when a shop restocks/reactivates or a cancelled order puts items back; new notification type `listing_back_in_stock` | button inside the sold-out product card |
+| Trending searches | `SearchTerm` (cleaned words + a daily count, no user data, 30-day TTL), `GET /listings/trending` (a word needs 3+ searches) | Search "Trending searches in Kigali" (hidden until the server has some) |
+| Cancel reason | `Order.cancellation {by, reason, at}`, saved by `PUT /orders/:id/cancel` | reason list on the cancel sheet (none preselected, optional) |
+| Dispute photos + ticket number | `POST /disputes/evidence` (images, max 3 x 5 MB, Cloudinary), `evidence` accepts only our Cloudinary https links; `Dispute.ticketNumber` (TKT-XXXXXXXX) | add-photos grid (image_picker), receipt shows the ticket |
+| Review highlights | `Review.tags` from `config/reviewTags.js`, `GET /reviews/tags` | highlight chips ("Fast Delivery" only for delivery orders) |
+| Pickup window on orders | `timeWindow` added to the order listing populate | used first; `orderPickupWindowProvider` is the fallback for an older server |
+| Browse map point | shop `location` added to the listing populate | available for the Browse map view (still to build) |
+| Badges with dates, Week/Year impact | `GET /analytics/impact/badges` (earned-on date worked out from counted orders, nothing stored), `GET /analytics/impact/series?range=week\|month\|year` (Kigali time) | server badges ("Earned 12 Oct"); Week/Month/Year; both fall back to the old local logic on an older server |
+
+Not built, because they depend on the courier (Moving Man has no tracking or
+handover-code API): a rider name/number/live point for courier deliveries, and a
+delivery verification code. Real support contact details are set in the admin
+platform settings (`supportEmail`, `supportPhone`), not in code.
+
+Known limit: the per-customer limit is checked when a quote/checkout is built,
+not inside the stock-reserving transaction, so two requests fired at the same
+instant could together pass it. A shop that needs a hard cap should also keep
+`inventory.quantity` small.
+
+Running the backend tests: they need a MongoDB on `localhost:27017` and must run
+one suite at a time (`npx cross-env NODE_ENV=test jest --runInBand`): the suites
+share one database. Checkout uses transactions, so use a replica set (a
+single-node `--replSet` instance works); the test setup refuses any URI that
+contains `replicaSet` or is not clearly a test database.

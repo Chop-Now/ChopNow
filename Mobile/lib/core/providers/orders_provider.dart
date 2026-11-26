@@ -2,10 +2,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api/api_client.dart';
 import '../api/api_endpoints.dart';
 import '../models/order_model.dart';
+import '../utils/listing_display.dart';
+import '../utils/order_display.dart';
+import 'listings_provider.dart';
 
 // ── Orders list provider ──────────────────────────────────────────────────────
 final ordersProvider = FutureProvider<List<Order>>((ref) async {
-  final response = await ApiClient.instance.get('${AppEndpoints.orders}?role=consumer');
+  // The server pages 10 at a time by default; a person's history is shown whole.
+  final response = await ApiClient.instance.get(
+    AppEndpoints.orders,
+    queryParameters: {'role': 'consumer', 'limit': 100},
+  );
   final data = response.data;
   final List items;
   if (data is List) {
@@ -18,6 +25,44 @@ final ordersProvider = FutureProvider<List<Order>>((ref) async {
     items = [];
   }
   return items.map((e) => Order.fromJson(e as Map<String, dynamic>)).toList();
+});
+
+// ── Orders the person has already reviewed (order id -> stars) ───────────────
+final myReviewsProvider = FutureProvider<Map<String, int>>((ref) async {
+  final response = await ApiClient.instance.get(AppEndpoints.myReviews);
+  final data = response.data;
+  final list = data is List
+      ? data
+      : data is Map
+          ? (data['reviews'] ?? data['data'] ?? const []) as List
+          : const [];
+  final out = <String, int>{};
+  for (final r in list) {
+    if (r is! Map) continue;
+    final order = r['order'];
+    final id = order is Map ? (order['_id'] ?? order['id']) : order;
+    final rating = r['rating'];
+    if (id != null && rating is num) out['$id'] = rating.toInt();
+  }
+  return out;
+});
+
+// ── When an order can be collected ───────────────────────────────────────────
+// The server does not send a listing's pickup window with an order, so it is
+// read from the listings themselves. [listingIdsKey] is `Order.listingIdsKey`.
+final orderPickupWindowProvider =
+    FutureProvider.family<PickupWindow?, String>((ref, listingIdsKey) async {
+  if (listingIdsKey.isEmpty) return null;
+  final windows = <PickupWindow>[];
+  for (final id in listingIdsKey.split(',')) {
+    try {
+      final l = await ref.watch(listingDetailProvider(id).future);
+      windows.add((from: l.availableFrom, until: l.endsAt));
+    } catch (_) {
+      // A listing that can no longer be read just has no window to show.
+    }
+  }
+  return overlapOf(windows);
 });
 
 // ── Single order detail ───────────────────────────────────────────────────────

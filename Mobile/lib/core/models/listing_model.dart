@@ -9,6 +9,7 @@ class Listing {
   final String? category;
   final String? status;
   final DateTime? expiresAt;
+  final DateTime? availableFrom;
   final DateTime? availableUntil;
   final Map<String, dynamic>? business;
   final double? distance;
@@ -21,6 +22,18 @@ class Listing {
   final double? carbs;
   final double? fats;
 
+  /// Dietary tags the shop vouches for: vegetarian, vegan, halal, gluten-free.
+  final List<String> dietary;
+
+  /// What is in it, as the shop wrote it.
+  final String? ingredients;
+
+  /// The most one person may buy across their orders; null = no limit.
+  final int? limitPerCustomer;
+
+  /// 'pickup' or 'delivery': whether the shop offers delivery for this deal.
+  final String? fulfillment;
+
   const Listing({
     required this.id,
     required this.title,
@@ -32,6 +45,7 @@ class Listing {
     this.category,
     this.status,
     this.expiresAt,
+    this.availableFrom,
     this.availableUntil,
     this.business,
     this.distance,
@@ -43,6 +57,10 @@ class Listing {
     this.protein,
     this.carbs,
     this.fats,
+    this.dietary = const [],
+    this.ingredients,
+    this.limitPerCustomer,
+    this.fulfillment,
   });
 
   factory Listing.fromJson(Map<String, dynamic> json) {
@@ -95,6 +113,14 @@ class Listing {
                 (json['timeWindow'] as Map)['availableUntil'].toString())
             : null);
 
+    final parsedAvailableFrom = json['availableFrom'] != null
+        ? DateTime.tryParse(json['availableFrom'].toString())
+        : (json['timeWindow'] is Map &&
+                (json['timeWindow'] as Map)['availableFrom'] != null
+            ? DateTime.tryParse(
+                (json['timeWindow'] as Map)['availableFrom'].toString())
+            : null);
+
     // 5. Parse business info safely
     Map<String, dynamic>? businessMap;
     final rawBusiness = json['business'];
@@ -136,6 +162,14 @@ class Listing {
       parsedFats = (rawNutritional['fats'] as num?)?.toDouble();
     }
 
+    // 9. Dietary tags, ingredients, per-customer limit, delivery
+    final rawDietary = json['dietary'];
+    final dietaryList = rawDietary is List
+        ? rawDietary.map((e) => e.toString()).toList()
+        : <String>[];
+    final rawIngredients = json['ingredients']?.toString().trim();
+    final rawLimit = json['limitPerCustomer'];
+
     return Listing(
       id: json['_id'] ?? json['id'] ?? '',
       title: json['title'] ?? json['name'] ?? '',
@@ -149,6 +183,7 @@ class Listing {
       expiresAt: json['expiresAt'] != null
           ? DateTime.tryParse(json['expiresAt'].toString())
           : parsedAvailableUntil,
+      availableFrom: parsedAvailableFrom,
       availableUntil: parsedAvailableUntil,
       business: businessMap,
       distance: (json['distance'] as num?)?.toDouble(),
@@ -160,6 +195,12 @@ class Listing {
       protein: parsedProtein,
       carbs: parsedCarbs,
       fats: parsedFats,
+      dietary: dietaryList,
+      ingredients:
+          rawIngredients == null || rawIngredients.isEmpty ? null : rawIngredients,
+      limitPerCustomer:
+          rawLimit is num && rawLimit >= 1 ? rawLimit.toInt() : null,
+      fulfillment: json['fulfillment']?.toString(),
     );
   }
 
@@ -176,6 +217,7 @@ class Listing {
         'category': category,
         'status': status,
         'expiresAt': expiresAt?.toIso8601String(),
+        'availableFrom': availableFrom?.toIso8601String(),
         'availableUntil': availableUntil?.toIso8601String(),
         'business': business,
         'distance': distance,
@@ -187,11 +229,28 @@ class Listing {
         'protein': protein,
         'carbs': carbs,
         'fats': fats,
+        'dietary': dietary,
+        'ingredients': ingredients,
+        'limitPerCustomer': limitPerCustomer,
+        'fulfillment': fulfillment,
       };
 
   int get discountPercent {
     if (price <= 0) return 0;
     return ((price - offerPrice) / price * 100).round();
+  }
+
+  /// The shop offers delivery for this deal (every deal can be collected).
+  bool get offersDelivery => fulfillment == 'delivery';
+
+  /// Vegetarian, or vegan (which is vegetarian too).
+  bool get isVegetarian =>
+      dietary.contains('vegetarian') || dietary.contains('vegan');
+
+  /// The most this person can put in a cart: the stock, or the limit if lower.
+  int get maxPerCart {
+    final limit = limitPerCustomer;
+    return limit == null || limit > quantity ? quantity : limit;
   }
 
   bool get isLowStock => quantity > 0 && quantity <= 3;

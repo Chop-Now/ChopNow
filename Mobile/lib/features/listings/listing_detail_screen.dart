@@ -1,973 +1,1093 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:go_router/go_router.dart';
-import 'package:flutter_animate/flutter_animate.dart';
-import '../../core/models/listing_model.dart';
-import '../../core/providers/listings_provider.dart';
-import '../../core/providers/cart_provider.dart';
-import '../../core/providers/favorites_provider.dart';
-import '../../core/theme/app_colors.dart';
-import '../../shared/widgets/feedback/cn_states.dart';
+import 'package:material_symbols_icons/symbols.dart';
+import 'package:share_plus/share_plus.dart';
 
+import '../../core/models/listing_model.dart';
+import '../../core/providers/cart_provider.dart';
+import '../../core/api/api_client.dart';
+import '../../core/api/api_endpoints.dart';
+import '../../core/api/api_exception.dart';
+import '../../core/providers/auth_provider.dart';
+import '../../core/providers/listings_provider.dart' show listingDetailProvider, notifyMeProvider;
+import '../../core/utils/app_links.dart';
+import '../../core/utils/listing_display.dart';
+import '../../ui/cn_tokens.dart';
+import '../../ui/widgets/cn_button.dart';
+import '../../ui/widgets/cn_guest_sheet.dart';
+import '../../ui/widgets/cn_image.dart';
+import '../../ui/widgets/cn_listing_cards.dart';
+import '../home/discovery_providers.dart';
+import '../home/listing_actions.dart';
+import 'added_to_cart_sheet.dart';
+
+/// Product page (Stitch: "Product Details", and "Product Unavailable" when it
+/// is sold out or over): photos, the shop, price and savings, when and where
+/// to pick up, allergens, a quantity stepper and an "Add to cart" bar.
 class ListingDetailScreen extends ConsumerWidget {
   final String listingId;
-  const ListingDetailScreen({super.key, required this.listingId});
+  final DateTime Function() clock;
+
+  const ListingDetailScreen({
+    super.key,
+    required this.listingId,
+    this.clock = DateTime.now,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final asyncListing = ref.watch(listingDetailProvider(listingId));
-
-    return asyncListing.when(
-      loading: () => const Scaffold(
-        backgroundColor: AppColors.background,
-        body: Center(
-          child: CircularProgressIndicator(color: AppColors.primary),
-        ),
-      ),
-      error: (e, _) => Scaffold(
-        backgroundColor: AppColors.background,
-        appBar: AppBar(
-          foregroundColor: AppColors.textPrimary,
-          backgroundColor: AppColors.surface,
-          elevation: 0,
-        ),
-        body: CnErrorState(
-          message: e.toString(),
+    final async = ref.watch(listingDetailProvider(listingId));
+    return Scaffold(
+      backgroundColor: CnColors.surface,
+      body: async.when(
+        loading: () => const _Loading(),
+        error: (_, __) => _Failure(
           onRetry: () => ref.invalidate(listingDetailProvider(listingId)),
         ),
+        data: (listing) => _ListingView(listing: listing, now: clock()),
       ),
-      data: (listing) => _ListingDetailView(listing: listing),
     );
   }
 }
 
-class _ListingDetailView extends ConsumerStatefulWidget {
+class _Loading extends StatelessWidget {
+  const _Loading();
+
+  @override
+  Widget build(BuildContext context) => const Column(
+        children: [
+          _TopButtons(favourite: null),
+          Expanded(
+            child: Center(child: CircularProgressIndicator(color: CnColors.primary)),
+          ),
+        ],
+      );
+}
+
+class _Failure extends StatelessWidget {
+  const _Failure({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        children: [
+          const _TopButtons(favourite: null),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.all(CnSpace.margin),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Symbols.cloud_off, size: 48, color: CnColors.outline),
+                  const SizedBox(height: 12),
+                  Text(
+                    'We could not load this deal',
+                    textAlign: TextAlign.center,
+                    style: CnText.headlineMd.copyWith(color: CnColors.primary),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'It may have been removed, or your connection dropped.',
+                    textAlign: TextAlign.center,
+                    style: CnText.bodyMd.copyWith(
+                      color: CnColors.onSurfaceVariant,
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  CnButton.cta(label: 'Try again', onPressed: onRetry),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+}
+
+/// Back, share and heart floating over the top (and used alone on loading).
+class _TopButtons extends StatelessWidget {
+  const _TopButtons({
+    required this.favourite,
+    this.onShare,
+    this.onFavourite,
+  });
+
+  /// null hides the heart (nothing loaded yet).
+  final bool? favourite;
+  final VoidCallback? onShare;
+  final VoidCallback? onFavourite;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget circle(IconData icon, String label, VoidCallback? tap,
+            {Color color = CnColors.primary, bool fill = false}) =>
+        Semantics(
+          button: true,
+          label: label,
+          excludeSemantics: true,
+          onTap: tap,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: tap,
+            child: SizedBox(
+              width: 48,
+              height: 48,
+              child: Center(
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: const BoxDecoration(
+                    color: Color(0xE6FFFFFF),
+                    shape: BoxShape.circle,
+                    boxShadow: CnShadow.md,
+                  ),
+                  child: Icon(icon, size: 24, fill: fill ? 1 : 0, color: color),
+                ),
+              ),
+            ),
+          ),
+        );
+
+    return SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+        child: Row(
+          children: [
+            circle(Symbols.arrow_back, 'Go back', () {
+              context.canPop() ? context.pop() : context.go('/home');
+            }),
+            const Spacer(),
+            if (onShare != null) circle(Symbols.share, 'Share this deal', onShare),
+            if (favourite != null)
+              circle(
+                Symbols.favorite,
+                favourite! ? 'Remove from favourites' : 'Save to favourites',
+                onFavourite,
+                color: favourite! ? CnColors.error : CnColors.primary,
+                fill: favourite!,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ListingView extends ConsumerStatefulWidget {
+  const _ListingView({required this.listing, required this.now});
+
   final Listing listing;
-  const _ListingDetailView({required this.listing});
+  final DateTime now;
 
   @override
-  ConsumerState<_ListingDetailView> createState() => _ListingDetailViewState();
+  ConsumerState<_ListingView> createState() => _ListingViewState();
 }
 
-class _ListingDetailViewState extends ConsumerState<_ListingDetailView>
-    with SingleTickerProviderStateMixin {
+class _ListingViewState extends ConsumerState<_ListingView> {
   int _qty = 1;
-  int _imageIndex = 0;
-  bool _isDescriptionExpanded = false;
-  late AnimationController _favAnimCtrl;
-  late Animation<double> _favScale;
-
-  @override
-  void initState() {
-    super.initState();
-    _favAnimCtrl = AnimationController(
-      duration: const Duration(milliseconds: 200),
-      vsync: this,
-    );
-    _favScale = TweenSequence<double>([
-      TweenSequenceItem(tween: Tween<double>(begin: 1.0, end: 1.3), weight: 50),
-      TweenSequenceItem(tween: Tween<double>(begin: 1.3, end: 1.0), weight: 50),
-    ]).animate(CurvedAnimation(parent: _favAnimCtrl, curve: Curves.easeInOut));
-  }
+  final _pages = PageController();
+  int _page = 0;
 
   @override
   void dispose() {
-    _favAnimCtrl.dispose();
+    _pages.dispose();
     super.dispose();
   }
 
-  void _triggerFavoriteAnim() {
-    _favAnimCtrl.forward(from: 0.0);
+  Listing get l => widget.listing;
+
+  bool get _unavailable =>
+      l.isSoldOut ||
+      (l.status != null && const ['expired', 'inactive', 'deleted'].contains(l.status)) ||
+      (l.endsAt != null && !l.endsAt!.isAfter(widget.now));
+
+  void _share() {
+    Share.share(
+      '${l.title} from ${l.businessName} on ChopNow: surplus food at '
+      '${formatRwf(l.offerPrice)}. ${AppLinks.website}',
+    );
+  }
+
+  Future<void> _add() async {
+    if (ref.read(authProvider) is! AuthAuthenticated) {
+      await showGuestPrompt(context);
+      return;
+    }
+    HapticFeedback.mediumImpact();
+    final cart = ref.read(cartProvider.notifier);
+    for (var i = 0; i < _qty; i++) {
+      cart.addItem(l);
+    }
+    if (!mounted) return;
+    await showAddedToCartSheet(context, listing: l, quantity: _qty);
   }
 
   @override
   Widget build(BuildContext context) {
-    final listing = widget.listing;
-    final cart = ref.watch(cartProvider.notifier);
-    final cartQty = cart.quantityOf(listing.id);
-    final maxQty = listing.quantity - cartQty;
+    final favourite = ref.watch(favouriteIdsProvider).contains(l.id);
+    final unavailable = _unavailable;
+    final photos = l.photos;
 
-    final isFav = ref.watch(favoritesProvider).valueOrNull?.any((f) {
-          final fav = f is Map ? f : {};
-          final id = fav['listing']?['_id'] ?? fav['listingId'] ?? fav['_id'] ?? '';
-          return id == listing.id;
-        }) ?? false;
-
-    // Parse location details
-    final street = listing.business?['address']?['street']?.toString() ?? '';
-    final city = listing.business?['address']?['city']?.toString() ?? '';
-    final locationText = [street, city].where((s) => s.isNotEmpty).join(', ');
-    final displayLocation =
-        locationText.isEmpty ? 'Kigali, Rwanda' : locationText;
-
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Scaffold(
-      backgroundColor: isDark ? AppColors.darkBackground : AppColors.background,
-      body: Stack(
-        children: [
-          // ── Scrollable Body ──
-          Positioned.fill(
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Hero Image Section
-                  _buildHeroImageSection(listing),
-
-                  // Detail Info Section
-                  Transform.translate(
-                    offset: const Offset(0, -28),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: isDark ? AppColors.darkSurface : AppColors.surface,
-                        borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(28),
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.char.withValues(alpha: isDark ? 0.2 : 0.04),
-                            blurRadius: 16,
-                            offset: const Offset(0, -6),
-                          ),
-                        ],
-                      ),
-                      padding: const EdgeInsets.fromLTRB(24, 32, 24, 140),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Category Tag & Stock Status
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 6,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.primary.withValues(alpha: 0.1),
-                                  borderRadius: BorderRadius.circular(100),
-                                ),
-                                child: Text(
-                                  (listing.category ?? 'Food').toUpperCase(),
-                                  style: const TextStyle(
-                                    color: AppColors.primary,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: 0.8,
-                                  ),
-                                ),
-                              ),
-                              if (listing.isSoldOut)
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 6,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.error.withValues(alpha: 0.1),
-                                    borderRadius: BorderRadius.circular(100),
-                                  ),
-                                  child: const Text(
-                                    'SOLD OUT',
-                                    style: TextStyle(
-                                      color: AppColors.error,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: 0.8,
-                                    ),
-                                  ),
-                                )
-                              else if (listing.quantity <= 3)
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 6,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.accent.withValues(alpha: 0.1),
-                                    borderRadius: BorderRadius.circular(100),
-                                  ),
-                                  child: Text(
-                                    'ONLY ${listing.quantity} LEFT',
-                                    style: const TextStyle(
-                                      color: AppColors.accent,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: 0.8,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ).animate().fadeIn(duration: 300.ms),
-                          const SizedBox(height: 16),
-
-                          // Title Block
-                          Text(
-                            listing.title,
-                            style: TextStyle(
-                              fontSize: 26,
-                              fontWeight: FontWeight.w900,
-                              color: isDark ? Colors.white : AppColors.textPrimary,
-                              letterSpacing: -0.5,
-                            ),
-                          ).animate().fadeIn(delay: 50.ms, duration: 300.ms),
-                          const SizedBox(height: 8),
-
-                          // Vendor and distance info
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.storefront_rounded,
-                                color: isDark ? AppColors.textTertiary : AppColors.textSecondary,
-                                size: 18,
-                              ),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: Text(
-                                  listing.businessName.isNotEmpty
-                                      ? listing.businessName
-                                      : 'ChopNow Partner',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w700,
-                                    color: isDark ? Colors.white : AppColors.textPrimary,
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ).animate().fadeIn(delay: 100.ms, duration: 300.ms),
-                          const SizedBox(height: 6),
-
-                          // Location Block
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.location_on_rounded,
-                                color: AppColors.textTertiary,
-                                size: 16,
-                              ),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: Text(
-                                  displayLocation,
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.textSecondary,
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ).animate().fadeIn(delay: 120.ms, duration: 300.ms),
-                          const SizedBox(height: 24),
-
-                          // Nutritional Info Section
-                          _buildMacrosSection(listing, isDark)
-                              .animate()
-                              .fadeIn(delay: 150.ms, duration: 300.ms),
-                          const SizedBox(height: 28),
-
-                          // Description
-                          Text(
-                            'Description',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                              color: isDark ? Colors.white : AppColors.textPrimary,
-                            ),
-                          ).animate().fadeIn(delay: 200.ms, duration: 300.ms),
-                          const SizedBox(height: 8),
-                          GestureDetector(
-                            onTap: () => setState(
-                              () => _isDescriptionExpanded = !_isDescriptionExpanded,
-                            ),
-                            child: RichText(
-                              text: TextSpan(
-                                style: const TextStyle(
-                                  fontSize: 14.5,
-                                  color: AppColors.textSecondary,
-                                  height: 1.5,
-                                ),
-                                children: [
-                                  TextSpan(
-                                    text: _isDescriptionExpanded
-                                        ? listing.description
-                                        : (listing.description.length > 120
-                                            ? '${listing.description.substring(0, 120)}... '
-                                            : listing.description),
-                                  ),
-                                  if (listing.description.length > 120)
-                                    TextSpan(
-                                      text: _isDescriptionExpanded
-                                          ? 'Show less'
-                                          : 'Show more',
-                                      style: const TextStyle(
-                                        color: AppColors.primary,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ).animate().fadeIn(delay: 220.ms, duration: 300.ms),
-                          const SizedBox(height: 28),
-
-                          // Price and Stepper section
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                                    textBaseline: TextBaseline.alphabetic,
-                                    children: [
-                                      Text(
-                                        'RWF ${listing.offerPrice.toStringAsFixed(0)}',
-                                        style: const TextStyle(
-                                          fontSize: 28,
-                                          fontWeight: FontWeight.w900,
-                                          color: AppColors.primary,
-                                        ),
-                                      ),
-                                      if (listing.price > listing.offerPrice) ...[
-                                        const SizedBox(width: 8),
-                                        Text(
-                                          'RWF ${listing.price.toStringAsFixed(0)}',
-                                          style: const TextStyle(
-                                            fontSize: 15,
-                                            color: AppColors.textTertiary,
-                                            decoration: TextDecoration.lineThrough,
-                                          ),
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                  if (listing.discountPercent > 0) ...[
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      '${listing.discountPercent}% OFF Saved Deal',
-                                      style: const TextStyle(
-                                        color: AppColors.accent,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ],
-                                ],
-                              ),
-
-                              // Quantity selector widget
-                              if (!listing.isSoldOut)
-                                Container(
-                                  decoration: BoxDecoration(
-                                    color: isDark ? AppColors.darkSurfaceVariant : Colors.grey[100],
-                                    borderRadius: BorderRadius.circular(16),
-                                    border: Border.all(
-                                      color: isDark ? AppColors.darkBorder : AppColors.border,
-                                      width: 1,
-                                    ),
-                                  ),
-                                  padding: const EdgeInsets.all(4),
-                                  child: Row(
-                                    children: [
-                                      _buildStepperButton(
-                                        icon: Icons.remove_rounded,
-                                        onTap: _qty > 1
-                                            ? () {
-                                                HapticFeedback.lightImpact();
-                                                setState(() => _qty--);
-                                              }
-                                            : null,
-                                        isDark: isDark,
-                                      ),
-                                      SizedBox(
-                                        width: 28,
-                                        child: Text(
-                                          '$_qty',
-                                          textAlign: TextAlign.center,
-                                          style: TextStyle(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.w800,
-                                            color: isDark ? Colors.white : AppColors.textPrimary,
-                                          ),
-                                        ),
-                                      ),
-                                      _buildStepperButton(
-                                        icon: Icons.add_rounded,
-                                        onTap: _qty < maxQty
-                                            ? () {
-                                                HapticFeedback.lightImpact();
-                                                setState(() => _qty++);
-                                              }
-                                            : null,
-                                        isDark: isDark,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                            ],
-                          ).animate().fadeIn(delay: 250.ms, duration: 300.ms),
-                          const SizedBox(height: 28),
-
-                          // Allergens warning (if any)
-                          if ((listing.allergens ?? []).isNotEmpty) ...[
-                            const Text(
-                              '⚠ Allergens Warning',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.warning,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: listing.allergens!
-                                  .map((a) => Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 12,
-                                          vertical: 6,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: AppColors.warningSurface,
-                                          borderRadius: BorderRadius.circular(100),
-                                          border: Border.all(
-                                            color: AppColors.warning.withValues(alpha: 0.15),
-                                          ),
-                                        ),
-                                        child: Text(
-                                          a,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            color: AppColors.warning,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                      ))
-                                  .toList(),
-                            ),
-                            const SizedBox(height: 24),
-                          ],
-
-                          // CO2 Pill (if any)
-                          if ((listing.co2Saved ?? 0) > 0) ...[
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 10,
-                              ),
-                              decoration: BoxDecoration(
-                                gradient: AppColors.impactGradient,
-                                borderRadius: BorderRadius.circular(16),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: AppColors.primary.withValues(alpha: 0.15),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ],
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(Icons.eco_rounded, size: 16, color: Colors.white),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    'Saves ${listing.co2Saved}g CO₂ from landfill',
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          // ── Glassmorphic Sticky Top Navigation Bar ──
-          Positioned(
-            top: MediaQuery.of(context).padding.top + 8,
-            left: 16,
-            right: 16,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                // Back Button
-                _buildGlassCircularButton(
-                  icon: Icons.arrow_back_ios_new_rounded,
-                  onTap: () {
-                    HapticFeedback.lightImpact();
-                    if (context.canPop()) {
-                      context.pop();
-                    } else {
-                      context.go('/home');
-                    }
-                  },
-                  isDark: isDark,
-                ),
-
-                // Favorite Button
-                ScaleTransition(
-                  scale: _favScale,
-                  child: _buildGlassCircularButton(
-                    icon: isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                    iconColor: isFav ? Colors.red : (isDark ? Colors.white : AppColors.textPrimary),
-                    onTap: () async {
-                      HapticFeedback.lightImpact();
-                      _triggerFavoriteAnim();
-                      try {
-                        final added = await ref.read(favoritesProvider.notifier).toggle(listing.id);
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(added ? 'Added to favorites! ❤️' : 'Removed from favorites! 💔'),
-                              duration: const Duration(seconds: 2),
-                              behavior: SnackBarBehavior.floating,
-                            ),
-                          );
-                        }
-                      } catch (e) {
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('Failed to update favorites: $e'),
-                              backgroundColor: AppColors.error,
-                              behavior: SnackBarBehavior.floating,
-                            ),
-                          );
-                        }
-                      }
-                    },
-                    isDark: isDark,
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // ── Frosted Glass Floating Bottom Action Bar ──
-          Positioned(
-            left: 16,
-            right: 16,
-            bottom: MediaQuery.of(context).padding.bottom + 12,
-            child: _buildBottomActionBar(listing, isDark, context),
-          ).animate().slideY(begin: 0.5, end: 0, delay: 200.ms, duration: 400.ms, curve: Curves.easeOutCubic),
-        ],
-      ),
-    );
-  }
-
-  // Helper to build glassmorphic circular buttons
-  Widget _buildGlassCircularButton({
-    required IconData icon,
-    required VoidCallback onTap,
-    required bool isDark,
-    Color? iconColor,
-  }) {
-    return ClipOval(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-        child: Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            color: isDark ? AppColors.char.withValues(alpha: 0.4) : Colors.white.withValues(alpha: 0.85),
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: isDark ? Colors.white.withValues(alpha: 0.1) : AppColors.char.withValues(alpha: 0.08),
-              width: 1,
-            ),
-          ),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: onTap,
-              child: Center(
-                child: Icon(
-                  icon,
-                  color: iconColor ?? (isDark ? Colors.white : AppColors.textPrimary),
-                  size: 20,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  // Stepper Button
-  Widget _buildStepperButton({
-    required IconData icon,
-    required VoidCallback? onTap,
-    required bool isDark,
-  }) {
-    final disabled = onTap == null;
-    return Container(
-      width: 32,
-      height: 32,
-      decoration: BoxDecoration(
-        color: disabled
-            ? Colors.transparent
-            : (isDark ? Colors.white.withValues(alpha: 0.06) : AppColors.surface),
-        shape: BoxShape.circle,
-        boxShadow: disabled || isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: AppColors.char.withValues(alpha: 0.04),
-                  blurRadius: 4,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          customBorder: const CircleBorder(),
-          child: Icon(
-            icon,
-            size: 18,
-            color: disabled
-                ? (isDark ? Colors.white.withValues(alpha: 0.2) : Colors.grey[350])
-                : AppColors.primary,
-          ),
-        ),
-      ),
-    );
-  }
-
-  // Hero image gallery with indicators
-  Widget _buildHeroImageSection(Listing listing) {
-    final photos = listing.photos
-        .where((p) => p.startsWith('http://') || p.startsWith('https://'))
-        .toList();
-
-    return Stack(
+    return Column(
       children: [
-        // Gallery PageView
-        SizedBox(
-          height: 380,
-          width: double.infinity,
-          child: photos.isEmpty
-              ? Container(
-                  color: AppColors.surfaceVariant,
-                  child: const Center(
-                    child: Icon(
-                      Icons.fastfood_rounded,
-                      size: 80,
-                      color: AppColors.border,
-                    ),
-                  ),
-                )
-              : PageView.builder(
-                  itemCount: photos.length,
-                  onPageChanged: (i) => setState(() => _imageIndex = i),
-                  itemBuilder: (context, i) => CachedNetworkImage(
-                    imageUrl: photos[i],
-                    fit: BoxFit.cover,
-                    placeholder: (_, __) => Container(
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? AppColors.darkSurfaceVariant
-                          : AppColors.surfaceVariant,
-                    ),
-                    errorWidget: (_, __, ___) => Container(
-                      color: AppColors.surfaceVariant,
-                      child: const Icon(
-                        Icons.broken_image_rounded,
-                        color: AppColors.border,
-                        size: 60,
+        Expanded(
+          child: ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              SizedBox(
+                height: 320,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (photos.length > 1)
+                      PageView.builder(
+                        controller: _pages,
+                        itemCount: photos.length,
+                        onPageChanged: (i) => setState(() => _page = i),
+                        itemBuilder: (_, i) => CnImage(photos[i]),
+                      )
+                    else
+                      CnImage(l.firstPhoto),
+                    if (unavailable) const ColoredBox(color: Color(0x8000281C)),
+                    if (unavailable)
+                      Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Symbols.block, size: 40, color: CnColors.cream),
+                            const SizedBox(height: 4),
+                            Text(
+                              l.isSoldOut ? 'SOLD OUT TODAY' : 'NO LONGER AVAILABLE',
+                              style: CnText.titleSm.copyWith(
+                                color: CnColors.cream,
+                                letterSpacing: 0.05 * 16,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
+                    _TopButtons(
+                      favourite: favourite,
+                      onShare: _share,
+                      onFavourite: () => toggleListingFavourite(context, ref, l),
                     ),
-                  ),
-                ),
-        ),
-
-        // Gradient overlay at the bottom of the image
-        Positioned(
-          bottom: 0,
-          left: 0,
-          right: 0,
-          height: 80,
-          child: Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  Colors.transparent,
-                  (Theme.of(context).brightness == Brightness.dark
-                          ? AppColors.darkBackground
-                          : AppColors.background)
-                      .withValues(alpha: 0.5),
-                  Theme.of(context).brightness == Brightness.dark
-                      ? AppColors.darkBackground
-                      : AppColors.background,
-                ],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-              ),
-            ),
-          ),
-        ),
-
-        // Image Dots Indicators
-        if (photos.length > 1)
-          Positioned(
-            bottom: 40,
-            left: 0,
-            right: 0,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(
-                photos.length,
-                (i) => AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  margin: const EdgeInsets.symmetric(horizontal: 3),
-                  width: i == _imageIndex ? 22 : 6,
-                  height: 6,
-                  decoration: BoxDecoration(
-                    color: i == _imageIndex ? AppColors.primary : Colors.white.withValues(alpha: 0.5),
-                    borderRadius: BorderRadius.circular(3),
-                  ),
+                    if (photos.length > 1)
+                      Positioned(
+                        bottom: 44,
+                        left: 0,
+                        right: 0,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            for (var i = 0; i < photos.length; i++)
+                              AnimatedContainer(
+                                duration: const Duration(milliseconds: 150),
+                                width: i == _page ? 18 : 6,
+                                height: 6,
+                                margin: const EdgeInsets.symmetric(horizontal: 2),
+                                decoration: BoxDecoration(
+                                  color: i == _page ? CnColors.secondaryContainer : Colors.white70,
+                                  borderRadius: BorderRadius.circular(CnRadius.full),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    Positioned(
+                      left: CnSpace.margin,
+                      bottom: 44,
+                      child: _CategoryTag(label: l.categoryLabel),
+                    ),
+                  ],
                 ),
               ),
-            ),
-          ),
-      ],
-    );
-  }
-
-  // Redesigned Macros dashboard
-  Widget _buildMacrosSection(Listing listing, bool isDark) {
-    final cal = listing.calories ?? 245;
-    final prot = listing.protein ?? 8.4;
-    final carb = listing.carbs ?? 32.1;
-    final fat = listing.fats ?? 6.8;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.darkSurfaceVariant : AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isDark ? AppColors.darkBorder : AppColors.border,
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.char.withValues(alpha: isDark ? 0.05 : 0.02),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: [
-          _buildMacroElement('$cal', 'kcal', Icons.local_fire_department_rounded, AppColors.accent, isDark),
-          _buildVerticalDivider(isDark),
-          _buildMacroElement('${prot.toStringAsFixed(1)}g', 'proteins', Icons.fitness_center_rounded, AppColors.primary, isDark),
-          _buildVerticalDivider(isDark),
-          _buildMacroElement('${fat.toStringAsFixed(1)}g', 'fats', Icons.opacity_rounded, Colors.red, isDark),
-          _buildVerticalDivider(isDark),
-          _buildMacroElement('${carb.toStringAsFixed(1)}g', 'carbohydrates', Icons.grain_rounded, Colors.orange, isDark),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMacroElement(String value, String label, IconData icon, Color color, bool isDark) {
-    return Expanded(
-      child: Column(
-        children: [
-          Icon(icon, size: 16, color: color),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w800,
-              color: isDark ? Colors.white : AppColors.textPrimary,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 9,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textSecondary,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildVerticalDivider(bool isDark) {
-    return Container(
-      width: 1,
-      height: 36,
-      color: isDark ? AppColors.darkBorder : AppColors.border,
-    );
-  }
-
-  // Frosted Bottom Action Bar
-  Widget _buildBottomActionBar(Listing listing, bool isDark, BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(28),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-        child: Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: isDark ? AppColors.darkSurface.withValues(alpha: 0.85) : Colors.white.withValues(alpha: 0.85),
-            borderRadius: BorderRadius.circular(28),
-            border: Border.all(
-              color: isDark ? AppColors.darkBorder.withValues(alpha: 0.5) : AppColors.border.withValues(alpha: 0.5),
-              width: 1,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.char.withValues(alpha: isDark ? 0.3 : 0.06),
-                blurRadius: 20,
-                offset: const Offset(0, 8),
+              Transform.translate(
+                offset: const Offset(0, -32),
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(CnSpace.margin, 24, CnSpace.margin, 16),
+                  decoration: const BoxDecoration(
+                    color: CnColors.surface,
+                    borderRadius: BorderRadius.vertical(top: Radius.circular(CnRadius.xl)),
+                    boxShadow: CnShadow.sm,
+                  ),
+                  child: unavailable ? _Unavailable(listing: l, now: widget.now) : _Details(
+                    listing: l,
+                    now: widget.now,
+                    quantity: _qty,
+                    onQuantity: (q) => setState(() => _qty = q),
+                  ),
+                ),
               ),
             ],
           ),
-          child: listing.isSoldOut
-              ? Container(
-                  width: double.infinity,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    color: isDark ? AppColors.darkSurfaceVariant : Colors.grey[200],
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: const Center(
-                    child: Text(
-                      'SOLD OUT',
-                      style: TextStyle(
-                        color: Colors.grey,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 16,
-                      ),
-                    ),
-                  ),
-                )
-              : Row(
-                  children: [
-                    // Circular Shopping Bag / Cart Action
-                    Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: () {
-                          HapticFeedback.lightImpact();
-                          for (var i = 0; i < _qty; i++) {
-                            ref.read(cartProvider.notifier).addItem(listing);
-                          }
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('$_qty × ${listing.title} added to cart'),
-                              behavior: SnackBarBehavior.floating,
-                              backgroundColor: AppColors.primary,
-                              action: SnackBarAction(
-                                label: 'View Cart',
-                                textColor: AppColors.surface,
-                                onPressed: () => context.go('/cart'),
-                              ),
-                              duration: const Duration(seconds: 3),
-                            ),
-                          );
-                        },
-                        borderRadius: BorderRadius.circular(20),
-                        child: Container(
-                          width: 52,
-                          height: 52,
-                          decoration: BoxDecoration(
-                            border: Border.all(
-                              color: isDark ? AppColors.darkBorder : AppColors.border,
-                              width: 1.5,
-                            ),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.shopping_bag_outlined,
-                            color: isDark ? Colors.white : AppColors.textPrimary,
-                            size: 22,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
+        ),
+        if (!unavailable)
+          _BottomBar(listing: l, quantity: _qty, onAdd: _add),
+      ],
+    );
+  }
+}
 
-                    // "Buy Now" Primary Action
-                    Expanded(
-                      child: Container(
-                        height: 52,
-                        decoration: BoxDecoration(
-                          gradient: AppColors.primaryGradient,
-                          borderRadius: BorderRadius.circular(26),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.primary.withValues(alpha: 0.35),
-                              blurRadius: 16,
-                              spreadRadius: -4,
-                              offset: const Offset(0, 8),
-                            ),
-                          ],
-                        ),
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            onTap: () {
-                              HapticFeedback.mediumImpact();
-                              for (var i = 0; i < _qty; i++) {
-                                ref.read(cartProvider.notifier).addItem(listing);
-                              }
-                              context.push('/checkout');
-                            },
-                            borderRadius: BorderRadius.circular(26),
-                            child: const Center(
-                              child: Text(
-                                'Buy Now',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.2,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
+class _CategoryTag extends StatelessWidget {
+  const _CategoryTag({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        decoration: BoxDecoration(
+          color: CnColors.primary.withValues(alpha: 0.85),
+          borderRadius: BorderRadius.circular(CnRadius.full),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Symbols.restaurant, size: 14, color: CnColors.secondaryContainer),
+            const SizedBox(width: 6),
+            Text(
+              label.toUpperCase(),
+              style: CnText.labelSm.copyWith(
+                color: CnColors.onPrimary,
+                letterSpacing: 0.05 * 11,
+              ),
+            ),
+          ],
+        ),
+      );
+}
+
+/// The shop line: initial, name (verified tick), area, rating.
+class _ShopRow extends StatelessWidget {
+  const _ShopRow({required this.listing});
+
+  final Listing listing;
+
+  double? get _rating {
+    final r = listing.business?['rating'];
+    if (r is Map) return (r['average'] as num?)?.toDouble();
+    if (r is num) return r.toDouble();
+    return listing.rating;
+  }
+
+  int? get _count {
+    final r = listing.business?['rating'];
+    if (r is Map) return (r['count'] as num?)?.toInt();
+    return listing.reviewCount;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final name = listing.businessName;
+    final verified = (listing.business?['verification'] is Map &&
+            (listing.business!['verification'] as Map)['status'] == 'verified') ||
+        listing.business?['isVerified'] == true;
+    final rating = _rating;
+    final count = _count;
+    final where = listing.areaLabel;
+    final id = listing.businessId;
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: id.isEmpty ? null : () => context.push('/business/$id/profile'),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(
+              color: CnColors.primaryContainer,
+              shape: BoxShape.circle,
+            ),
+            child: Text(
+              name.isEmpty ? '?' : name[0].toUpperCase(),
+              style: CnText.titleSm.copyWith(color: CnColors.secondaryContainer),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: CnText.labelLg.copyWith(color: CnColors.primary),
+                      ),
+                    ),
+                    if (verified) ...[
+                      const SizedBox(width: 4),
+                      const Icon(Symbols.verified, size: 16, fill: 1, color: CnColors.primaryContainer),
+                    ],
+                  ],
+                ),
+                if (where != null)
+                  Text(
+                    where,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: CnText.labelSm.copyWith(
+                      color: CnColors.onSurfaceVariant,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (rating != null && rating > 0)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: CnColors.surfaceContainer,
+                borderRadius: BorderRadius.circular(CnRadius.full),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Symbols.star, size: 16, fill: 1, color: CnColors.secondary),
+                  const SizedBox(width: 4),
+                  Text(rating.toStringAsFixed(1), style: CnText.labelSm.copyWith(color: CnColors.onSurface)),
+                  if (count != null && count > 0)
+                    Text(' ($count)', style: CnText.labelSm.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Details extends StatelessWidget {
+  const _Details({
+    required this.listing,
+    required this.now,
+    required this.quantity,
+    required this.onQuantity,
+  });
+
+  final Listing listing;
+  final DateTime now;
+  final int quantity;
+  final ValueChanged<int> onQuantity;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = listing;
+    final ends = l.endsInLabel(now);
+    final until = l.endsAt?.toLocal();
+    String t(DateTime d) {
+      final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
+      final m = d.minute.toString().padLeft(2, '0');
+      return '$h:$m ${d.hour < 12 ? 'am' : 'pm'}';
+    }
+
+    final hasDiscount = l.price > l.offerPrice;
+    final window = l.pickupLabel?.replaceFirst('Pickup ', '');
+    final km = l.distanceLabel;
+    final allergens = l.allergens ?? const [];
+    final co2 = l.co2Saved;
+
+    Widget tile(IconData icon, String label, String value) => Expanded(
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: CnColors.surfaceContainer,
+              borderRadius: BorderRadius.circular(CnRadius.base),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(icon, size: 22, color: CnColors.primary),
+                const SizedBox(height: 6),
+                Text(label, style: CnText.labelSm.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w500)),
+                Text(value, style: CnText.labelMd.copyWith(color: CnColors.onSurface)),
+              ],
+            ),
+          ),
+        );
+
+    final tiles = <Widget>[
+      if (window != null) tile(Symbols.shopping_bag, 'Pickup Window', window),
+      tile(Symbols.near_me, 'Distance', km == null ? 'Location is off' : '$km away'),
+      if (co2 != null && co2 > 0) tile(Symbols.eco, 'Impact', '$co2 kg CO2e'),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _ShopRow(listing: l),
+        const SizedBox(height: 20),
+        Text(l.title, style: CnText.displayMd.copyWith(color: CnColors.primary)),
+        if (until != null) ...[
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: CnColors.tertiaryContainer.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(CnRadius.full),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Symbols.schedule, size: 18, color: CnColors.tertiary),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    ends == null
+                        ? 'Available until ${t(until)}'
+                        : 'Available until ${t(until)} • $ends',
+                    style: CnText.labelMd.copyWith(color: CnColors.tertiary),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 20),
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 4,
+          children: [
+            Text(formatRwf(l.offerPrice), style: CnText.displayMd.copyWith(color: CnColors.primary)),
+            if (hasDiscount)
+              Text(
+                formatRwf(l.price),
+                style: CnText.bodyLg.copyWith(
+                  color: CnColors.onSurfaceVariant.withValues(alpha: 0.7),
+                  decoration: TextDecoration.lineThrough,
+                ),
+              ),
+            if (l.discountPercent > 0)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                decoration: BoxDecoration(
+                  color: CnColors.tertiary,
+                  borderRadius: BorderRadius.circular(CnRadius.full),
+                ),
+                child: Text('-${l.discountPercent}% OFF', style: CnText.labelSm.copyWith(color: CnColors.onPrimary)),
+              ),
+          ],
+        ),
+        const SizedBox(height: 20),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < tiles.length; i++) ...[
+                if (i > 0) const SizedBox(width: 10),
+                tiles[i],
+              ],
+            ],
+          ),
+        ),
+        if (l.quantity > 0 && l.quantity <= 5) ...[
+          const SizedBox(height: 16),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: CnColors.surfaceContainer,
+                borderRadius: BorderRadius.circular(CnRadius.full),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Symbols.local_fire_department, size: 18, color: CnColors.tertiary),
+                  const SizedBox(width: 6),
+                  Text('Only ${l.quantity} left', style: CnText.labelMd.copyWith(color: CnColors.tertiary)),
+                ],
+              ),
+            ),
+          ),
+        ],
+        if (l.description.trim().isNotEmpty) ...[
+          const SizedBox(height: 20),
+          Text('About this rescue', style: CnText.headlineMd.copyWith(color: CnColors.primary)),
+          const SizedBox(height: 8),
+          Text(
+            l.description,
+            style: CnText.bodyMd.copyWith(color: CnColors.onSurface, fontWeight: FontWeight.w400, height: 1.6),
+          ),
+        ],
+        if (l.dietary.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final d in l.dietary)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: CnColors.surfaceContainer,
+                    borderRadius: BorderRadius.circular(CnRadius.full),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Symbols.check_circle, size: 18, fill: 1, color: CnColors.primary),
+                      const SizedBox(width: 4),
+                      Text(dietaryLabel(d), style: CnText.labelMd.copyWith(color: CnColors.primary)),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ],
+        if (l.ingredients != null) ...[
+          const SizedBox(height: 16),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(CnSpace.md),
+            decoration: BoxDecoration(
+              color: CnColors.surfaceContainer,
+              borderRadius: BorderRadius.circular(CnRadius.base),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Symbols.grocery, size: 20, color: CnColors.primary),
+                    const SizedBox(width: 6),
+                    Text('Ingredients', style: CnText.headlineMd.copyWith(color: CnColors.primary)),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  l.ingredients!,
+                  style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
+                ),
+              ],
+            ),
+          ),
+        ],
+        if (allergens.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          Container(
+            padding: const EdgeInsets.all(CnSpace.md),
+            decoration: BoxDecoration(
+              color: CnColors.errorContainer,
+              borderRadius: BorderRadius.circular(CnRadius.base),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Symbols.warning, size: 24, fill: 1, color: CnColors.onErrorContainer),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Allergen Notice', style: CnText.labelLg.copyWith(color: CnColors.onErrorContainer)),
+                      Text(
+                        'Contains ${allergens.join(', ')}. Ask the shop if you are unsure.',
+                        style: CnText.bodyMd.copyWith(color: CnColors.onErrorContainer, fontWeight: FontWeight.w400),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 20),
+        _QuantityBox(
+          quantity: quantity,
+          max: l.maxPerCart,
+          limit: l.limitPerCustomer,
+          onChanged: onQuantity,
+        ),
+        const SizedBox(height: 8),
+      ],
+    );
+  }
+}
+
+class _QuantityBox extends StatelessWidget {
+  const _QuantityBox({
+    required this.quantity,
+    required this.max,
+    required this.onChanged,
+    this.limit,
+  });
+
+  final int quantity;
+  final int max;
+
+  /// The limit per customer the shop set, if any.
+  final int? limit;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget step(IconData icon, String label, bool enabled, VoidCallback tap) => Semantics(
+          button: true,
+          enabled: enabled,
+          label: label,
+          excludeSemantics: true,
+          onTap: enabled ? tap : null,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: enabled ? tap : null,
+            child: SizedBox(
+              width: 44,
+              height: 44,
+              child: Center(
+                child: Opacity(
+                  opacity: enabled ? 1 : 0.4,
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: const BoxDecoration(
+                      color: CnColors.surfaceContainer,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(icon, size: 20, color: CnColors.primary),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+    return Container(
+      padding: const EdgeInsets.all(CnSpace.md),
+      decoration: BoxDecoration(
+        color: CnColors.surfaceContainer,
+        borderRadius: BorderRadius.circular(CnRadius.base),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Rescue Quantity', style: CnText.labelLg.copyWith(color: CnColors.primary)),
+                Text(
+                  limit != null && max == limit
+                      ? 'Limit $limit per customer'
+                      : (max == 1 ? 'Only 1 available' : '$max available'),
+                  style: CnText.labelSm.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w500),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            decoration: BoxDecoration(
+              color: CnColors.surfaceContainerLowest,
+              borderRadius: BorderRadius.circular(CnRadius.full),
+              boxShadow: CnShadow.sm,
+            ),
+            child: Row(
+              children: [
+                step(Symbols.remove, 'Decrease quantity', quantity > 1, () => onChanged(quantity - 1)),
+                SizedBox(
+                  width: 28,
+                  child: Text(
+                    '$quantity',
+                    textAlign: TextAlign.center,
+                    style: CnText.priceDisplay.copyWith(color: CnColors.primary),
+                  ),
+                ),
+                step(Symbols.add, 'Increase quantity', quantity < max, () => onChanged(quantity + 1)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BottomBar extends StatelessWidget {
+  const _BottomBar({required this.listing, required this.quantity, required this.onAdd});
+
+  final Listing listing;
+  final int quantity;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final total = listing.offerPrice * quantity;
+    final saved = (listing.price - listing.offerPrice) * quantity;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: CnColors.surface.withValues(alpha: 0.97),
+        boxShadow: const [
+          BoxShadow(color: Color(0x1A161410), offset: Offset(0, -8), blurRadius: 24),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(CnSpace.margin, 12, CnSpace.margin, 12),
+          child: Row(
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Total Price', style: CnText.labelSm.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w500)),
+                  Text(formatRwf(total), style: CnText.priceDisplay.copyWith(color: CnColors.primary)),
+                  if (saved > 0)
+                    Text('Save ${formatRwf(saved)}', style: CnText.labelSm.copyWith(color: CnColors.secondary)),
+                ],
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: CnButton.cta(
+                  label: 'Add to cart',
+                  leading: Symbols.shopping_bag,
+                  shadow: CnShadow.md,
+                  onPressed: onAdd,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ── Sold out / over ───────────────────────────────────────────────────────────
+class _Unavailable extends ConsumerWidget {
+  const _Unavailable({required this.listing, required this.now});
+
+  final Listing listing;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = listing;
+    final key = l.category;
+    final similar = (ref.watch(listingsProvider).valueOrNull ?? const [])
+        .map((e) => Listing.fromJson(e as Map<String, dynamic>))
+        .where((o) => o.id != l.id && !o.isSoldOut && (key == null || o.category == key))
+        .take(2)
+        .toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: CnColors.surfaceContainer,
+            borderRadius: BorderRadius.circular(CnRadius.full),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Symbols.storefront, size: 18, color: CnColors.onSurfaceVariant),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  l.businessName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(l.title, style: CnText.displayMd.copyWith(color: CnColors.primary)),
+        const SizedBox(height: 8),
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          children: [
+            Text(
+              formatRwf(l.offerPrice),
+              style: CnText.priceDisplay.copyWith(
+                color: CnColors.onSurfaceVariant,
+                decoration: TextDecoration.lineThrough,
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+              decoration: BoxDecoration(
+                color: CnColors.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(CnRadius.full),
+              ),
+              child: Text('All Rescued', style: CnText.labelSm.copyWith(color: CnColors.onSurfaceVariant)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 20),
+        Container(
+          padding: const EdgeInsets.all(CnSpace.md),
+          decoration: BoxDecoration(
+            color: CnColors.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(CnRadius.base),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Symbols.notifications_active, size: 24, color: CnColors.secondary),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'This surplus item is no longer available',
+                      style: CnText.labelLg.copyWith(color: CnColors.primary),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      l.isSoldOut
+                          ? 'This item is sold out for today.'
+                          : 'The pickup window for this item has ended.',
+                      style: CnText.bodyMd.copyWith(
+                        color: CnColors.onSurfaceVariant,
+                        fontWeight: FontWeight.w400,
                       ),
                     ),
                   ],
                 ),
+              ),
+            ],
+          ),
         ),
-      ),
+        if (l.isSoldOut && !(l.endsAt != null && l.endsAt!.isBefore(now))) ...[
+          const SizedBox(height: 12),
+          _NotifyMeButton(listingId: l.id),
+        ],
+        if (similar.isNotEmpty) ...[
+          const SizedBox(height: 24),
+          Text('Similar surplus ${l.categoryLabel.toLowerCase()} items nearby',
+              style: CnText.headlineMd.copyWith(color: CnColors.primary)),
+          Text(
+            'Fresh in Kigali, ready for rescue today',
+            style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
+          ),
+          const SizedBox(height: 12),
+          for (final o in similar) ...[
+            CnNearbyCard(
+              listing: o,
+              onTap: () => context.push('/listings/${o.id}'),
+              onAdd: () => addListingToCart(context, ref, o),
+            ),
+            const SizedBox(height: 12),
+          ],
+        ],
+        const SizedBox(height: 8),
+        CnButton.outlined(
+          label: 'Browse more ${l.categoryLabel.toLowerCase()} items',
+          leading: Symbols.bakery_dining,
+          onPressed: () {
+            final chip = kCategoryChips.where((c) => c.key == l.category);
+            chip.isEmpty
+                ? context.go('/browse')
+                : context.push('/browse/category', extra: chip.first.label);
+          },
+        ),
+        const SizedBox(height: 16),
+      ],
+    );
+  }
+}
+
+/// A short label for a dietary tag.
+String dietaryLabel(String tag) => switch (tag) {
+      'vegetarian' => 'Vegetarian',
+      'vegan' => 'Vegan',
+      'halal' => 'Halal',
+      'gluten-free' => 'Gluten-free',
+      _ => tag,
+    };
+
+/// "Notify me when this is available again": asks the server to tell the
+/// person once, when the deal is back. Tap again to stop waiting.
+class _NotifyMeButton extends ConsumerStatefulWidget {
+  const _NotifyMeButton({required this.listingId});
+
+  final String listingId;
+
+  @override
+  ConsumerState<_NotifyMeButton> createState() => _NotifyMeButtonState();
+}
+
+class _NotifyMeButtonState extends ConsumerState<_NotifyMeButton> {
+  bool _busy = false;
+  String? _error;
+
+  Future<void> _toggle(bool waiting) async {
+    if (ref.read(authProvider) is! AuthAuthenticated) {
+      showGuestPrompt(context, title: 'Log in to get notified');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      if (waiting) {
+        await ApiClient.instance.delete(AppEndpoints.notifyMe(widget.listingId));
+      } else {
+        await ApiClient.instance.post(AppEndpoints.notifyMe(widget.listingId));
+      }
+      HapticFeedback.selectionClick();
+      ref.invalidate(notifyMeProvider(widget.listingId));
+      await ref.read(notifyMeProvider(widget.listingId).future);
+    } catch (e) {
+      if (mounted) setState(() => _error = ApiException.fromDioError(e).message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final waiting = ref.watch(notifyMeProvider(widget.listingId)).valueOrNull ?? false;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        CnButton.filled(
+          label: waiting ? 'We will notify you' : 'Notify me when this is available again',
+          height: 52,
+          background: CnColors.surfaceContainerLowest,
+          foreground: CnColors.tertiaryContainer,
+          shadow: CnShadow.sm,
+          leading: waiting ? Symbols.check_circle : Symbols.add_alert,
+          loading: _busy,
+          onPressed: _busy ? null : () => _toggle(waiting),
+        ),
+        if (waiting)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              'Tap again to stop waiting.',
+              textAlign: TextAlign.center,
+              style: CnText.labelSm.copyWith(
+                  color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w500),
+            ),
+          ),
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(_error!,
+                textAlign: TextAlign.center,
+                style: CnText.labelMd.copyWith(color: CnColors.error)),
+          ),
+      ],
     );
   }
 }

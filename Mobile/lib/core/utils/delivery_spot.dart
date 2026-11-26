@@ -109,6 +109,7 @@ Map<String, dynamic>? buildDeliveryDetails({
   required List<double>? coordinates,
   String? recipientPhone,
   String? recipientName,
+  String? instructions,
 }) {
   final spot = deliverySpotFrom(coordinates);
   if (spot == null) return null;
@@ -119,6 +120,11 @@ Map<String, dynamic>? buildDeliveryDetails({
     if (phone != null) 'recipientPhone': phone,
     if (recipientName != null && recipientName.trim().isNotEmpty)
       'recipientName': recipientName.trim(),
+    // A note for the courier, kept short so it fits the courier's notes field.
+    if (instructions != null && instructions.trim().isNotEmpty)
+      'instructions': instructions.trim().length > 200
+          ? instructions.trim().substring(0, 200)
+          : instructions.trim(),
   };
 }
 

@@ -42,6 +42,27 @@ void main() {
   });
 
   group('buildDeliveryDetails (the shape the server reads)', () {
+    test('a courier note is sent trimmed, capped at 200 characters, and only when given', () {
+      final withNote = buildDeliveryDetails(
+        addressText: 'x',
+        coordinates: kigali,
+        instructions: '  Blue gate, call on arrival  ',
+      )!;
+      expect(withNote['instructions'], 'Blue gate, call on arrival');
+
+      final long = buildDeliveryDetails(
+        addressText: 'x',
+        coordinates: kigali,
+        instructions: 'a' * 500,
+      )!;
+      expect((long['instructions'] as String).length, 200);
+
+      for (final blank in [null, '', '   ']) {
+        final d = buildDeliveryDetails(addressText: 'x', coordinates: kigali, instructions: blank)!;
+        expect(d.containsKey('instructions'), isFalse);
+      }
+    });
+
     test('builds address, a lat/lng spot and the rider phone in +250 form', () {
       final d = buildDeliveryDetails(
         addressText: 'KG 11 Ave, Kigali',

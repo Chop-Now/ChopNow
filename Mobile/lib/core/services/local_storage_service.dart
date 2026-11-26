@@ -26,6 +26,23 @@ class LocalStorageService {
     await prefs.remove(_prefsCartKey);
   }
 
+  // ── Recent searches (what someone typed in the search box) ──────────────────
+  static const _prefsRecentSearchesKey = 'chopnow_recent_searches';
+
+  static Future<List<String>> loadRecentSearches() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getStringList(_prefsRecentSearchesKey) ?? const [];
+  }
+
+  static Future<void> saveRecentSearches(List<String> searches) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (searches.isEmpty) {
+      await prefs.remove(_prefsRecentSearchesKey);
+    } else {
+      await prefs.setStringList(_prefsRecentSearchesKey, searches);
+    }
+  }
+
   // ── Theme ───────────────────────────────────────────────────────────────────
   static Future<void> saveThemeMode(String mode) async {
     final prefs = await SharedPreferences.getInstance();

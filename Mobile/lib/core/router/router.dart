@@ -7,24 +7,38 @@ import '../providers/auth_provider.dart';
 // Screen imports
 import '../../features/onboarding/splash_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
+import '../../features/onboarding/welcome_screen.dart';
 import '../../features/auth/login_screen.dart';
-import '../../features/auth/register_screen.dart';
+import '../../features/auth/choose_role_screen.dart';
+import '../../features/auth/customer_account_screen.dart';
+import '../../features/auth/vendor_business_screen.dart';
+import '../../features/auth/vendor_location_screen.dart';
+import '../../features/auth/verify_email_screen.dart';
+import '../../features/auth/email_verified_screen.dart';
 import '../../features/auth/forgot_password_screen.dart';
 import '../../features/home/home_screen.dart';
+import '../../features/home/search_screen.dart';
+import '../../features/home/category_screen.dart';
 import '../../features/listings/listing_detail_screen.dart';
 import '../../features/cart/cart_screen.dart';
 import '../../features/cart/checkout_screen.dart';
+import '../../features/payment/mobile_money_screens.dart';
+import '../../features/payment/payment_session.dart';
 import '../../features/orders/order_confirmation_screen.dart';
 import '../../features/orders/order_tracking_screen.dart';
 import '../../features/orders/order_history_screen.dart';
 import '../../features/orders/order_detail_screen.dart';
 import '../../features/orders/review_screen.dart';
 import '../../features/orders/dispute_screen.dart';
+import '../../features/orders/dispute_submitted_screen.dart';
 import '../../features/notifications/notifications_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/profile/edit_profile_screen.dart';
 import '../../features/profile/addresses_screen.dart';
-import '../../features/impact/impact_dashboard_screen.dart';
+import '../../features/impact/badges_screen.dart';
+import '../../features/impact/impact_method_screen.dart';
+import '../../features/impact/impact_over_time_screen.dart';
+import '../../features/impact/impact_screen.dart';
 import '../../features/business/business_shell.dart';
 import '../../features/business/business_dashboard_screen.dart';
 import '../../features/business/my_listings_screen.dart';
@@ -48,6 +62,24 @@ import '../../features/profile/favorites_screen.dart';
 import '../../features/listings/business_profile_screen.dart';
 import '../../shared/widgets/layout/consumer_shell.dart';
 
+/// Screens a signed-out guest may open: browse and view listings and vendors.
+bool _isGuestBrowsable(String path) =>
+    path == '/home' ||
+    path.startsWith('/browse') ||
+    path == '/search' ||
+    path.startsWith('/listings/') ||
+    (path.startsWith('/business/') && path.endsWith('/profile'));
+
+/// Sign-up screens a person must be able to stay on after the account has been
+/// created (the sign-up call signs them in, and these screens finish the job:
+/// save the shop, verify the email, celebrate). Every other /auth page sends a
+/// signed-in person home.
+bool _isSignedInAuthFlow(String path) =>
+    path == '/auth/register/account' ||
+    path == '/auth/register/vendor/location' ||
+    path == '/auth/verify-email' ||
+    path == '/auth/email-verified';
+
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: '/splash',
@@ -60,9 +92,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       final publicPaths = [
         '/splash',
         '/onboarding',
+        '/welcome',
         '/auth/login',
         '/auth/register',
         '/auth/forgot-password',
+        '/auth/verify-email',
+        '/auth/email-verified',
       ];
 
       if (auth is AuthInitial) {
@@ -78,13 +113,18 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       if (auth is AuthUnauthenticated || auth is AuthError) {
         if (publicPaths.any((p) => path.startsWith(p))) return null;
+        // "Continue as guest": browsing is open to everyone, anything that
+        // needs an account (cart, orders, profile...) asks for a login.
+        if (_isGuestBrowsable(path)) return null;
         return '/auth/login';
       }
 
       if (auth is AuthAuthenticated) {
+        if (_isSignedInAuthFlow(path)) return null;
         // Already on auth screen → redirect to home by role
         if (path == '/splash' ||
             path == '/onboarding' ||
+            path == '/welcome' ||
             path.startsWith('/auth')) {
           return _homeForRole(auth.user.activeRole);
         }
@@ -105,6 +145,20 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/splash', builder: (_, __) => const SplashScreen()),
       GoRoute(
           path: '/onboarding', builder: (_, __) => const OnboardingScreen()),
+      GoRoute(path: '/welcome', builder: (_, __) => const WelcomeScreen()),
+      GoRoute(
+        path: '/browse/category',
+        builder: (_, state) => CategoryScreen(
+          category: state.extra is String
+              ? state.extra as String
+              : kCategoryChips.first.label,
+        ),
+      ),
+      GoRoute(
+        path: '/search',
+        builder: (_, state) =>
+            SearchScreen(openFilters: state.extra == 'filters'),
+      ),
       GoRoute(
           path: '/become-rider', builder: (_, __) => const BecomeRiderScreen()),
       GoRoute(
@@ -122,12 +176,57 @@ final routerProvider = Provider<GoRouter>((ref) {
       // ── Auth ──
       GoRoute(path: '/auth/login', builder: (_, __) => const LoginScreen()),
       GoRoute(
-          path: '/auth/register', builder: (_, __) => const RegisterScreen()),
+          path: '/auth/register',
+          builder: (_, __) => const ChooseRoleScreen()),
+      GoRoute(
+        path: '/auth/register/account',
+        builder: (_, state) => CustomerAccountScreen(
+          role: state.extra is String ? state.extra as String : 'customer',
+        ),
+      ),
+      GoRoute(
+        path: '/auth/register/vendor',
+        builder: (_, __) => const VendorBusinessScreen(),
+      ),
+      GoRoute(
+        path: '/auth/register/vendor/location',
+        // Step 2 needs step 1's answers; without them (app restored straight
+        // onto this page) start the vendor form again.
+        builder: (_, state) => state.extra is VendorDraft
+            ? VendorLocationScreen(draft: state.extra as VendorDraft)
+            : const VendorBusinessScreen(),
+      ),
+      GoRoute(
+        path: '/auth/verify-email',
+        builder: (_, state) => VerifyEmailScreen(
+          args: state.extra is VerifyEmailArgs
+              ? state.extra as VerifyEmailArgs
+              : const VerifyEmailArgs(email: ''),
+        ),
+      ),
+      GoRoute(
+        path: '/auth/email-verified',
+        builder: (_, state) => EmailVerifiedScreen(
+          next: state.extra is String ? state.extra as String : '/home',
+        ),
+      ),
       GoRoute(
           path: '/auth/forgot-password',
-          builder: (_, __) => const ForgotPasswordScreen()),
+          builder: (_, state) => ForgotPasswordScreen(
+                initialEmail: state.extra is String ? state.extra as String : '',
+              )),
 
       // ── Consumer Pages (Root Level to prevent duplicate shells & clashing keys) ──
+      GoRoute(path: '/cart', builder: (_, __) => const CartScreen()),
+      GoRoute(
+        path: '/payment/waiting',
+        // The session is passed in memory; without one (app restored onto
+        // this page) there is nothing to wait for, so go to the orders.
+        redirect: (_, state) =>
+            state.extra is PaymentSession ? null : '/orders',
+        builder: (_, state) =>
+            PaymentWaitingScreen(session: state.extra as PaymentSession),
+      ),
       GoRoute(
           path: '/checkout', builder: (_, __) => const CheckoutScreen()),
       GoRoute(
@@ -147,13 +246,31 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/orders/:id/review',
-        builder: (_, state) =>
-            ReviewScreen(orderId: state.pathParameters['id']!),
+        builder: (_, state) => ReviewScreen(
+          orderId: state.pathParameters['id']!,
+          // The history card passes the stars already tapped.
+          initialRating: state.extra is int ? state.extra as int : 0,
+        ),
       ),
       GoRoute(
         path: '/orders/:id/dispute',
         builder: (_, state) =>
             DisputeScreen(orderId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+          path: '/impact/over-time',
+          builder: (_, __) => const ImpactOverTimeScreen()),
+      GoRoute(path: '/impact/badges', builder: (_, __) => const BadgesScreen()),
+      GoRoute(
+          path: '/impact/how-it-works',
+          builder: (_, __) => const ImpactMethodScreen()),
+      GoRoute(
+        path: '/orders/:id/dispute/submitted',
+        builder: (_, state) => DisputeSubmittedScreen(
+          receipt: state.extra is DisputeReceipt
+              ? state.extra as DisputeReceipt
+              : null,
+        ),
       ),
       GoRoute(
           path: '/notifications',
@@ -171,9 +288,6 @@ final routerProvider = Provider<GoRouter>((ref) {
           path: '/profile/settings',
           builder: (_, __) => const SettingsScreen()),
       GoRoute(
-          path: '/impact',
-          builder: (_, __) => const ImpactDashboardScreen()),
-      GoRoute(
         path: '/business/:id/profile',
         builder: (_, state) =>
             BusinessProfileScreen(businessId: state.pathParameters['id']!),
@@ -185,8 +299,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         routes: [
           GoRoute(path: '/home', builder: (_, __) => const HomeScreen()),
           GoRoute(path: '/browse', builder: (_, __) => const BrowseScreen()),
-          GoRoute(path: '/cart', builder: (_, __) => const CartScreen()),
           GoRoute(path: '/orders', builder: (_, __) => const OrderHistoryScreen()),
+          GoRoute(
+              path: '/impact',
+              builder: (_, __) => const ImpactScreen()),
           GoRoute(path: '/profile', builder: (_, __) => const ProfileScreen()),
         ],
       ),

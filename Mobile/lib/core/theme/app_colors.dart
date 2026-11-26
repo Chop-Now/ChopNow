@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 
-/// ChopNow brand palette.
+/// LEGACY colour bridge, rebranded to the new ChopNow palette.
 ///
-/// Source of truth is the root `CLAUDE.md`. Five brand colours:
-/// Moringa `#0F3D2E`, Now Yellow `#FFC531`, Pepper `#E8552F`,
-/// Fufu `#FAF3E4`, Char `#17150F`.
+/// New screens use `CnColors` in `lib/ui/cn_tokens.dart` (the exact Stitch
+/// tokens). This class only exists so screens that have not been rebuilt yet
+/// keep compiling and already pick up the new brand colours; it is deleted
+/// once every screen is rebuilt.
+///
+/// New brand: forest green `#123F30`, sunny yellow `#FFC531`, orange
+/// `#E8552F`, cream `#FAF3E3`, ink `#161410`.
 ///
 /// Two contrast rules are load-bearing — breaking them fails WCAG badly:
 ///   • **Never white on Now Yellow** (1.58:1). Yellow carries Char or Moringa.
@@ -14,21 +18,21 @@ class AppColors {
   AppColors._();
 
   // ── Brand ──
-  static const Color moringa = Color(0xFF0F3D2E);
+  static const Color moringa = Color(0xFF123F30);
   static const Color nowYellow = Color(0xFFFFC531);
   static const Color pepper = Color(0xFFE8552F);
-  static const Color fufu = Color(0xFFFAF3E4);
-  static const Color char = Color(0xFF17150F);
+  static const Color fufu = Color(0xFFFAF3E3);
+  static const Color char = Color(0xFF161410);
 
   // ── Brand Primary: Moringa ──
   static const Color primary = moringa;
-  static const Color primaryDark = Color(0xFF0A2A20);
-  static const Color primaryLight = Color(0xFF1B5A45);
+  static const Color primaryDark = Color(0xFF0C2D22);
+  static const Color primaryLight = Color(0xFF1B4B3A);
   static const Color primarySurface = Color(0xFFE7EFEB); // subtle green tint
 
   // ── Brand Accent: Now Yellow ──
   static const Color accent = nowYellow;
-  static const Color accentDark = Color(0xFFEFB522);
+  static const Color accentDark = Color(0xFFE8A317);
   static const Color accentLight = Color(0xFFFFD668);
   static const Color accentSurface = Color(0xFFFFF7E4);
 
@@ -39,13 +43,13 @@ class AppColors {
 
   // ── Backgrounds (layered, matches web) ──
   /// Main scaffold ground — faint off-white green.
-  static const Color background = Color(0xFFF6FFF9);
+  static const Color background = Color(0xFFFFF9ED);
 
   /// Standard surface: cards, sheets, panels.
   static const Color surface = Color(0xFFFFFFFF);
 
   /// Secondary band, used to separate a section from the ground.
-  static const Color surfaceVariant = fufu;
+  static const Color surfaceVariant = Color(0xFFF4EDDD);
 
   // ── Dark Theme (deep Moringa greens) ──
   static const Color darkBackground = Color(0xFF071A13);
@@ -54,13 +58,13 @@ class AppColors {
   static const Color darkBorder = Color(0xFF1E4735);
 
   // ── Borders ──
-  static const Color border = Color(0xFFE3EBE6);
+  static const Color border = Color(0xFFE9E2D2);
   static const Color borderFocus = moringa;
 
   // ── Text ──
-  static const Color textPrimary = char; // 18.25:1 on surface
-  static const Color textSecondary = Color(0xFF4F625A); // 6.51:1, WCAG AA
-  static const Color textTertiary = Color(0xFF9AA8A1);
+  static const Color textPrimary = Color(0xFF1E1C12);
+  static const Color textSecondary = Color(0xFF414944);
+  static const Color textTertiary = Color(0xFF717974);
 
   /// White on Moringa is 12.9:1 — safe.
   static const Color textOnPrimary = Color(0xFFFFFFFF);
@@ -79,8 +83,8 @@ class AppColors {
   static const Color successSurface = Color(0xFFE7F7EE);
   static const Color warning = Color(0xFFB45309); // darker than Now Yellow
   static const Color warningSurface = Color(0xFFFDF3E3);
-  static const Color error = Color(0xFFC81E36); // cooler/deeper than Pepper
-  static const Color errorSurface = Color(0xFFFCEBEE);
+  static const Color error = Color(0xFFBA1A1A);
+  static const Color errorSurface = Color(0xFFFFDAD6);
   static const Color info = Color(0xFF2563EB);
   static const Color infoSurface = Color(0xFFE8F0FE);
 

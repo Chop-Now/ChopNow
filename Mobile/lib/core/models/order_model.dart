@@ -76,6 +76,7 @@ class Order {
         'pending_payment',
         'paid',
         'confirmed',
+        'preparing',
         'ready_for_pickup',
         'out_for_delivery'
       ].contains(status);
@@ -110,6 +111,10 @@ class OrderItem {
   final int quantity;
   final String? photo;
 
+  /// What the shop would normally charge for one, when the server sent it
+  /// (the listing's `pricing.originalPrice`); shown struck through.
+  final double? originalPrice;
+
   const OrderItem({
     required this.id,
     required this.listingId,
@@ -117,6 +122,7 @@ class OrderItem {
     required this.price,
     required this.quantity,
     this.photo,
+    this.originalPrice,
   });
 
   factory OrderItem.fromJson(Map<String, dynamic> json) {
@@ -154,6 +160,13 @@ class OrderItem {
           0,
       quantity: (json['quantity'] as num?)?.toInt() ?? 1,
       photo: parsedPhoto ?? json['photo']?.toString(),
+      originalPrice: _originalPriceOf(listingMap),
     );
   }
+}
+
+double? _originalPriceOf(Map<String, dynamic>? listing) {
+  final pricing = listing?['pricing'];
+  final v = pricing is Map ? pricing['originalPrice'] : null;
+  return v is num && v > 0 ? v.toDouble() : null;
 }

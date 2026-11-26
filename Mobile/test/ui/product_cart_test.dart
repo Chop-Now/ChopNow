@@ -1,0 +1,541 @@
+import 'package:chopnow/core/api/api_endpoints.dart';
+import 'package:chopnow/core/models/listing_model.dart';
+import 'package:chopnow/core/providers/auth_provider.dart';
+import 'package:chopnow/core/providers/cart_provider.dart';
+import 'package:chopnow/core/providers/fulfillment_provider.dart';
+import 'package:chopnow/core/services/auth_service.dart';
+import 'package:chopnow/features/cart/cart_screen.dart';
+import 'package:chopnow/features/home/discovery_providers.dart';
+import 'package:chopnow/features/listings/listing_detail_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_symbols_icons/symbols.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../helpers/discovery_kit.dart';
+import '../helpers/fake_dio_adapter.dart';
+import '../helpers/fake_secure_storage.dart';
+import '../helpers/load_fonts.dart';
+import '../helpers/screen_harness.dart';
+
+Future<void> _settle(WidgetTester t) async {
+  await t.pump();
+  await t.pump(const Duration(milliseconds: 400));
+  await t.pump(const Duration(milliseconds: 50));
+}
+
+Future<void> _tap(WidgetTester t, Finder f) async {
+  await t.ensureVisible(f);
+  await t.tap(f);
+  await _settle(t);
+}
+
+const _marks = [
+  '/cart',
+  '/checkout',
+  '/auth/login',
+  '/profile/addresses',
+  '/browse',
+  '/browse/category',
+  '/listings/b',
+  '/listings/c',
+  '/business/b1/profile',
+];
+
+/// A full product, the way GET /listings/:id returns it.
+Map<String, dynamic> _product({
+  int quantity = 4,
+  Duration endsIn = const Duration(hours: 1, minutes: 45),
+  List<String> allergens = const ['Gluten'],
+  String? status,
+}) =>
+    {
+      ...listingJson(
+        'a',
+        'Artisanal Sourdough Loaf',
+        price: 1800,
+        original: 4500,
+        quantity: quantity,
+        endsIn: endsIn,
+        distance: 1.2,
+      ),
+      'description': 'Naturally leavened rustic country loaf baked fresh this morning.',
+      'co2Saved': 2,
+      if (status != null) 'status': status,
+      'nutritionalInfo': {'allergens': allergens},
+      'business': {
+        '_id': 'b1',
+        'name': 'Brioche Bakery Kigali',
+        'address': {'street': 'KG 9 Ave, Nyarutarama'},
+        'rating': {'average': 4.8, 'count': 142},
+        'verification': {'status': 'verified'},
+      },
+    };
+
+late List<dynamic> _calls;
+Map<String, dynamic>? _next;
+bool _waiting = false;
+FakeResponse? _notifyFails;
+
+Future<void> _pumpProduct(
+  WidgetTester tester, {
+  Map<String, dynamic>? product,
+  Size size = const Size(390, 2200),
+  double textScale = 1,
+}) async {
+  _next = product ?? _product();
+  useSurface(tester, size);
+  await tester.pumpWidget(
+    hostScreen(
+      initial: '/screen',
+      screens: {'/screen': ListingDetailScreen(listingId: 'a', clock: () => kNow)},
+      marks: _marks,
+      textScale: textScale,
+      overrides: [
+        listingsProvider.overrideWith((ref) async => [
+              ...sampleDeals(),
+              listingJson('d', 'Butter Croissants (Box 4)',
+                  shop: 'Baso Patissier', shopId: 'b4', price: 2200, original: 5000),
+            ]),
+        currentPositionProvider.overrideWith((ref) async => null),
+      ],
+    ),
+  );
+  await _settle(tester);
+  // The real app creates the auth state at start-up; do the same here.
+  ProviderScope.containerOf(tester.element(find.byType(ListingDetailScreen)))
+      .read(authProvider);
+  await _settle(tester);
+}
+
+Future<void> _pumpCart(
+  WidgetTester tester, {
+  List<Map<String, dynamic>> items = const [],
+  List<int> quantities = const [],
+  Size size = const Size(390, 2200),
+  double textScale = 1,
+}) async {
+  useSurface(tester, size);
+  await tester.pumpWidget(
+    hostScreen(
+      initial: '/screen',
+      screens: {'/screen': CartScreen(clock: () => kNow)},
+      marks: _marks,
+      textScale: textScale,
+    ),
+  );
+  await _settle(tester);
+  final container = ProviderScope.containerOf(tester.element(find.byType(CartScreen)));
+  for (var i = 0; i < items.length; i++) {
+    final l = Listing.fromJson(items[i]);
+    final q = i < quantities.length ? quantities[i] : 1;
+    for (var n = 0; n < q; n++) {
+      container.read(cartProvider.notifier).addItem(l);
+    }
+  }
+  await _settle(tester);
+}
+
+void testP(String name, Future<void> Function(WidgetTester) body) {
+  testWidgets(name, (tester) async {
+    await body(tester);
+    await closeSocket(tester);
+  });
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(loadBrandFonts);
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    _next = null;
+    _waiting = false;
+    _notifyFails = null;
+    _calls = installFakeApi(extra: (o) {
+      if (o.path == AppEndpoints.notifyMe('a')) {
+        if (o.method == 'GET') return FakeResponse(200, {'subscribed': _waiting});
+        if (_notifyFails != null) return _notifyFails;
+        _waiting = o.method == 'POST';
+        return FakeResponse(o.method == 'POST' ? 201 : 200, {'subscribed': _waiting});
+      }
+      if (o.path == AppEndpoints.listingById('a')) {
+        return _next == null
+            ? const FakeResponse(500, {'message': 'boom'})
+            : FakeResponse(200, {'listing': _next});
+      }
+      return null;
+    });
+  });
+  tearDown(FakeSecureStorage.uninstall);
+
+  // ───────────────────────── Product ─────────────────────────
+  group('Product', () {
+    testP('shows the shop, price, pickup, distance, stock and allergens',
+        (tester) async {
+      await _pumpProduct(tester);
+      expect(find.text('Artisanal Sourdough Loaf'), findsOneWidget);
+      expect(find.text('Brioche Bakery Kigali'), findsOneWidget);
+      expect(find.text('KG 9 Ave'), findsOneWidget);
+      expect(find.text('4.8'), findsOneWidget);
+      expect(find.text(' (142)'), findsOneWidget);
+      expect(find.text('RWF 1,800'), findsWidgets);
+      expect(find.text('RWF 4,500'), findsOneWidget);
+      expect(find.text('-60% OFF'), findsOneWidget);
+      expect(find.textContaining('Ends in 1h 45m'), findsOneWidget);
+      expect(find.text('Pickup Window'), findsOneWidget);
+      expect(find.text('1.2 km away'), findsOneWidget);
+      expect(find.text('2 kg CO2e'), findsOneWidget);
+      expect(find.text('Only 4 left'), findsOneWidget);
+      expect(find.text('About this rescue'), findsOneWidget);
+      expect(find.text('Allergen Notice'), findsOneWidget);
+      expect(find.textContaining('Contains Gluten'), findsOneWidget);
+      expect(find.text('Rescue Quantity'), findsOneWidget);
+      expect(find.text('Total Price'), findsOneWidget);
+      expect(find.text('Save RWF 2,700'), findsOneWidget);
+      expect(find.text('Add to cart'), findsOneWidget);
+    });
+
+    testP('leaves out what the server did not send', (tester) async {
+      await _pumpProduct(
+        tester,
+        product: {
+          ..._product(quantity: 20, allergens: const []),
+          'co2Saved': null,
+        },
+      );
+      expect(find.text('Allergen Notice'), findsNothing);
+      expect(find.textContaining('Only '), findsNothing);
+      expect(find.text('Impact'), findsNothing);
+    });
+
+    testP('the stepper changes quantity and total, within stock',
+        (tester) async {
+      await _pumpProduct(tester, product: _product(quantity: 3));
+      expect(find.text('3 available'), findsOneWidget);
+      await _tap(tester, find.byIcon(Symbols.add));
+      await _tap(tester, find.byIcon(Symbols.add));
+      expect(find.text('RWF 5,400'), findsOneWidget); // 3 x 1,800
+      expect(find.text('Save RWF 8,100'), findsOneWidget);
+      // At the stock limit the + does nothing more.
+      await _tap(tester, find.byIcon(Symbols.add));
+      expect(find.text('RWF 5,400'), findsOneWidget);
+      await _tap(tester, find.byIcon(Symbols.remove));
+      expect(find.text('RWF 3,600'), findsOneWidget);
+    });
+
+    testP('a guest adding is asked to log in', (tester) async {
+      await _pumpProduct(tester);
+      await _tap(tester, find.text('Add to cart'));
+      expect(find.text('Log in to add to your cart'), findsOneWidget);
+      expect(
+        ProviderScope.containerOf(tester.element(find.byType(ListingDetailScreen)))
+            .read(cartProvider),
+        isEmpty,
+      );
+    });
+
+    testP('adding puts the chosen quantity in the cart and shows the sheet',
+        (tester) async {
+      await AuthService.saveAccessToken('t');
+      await _pumpProduct(tester);
+      await _tap(tester, find.byIcon(Symbols.add));
+      await _tap(tester, find.text('Add to cart'));
+
+      final cart = ProviderScope.containerOf(tester.element(find.byType(ListingDetailScreen)))
+          .read(cartProvider);
+      expect(cart.single.quantity, 2);
+      expect(find.text('Added to your cart!'), findsOneWidget);
+      expect(find.text('2 items in your cart'), findsOneWidget);
+      expect(find.text('Qty: 2 • RWF 3,600'), findsOneWidget);
+      expect(find.textContaining('Pickup note:'), findsOneWidget);
+      expect(find.text('View cart (2 items • RWF 3,600)'), findsOneWidget);
+    });
+
+    testP('View cart opens the cart; Keep browsing closes the sheet',
+        (tester) async {
+      await AuthService.saveAccessToken('t');
+      await _pumpProduct(tester);
+      await _tap(tester, find.text('Add to cart'));
+      await _tap(tester, find.text('Keep browsing surplus food'));
+      expect(find.text('Added to your cart!'), findsNothing);
+
+      await _tap(tester, find.text('Add to cart'));
+      await _tap(tester, find.textContaining('View cart ('));
+      expect(find.text('ROUTE:/cart'), findsOneWidget);
+    });
+
+    testP('the heart saves it (signed in)', (tester) async {
+      await AuthService.saveAccessToken('t');
+      await _pumpProduct(tester);
+      await _tap(tester, find.byIcon(Symbols.favorite));
+      final toggles = _calls.cast<dynamic>().where((c) => c.path == AppEndpoints.toggleFavorite);
+      expect(toggles.single.data, {'favoriteType': 'listing', 'referenceId': 'a'});
+    });
+
+    testP('the shop row opens the shop', (tester) async {
+      await _pumpProduct(tester);
+      await _tap(tester, find.text('Brioche Bakery Kigali'));
+      expect(find.text('ROUTE:/business/b1/profile'), findsOneWidget);
+    });
+
+    testP('sold out: no Add bar, a clear message, similar deals',
+        (tester) async {
+      await _pumpProduct(tester, product: _product(quantity: 0));
+      expect(find.text('SOLD OUT TODAY'), findsOneWidget);
+      expect(find.text('This surplus item is no longer available'), findsOneWidget);
+      expect(find.text('This item is sold out for today.'), findsOneWidget);
+      expect(find.text('All Rescued'), findsOneWidget);
+      expect(find.text('Add to cart'), findsNothing);
+      expect(find.text('Total Price'), findsNothing);
+      // Other bakery deals on offer, not this one.
+      expect(find.text('Butter Croissants (Box 4)'), findsOneWidget);
+      expect(find.textContaining('Browse more bakery'), findsOneWidget);
+    });
+
+    // ── The shop's extra details ──
+    testP('shows dietary badges and the ingredients when the shop gave them', (tester) async {
+      await _pumpProduct(
+        tester,
+        product: {
+          ..._product(),
+          'dietary': ['vegetarian', 'halal'],
+          'ingredients': 'Unbleached wheat flour, water, rye starter, sea salt.',
+        },
+      );
+      expect(find.text('Vegetarian'), findsOneWidget);
+      expect(find.text('Halal'), findsOneWidget);
+      expect(find.text('Vegan'), findsNothing);
+      expect(find.text('Ingredients'), findsOneWidget);
+      expect(find.text('Unbleached wheat flour, water, rye starter, sea salt.'), findsOneWidget);
+    });
+
+    testP('shows neither badges nor ingredients when the shop left them out', (tester) async {
+      await _pumpProduct(tester);
+      expect(find.text('Ingredients'), findsNothing);
+      expect(find.text('Vegetarian'), findsNothing);
+      expect(find.text('Gluten-free'), findsNothing);
+    });
+
+    testP('a limit per customer shows on the stepper and caps it', (tester) async {
+      await _pumpProduct(tester, product: {..._product(quantity: 10), 'limitPerCustomer': 2});
+      expect(find.text('Limit 2 per customer'), findsOneWidget);
+      expect(find.text('10 available'), findsNothing);
+      await _tap(tester, find.byIcon(Symbols.add));
+      await _tap(tester, find.byIcon(Symbols.add));
+      // Stuck at the limit even though 10 are in stock.
+      expect(find.text('2'), findsOneWidget);
+      await _tap(tester, find.byIcon(Symbols.add));
+      expect(find.text('2'), findsOneWidget);
+      expect(find.text('3'), findsNothing);
+    });
+
+    testP('a limit above the stock changes nothing', (tester) async {
+      await _pumpProduct(tester, product: {..._product(quantity: 3), 'limitPerCustomer': 50});
+      expect(find.text('3 available'), findsOneWidget);
+      expect(find.textContaining('Limit'), findsNothing);
+    });
+
+    testP('the cart stops at the limit too', (tester) async {
+      await _pumpCart(
+        tester,
+        items: [
+          {...listingJson('l1', 'Loaf', quantity: 10), 'limitPerCustomer': 2},
+        ],
+        quantities: [5],
+      );
+      expect(find.text('2'), findsWidgets);
+      expect(find.text('5'), findsNothing);
+    });
+
+    // ── Notify me ──
+    testP('sold out: offers Notify me, and tells you when you are on the list', (tester) async {
+      await AuthService.saveAccessToken('t');
+      await _pumpProduct(tester, product: _product(quantity: 0));
+      expect(find.text('Notify me when this is available again'), findsOneWidget);
+      await _tap(tester, find.text('Notify me when this is available again'));
+      expect(_calls.where((c) => c.method == 'POST' && c.path == AppEndpoints.notifyMe('a')), hasLength(1));
+      expect(find.text('We will notify you'), findsOneWidget);
+      expect(find.text('Tap again to stop waiting.'), findsOneWidget);
+    });
+
+    testP('tapping again stops waiting', (tester) async {
+      await AuthService.saveAccessToken('t');
+      _waiting = true;
+      await _pumpProduct(tester, product: _product(quantity: 0));
+      expect(find.text('We will notify you'), findsOneWidget);
+      await _tap(tester, find.text('We will notify you'));
+      expect(_calls.where((c) => c.method == 'DELETE' && c.path == AppEndpoints.notifyMe('a')), hasLength(1));
+      expect(find.text('Notify me when this is available again'), findsOneWidget);
+    });
+
+    testP("shows the server's words when it refuses", (tester) async {
+      await AuthService.saveAccessToken('t');
+      _notifyFails = const FakeResponse(409, {'message': 'This deal has ended.'});
+      await _pumpProduct(tester, product: _product(quantity: 0));
+      await _tap(tester, find.text('Notify me when this is available again'));
+      expect(find.text('This deal has ended.'), findsOneWidget);
+      expect(find.text('Notify me when this is available again'), findsOneWidget);
+    });
+
+    testP('not offered once the pickup window has ended', (tester) async {
+      await _pumpProduct(tester, product: _product(quantity: 0, endsIn: const Duration(minutes: -5)));
+      expect(find.text('Notify me when this is available again'), findsNothing);
+    });
+
+    testP('a signed-out visitor is asked to log in, and nothing is sent', (tester) async {
+      await _pumpProduct(tester, product: _product(quantity: 0));
+      await _tap(tester, find.text('Notify me when this is available again'));
+      expect(find.textContaining('Log in to get notified'), findsOneWidget);
+      expect(_calls.where((c) => c.method == 'POST' && c.path == AppEndpoints.notifyMe('a')), isEmpty);
+    });
+
+    testP('over: says the window ended', (tester) async {
+      await _pumpProduct(tester, product: _product(endsIn: const Duration(minutes: -5)));
+      expect(find.text('NO LONGER AVAILABLE'), findsOneWidget);
+      expect(find.text('The pickup window for this item has ended.'), findsOneWidget);
+      expect(find.text('Add to cart'), findsNothing);
+    });
+
+    testP('Browse more opens the category', (tester) async {
+      await _pumpProduct(tester, product: _product(quantity: 0));
+      await _tap(tester, find.textContaining('Browse more bakery'));
+      expect(find.text('ROUTE:/browse/category'), findsOneWidget);
+    });
+
+    testP('a failed load shows a retry', (tester) async {
+      _next = null;
+      useSurface(tester, const Size(390, 900));
+      await tester.pumpWidget(hostScreen(
+        initial: '/screen',
+        screens: {'/screen': ListingDetailScreen(listingId: 'a', clock: () => kNow)},
+        marks: _marks,
+      ));
+      await _settle(tester);
+      expect(find.text('We could not load this deal'), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
+    });
+  });
+
+  // ───────────────────────── Cart ─────────────────────────
+  group('Cart', () {
+    final sourdough = listingJson('a', 'Artisanal Sourdough', quantity: 5);
+    final croissants = listingJson('b', 'Butter Croissants Box', price: 2200, original: 5000, quantity: 3);
+    final avocados = listingJson('c', 'Hass Avocados',
+        shop: 'Kimironko Farmers Market', shopId: 'b2', category: 'fruit-veg', price: 1800, original: 4500);
+
+    testP('an empty cart invites you to browse', (tester) async {
+      await _pumpCart(tester);
+      expect(find.text('Your cart is empty'), findsOneWidget);
+      await _tap(tester, find.text('Browse deals'));
+      expect(find.text('ROUTE:/browse'), findsOneWidget);
+    });
+
+    testP('shows items grouped by shop with the order summary', (tester) async {
+      await _pumpCart(tester, items: [sourdough, croissants, avocados]);
+      expect(find.text('Your cart'), findsOneWidget);
+      expect(find.text('3 items'), findsOneWidget);
+      expect(find.text('Brioche Bakery Kigali'), findsOneWidget); // once: grouped
+      expect(find.text('Kimironko Farmers Market'), findsOneWidget);
+      expect(find.text('Order Summary'), findsOneWidget);
+      // 6,000 + 5,000 + 4,500 originals; 2,400 + 2,200 + 1,800 to pay.
+      expect(find.text('Subtotal (3 items)'), findsOneWidget);
+      expect(find.text('RWF 15,500'), findsOneWidget);
+      expect(find.text('-RWF 9,100'), findsOneWidget);
+      expect(find.text('Free'), findsOneWidget);
+      expect(find.text('RWF 6,400'), findsWidgets); // total (summary and bar)
+    });
+
+    testP('pickup shows where and when for each shop', (tester) async {
+      await _pumpCart(tester, items: [sourdough, avocados]);
+      expect(find.text('Brioche Bakery Kigali Pickup Counter'), findsOneWidget);
+      expect(find.text('Kimironko Farmers Market Pickup Counter'), findsOneWidget);
+      expect(find.textContaining('Closes in'), findsWidgets);
+      expect(find.textContaining('Today, '), findsWidgets);
+      expect(find.text('View directions on map'), findsWidgets);
+    });
+
+    testP('the steppers add, remove and delete', (tester) async {
+      await _pumpCart(tester, items: [sourdough], quantities: [2]);
+      final container = ProviderScope.containerOf(tester.element(find.byType(CartScreen)));
+      expect(find.text('2'), findsOneWidget);
+      await _tap(tester, find.byIcon(Symbols.add));
+      expect(container.read(cartProvider).single.quantity, 3);
+      await _tap(tester, find.byIcon(Symbols.remove));
+      await _tap(tester, find.byIcon(Symbols.remove));
+      // At 1 the minus becomes a bin; pressing it removes the item.
+      expect(find.byIcon(Symbols.delete), findsOneWidget);
+      await _tap(tester, find.byIcon(Symbols.delete));
+      expect(container.read(cartProvider), isEmpty);
+      expect(find.text('Your cart is empty'), findsOneWidget);
+    });
+
+    testP('the + stops at the shop\'s stock and says so', (tester) async {
+      await _pumpCart(tester, items: [croissants], quantities: [3]);
+      expect(find.text('That is all they have'), findsOneWidget);
+      final container = ProviderScope.containerOf(tester.element(find.byType(CartScreen)));
+      await _tap(tester, find.byIcon(Symbols.add));
+      expect(container.read(cartProvider).single.quantity, 3);
+    });
+
+    testP('Clear asks first, then empties the cart', (tester) async {
+      await _pumpCart(tester, items: [sourdough]);
+      await _tap(tester, find.text('Clear'));
+      expect(find.text('Clear cart?'), findsOneWidget);
+      await _tap(tester, find.text('Keep items'));
+      expect(find.text('Your cart'), findsOneWidget);
+      await _tap(tester, find.text('Clear'));
+      await _tap(tester, find.text('Clear').last);
+      expect(find.text('Your cart is empty'), findsOneWidget);
+    });
+
+    testP('Delivery shows the courier, the saved address, notes and a '
+        'checkout-time fee', (tester) async {
+      await AuthService.saveAccessToken('t');
+      await _pumpCart(tester, items: [sourdough]);
+      await _tap(tester, find.text('Delivery'));
+      final container = ProviderScope.containerOf(tester.element(find.byType(CartScreen)));
+      expect(container.read(fulfillmentProvider), 'delivery');
+      expect(find.text('CHOPNOW COURIER'), findsOneWidget);
+      expect(find.text('Delivery address'), findsOneWidget);
+      expect(find.text('KG 674 St, Kimironko'), findsOneWidget);
+      expect(find.text('Order breakdown'), findsOneWidget);
+      expect(find.text('Delivery fee'), findsOneWidget);
+      expect(find.text('Confirmed at checkout'), findsOneWidget);
+      expect(find.text('Items total'), findsWidgets);
+      expect(find.text('Brioche Bakery Kigali Pickup Counter'), findsNothing);
+
+      await tester.enterText(find.byType(TextField), 'Blue gate, call on arrival');
+      await _settle(tester);
+      expect(container.read(deliveryNotesProvider), 'Blue gate, call on arrival');
+
+      await _tap(tester, find.text('Pickup'));
+      expect(container.read(fulfillmentProvider), 'pickup');
+      expect(find.text('CHOPNOW COURIER'), findsNothing);
+    });
+
+    testP('Delivery with no saved address asks for one', (tester) async {
+      _calls = installFakeApi(extra: (o) {
+        if (o.path == AppEndpoints.profile) {
+          return FakeResponse(200, {
+            'user': {...userJson(), 'addresses': <dynamic>[]},
+          });
+        }
+        return null;
+      });
+      await AuthService.saveAccessToken('t');
+      await _pumpCart(tester, items: [sourdough]);
+      await _tap(tester, find.text('Delivery'));
+      expect(find.text('Add where we should deliver'), findsOneWidget);
+      expect(find.text('Add a delivery address to continue.'), findsOneWidget);
+      await _tap(tester, find.text('Checkout'));
+      expect(find.text('ROUTE:/profile/addresses'), findsOneWidget);
+    });
+
+    testP('Checkout opens checkout', (tester) async {
+      await _pumpCart(tester, items: [sourdough]);
+      await _tap(tester, find.text('Checkout'));
+      expect(find.text('ROUTE:/checkout'), findsOneWidget);
+    });
+  });
+}

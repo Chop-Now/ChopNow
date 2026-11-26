@@ -1,349 +1,329 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../core/api/api_client.dart';
-import '../../core/api/api_endpoints.dart';
-import '../../core/theme/app_colors.dart';
-import '../../shared/widgets/cards/listing_card.dart';
-import '../../shared/widgets/feedback/cn_states.dart';
-import '../../shared/animations/scale_tap.dart';
-import '../../core/providers/cart_provider.dart';
-import '../../core/models/listing_model.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
-final _browseCategoryProvider = StateProvider<String>((ref) => 'All');
-final _browseSearchProvider = StateProvider<String>((ref) => '');
+import '../../ui/cn_tokens.dart';
+import 'discovery_header.dart';
+import 'discovery_providers.dart';
 
-final _browseListingsProvider =
-    FutureProvider.autoDispose<List<dynamic>>((ref) async {
-  final category = ref.watch(_browseCategoryProvider);
-  final search = ref.watch(_browseSearchProvider);
-  final params = <String, dynamic>{'status': 'active', 'limit': 40};
-  if (category != 'All') {
-    params['category'] = category.replaceAll(RegExp(r'[^\w\s]'), '').trim();
-  }
-  if (search.isNotEmpty) params['search'] = search;
-  final res = await ApiClient.instance
-      .get(AppEndpoints.listings, queryParameters: params);
-  final data = res.data;
-  if (data is Map && data['listings'] != null) {
-    return List.from(data['listings'] as List);
-  }
-  if (data is List) return List.from(data);
-  return [];
-});
-
-class BrowseScreen extends ConsumerStatefulWidget {
+/// Browse (Stitch: "Shop surplus food deals"): a tile for each category. A tile
+/// opens that category's deals.
+class BrowseScreen extends ConsumerWidget {
   const BrowseScreen({super.key});
-  @override
-  ConsumerState<BrowseScreen> createState() => _BrowseScreenState();
-}
 
-class _BrowseScreenState extends ConsumerState<BrowseScreen> {
-  final _searchCtrl = TextEditingController();
-  final _searchFocusNode = FocusNode();
-
-  static const _categories = [
-    'All',
-    'Food',
-    'Salads',
-    'Bakery',
-    'Café',
-    'Asian',
-    'Grocery',
-    'Meat',
-    'Pizza',
-    'Noodles'
+  /// Each tile's colours, all from the brand palette with cream text on top.
+  static const _tints = <(Color, Color)>[
+    (CnColors.forest, CnColors.forestLight),
+    (CnColors.forestLight, CnColors.primaryContainer),
+    (CnColors.onSecondaryContainer, Color(0xFF8A6500)),
+    (CnColors.tertiaryContainer, Color(0xFF8A2A12)),
+    (CnColors.primary, CnColors.forest),
+    (CnColors.forestDark, CnColors.forestLight),
   ];
 
   @override
-  void dispose() {
-    _searchCtrl.dispose();
-    _searchFocusNode.dispose();
-    super.dispose();
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Six photo tiles in a grid, then the seventh as a wide banner.
+    final grid = kCategoryChips.take(6).toList();
+    final wide = kCategoryChips.length > 6 ? kCategoryChips[6] : null;
+
+    void open(CategoryChip c) => context.push('/browse/category', extra: c.label);
+
+    return Scaffold(
+      backgroundColor: CnColors.surface,
+      body: Column(
+        children: [
+          const DiscoveryHeader(title: 'Browse'),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(
+                CnSpace.margin,
+                CnSpace.md,
+                CnSpace.margin,
+                CnSpace.lg,
+              ),
+              children: [
+                Text(
+                  'Shop surplus food deals',
+                  style: CnText.displayMd.copyWith(color: CnColors.primary),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  "Explore today's rescued surplus from top bakeries, "
+                  'groceries & cafes across Kigali.',
+                  style: CnText.bodyMd.copyWith(
+                    color: CnColors.onSurfaceVariant,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+                const SizedBox(height: CnSpace.md),
+                Semantics(
+                  button: true,
+                  label: 'Search all surplus categories',
+                  excludeSemantics: true,
+                  onTap: () => context.push('/search'),
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => context.push('/search'),
+                    child: Container(
+                      height: 52,
+                      padding: const EdgeInsets.only(left: 16, right: 8),
+                      decoration: BoxDecoration(
+                        color: CnColors.surfaceContainer,
+                        borderRadius: BorderRadius.circular(CnRadius.full),
+                        boxShadow: CnShadow.sm,
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Symbols.search,
+                            size: 22,
+                            color: CnColors.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              'Search all surplus categories...',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: CnText.bodyMd.copyWith(
+                                color: CnColors.onSurfaceVariant
+                                    .withValues(alpha: 0.7),
+                                fontWeight: FontWeight.w400,
+                              ),
+                            ),
+                          ),
+                          Container(
+                            width: 36,
+                            height: 36,
+                            decoration: const BoxDecoration(
+                              color: CnColors.surfaceContainerLowest,
+                              shape: BoxShape.circle,
+                              boxShadow: CnShadow.sm,
+                            ),
+                            child: const Icon(
+                              Symbols.tune,
+                              size: 20,
+                              color: CnColors.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: CnSpace.md),
+                Text(
+                  'All Categories',
+                  style: CnText.titleSm.copyWith(color: CnColors.primary),
+                ),
+                const SizedBox(height: 12),
+                for (var i = 0; i < grid.length; i += 2) ...[
+                  if (i > 0) const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      for (var j = i; j < i + 2; j++) ...[
+                        if (j > i) const SizedBox(width: 14),
+                        Expanded(
+                          child: AspectRatio(
+                            aspectRatio: 4 / 5,
+                            child: _CategoryTile(
+                              chip: grid[j],
+                              tint: _tints[j % _tints.length],
+                              onTap: () => open(grid[j]),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+                if (wide != null) ...[
+                  const SizedBox(height: 14),
+                  _WideTile(chip: wide, onTap: () => open(wide)),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
+}
+
+class _CategoryTile extends StatelessWidget {
+  const _CategoryTile({
+    required this.chip,
+    required this.tint,
+    required this.onTap,
+  });
+
+  final CategoryChip chip;
+  final (Color, Color) tint;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final asyncListings = ref.watch(_browseListingsProvider);
-    final selectedCat = ref.watch(_browseCategoryProvider);
-    final cartCount = ref.watch(cartCountProvider);
+    return Semantics(
+      button: true,
+      label: '${chip.label}. Explore',
+      excludeSemantics: true,
+      onTap: onTap,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          clipBehavior: Clip.antiAlias,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: CnShadow.sm,
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [tint.$1, tint.$2],
+            ),
+          ),
+          child: Stack(
+            children: [
+              // A soft oversized emoji stands in for the category photo.
+              Positioned(
+                top: -6,
+                right: -4,
+                child: Opacity(
+                  opacity: 0.9,
+                  child: Text(
+                    chip.emoji,
+                    style: const TextStyle(fontSize: 56, height: 1),
+                  ),
+                ),
+              ),
+              Align(
+                alignment: Alignment.bottomLeft,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      chip.label,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: CnText.titleSm.copyWith(
+                        color: CnColors.cream,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Explore',
+                          style: CnText.labelSm.copyWith(
+                            color: CnColors.primaryFixed,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        const Icon(
+                          Symbols.arrow_forward,
+                          size: 14,
+                          color: CnColors.primaryFixed,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Search Header. Ground is the scaffold tint, not white, so the
-            // white search pill and cart button read against it.
-            Container(
-              color: AppColors.background,
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+class _WideTile extends StatelessWidget {
+  const _WideTile({required this.chip, required this.onTap});
+
+  final CategoryChip chip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: '${chip.label}. Local rice, millet, whole oats and dried legumes',
+      excludeSemantics: true,
+      onTap: onTap,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 160),
+          clipBehavior: Clip.antiAlias,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: CnShadow.sm,
+            gradient: const LinearGradient(
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              colors: [CnColors.forest, CnColors.forestLight],
+            ),
+          ),
+          child: Stack(
+            children: [
+              Positioned(
+                right: 0,
+                top: 0,
+                child: Text(chip.emoji, style: const TextStyle(fontSize: 64, height: 1)),
+              ),
+              Align(
+                alignment: Alignment.bottomLeft,
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 56),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Browse',
-                          style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.textPrimary)),
-                      const Spacer(),
-                      ScaleTap(
-                        onTap: () => context.go('/cart'),
-                        child: Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: AppColors.surface,
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                color:
-                                    AppColors.moringa.withValues(alpha: 0.13),
-                                blurRadius: 14,
-                                offset: const Offset(0, 4),
-                              ),
-                              BoxShadow(
-                                color:
-                                    AppColors.moringa.withValues(alpha: 0.05),
-                                blurRadius: 3,
-                                offset: const Offset(0, 1),
-                              ),
-                            ],
-                          ),
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              const Icon(Icons.shopping_cart_outlined,
-                                  size: 20, color: AppColors.textPrimary),
-                              if (cartCount > 0)
-                                Positioned(
-                                  top: 6,
-                                  right: 6,
-                                  child: Container(
-                                    width: 12,
-                                    height: 12,
-                                    decoration: const BoxDecoration(
-                                        color: AppColors.accent,
-                                        shape: BoxShape.circle),
-                                    child: Center(
-                                      child: Text(
-                                        '$cartCount',
-                                        style: const TextStyle(
-                                            fontSize: 7,
-                                            color: Colors.white,
-                                            fontWeight: FontWeight.bold),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
+                      Text(
+                        chip.label,
+                        style: CnText.headlineMd.copyWith(color: CnColors.cream),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Local rice, millet, whole oats & dried legumes',
+                        style: CnText.bodyMd.copyWith(
+                          color: CnColors.primaryFixed,
+                          fontWeight: FontWeight.w400,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  // Search field
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => _searchFocusNode.requestFocus(),
-                    child: Container(
-                      height: 54,
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        // Full pill, like the reference
-                        borderRadius: BorderRadius.circular(27),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.moringa.withValues(alpha: 0.14),
-                            blurRadius: 20,
-                            offset: const Offset(0, 6),
-                          ),
-                          BoxShadow(
-                            color: AppColors.moringa.withValues(alpha: 0.05),
-                            blurRadius: 4,
-                            offset: const Offset(0, 1),
-                          ),
-                        ],
-                      ),
-                      child: ValueListenableBuilder<TextEditingValue>(
-                        valueListenable: _searchCtrl,
-                        builder: (context, value, _) => Row(children: [
-                          // Clears the pill's 27px curve
-                          const SizedBox(width: 20),
-                          AnimatedSize(
-                            duration: const Duration(milliseconds: 180),
-                            curve: Curves.easeOut,
-                            child: value.text.isEmpty
-                                ? const Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(Icons.search_rounded,
-                                          color: AppColors.textSecondary,
-                                          size: 20),
-                                      SizedBox(width: 8),
-                                    ],
-                                  )
-                                : const SizedBox.shrink(),
-                          ),
-                          Expanded(
-                              child: TextField(
-                            controller: _searchCtrl,
-                            focusNode: _searchFocusNode,
-                            onChanged: (v) {
-                              ref.read(_browseSearchProvider.notifier).state =
-                                  v;
-                            },
-                            decoration: const InputDecoration(
-                              hintText: 'Search food, cafés, grocery...',
-                              hintStyle: TextStyle(
-                                  fontSize: 14, color: AppColors.textSecondary),
-                              border: InputBorder.none,
-                              enabledBorder: InputBorder.none,
-                              focusedBorder: InputBorder.none,
-                              disabledBorder: InputBorder.none,
-                              errorBorder: InputBorder.none,
-                              focusedErrorBorder: InputBorder.none,
-                              filled: false,
-                              isDense: true,
-                              contentPadding: EdgeInsets.zero,
-                            ),
-                          )),
-                          if (value.text.isNotEmpty)
-                            IconButton(
-                              icon: const Icon(Icons.close,
-                                  size: 18, color: AppColors.textSecondary),
-                              onPressed: () {
-                                _searchCtrl.clear();
-                                ref.read(_browseSearchProvider.notifier).state =
-                                    '';
-                              },
-                            ),
-                        ]),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // Category chips
-            SizedBox(
-              height: 52,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                itemCount: _categories.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 8),
-                itemBuilder: (_, i) {
-                  final cat = _categories[i];
-                  final active = selectedCat == cat;
-                  return ScaleTap(
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      ref.read(_browseCategoryProvider.notifier).state = cat;
-                    },
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 150),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: active ? AppColors.primary : AppColors.surface,
-                        borderRadius: BorderRadius.circular(100),
-                        border: Border.all(
-                            color:
-                                active ? AppColors.primary : AppColors.border),
-                        boxShadow: active
-                            ? [
-                                BoxShadow(
-                                    color: AppColors.primary
-                                        .withValues(alpha: 0.2),
-                                    blurRadius: 6)
-                              ]
-                            : null,
-                      ),
-                      child: Text(cat,
-                          style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: active
-                                  ? Colors.white
-                                  : AppColors.textSecondary)),
-                    ),
-                  );
-                },
-              ),
-            ),
-
-            // Results
-            Expanded(
-              child: RefreshIndicator(
-                color: AppColors.primary,
-                onRefresh: () async => ref.invalidate(_browseListingsProvider),
-                child: asyncListings.when(
-                  loading: () => GridView.builder(
-                    physics: const BouncingScrollPhysics(
-                        parent: AlwaysScrollableScrollPhysics()),
-                    padding: const EdgeInsets.all(16),
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
-                            crossAxisSpacing: 12,
-                            mainAxisSpacing: 12,
-                            childAspectRatio: 0.70),
-                    itemCount: 6,
-                    itemBuilder: (_, __) => const ListingCardSkeleton(),
-                  ),
-                  error: (e, _) => CnErrorState(
-                      message: e.toString(),
-                      onRetry: () => ref.invalidate(_browseListingsProvider)),
-                  data: (listings) => listings.isEmpty
-                      ? const CnEmptyState(
-                          title: 'No deals found',
-                          subtitle: 'Try a different category or search term',
-                          imagePath: 'assets/images/empty_orders.png')
-                      : GridView.builder(
-                          physics: const BouncingScrollPhysics(
-                              parent: AlwaysScrollableScrollPhysics()),
-                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
-                          gridDelegate:
-                              const SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: 2,
-                                  crossAxisSpacing: 12,
-                                  mainAxisSpacing: 12,
-                                  childAspectRatio: 0.70),
-                          itemCount: listings.length,
-                          itemBuilder: (_, i) => ListingCard(
-                            listing: listings[i],
-                            onTap: () =>
-                                context.push('/listings/${listings[i]['_id']}'),
-                            onAddToCart: () {
-                              final listingModel = Listing.fromJson(
-                                  listings[i] as Map<String, dynamic>);
-                              ref
-                                  .read(cartProvider.notifier)
-                                  .addItem(listingModel);
-                              HapticFeedback.lightImpact();
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                      '${listingModel.title} added to cart'),
-                                  behavior: SnackBarBehavior.floating,
-                                  backgroundColor: AppColors.primary,
-                                  duration: const Duration(seconds: 2),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
                 ),
               ),
-            ),
-          ],
+              Positioned(
+                right: 0,
+                bottom: 0,
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: const BoxDecoration(
+                    color: CnColors.secondaryContainer,
+                    shape: BoxShape.circle,
+                    boxShadow: CnShadow.md,
+                  ),
+                  child: const Icon(
+                    Symbols.arrow_forward,
+                    size: 20,
+                    color: CnColors.onSecondaryContainer,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

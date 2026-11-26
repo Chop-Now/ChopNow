@@ -1,237 +1,524 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'dart:async';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
-import '../../core/services/socket_service.dart';
+import 'package:material_symbols_icons/symbols.dart';
+
+import '../../core/api/api_exception.dart';
+import '../../core/models/order_model.dart';
 import '../../core/providers/auth_provider.dart';
-import '../../core/api/api_client.dart';
-import '../../core/api/api_endpoints.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/providers/orders_provider.dart';
+import '../../core/providers/platform_settings_provider.dart';
+import '../../core/services/socket_service.dart';
+import '../../core/utils/app_links.dart';
+import '../../core/utils/order_display.dart';
 import '../../core/utils/order_helpers.dart';
-import 'widgets/delivery_info_card.dart';
-import '../../shared/widgets/feedback/cn_states.dart';
-import '../../shared/widgets/buttons/cn_buttons.dart';
-import '../../shared/animations/scale_tap.dart';
+import '../../ui/cn_tokens.dart';
+import '../../ui/widgets/cn_button.dart';
+import 'order_detail_screen.dart';
+import 'widgets/delivery_info_card.dart' show telUri;
+import 'widgets/order_kit.dart';
 
-final _trackingOrderProvider =
-    FutureProvider.family<Map<String, dynamic>, String>((ref, id) async {
-  final res = await ApiClient.instance.get(AppEndpoints.orderById(id));
-  final data = res.data;
-  if (data is Map<String, dynamic>) {
-    return (data['order'] ?? data['data'] ?? data) as Map<String, dynamic>;
-  }
-  return {} as Map<String, dynamic>;
-});
-
+/// Track order (Stitch flow 6: "Order tracking - delivery"): a map with the
+/// shop, the rider and you, when it arrives, who is bringing it, and where.
+///
+/// A pickup order has nothing to track on a map, so it shows the order itself.
+///
+/// What is real here: the shop and drop-off points (when the server has them),
+/// the arrival time the courier quoted, the courier booking reference, and the
+/// rider's live point when one is sent over the socket. A rider's name and
+/// number appear only when the delivery record has them; a courier booking has
+/// a reference and the delivery help line instead.
 class OrderTrackingScreen extends ConsumerStatefulWidget {
+  const OrderTrackingScreen({
+    super.key,
+    required this.orderId,
+    this.clock = DateTime.now,
+    this.pollEvery = const Duration(seconds: 30),
+    this.showTiles = true,
+    this.trackLive = true,
+  });
+
   final String orderId;
-  const OrderTrackingScreen({super.key, required this.orderId});
+  final DateTime Function() clock;
+
+  /// How often an order that is still moving is re-read. Null stops it.
+  final Duration? pollEvery;
+
+  /// Draw the street map tiles (off in tests, which have no network).
+  final bool showTiles;
+
+  /// Listen for the rider's live point over the socket (off in tests).
+  final bool trackLive;
+
   @override
   ConsumerState<OrderTrackingScreen> createState() =>
       _OrderTrackingScreenState();
 }
 
-class _OrderTrackingScreenState extends ConsumerState<OrderTrackingScreen>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _pulseCtrl;
-  StreamSubscription<Map<String, dynamic>>? _locationSubscription;
-  LatLng? _riderPosition;
-  bool _socketInitialized = false;
+class _OrderTrackingScreenState extends ConsumerState<OrderTrackingScreen> {
+  StreamSubscription<Map<String, dynamic>>? _locationSub;
+  Timer? _poll;
+  LatLng? _riderPoint;
+  bool _socketStarted = false;
 
-  // M28: a "staleness" indicator for the customer - the live marker on the
-  // map otherwise just sits wherever it last was with no sign anything's
-  // wrong if the rider's location stream (or their connectivity) drops.
-  DateTime? _lastLocationUpdateAt;
-  Timer? _stalenessTimer;
+  // A frozen dot must not look like a live one: after a while with no update
+  // the map says the location may be delayed.
+  DateTime? _lastFix;
+  Timer? _stale;
   static const _staleAfter = Duration(seconds: 45);
-
-  bool get _isLocationStale {
-    final last = _lastLocationUpdateAt;
-    if (last == null) return false;
-    return DateTime.now().difference(last) > _staleAfter;
-  }
 
   @override
   void initState() {
     super.initState();
-    _pulseCtrl = AnimationController(
-        vsync: this, duration: const Duration(milliseconds: 1200))
-      ..repeat(reverse: true);
-    // Nothing to compute against a clock changes on its own in Flutter -
-    // this just forces a rebuild every few seconds so _isLocationStale (a
-    // getter based on DateTime.now()) gets re-evaluated and the banner can
-    // appear without needing a NEW location update to trigger it.
-    _stalenessTimer = Timer.periodic(const Duration(seconds: 10), (_) {
-      if (mounted && _lastLocationUpdateAt != null) setState(() {});
+    final every = widget.pollEvery;
+    if (every != null) {
+      _poll = Timer.periodic(every, (_) {
+        final o = ref.read(orderDetailProvider(widget.orderId)).valueOrNull;
+        if (mounted && o != null && o.isActive) {
+          ref.invalidate(orderDetailProvider(widget.orderId));
+        }
+      });
+    }
+    _stale = Timer.periodic(const Duration(seconds: 10), (_) {
+      if (mounted && _lastFix != null) setState(() {});
     });
   }
 
   @override
   void dispose() {
-    _locationSubscription?.cancel();
-    _stalenessTimer?.cancel();
-    _pulseCtrl.dispose();
+    _locationSub?.cancel();
+    _poll?.cancel();
+    _stale?.cancel();
     super.dispose();
   }
 
-  void _setupSocketTracking() {
-    if (_socketInitialized) return;
-    final auth = ref.read(authProvider);
-    if (auth is AuthAuthenticated) {
-      _socketInitialized = true;
-      // Start the staleness clock as soon as we start expecting updates -
-      // if the rider's tracking is broken from the very start of the
-      // delivery (never sends a single update), that must still count as
-      // stale, not silently look "not stale yet" forever because nothing
-      // ever arrived to compare against.
-      _lastLocationUpdateAt = DateTime.now();
-      final socketService = SocketService();
-      socketService.connect(auth.token);
-      socketService.trackOrder(widget.orderId);
-
-      _locationSubscription = socketService.locationStream.listen((data) {
-        if (!mounted) return;
-        if (kDebugMode) {
-          debugPrint(
-              "Live tracking coordinate received in consumer screen: $data");
-        }
-        if (data['orderId'] == widget.orderId || data['riderId'] != null) {
-          setState(() {
-            _riderPosition = LatLng(
-              (data['lat'] as num).toDouble(),
-              (data['lng'] as num).toDouble(),
-            );
-            _lastLocationUpdateAt = DateTime.now();
-          });
-        }
-      });
-    }
+  bool get _isStale {
+    final last = _lastFix;
+    return last != null && DateTime.now().difference(last) > _staleAfter;
   }
 
-  LatLng? _parseCoords(dynamic locationData) {
-    if (locationData == null) return null;
-    if (locationData is Map && locationData['location'] is Map) {
-      // Sometimes it is nested inside location object
-      return _parseCoords(locationData['location']);
+  void _startSocket() {
+    if (_socketStarted) return;
+    final auth = ref.read(authProvider);
+    if (auth is! AuthAuthenticated) return;
+    _socketStarted = true;
+    _lastFix = DateTime.now();
+    final socket = SocketService();
+    socket.connect(auth.token);
+    socket.trackOrder(widget.orderId);
+    _locationSub = socket.locationStream.listen((data) {
+      if (!mounted) return;
+      final lat = data['lat'];
+      final lng = data['lng'];
+      if (lat is! num || lng is! num) return;
+      if (data['orderId'] == widget.orderId || data['riderId'] != null) {
+        setState(() {
+          _riderPoint = LatLng(lat.toDouble(), lng.toDouble());
+          _lastFix = DateTime.now();
+        });
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final async = ref.watch(orderDetailProvider(widget.orderId));
+    final order = async.valueOrNull;
+
+    // Nothing to follow on a map for a pickup: show the order itself.
+    if (order != null && !order.isDelivery) {
+      return OrderDetailScreen(orderId: widget.orderId, clock: widget.clock);
     }
-    if (locationData is Map && locationData['coordinates'] is List) {
-      final list = locationData['coordinates'] as List;
-      if (list.length >= 2) {
-        return LatLng(
-          (list[1] as num).toDouble(),
-          (list[0] as num).toDouble(),
-        );
+
+    return Scaffold(
+      backgroundColor: CnColors.surface,
+      body: Column(
+        children: [
+          OrderTopBar(orderId: widget.orderId),
+          Expanded(
+            child: async.when(
+              loading: () => const Center(
+                child: CircularProgressIndicator(color: CnColors.primary),
+              ),
+              error: (e, _) => ListView(
+                padding: const EdgeInsets.all(CnSpace.margin),
+                children: [
+                  const SizedBox(height: 48),
+                  const Icon(Symbols.cloud_off,
+                      size: 48, color: CnColors.outline),
+                  const SizedBox(height: 12),
+                  Text('We could not load this order',
+                      textAlign: TextAlign.center,
+                      style:
+                          CnText.headlineMd.copyWith(color: CnColors.primary)),
+                  const SizedBox(height: 8),
+                  Text(ApiException.fromDioError(e).message,
+                      textAlign: TextAlign.center,
+                      style: CnText.bodyMd
+                          .copyWith(color: CnColors.onSurfaceVariant)),
+                  const SizedBox(height: 24),
+                  CnButton.cta(
+                    label: 'Try again',
+                    onPressed: () =>
+                        ref.invalidate(orderDetailProvider(widget.orderId)),
+                  ),
+                ],
+              ),
+              data: (o) => RefreshIndicator(
+                color: CnColors.primary,
+                onRefresh: () async {
+                  ref.invalidate(orderDetailProvider(widget.orderId));
+                  await ref.read(orderDetailProvider(widget.orderId).future);
+                },
+                child: _content(o),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Map<String, dynamic>? _deliveryDoc(Order o) {
+    final d = o.raw['delivery'];
+    return d is Map ? Map<String, dynamic>.from(d) : null;
+  }
+
+  Widget _content(Order order) {
+    final now = widget.clock();
+    final delivery = _deliveryDoc(order);
+    final out = order.status == 'out_for_delivery';
+    if (out && delivery != null && widget.trackLive) {
+      // Live updates only matter while the rider is on the way.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _startSocket();
+      });
+    }
+
+    final points = _MapPoints.from(order, delivery, _riderPoint);
+    final address = deliveryAddressText(order.raw);
+
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: EdgeInsets.zero,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+              CnSpace.margin, 16, CnSpace.margin, CnSpace.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Track order',
+                  style: CnText.headlineLg.copyWith(color: CnColors.primary)),
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(order.reference,
+                      style:
+                          CnText.headlineMd.copyWith(color: CnColors.primary)),
+                  _LivePill(order: order),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                address.isEmpty
+                    ? order.shopName
+                    : '${order.shopName} to $address',
+                style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
+              ),
+            ],
+          ),
+        ),
+        _MapAndPanel(
+          order: order,
+          points: points,
+          now: now,
+          stale: _isStale,
+          showTiles: widget.showTiles,
+          delivery: delivery,
+        ),
+      ],
+    );
+  }
+}
+
+/// The points the map can honestly draw.
+class _MapPoints {
+  const _MapPoints({this.shop, this.you, this.rider});
+
+  final LatLng? shop;
+  final LatLng? you;
+  final LatLng? rider;
+
+  List<LatLng> get all => [
+        if (shop != null) shop!,
+        if (rider != null) rider!,
+        if (you != null) you!,
+      ];
+
+  static LatLng? _point(dynamic location) {
+    if (location is Map && location['location'] is Map) {
+      return _point(location['location']);
+    }
+    if (location is Map && location['coordinates'] is List) {
+      final c = location['coordinates'] as List;
+      if (c.length >= 2 && c[0] is num && c[1] is num) {
+        final lng = (c[0] as num).toDouble();
+        final lat = (c[1] as num).toDouble();
+        if (lat == 0 && lng == 0) return null;
+        return LatLng(lat, lng);
       }
     }
     return null;
   }
 
-  Widget _buildMapCard(
-      Map<String, dynamic> order, Map<String, dynamic> delivery) {
-    final pickup = delivery['pickupLocation'] as Map<String, dynamic>?;
-    final dropoff = delivery['dropoffLocation'] as Map<String, dynamic>?;
+  static _MapPoints from(
+      Order order, Map<String, dynamic>? delivery, LatLng? live) {
+    LatLng? shop = _point(delivery?['pickupLocation']);
+    final sp = order.shopPoint;
+    shop ??= sp == null ? null : LatLng(sp.lat, sp.lng);
 
-    final pickupCoords = _parseCoords(pickup);
-    final dropoffCoords = _parseCoords(dropoff);
-    final currentCoords = _riderPosition ?? _parseCoords(delivery);
+    LatLng? you = _point(delivery?['dropoffLocation']);
+    final details = order.raw['deliveryDetails'];
+    you ??= details is Map ? _point(details['address']) : null;
 
-    final markers = <Marker>[];
+    return _MapPoints(shop: shop, you: you, rider: live ?? _point(delivery));
+  }
+}
 
-    if (pickupCoords != null) {
-      markers.add(Marker(
-        point: pickupCoords,
-        width: 40,
-        height: 40,
-        child: Container(
-          decoration: BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-              boxShadow: [BoxShadow(color: AppColors.char.withValues(alpha: 0.26), blurRadius: 4)]),
-          child: const Center(
-            child: Icon(Icons.storefront_rounded, size: 18, color: AppColors.primary),
-          ),
-        ),
-      ));
-    }
+class _LivePill extends StatelessWidget {
+  const _LivePill({required this.order});
 
-    if (dropoffCoords != null) {
-      markers.add(Marker(
-        point: dropoffCoords,
-        width: 40,
-        height: 40,
-        child: Container(
-          decoration: BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-              boxShadow: [BoxShadow(color: AppColors.char.withValues(alpha: 0.26), blurRadius: 4)]),
-          child: const Center(
-            child: Icon(Icons.home_rounded, size: 18, color: AppColors.primary),
-          ),
-        ),
-      ));
-    }
+  final Order order;
 
-    if (currentCoords != null) {
-      markers.add(Marker(
-        point: currentCoords,
-        width: 40,
-        height: 40,
-        child: Container(
-          decoration: BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-              boxShadow: [BoxShadow(color: AppColors.char.withValues(alpha: 0.38), blurRadius: 6)]),
-          child: const Center(
-            child: Icon(Icons.delivery_dining_rounded, size: 20, color: AppColors.primary),
-          ),
-        ),
-      ));
-    }
-
-    if (pickupCoords == null && dropoffCoords == null) {
-      return const SizedBox.shrink();
-    }
-
-    final initialCenter = currentCoords ?? pickupCoords ?? dropoffCoords!;
-
+  @override
+  Widget build(BuildContext context) {
+    final onTheWay = order.status == 'out_for_delivery';
+    if (!onTheWay) return OrderStatusPill(order);
     return Container(
-      height: 220,
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 20),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.border),
+        color: CnColors.secondaryContainer,
+        borderRadius: BorderRadius.circular(CnRadius.full),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: const BoxDecoration(
+              color: CnColors.secondary,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text('ON THE WAY',
+              style: CnText.labelSm
+                  .copyWith(color: CnColors.onSecondaryContainer)),
+        ],
+      ),
+    );
+  }
+}
+
+class _MapAndPanel extends StatelessWidget {
+  const _MapAndPanel({
+    required this.order,
+    required this.points,
+    required this.now,
+    required this.stale,
+    required this.showTiles,
+    required this.delivery,
+  });
+
+  final Order order;
+  final _MapPoints points;
+  final DateTime now;
+  final bool stale;
+  final bool showTiles;
+  final Map<String, dynamic>? delivery;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasMap = points.all.isNotEmpty;
+    return Stack(
+      children: [
+        if (hasMap)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: CnSpace.margin),
+            child: _TrackingMap(
+              order: order,
+              points: points,
+              stale: stale,
+              showTiles: showTiles,
+            ),
+          ),
+        Padding(
+          padding: EdgeInsets.only(top: hasMap ? 296 : 0),
+          child: _Panel(order: order, now: now, delivery: delivery),
+        ),
+      ],
+    );
+  }
+}
+
+class _TrackingMap extends StatefulWidget {
+  const _TrackingMap({
+    required this.order,
+    required this.points,
+    required this.stale,
+    required this.showTiles,
+  });
+
+  final Order order;
+  final _MapPoints points;
+  final bool stale;
+  final bool showTiles;
+
+  @override
+  State<_TrackingMap> createState() => _TrackingMapState();
+}
+
+class _TrackingMapState extends State<_TrackingMap> {
+  final _controller = MapController();
+
+  CameraFit? get _fit {
+    final pts = widget.points.all;
+    if (pts.length < 2) return null;
+    return CameraFit.coordinates(
+      coordinates: pts,
+      padding: const EdgeInsets.fromLTRB(84, 72, 84, 64),
+      maxZoom: 16,
+    );
+  }
+
+  void _recenter() {
+    final fit = _fit;
+    if (fit != null) {
+      _controller.fitCamera(fit);
+    } else if (widget.points.all.isNotEmpty) {
+      _controller.move(widget.points.all.first, 15);
+    }
+  }
+
+  Widget _marker(IconData icon,
+      {String? label,
+      Color bg = CnColors.primary,
+      Color fg = CnColors.secondaryContainer,
+      double size = 32}) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (label != null)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            decoration: BoxDecoration(
+              color: bg == CnColors.secondaryContainer ? bg : CnColors.primary,
+              borderRadius: BorderRadius.circular(CnRadius.full),
+              boxShadow: CnShadow.md,
+            ),
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: CnText.labelSm.copyWith(
+                color: bg == CnColors.secondaryContainer
+                    ? CnColors.onSecondaryContainer
+                    : CnColors.onPrimary,
+              ),
+            ),
+          ),
+        const SizedBox(height: 4),
+        Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: bg,
+            shape: BoxShape.circle,
+            boxShadow: CnShadow.md,
+          ),
+          child: Icon(icon, size: size * 0.55, fill: 1, color: fg),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.points;
+    final markers = <Marker>[
+      if (p.shop != null)
+        Marker(
+          point: p.shop!,
+          width: 140,
+          height: 72,
+          alignment: Alignment.topCenter,
+          child: _marker(Symbols.storefront, label: widget.order.shopName),
+        ),
+      if (p.you != null)
+        Marker(
+          point: p.you!,
+          width: 100,
+          height: 72,
+          alignment: Alignment.topCenter,
+          child: _marker(Symbols.home,
+              label: 'You',
+              bg: CnColors.secondaryContainer,
+              fg: CnColors.primary),
+        ),
+      if (p.rider != null)
+        Marker(
+          point: p.rider!,
+          width: 80,
+          height: 56,
+          child: _marker(Symbols.two_wheeler, size: 40),
+        ),
+    ];
+
+    final fit = _fit;
+    return Container(
+      height: 320,
+      decoration: BoxDecoration(
+        color: CnColors.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(CnRadius.lg),
+        boxShadow: CnShadow.sm,
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
-          FlutterMap(
-            options: MapOptions(
-              initialCenter: initialCenter,
-              initialZoom: 14.0,
-              interactionOptions: const InteractionOptions(
-                flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+          Semantics(
+            label: 'Map of the delivery',
+            child: FlutterMap(
+              mapController: _controller,
+              options: MapOptions(
+                initialCenter: p.all.first,
+                initialZoom: 15,
+                initialCameraFit: fit,
+                interactionOptions: const InteractionOptions(
+                  flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+                ),
               ),
+              children: [
+                if (widget.showTiles)
+                  TileLayer(
+                    urlTemplate:
+                        'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+                    subdomains: const ['a', 'b', 'c', 'd'],
+                    userAgentPackageName: 'com.chopnow.chopnow',
+                  ),
+                MarkerLayer(markers: markers),
+              ],
             ),
-            children: [
-              TileLayer(
-                urlTemplate:
-                    'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-                subdomains: const ['a', 'b', 'c', 'd'],
-                userAgentPackageName: 'com.chopnow.chopnow',
-              ),
-              MarkerLayer(markers: markers),
-            ],
           ),
-          // M28: tells the customer the marker they're looking at might not
-          // reflect the rider's real position right now, instead of letting
-          // a frozen dot quietly look like a live one.
-          if (_isLocationStale)
+          if (widget.stale)
             Positioned(
               top: 10,
               left: 10,
@@ -240,936 +527,497 @@ class _OrderTrackingScreenState extends ConsumerState<OrderTrackingScreen>
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
-                  color: AppColors.warningSurface,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                      color: AppColors.warning.withValues(alpha: 0.4)),
+                  color: CnColors.secondaryFixed,
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
+                child: Row(
                   children: [
-                    Icon(Icons.warning_amber_rounded,
-                        size: 15, color: AppColors.warning),
-                    SizedBox(width: 6),
-                    Flexible(
+                    const Icon(Symbols.warning,
+                        size: 16, color: CnColors.onSecondaryContainer),
+                    const SizedBox(width: 6),
+                    Expanded(
                       child: Text(
-                        "Live location may be delayed",
-                        style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.warning),
+                        'Live location may be delayed',
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
+                        style: CnText.labelSm
+                            .copyWith(color: CnColors.onSecondaryContainer),
                       ),
                     ),
                   ],
                 ),
               ),
             ),
-        ],
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final asyncOrder = ref.watch(_trackingOrderProvider(widget.orderId));
-
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text('Track Order',
-            style: TextStyle(
-                fontWeight: FontWeight.w900,
-                color: AppColors.textPrimary,
-                fontSize: 18)),
-        backgroundColor: AppColors.surface,
-        foregroundColor: AppColors.textPrimary,
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-        actions: [
-          ScaleTap(
-            onTap: () {
-              HapticFeedback.lightImpact();
-              ref.invalidate(_trackingOrderProvider(widget.orderId));
-            },
-            child: Container(
-              margin: const EdgeInsets.only(right: 12),
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: AppColors.primarySurface,
-                borderRadius: BorderRadius.circular(10),
+          Positioned(
+            right: 12,
+            bottom: 36,
+            child: Semantics(
+              button: true,
+              label: 'Recenter map',
+              excludeSemantics: true,
+              onTap: _recenter,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _recenter,
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: const BoxDecoration(
+                    color: CnColors.surfaceContainerLowest,
+                    shape: BoxShape.circle,
+                    boxShadow: CnShadow.md,
+                  ),
+                  child: const Icon(Symbols.my_location,
+                      size: 20, color: CnColors.primary),
+                ),
               ),
-              child: const Icon(Icons.refresh_rounded,
-                  color: AppColors.primary, size: 20),
             ),
           ),
         ],
       ),
-      body: asyncOrder.when(
-        loading: () => const Center(
-            child: CircularProgressIndicator(color: AppColors.primary)),
-        error: (e, _) => CnErrorState(
-            message: e.toString(),
-            onRetry: () =>
-                ref.invalidate(_trackingOrderProvider(widget.orderId))),
-        data: (order) {
-          var status = order['status']?.toString() ?? 'pending';
-          final isDelivery =
-              order['fulfillmentType']?.toString().toLowerCase() == 'delivery';
-          final steps = isDelivery
-              ? const [
-                  _Step('Order Placed', 'pending', Icons.shopping_bag_outlined),
-                  _Step('Confirmed', 'confirmed', Icons.check_circle_outline),
-                  _Step('Preparing', 'preparing', Icons.restaurant_outlined),
-                  _Step('Out for Delivery', 'out_for_delivery', Icons.delivery_dining_outlined),
-                  _Step('Completed', 'completed', Icons.celebration_outlined),
-                ]
-              : const [
-                  _Step('Order Placed', 'pending', Icons.shopping_bag_outlined),
-                  _Step('Confirmed', 'confirmed', Icons.check_circle_outline),
-                  _Step('Preparing', 'preparing', Icons.restaurant_outlined),
-                  _Step('Ready for Pickup', 'ready_for_pickup', Icons.inventory_2_outlined),
-                  _Step('Completed', 'completed', Icons.celebration_outlined),
-                ];
+    );
+  }
+}
 
-          if (isDelivery &&
-              (status == 'picked_up' ||
-                  status == 'in_transit' ||
-                  status == 'delivering')) {
-            status = 'out_for_delivery';
-          }
+/// The white panel under the map: arrival, steps, rider, address, order.
+class _Panel extends ConsumerWidget {
+  const _Panel(
+      {required this.order, required this.now, required this.delivery});
 
-          final currentStep = steps.indexWhere((s) => s.key == status);
-          final isActive = status != 'completed' && status != 'cancelled';
-          final delivery = order['delivery'] as Map<String, dynamic>?;
+  final Order order;
+  final DateTime now;
+  final Map<String, dynamic>? delivery;
 
-          // Enable live location socket tracking for active delivery statuses
-          if (isDelivery &&
-              delivery != null &&
-              (status == 'out_for_delivery' ||
-                  status == 'delivering' ||
-                  status == 'picked_up' ||
-                  status == 'in_transit')) {
-            _setupSocketTracking();
-          }
+  String _headline() {
+    final eta = order.estimatedDelivery;
+    switch (order.status) {
+      case 'completed':
+        final at = order.handedOverAt;
+        return at == null ? 'Delivered' : 'Delivered at ${clockLabel(at)}';
+      case 'cancelled':
+        return 'This order was cancelled';
+      case 'out_for_delivery':
+        if (eta != null) {
+          final mins = eta.difference(now).inMinutes;
+          return mins > 0
+              ? 'Arriving in about $mins mins'
+              : 'Arriving any moment';
+        }
+        final q = order.courierMinutes;
+        return q == null ? 'On its way to you' : 'About $q min trip';
+      case 'pending_payment' || 'pending':
+        return order.isCash ? 'Waiting for the shop' : 'Waiting for payment';
+      default:
+        return 'Getting your order ready';
+    }
+  }
 
-          return SingleChildScrollView(
-            physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final eta = order.estimatedDelivery;
+    final finished = order.isCompleted || order.isCancelled;
+    final riderName = (delivery?['riderName'] ?? '').toString().trim();
+    final riderPhone = (delivery?['riderPhone'] ?? '').toString().trim();
+    final reference = courierReference(order.raw);
+    final address = deliveryAddressText(order.raw);
+    final note = order.deliveryNote;
+    final helpLine = ref.watch(platformSettingsProvider).maybeWhen(
+          data: (s) => s.courierHelpPhone,
+          orElse: () => defaultCourierHelpPhone,
+        );
+
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        color: CnColors.surfaceContainerLowest,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(CnRadius.lg)),
+        boxShadow: CnShadow.md,
+      ),
+      padding: const EdgeInsets.only(bottom: CnSpace.xl),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 12, bottom: 4),
+            child: Center(
+              child: Container(
+                width: 40,
+                height: 6,
+                decoration: BoxDecoration(
+                  color: CnColors.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(CnRadius.full),
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(
+                horizontal: CnSpace.margin, vertical: CnSpace.sm),
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 12,
+              runSpacing: 8,
               children: [
-                // ── Status Hero Card ──
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    gradient: status == 'cancelled'
-                        ? LinearGradient(colors: [
-                            AppColors.error,
-                            AppColors.error.withValues(alpha: 0.8)
-                          ])
-                        : AppColors.primaryGradient,
-                    borderRadius: BorderRadius.circular(24),
-                    boxShadow: [
-                      BoxShadow(
-                        color: (status == 'cancelled'
-                                ? AppColors.error
-                                : AppColors.primary)
-                            .withValues(alpha: 0.3),
-                        blurRadius: 20,
-                        offset: const Offset(0, 8),
-                      )
-                    ],
-                  ),
-                  child: Column(
-                    children: [
-                      // Pulsing status icon for active orders
-                      AnimatedBuilder(
-                        animation: _pulseCtrl,
-                        builder: (_, child) => Transform.scale(
-                          scale:
-                              isActive ? (1.0 + _pulseCtrl.value * 0.08) : 1.0,
-                          child: child,
-                        ),
-                        child: Icon(
-                          _statusIcon(status),
-                          size: 56,
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        _statusLabel(status),
-                        style: const TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w900,
-                            color: Colors.white),
-                      ),
-                      const SizedBox(height: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(100),
-                        ),
-                        child: Text(
-                          'Order #${order['_id']?.toString().substring(0, 8).toUpperCase() ?? '...'}',
-                          style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 1),
-                        ),
-                      ),
-                    ],
-                  ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('ESTIMATED ARRIVAL',
+                        style:
+                            CnText.labelSm.copyWith(color: CnColors.secondary)),
+                    Text(_headline(),
+                        style: CnText.headlineLg
+                            .copyWith(color: CnColors.primary)),
+                  ],
                 ),
-                const SizedBox(height: 20),
-
-                // ── Live Rider Map Tracking ──
-                if (isDelivery &&
-                    delivery != null &&
-                    (status == 'out_for_delivery' ||
-                        status == 'delivering' ||
-                        status == 'picked_up' ||
-                        status == 'in_transit'))
-                  _buildMapCard(order, delivery),
-                const SizedBox(height: 20),
-
-                // ── Pickup Code ──
-                if ((order['pickupDetails']?['pickupCode'] ?? order['pickupCode']) != null &&
-                    (status == 'confirmed' ||
-                        status == 'preparing' ||
-                        status == 'ready_for_pickup'))
-                  _PickupCodeCard(
-                    code: (order['pickupDetails']?['pickupCode'] ?? order['pickupCode']).toString(),
-                    isReady: status == 'ready_for_pickup',
-                    pulseAnimation: _pulseCtrl,
-                  ),
-
-                // ── Store Info (Pickup Only) ──
-                if (order['fulfillmentType']?.toString().toLowerCase() ==
-                        'pickup' &&
-                    order['business'] != null &&
-                    (status == 'confirmed' ||
-                        status == 'preparing' ||
-                        status == 'ready_for_pickup'))
-                  _StoreInfoCard(business: order['business']),
-
-                // ── Delivery details: address, courier reference + help line ──
-                if (isDelivery) ...[
-                  DeliveryInfoCard(order: Map<String, dynamic>.from(order)),
-                  const SizedBox(height: 12),
-                ],
-
-                // ── Order Progress Timeline ──
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: AppColors.border),
-                    boxShadow: [
-                      BoxShadow(
-                          color: AppColors.char.withValues(alpha: 0.04),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2))
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('Order Progress',
-                          style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.textPrimary)),
-                      const SizedBox(height: 16),
-                      ...steps.asMap().entries.map((entry) {
-                        final i = entry.key;
-                        final step = entry.value;
-                        final isDone = i <= currentStep;
-                        final isCurrent = i == currentStep;
-                        return _TimelineStep(
-                          step: step,
-                          isDone: isDone,
-                          isCurrent: isCurrent,
-                          isLast: i == steps.length - 1,
-                          pulseAnim: isCurrent ? _pulseCtrl : null,
-                        );
-                      }),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 20),
-
-                // ── Order Items ──
-                if (order['items'] != null &&
-                    (order['items'] as List).isNotEmpty)
+                if (eta != null && !finished)
                   Container(
-                    padding: const EdgeInsets.all(16),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: AppColors.border),
+                      color: CnColors.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(CnRadius.full),
+                      boxShadow: CnShadow.sm,
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Text('Order Items',
-                            style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.textPrimary)),
-                        const SizedBox(height: 12),
-                        ...((order['items'] as List)
-                            .map((item) => _OrderItem(item: item))),
-                        const SizedBox(height: 10),
-                        // Total
                         Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 12),
-                          decoration: BoxDecoration(
-                            color: AppColors.primarySurface,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              const Text('Total Paid',
-                                  style: TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.primary)),
-                              Text(
-                                  'RWF ${orderTotal(Map<String, dynamic>.from(order)).toStringAsFixed(0)}',
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.w900,
-                                      fontSize: 18,
-                                      color: AppColors.primary)),
-                            ],
+                          width: 10,
+                          height: 10,
+                          decoration: const BoxDecoration(
+                            color: CnColors.secondaryContainer,
+                            shape: BoxShape.circle,
                           ),
                         ),
+                        const SizedBox(width: 8),
+                        Text('ETA: ${clockLabel(eta)}',
+                            style: CnText.bodySemibold
+                                .copyWith(color: CnColors.primary)),
                       ],
                     ),
                   ),
-
-                if (status == 'completed') ...[
-                  const SizedBox(height: 16),
-                  CnPrimaryButton(
-                    label: 'Write a Review',
-                    onTap: () =>
-                        context.go('/orders/${widget.orderId}/review'),
+              ],
+            ),
+          ),
+          if (!order.isCancelled)
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                  horizontal: CnSpace.margin, vertical: CnSpace.sm),
+              child: OrderStepper(
+                steps: order.trackingSteps,
+                delivery: true,
+                compact: true,
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.symmetric(
+                horizontal: CnSpace.margin, vertical: CnSpace.sm),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (riderName.isNotEmpty && !finished)
+                  _RiderCard(
+                      name: riderName,
+                      phone: riderPhone.isEmpty ? null : riderPhone)
+                else if (reference != null && !finished)
+                  _CourierCard(reference: reference, helpLine: helpLine)
+                else if (!finished && order.status != 'out_for_delivery')
+                  const _Note(
+                    icon: Symbols.two_wheeler,
+                    text:
+                        'A courier rider is booked when the shop sends your order out.',
+                  ),
+                if (address.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  OrderCard(
+                    color: CnColors.surfaceContainerLow,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(Symbols.location_on,
+                                size: 22, color: CnColors.primary),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('DELIVERY ADDRESS',
+                                      style: CnText.labelSm
+                                          .copyWith(color: CnColors.secondary)),
+                                  Text(address,
+                                      style: CnText.bodySemibold
+                                          .copyWith(color: CnColors.onSurface)),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (note != null) ...[
+                          const SizedBox(height: 8),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Icon(Symbols.info,
+                                  size: 16, color: CnColors.secondary),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text('Note: $note',
+                                    style: CnText.bodyMd.copyWith(
+                                        color: CnColors.onSurfaceVariant)),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
                 ],
-                const SizedBox(height: 24),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  IconData _statusIcon(String s) => switch (s) {
-        'confirmed' => Icons.verified_rounded,
-        'preparing' => Icons.restaurant_rounded,
-        'ready_for_pickup' => Icons.shopping_bag_rounded,
-        'out_for_delivery' || 'picked_up' || 'in_transit' || 'delivering' => Icons.delivery_dining_rounded,
-        'completed' => Icons.stars_rounded,
-        'cancelled' => Icons.cancel_rounded,
-        _ => Icons.hourglass_empty_rounded,
-      };
-
-  String _statusLabel(String s) => switch (s) {
-        'confirmed' => 'Order Confirmed',
-        'preparing' => 'Being Prepared',
-        'ready_for_pickup' => 'Ready for Pickup',
-        'out_for_delivery' || 'picked_up' || 'in_transit' || 'delivering' => 'Out for Delivery',
-        'completed' => 'Order Completed',
-        'cancelled' => 'Order Cancelled',
-        _ => 'Order Placed',
-      };
-}
-
-class _Step {
-  final String label;
-  final String key;
-  final IconData icon;
-  const _Step(this.label, this.key, this.icon);
-}
-
-class _TimelineStep extends StatelessWidget {
-  final _Step step;
-  final bool isDone;
-  final bool isCurrent;
-  final bool isLast;
-  final Animation<double>? pulseAnim;
-  const _TimelineStep({
-    required this.step,
-    required this.isDone,
-    required this.isCurrent,
-    required this.isLast,
-    this.pulseAnim,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Column(
-          children: [
-            // Icon node
-            AnimatedBuilder(
-              animation: pulseAnim ?? const AlwaysStoppedAnimation(0),
-              builder: (_, child) => Transform.scale(
-                scale: isCurrent && pulseAnim != null
-                    ? (1.0 + pulseAnim!.value * 0.12)
-                    : 1.0,
-                child: child,
-              ),
-              child: Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  gradient: isDone ? AppColors.primaryGradient : null,
-                  color: isDone ? null : AppColors.surfaceVariant,
-                  shape: BoxShape.circle,
-                  border: isCurrent
-                      ? Border.all(color: AppColors.primary, width: 2.5)
-                      : null,
-                  boxShadow: isCurrent
-                      ? [
-                          BoxShadow(
-                              color: AppColors.primary.withValues(alpha: 0.3),
-                              blurRadius: 10,
-                              spreadRadius: 2)
-                        ]
-                      : null,
-                ),
-                child: Center(
-                  child: Icon(
-                    isDone ? (isCurrent ? step.icon : Icons.check_rounded) : step.icon,
-                    size: 18,
-                    color: isDone ? Colors.white : AppColors.textSecondary,
+                const SizedBox(height: 12),
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => context.push('/orders/${order.id}'),
+                  child: Container(
+                    padding: const EdgeInsets.all(CnSpace.sm + 4),
+                    decoration: BoxDecoration(
+                      color: CnColors.surfaceContainer,
+                      borderRadius: BorderRadius.circular(CnRadius.base),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Symbols.shopping_bag,
+                            size: 20, color: CnColors.primary),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            '${order.itemCount} ${order.itemCount == 1 ? 'item' : 'items'} from ${order.shopName}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: CnText.bodySemibold
+                                .copyWith(color: CnColors.onSurface),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(rwf(order.total),
+                            style: CnText.priceDisplay
+                                .copyWith(color: CnColors.primary)),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ),
-            // Connector line
-            if (!isLast)
-              Container(
-                width: 2,
-                height: 36,
-                decoration: BoxDecoration(
-                  gradient: isDone
-                      ? LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                              AppColors.primary,
-                              AppColors.primary.withValues(alpha: 0.3)
-                            ])
-                      : null,
-                  color: isDone ? null : AppColors.border,
-                  borderRadius: BorderRadius.circular(1),
+                if (order.isCompleted) ...[
+                  const SizedBox(height: 16),
+                  CnButton.filled(
+                    label: 'Rate this order',
+                    height: 56,
+                    leading: Symbols.star,
+                    onPressed: () => context.push('/orders/${order.id}/review'),
+                  ),
+                ],
+                const SizedBox(height: 8),
+                CnButton.text(
+                  label: 'Need help with this delivery?',
+                  color: CnColors.secondary,
+                  leading: Symbols.support_agent,
+                  onPressed: () => showOrderHelp(context, orderId: order.id),
                 ),
-              ),
-          ],
-        ),
-        const SizedBox(width: 14),
-        Padding(
-          padding: const EdgeInsets.only(top: 9),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(step.label,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: isCurrent ? FontWeight.w800 : FontWeight.w500,
-                    color: isDone
-                        ? AppColors.textPrimary
-                        : AppColors.textSecondary,
-                  )),
-              if (isCurrent)
-                const Text('In progress...',
-                    style: TextStyle(
-                        fontSize: 11,
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.w600)),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _OrderItem extends StatelessWidget {
-  final dynamic item;
-  const _OrderItem({required this.item});
-
-  @override
-  Widget build(BuildContext context) {
-    final listing = item['listing'] is Map ? item['listing'] : {};
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: Container(
-              width: 56,
-              height: 56,
-              color: AppColors.surfaceVariant,
-              child: listing['photos'] != null &&
-                      (listing['photos'] as List).isNotEmpty &&
-                      (listing['photos'][0].toString().startsWith('http://') ||
-                          listing['photos'][0]
-                              .toString()
-                              .startsWith('https://'))
-                  ? Image.network(listing['photos'][0].toString(),
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => const Icon(
-                          Icons.fastfood_outlined,
-                          color: AppColors.textSecondary))
-                  : const Icon(Icons.fastfood_outlined,
-                      color: AppColors.textSecondary),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(listing['title'] ?? item['title'] ?? item['name'] ?? 'Item',
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
-                        color: AppColors.textPrimary)),
-                const SizedBox(height: 2),
-                Text('× ${item['quantity']}',
-                    style: const TextStyle(
-                        fontSize: 12, color: AppColors.textSecondary)),
               ],
             ),
           ),
-          Text('RWF ${item['price'] ?? 0}',
-              style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14,
-                  color: AppColors.primary)),
         ],
       ),
     );
   }
 }
 
-class _PickupCodeCard extends StatelessWidget {
-  final String code;
-  final bool isReady;
-  final Animation<double> pulseAnimation;
-  const _PickupCodeCard({
-    required this.code,
-    required this.isReady,
-    required this.pulseAnimation,
-  });
+class _RiderCard extends StatelessWidget {
+  const _RiderCard({required this.name, required this.phone});
+
+  final String name;
+  final String? phone;
+
+  String get _initials {
+    final parts =
+        name.split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    if (parts.isEmpty) return '?';
+    if (parts.length == 1) return parts.first[0].toUpperCase();
+    return (parts.first[0] + parts.last[0]).toUpperCase();
+  }
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        AnimatedBuilder(
-          animation: pulseAnimation,
-          builder: (_, child) => Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: AppColors.successSurface,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: isReady
-                    ? AppColors.success
-                    : AppColors.success.withValues(alpha: 0.4),
-                width: isReady ? 2.5 : 1.5,
-              ),
-              boxShadow: isReady
-                  ? [
-                      BoxShadow(
-                        color: AppColors.success.withValues(
-                            alpha: 0.15 + pulseAnimation.value * 0.15),
-                        blurRadius: 16 + pulseAnimation.value * 8,
-                        spreadRadius: pulseAnimation.value * 4,
-                      ),
-                    ]
-                  : null,
-            ),
-            child: child,
-          ),
-          child: Column(
-            children: [
-              Text(
-                isReady ? 'Your Order is Ready' : 'Pickup Verification Code',
-                style: TextStyle(
-                  fontSize: isReady ? 15 : 13,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.success,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                code,
-                style: TextStyle(
-                  fontSize: isReady ? 48 : 40,
-                  fontWeight: FontWeight.w900,
-                  color: AppColors.success,
-                  letterSpacing: 10,
-                ),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Show this code at the counter',
-                style: TextStyle(fontSize: 12, color: AppColors.success),
-              ),
-              const SizedBox(height: 14),
-              ScaleTap(
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  Clipboard.setData(ClipboardData(text: code));
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: const Text('Pickup code copied!'),
-                      backgroundColor: AppColors.success,
-                      behavior: SnackBarBehavior.floating,
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12)),
-                      duration: const Duration(seconds: 2),
-                    ),
-                  );
-                },
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                  decoration: BoxDecoration(
-                    color: AppColors.success.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                        color: AppColors.success.withValues(alpha: 0.3)),
+  Widget build(BuildContext context) => OrderCard(
+        color: CnColors.surfaceContainerLow,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  alignment: Alignment.center,
+                  decoration: const BoxDecoration(
+                    color: CnColors.primary,
+                    shape: BoxShape.circle,
                   ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
+                  child: Text(_initials,
+                      style: CnText.headlineMd
+                          .copyWith(color: CnColors.secondaryContainer)),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(Icons.copy_rounded,
-                          size: 16, color: AppColors.success),
-                      SizedBox(width: 8),
-                      Text(
-                        'Copy Code',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.success,
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: CnText.headlineMd
+                                    .copyWith(color: CnColors.onSurface)),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: CnColors.surfaceContainer,
+                              borderRadius:
+                                  BorderRadius.circular(CnRadius.full),
+                            ),
+                            child: Text('Rider',
+                                style: CnText.labelSm.copyWith(
+                                    color: CnColors.onSurfaceVariant)),
+                          ),
+                        ],
+                      ),
+                      Text('Courier',
+                          style: CnText.bodyMd
+                              .copyWith(color: CnColors.onSurfaceVariant)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            if (phone != null) ...[
+              const SizedBox(height: 12),
+              CnButton.filled(
+                label: 'Call ${name.split(' ').first}',
+                height: 48,
+                background: CnColors.primary,
+                foreground: CnColors.onPrimary,
+                leading: Symbols.call,
+                onPressed: () => AppLinks.open(telUri(phone!)),
+              ),
+            ],
+          ],
+        ),
+      );
+}
+
+class _CourierCard extends StatelessWidget {
+  const _CourierCard({required this.reference, required this.helpLine});
+
+  final String reference;
+  final String helpLine;
+
+  @override
+  Widget build(BuildContext context) => OrderCard(
+        color: CnColors.surfaceContainerLow,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: const BoxDecoration(
+                    color: CnColors.primary,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Symbols.two_wheeler,
+                      size: 24, color: CnColors.secondaryContainer),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('A courier rider is on the job',
+                          style: CnText.headlineMd
+                              .copyWith(color: CnColors.onSurface)),
+                      Text.rich(
+                        TextSpan(
+                          style: CnText.bodyMd
+                              .copyWith(color: CnColors.onSurfaceVariant),
+                          children: [
+                            const TextSpan(text: 'Reference: '),
+                            TextSpan(
+                              text: reference,
+                              style: CnText.bodySemibold
+                                  .copyWith(color: CnColors.onSurface),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            CnButton.filled(
+              label: 'Call delivery help',
+              height: 48,
+              background: CnColors.primary,
+              foreground: CnColors.onPrimary,
+              leading: Symbols.call,
+              onPressed: () => AppLinks.open(telUri(helpLine)),
+            ),
+          ],
         ),
-        const SizedBox(height: 20),
-      ],
-    );
-  }
+      );
 }
 
-class _StoreInfoCard extends StatelessWidget {
-  final Map<String, dynamic> business;
-  const _StoreInfoCard({required this.business});
+class _Note extends StatelessWidget {
+  const _Note({required this.icon, required this.text});
 
-  String? get _storeName =>
-      business['name']?.toString() ??
-      business['businessName']?.toString();
-
-  String? get _storeAddress =>
-      business['address']?.toString() ??
-      (business['location'] is Map
-          ? (business['location'] as Map)['address']?.toString()
-          : null);
-
-  String? get _storePhone => business['phone']?.toString();
-
-  List<double>? get _coordinates {
-    final location = business['location'];
-    if (location is Map && location['coordinates'] is List) {
-      final coords = location['coordinates'] as List;
-      if (coords.length >= 2) {
-        return [
-          (coords[1] as num).toDouble(), // lat
-          (coords[0] as num).toDouble(), // lng
-        ];
-      }
-    }
-    return null;
-  }
-
-  Future<void> _callStore() async {
-    final phone = _storePhone;
-    if (phone == null) return;
-    final uri = Uri.parse('tel:$phone');
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri);
-    }
-  }
-
-  Future<void> _getDirections() async {
-    final coords = _coordinates;
-    if (coords == null) return;
-    final lat = coords[0];
-    final lng = coords[1];
-    final uri = Uri.parse(
-        'https://www.google.com/maps/dir/?api=1&destination=$lat,$lng');
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    }
-  }
-
-  Future<void> _getWazeDirections() async {
-    final coords = _coordinates;
-    if (coords == null) return;
-    final lat = coords[0];
-    final lng = coords[1];
-    final uri = Uri.parse(
-        'https://waze.com/ul?ll=$lat,$lng&navigate=yes');
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    }
-  }
+  final IconData icon;
+  final String text;
 
   @override
-  Widget build(BuildContext context) {
-    final name = _storeName;
-    final address = _storeAddress;
-    final phone = _storePhone;
-    final coords = _coordinates;
-
-    if (name == null && address == null) return const SizedBox.shrink();
-
-    return Column(
-      children: [
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.border),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.char.withValues(alpha: 0.04),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Row(
-                children: [
-                  Icon(Icons.store_rounded,
-                      size: 20, color: AppColors.primary),
-                  SizedBox(width: 8),
-                  Text(
-                    'Pickup Location',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              if (name != null)
-                Text(
-                  name,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-              if (address != null) ...[
-                const SizedBox(height: 4),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(Icons.location_on_outlined,
-                        size: 16, color: AppColors.textSecondary),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        address,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: AppColors.textSecondary,
-                          height: 1.4,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-              if (phone != null) ...[
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    const Icon(Icons.phone_outlined,
-                        size: 16, color: AppColors.textSecondary),
-                    const SizedBox(width: 4),
-                    Text(
-                      phone,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  if (phone != null)
-                    Expanded(
-                      child: ScaleTap(
-                        onTap: () {
-                          HapticFeedback.lightImpact();
-                          _callStore();
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          decoration: BoxDecoration(
-                            color: AppColors.primarySurface,
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                                color: AppColors.primary
-                                    .withValues(alpha: 0.2)),
-                          ),
-                          child: const Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.phone_rounded,
-                                  size: 16, color: AppColors.primary),
-                              SizedBox(width: 6),
-                              Text(
-                                'Call Store',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.primary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  if (phone != null && coords != null)
-                    const SizedBox(width: 10),
-                  if (coords != null) ...[
-                    Expanded(
-                      child: ScaleTap(
-                        onTap: () {
-                          HapticFeedback.lightImpact();
-                          _getDirections();
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          decoration: BoxDecoration(
-                            gradient: AppColors.primaryGradient,
-                            borderRadius: BorderRadius.circular(14),
-                            boxShadow: [
-                              BoxShadow(
-                                color:
-                                    AppColors.primary.withValues(alpha: 0.3),
-                                blurRadius: 8,
-                                offset: const Offset(0, 3),
-                              ),
-                            ],
-                          ),
-                          child: const Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.directions_rounded,
-                                  size: 16, color: Colors.white),
-                              SizedBox(width: 6),
-                              Text(
-                                'Google Maps',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: ScaleTap(
-                        onTap: () {
-                          HapticFeedback.lightImpact();
-                          _getWazeDirections();
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          decoration: BoxDecoration(
-                            color: AppColors.surface,
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                                color: AppColors.primary
-                                    .withValues(alpha: 0.2)),
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppColors.char.withValues(alpha: 0.04),
-                                blurRadius: 8,
-                                offset: const Offset(0, 3),
-                              ),
-                            ],
-                          ),
-                          child: const Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.navigation_rounded,
-                                  size: 16, color: AppColors.primary),
-                              SizedBox(width: 6),
-                              Text(
-                                'Waze',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.primary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ],
-          ),
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: CnColors.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(CnRadius.base),
         ),
-        const SizedBox(height: 20),
-      ],
-    );
-  }
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: CnColors.primary),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(text,
+                  style:
+                      CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
+            ),
+          ],
+        ),
+      );
+}
+
+@visibleForTesting
+bool trackingShowsMap(Order order) {
+  final delivery = order.raw['delivery'];
+  return _MapPoints.from(
+    order,
+    delivery is Map ? Map<String, dynamic>.from(delivery) : null,
+    null,
+  ).all.isNotEmpty;
 }

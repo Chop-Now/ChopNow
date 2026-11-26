@@ -37,7 +37,10 @@ class AuthUnauthenticated extends AuthState {
 
 class AuthError extends AuthState {
   final String message;
-  const AuthError(this.message);
+
+  /// The server's reason code, for example `EMAIL_NOT_VERIFIED`.
+  final String? code;
+  const AuthError(this.message, {this.code});
 }
 
 // ── Auth Notifier ─────────────────────────────────────────────────────────────
@@ -87,7 +90,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
         await BiometricService.saveRefreshToken(refreshToken);
       }
     } on DioException catch (e) {
-      state = AuthError(ApiException.fromDioError(e).message);
+      final failure = ApiException.fromDioError(e);
+      state = AuthError(failure.message, code: failure.code);
     } catch (e) {
       state = AuthError(e.toString());
     }
@@ -203,8 +207,11 @@ class AuthNotifier extends StateNotifier<AuthState> {
     if (state is! AuthAuthenticated) return;
     // 2. Add business_owner role
     try {
-      final res = await ApiClient.instance
-          .post(AppEndpoints.addRole, data: {'role': 'business_owner'});
+      // switchToNew: a person signing up as a vendor must land on the vendor
+      // side. Without it the server keeps them on "consumer" and the router
+      // bounces every /business/* page back to /home.
+      final res = await ApiClient.instance.post(AppEndpoints.addRole,
+          data: {'role': 'business_owner', 'switchToNew': true});
       final user = AppUser.fromJson(_extractUser(res.data));
       final current = state as AuthAuthenticated;
       state = AuthAuthenticated(user: user, token: current.token);

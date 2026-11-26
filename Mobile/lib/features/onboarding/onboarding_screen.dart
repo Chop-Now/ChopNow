@@ -1,34 +1,22 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
-import 'package:smooth_page_indicator/smooth_page_indicator.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_typography.dart';
-import '../../shared/animations/scale_tap.dart';
-import '../../shared/widgets/layout/auth_shell.dart';
+import '../../core/services/auth_service.dart';
+import '../../ui/cn_tokens.dart';
+import '../../ui/widgets/cn_button.dart';
+import '../../ui/widgets/cn_logo.dart';
+import '../../ui/widgets/cn_page_dots.dart';
 
-class _OnboardingSlide {
-  final String image;
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final Color accentColor;
-  final IconData badgeIcon;
-  final String badgeLabel;
-
-  const _OnboardingSlide({
-    required this.image,
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.accentColor,
-    required this.badgeIcon,
-    required this.badgeLabel,
-  });
-}
-
+/// Onboarding (Stitch: "Onboarding: Good Food, Not Waste", "Pickup or
+/// Delivery" and "Pay with Mobile Money").
+///
+/// Three swipeable slides share one header (logo + Skip) and one footer
+/// (progress dots + Next / Get started). Finishing or skipping remembers that
+/// onboarding was seen and continues to the welcome screen.
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -36,85 +24,30 @@ class OnboardingScreen extends StatefulWidget {
   State<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
-class _OnboardingScreenState extends State<OnboardingScreen> with TickerProviderStateMixin {
-  final _ctrl = PageController();
-  int _page = 0;
-  late AnimationController _animController;
-  late Animation<double> _fadeAnim;
-  late Animation<Offset> _slideAnim;
+class _OnboardingScreenState extends State<OnboardingScreen> {
+  final PageController _controller = PageController();
+  int _index = 0;
 
-  static const _slides = [
-    _OnboardingSlide(
-      image: 'assets/images/food.png',
-      icon: Icons.restaurant_menu_rounded,
-      title: 'Surplus meals,\nright near you',
-      subtitle: 'Fresh food from restaurants, bakeries and grocers — up to 70% off, before it goes to waste.',
-      accentColor: AppColors.nowYellow,
-      badgeIcon: Icons.local_fire_department_rounded,
-      badgeLabel: 'Up to 70% off',
-    ),
-    _OnboardingSlide(
-      image: 'assets/images/grocery.png',
-      icon: Icons.smartphone_rounded,
-      title: 'Built for how\nAfrica pays',
-      subtitle: 'MTN MoMo, Airtel Money, card or cash. Pick up your order with a code — no card details ever stored.',
-      accentColor: AppColors.pepper,
-      badgeIcon: Icons.verified_rounded,
-      badgeLabel: '100% secure',
-    ),
-    _OnboardingSlide(
-      image: 'assets/images/salads.png',
-      icon: Icons.eco_rounded,
-      title: 'Watch the\nwaste drop',
-      subtitle: 'Every rescue is counted. See the meals saved, CO2 avoided and money kept in your pocket.',
-      accentColor: AppColors.nowYellow,
-      badgeIcon: Icons.eco_rounded,
-      badgeLabel: 'Track your impact',
-    ),
-  ];
-
-  bool get _isLast => _page == _slides.length - 1;
-
-  @override
-  void initState() {
-    super.initState();
-    _animController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 500),
-    );
-    _fadeAnim = Tween<double>(begin: 0, end: 1).animate(
-      CurvedAnimation(parent: _animController, curve: Curves.easeOut),
-    );
-    _slideAnim = Tween<Offset>(begin: const Offset(0, 0.06), end: Offset.zero).animate(
-      CurvedAnimation(parent: _animController, curve: Curves.easeOutCubic),
-    );
-    _animController.forward();
-  }
+  static const int _count = 3;
+  bool get _isLast => _index == _count - 1;
 
   @override
   void dispose() {
-    _ctrl.dispose();
-    _animController.dispose();
+    _controller.dispose();
     super.dispose();
   }
 
-  void _onPageChanged(int i) {
-    setState(() => _page = i);
-    _animController.reset();
-    _animController.forward();
-  }
-
-  Future<void> _complete() async {
-    // await AuthService.setOnboardingCompleted();
-    if (mounted) context.go('/login');
+  Future<void> _finish() async {
+    await AuthService.setOnboardingCompleted();
+    if (mounted) context.go('/welcome');
   }
 
   void _next() {
     if (_isLast) {
-      _complete();
+      _finish();
     } else {
-      _ctrl.nextPage(
-        duration: const Duration(milliseconds: 420),
+      _controller.nextPage(
+        duration: const Duration(milliseconds: 380),
         curve: Curves.easeOutCubic,
       );
     }
@@ -125,417 +58,552 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+        systemNavigationBarColor: CnColors.surface,
+        systemNavigationBarIconBrightness: Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: AppColors.background,
-        body: Stack(
-          children: [
-            PageView.builder(
-              controller: _ctrl,
-              onPageChanged: _onPageChanged,
-              itemCount: _slides.length,
-              itemBuilder: (_, i) => _HeroPanel(
-                slide: _slides[i],
-                isActive: i == _page,
+        backgroundColor: CnColors.surface,
+        body: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: CnSpace.margin,
+                  vertical: CnSpace.sm,
+                ),
+                child: _Header(onSkip: _finish),
               ),
-            ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: _BottomSheet(
-                slide: _slides[_page],
-                page: _page,
-                isLast: _isLast,
-                ctrl: _ctrl,
-                onNext: _next,
-                onSkip: _complete,
-                fadeAnim: _fadeAnim,
-                slideAnim: _slideAnim,
-                totalSlides: _slides.length,
-              ),
-            ),
-            SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 10, 16, 0),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    SvgPicture.asset(
-                      'assets/images/wordmarkwithlogomark.svg',
-                      height: 28,
-                      semanticsLabel: 'ChopNow',
-                      colorFilter: const ColorFilter.mode(
-                        Colors.white,
-                        BlendMode.srcIn,
-                      ),
-                    ),
-                    if (!_isLast)
-                      ScaleTap(
-                        onTap: _complete,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.18),
-                            borderRadius: BorderRadius.circular(100),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.3),
-                              width: 1,
-                            ),
-                          ),
-                          child: const Text(
-                            'Skip',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ),
+              Expanded(
+                child: PageView(
+                  controller: _controller,
+                  onPageChanged: (i) => setState(() => _index = i),
+                  children: const [
+                    _SlidePage(builder: _marketSlide),
+                    _SlidePage(builder: _courierSlide),
+                    _SlidePage(builder: _paymentSlide),
                   ],
                 ),
               ),
-            ),
-          ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  CnSpace.margin,
+                  0,
+                  CnSpace.margin,
+                  CnSpace.lg,
+                ),
+                child: _Footer(
+                  index: _index,
+                  count: _count,
+                  isLast: _isLast,
+                  onNext: _next,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _HeroPanel extends StatelessWidget {
-  final _OnboardingSlide slide;
-  final bool isActive;
-  
-  const _HeroPanel({required this.slide, required this.isActive});
+// ── Header ──────────────────────────────────────────────────────────────────
+
+class _Header extends StatelessWidget {
+  const _Header({required this.onSkip});
+
+  final VoidCallback onSkip;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [AppColors.primaryDark, AppColors.moringa, AppColors.primaryLight],
-          stops: [0.0, 0.55, 1.0],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+    return Row(
+      children: [
+        const CnAppIconBadge(),
+        const SizedBox(width: 8),
+        Text(
+          'ChopNow',
+          style: CnText.headlineMd.copyWith(
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.025 * 19,
+            color: CnColors.primaryContainer,
+          ),
         ),
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            top: -80,
-            right: -60,
-            child: Container(
-              width: 280,
-              height: 280,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: slide.accentColor.withValues(alpha: 0.12),
-              ),
-            ),
-          ),
-          Positioned(
-            bottom: 120,
-            left: -40,
-            child: Container(
-              width: 180,
-              height: 180,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: 0.06),
-              ),
-            ),
-          ),
-          Positioned.fill(child: CustomPaint(painter: _GridPainter())),
-          SafeArea(
-            bottom: false,
+        const Spacer(),
+        Semantics(
+          button: true,
+          label: 'Skip',
+          excludeSemantics: true,
+          onTap: onSkip,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onSkip,
             child: SizedBox(
-              width: double.infinity,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  const SizedBox(height: 80),
-                  // Accent pill
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: slide.accentColor,
-                      borderRadius: BorderRadius.circular(100),
-                      boxShadow: [
-                        BoxShadow(
-                          color: slide.accentColor.withValues(alpha: 0.45),
-                          blurRadius: 14,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(slide.badgeIcon, size: 12, color: AppColors.char),
-                        const SizedBox(width: 6),
-                        Text(
-                          slide.badgeLabel,
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.5,
-                            color: AppColors.char,
-                          ),
-                        ),
-                      ],
+              height: 44,
+              child: Center(
+                child: Container(
+                  height: 36,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: CnColors.surfaceContainer,
+                    borderRadius: BorderRadius.circular(CnRadius.full),
+                  ),
+                  child: Text(
+                    'Skip',
+                    style: CnText.labelLg.copyWith(
+                      color: CnColors.primaryContainer,
                     ),
                   ),
-                  const SizedBox(height: 36),
-                  
-                  // Floating bouncy image
-                  TweenAnimationBuilder<double>(
-                    key: ValueKey('${slide.title}_scale'),
-                    tween: Tween<double>(begin: isActive ? 0.85 : 0.95, end: isActive ? 1.0 : 0.95),
-                    duration: const Duration(milliseconds: 800),
-                    curve: Curves.elasticOut,
-                    builder: (context, scale, child) {
-                      return Transform.scale(
-                        scale: scale,
-                        child: child,
-                      );
-                    },
-                    child: TweenAnimationBuilder<double>(
-                      key: ValueKey('${slide.title}_fade'),
-                      tween: Tween<double>(begin: isActive ? 0.0 : 0.0, end: isActive ? 1.0 : 0.0),
-                      duration: const Duration(milliseconds: 400),
-                      curve: Curves.easeOut,
-                      builder: (context, opacity, child) {
-                        return Opacity(
-                          opacity: opacity,
-                          child: child,
-                        );
-                      },
-                      child: Container(
-                        height: 280, 
-                        width: double.infinity,
-                        decoration: BoxDecoration(
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.primaryDark.withValues(alpha: 0.4),
-                              blurRadius: 40,
-                              offset: const Offset(0, 20),
-                              spreadRadius: -10,
-                            ),
-                          ],
-                        ),
-                        child: Image.asset(
-                          slide.image,
-                          fit: BoxFit.contain,
-                          errorBuilder: (_, __, ___) => Icon(
-                            slide.icon,
-                            size: 90,
-                            color: Colors.white.withValues(alpha: 0.7),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
 
-class _BottomSheet extends StatelessWidget {
-  final _OnboardingSlide slide;
-  final int page;
-  final int totalSlides;
-  final bool isLast;
-  final PageController ctrl;
-  final VoidCallback onNext;
-  final VoidCallback onSkip;
-  final Animation<double> fadeAnim;
-  final Animation<Offset> slideAnim;
+// ── Footer ──────────────────────────────────────────────────────────────────
 
-  const _BottomSheet({
-    required this.slide,
-    required this.page,
-    required this.totalSlides,
+class _Footer extends StatelessWidget {
+  const _Footer({
+    required this.index,
+    required this.count,
     required this.isLast,
-    required this.ctrl,
     required this.onNext,
-    required this.onSkip,
-    required this.fadeAnim,
-    required this.slideAnim,
   });
 
+  final int index;
+  final int count;
+  final bool isLast;
+  final VoidCallback onNext;
+
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(32),
-          topRight: Radius.circular(32),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        CnPageDots(count: count, index: index),
+        SizedBox(height: isLast ? CnSpace.md : CnSpace.lg),
+        CnButton.filled(
+          label: isLast ? 'Get started' : 'Next',
+          trailing: Symbols.arrow_forward,
+          shadow: isLast ? CnShadow.md : CnShadow.sm,
+          haptic: true,
+          onPressed: onNext,
         ),
-        boxShadow: [
-          BoxShadow(color: Color(0x22000000), blurRadius: 24, offset: Offset(0, -4)),
-        ],
+      ],
+    );
+  }
+}
+
+// ── Slide shell ─────────────────────────────────────────────────────────────
+
+typedef _SlideBuilder = Widget Function(BuildContext context, Size size);
+
+/// Top-aligned slide content that scrolls on very small screens and shrinks
+/// its hero artwork to fit shorter phones.
+class _SlidePage extends StatelessWidget {
+  const _SlidePage({required this.builder});
+
+  final _SlideBuilder builder;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        physics: const ClampingScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: CnSpace.margin),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: builder(context, Size(constraints.maxWidth, constraints.maxHeight)),
+          ),
+        ),
       ),
-      padding: const EdgeInsets.fromLTRB(28, 24, 28, 0),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
+    );
+  }
+}
+
+class _Narrative extends StatelessWidget {
+  const _Narrative({
+    required this.title,
+    required this.body,
+    this.titleTracking,
+    this.bodyStyle,
+  });
+
+  final String title;
+  final String body;
+  final double? titleTracking;
+  final TextStyle? bodyStyle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: CnText.displayMd.copyWith(
+            height: 1.25,
+            letterSpacing: titleTracking,
+            color: CnColors.primaryContainer,
+          ),
+        ),
+        const SizedBox(height: CnSpace.sm),
+        Text(
+          body,
+          style: (bodyStyle ?? CnText.bodyLg).copyWith(
+            height: 1.625,
+            color: CnColors.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ── Slide 1: Good Food, Not Waste ───────────────────────────────────────────
+
+Widget _marketSlide(BuildContext context, Size size) {
+  // Natural layout is 8 + 256 image + 16 + ~190 text + 32; shrink the photo
+  // on shorter phones instead of overflowing.
+  final imageHeight = (size.height - 246).clamp(150.0, 256.0);
+
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const SizedBox(height: CnSpace.sm),
+      Container(
+        height: imageHeight,
+        width: double.infinity,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: CnColors.surfaceContainerLowest,
+          borderRadius: BorderRadius.circular(CnRadius.lg),
+          boxShadow: CnShadow.md,
+        ),
+        child: Image.asset(
+          'assets/images/onboarding_market.jpg',
+          fit: BoxFit.cover,
+          semanticLabel: 'Surplus market crate of fresh bakery goods and fruit',
+        ),
+      ),
+      const SizedBox(height: CnSpace.md),
+      const _Narrative(
+        title: 'Good Food, Not Waste',
+        body: 'Rescue delicious surplus food from your favourite local '
+            'bakeries, restaurants, and markets before it goes to waste.',
+      ),
+      const SizedBox(height: CnSpace.xl),
+    ],
+  );
+}
+
+// ── Slide 2: Pickup or Delivery ─────────────────────────────────────────────
+
+Widget _courierSlide(BuildContext context, Size size) {
+  // Everything except the photo: paddings, tiles (stacked on narrow phones),
+  // headline and body copy. The photo takes whatever height is left.
+  final tileWidth = (size.width - 2 * CnSpace.margin - 32 - 10) / 2;
+  final stacked = tileWidth < 150;
+  final tileHeight = stacked ? 114.0 : 72.0;
+  final bodyLines = size.width >= 360 ? 3 : 4;
+  final fixed = 8 + 16 + 16 + tileHeight + 16 + 24 + 35 + 8 +
+      bodyLines * 22.75 + 32;
+  final imageHeight = (size.height - fixed - 12).clamp(80.0, 192.0);
+
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const SizedBox(height: CnSpace.sm),
+      Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(CnSpace.md),
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: CnColors.surfaceContainerLowest,
+          borderRadius: BorderRadius.circular(CnRadius.lg),
+          boxShadow: CnShadow.sm,
+        ),
+        child: Stack(
+          clipBehavior: Clip.none,
           children: [
-            Center(
-              child: Container(
-                width: 36,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: 24),
-                decoration: BoxDecoration(
-                  color: AppColors.border,
-                  borderRadius: BorderRadius.circular(100),
+            // Soft yellow "sun" glow in the top-right corner.
+            Positioned(
+              right: -48,
+              top: -48,
+              child: ImageFiltered(
+                imageFilter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+                child: Container(
+                  width: 112,
+                  height: 112,
+                  decoration: BoxDecoration(
+                    color: CnColors.secondaryFixed.withValues(alpha: 0.3),
+                    shape: BoxShape.circle,
+                  ),
                 ),
               ),
             ),
-            SmoothPageIndicator(
-              controller: ctrl,
-              count: totalSlides,
-              effect: const ExpandingDotsEffect(
-                activeDotColor: AppColors.moringa,
-                dotColor: AppColors.border,
-                dotHeight: 6,
-                dotWidth: 6,
-                expansionFactor: 4,
-                spacing: 5,
-              ),
-            ),
-            const SizedBox(height: 24),
-            FadeTransition(
-              opacity: fadeAnim,
-              child: SlideTransition(
-                position: slideAnim,
-                child: Column(
+            Column(
+              children: [
+                Container(
+                  height: imageHeight,
+                  width: double.infinity,
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(CnRadius.base),
+                  ),
+                  child: Image.asset(
+                    'assets/images/onboarding_courier.jpg',
+                    fit: BoxFit.cover,
+                    semanticLabel:
+                        'Delivery courier on a motorbike in Kigali',
+                  ),
+                ),
+                const SizedBox(height: CnSpace.md),
+                const Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      slide.title,
-                      style: AppTypography.textTheme.displayMedium?.copyWith(
-                        color: AppColors.textPrimary,
-                        height: 1.15,
-                        letterSpacing: -0.6,
-                      ) ?? const TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary,
-                        height: 1.15,
-                        letterSpacing: -0.6,
+                    Expanded(
+                      child: _FulfilmentTile(
+                        icon: Symbols.qr_code_2,
+                        circle: CnColors.primaryContainer,
+                        iconColor: CnColors.onPrimary,
+                        title: 'Pickup',
+                        subtitle: 'With QR code',
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    Text(
-                      slide.subtitle,
-                      style: AppTypography.textTheme.bodyLarge?.copyWith(
-                        color: AppColors.textSecondary,
-                        height: 1.5,
-                      ) ?? const TextStyle(
-                        fontSize: 14.5,
-                        color: AppColors.textSecondary,
-                        height: 1.5,
-                        letterSpacing: 0.1,
+                    SizedBox(width: 10),
+                    Expanded(
+                      child: _FulfilmentTile(
+                        icon: Symbols.two_wheeler,
+                        circle: CnColors.secondaryContainer,
+                        iconColor: CnColors.onSecondaryContainer,
+                        title: 'Delivery',
+                        subtitle: 'By courier',
                       ),
                     ),
                   ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 32),
-            Row(
-              children: [
-                AnimatedOpacity(
-                  duration: const Duration(milliseconds: 200),
-                  opacity: page == 0 ? 0 : 1,
-                  child: IgnorePointer(
-                    ignoring: page == 0,
-                    child: ScaleTap(
-                      onTap: () => ctrl.previousPage(
-                        duration: const Duration(milliseconds: 380),
-                        curve: Curves.easeOutCubic,
-                      ),
-                      child: Container(
-                        width: 56,
-                        height: 56,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: AppColors.primarySurface,
-                          border: Border.all(
-                            color: AppColors.moringa.withValues(alpha: 0.25),
-                            width: 1.5,
-                          ),
-                        ),
-                        child: const Icon(Icons.arrow_back_rounded, color: AppColors.moringa, size: 20),
-                      ),
-                    ),
-                  ),
-                ),
-                if (page > 0) const SizedBox(width: 14),
-                Expanded(
-                  child: AuthPrimaryButton(
-                    label: isLast ? 'Get Started' : 'Next',
-                    onTap: onNext,
-                  ),
                 ),
               ],
             ),
-            const SizedBox(height: 20),
-            if (isLast)
-              Center(
-                child: ScaleTap(
-                  onTap: onSkip,
-                  child: RichText(
-                    text: const TextSpan(
-                      text: 'Already have an account?  ',
-                      style: TextStyle(fontSize: 13.5, color: AppColors.textSecondary),
-                      children: [
-                        TextSpan(
-                          text: 'Sign in',
-                          style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.moringa),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              )
-            else
-              const SizedBox(height: 36),
-            const SizedBox(height: 16),
           ],
         ),
       ),
+      const SizedBox(height: CnSpace.lg),
+      _Narrative(
+        title: 'Pickup or Delivery',
+        body: 'Collect your order directly from local vendors with an '
+            'instant pickup QR code, or get it delivered to your door by '
+            'courier.',
+        bodyStyle: CnText.bodyMd,
+      ),
+      const SizedBox(height: CnSpace.xl),
+    ],
+  );
+}
+
+class _FulfilmentTile extends StatelessWidget {
+  const _FulfilmentTile({
+    required this.icon,
+    required this.circle,
+    required this.iconColor,
+    required this.title,
+    required this.subtitle,
+  });
+
+  final IconData icon;
+  final Color circle;
+  final Color iconColor;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Side by side like the design when there is room; stacked on narrow
+        // phones so the labels are never cut off.
+        final stacked = constraints.maxWidth < 150;
+
+        final iconCircle = Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(color: circle, shape: BoxShape.circle),
+          child: Icon(icon, size: 20, color: iconColor),
+        );
+        final labels = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              title,
+              style: CnText.titleSm.copyWith(color: CnColors.primary),
+            ),
+            Text(
+              subtitle,
+              style: CnText.labelSm.copyWith(
+                color: CnColors.onSurfaceVariant,
+              ),
+            ),
+          ],
+        );
+
+        return Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: CnColors.surfaceContainer,
+            borderRadius: BorderRadius.circular(CnRadius.base),
+          ),
+          child: stacked
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [iconCircle, const SizedBox(height: 10), labels],
+                )
+              : Row(
+                  children: [
+                    iconCircle,
+                    const SizedBox(width: 12),
+                    Expanded(child: labels),
+                  ],
+                ),
+        );
+      },
     );
   }
 }
 
-class _GridPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.04)
-      ..strokeWidth = 0.8;
-    const spacing = 36.0;
-    for (double x = 0; x < size.width; x += spacing) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
-    }
-    for (double y = 0; y < size.height; y += spacing) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
-    }
-  }
+// ── Slide 3: Pay with Mobile Money ──────────────────────────────────────────
+
+Widget _paymentSlide(BuildContext context, Size size) {
+  // Tighten spacing a little on short phones so nothing is cramped.
+  final t = ((size.height - 430) / 80).clamp(0.0, 1.0);
+  double fit(double compact, double full) => compact + (full - compact) * t;
+
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      SizedBox(height: fit(12, CnSpace.lg)),
+      Container(
+        width: double.infinity,
+        padding: EdgeInsets.all(fit(14, 20)),
+        decoration: BoxDecoration(
+          color: CnColors.surfaceContainerLowest,
+          borderRadius: BorderRadius.circular(CnRadius.lg),
+          boxShadow: CnShadow.sm,
+        ),
+        child: Column(
+          children: [
+            _PaymentRow(
+              icon: Symbols.phone_iphone,
+              iconColor: CnColors.secondary,
+              circle: const Color(0x33FDC32F), // secondary-container at 20%
+              label: 'MTN Mobile Money',
+              selected: true,
+              padding: fit(12, CnSpace.md),
+            ),
+            SizedBox(height: fit(8, 12)),
+            _PaymentRow(
+              icon: Symbols.account_balance_wallet,
+              iconColor: CnColors.onTertiaryFixed,
+              circle: CnColors.tertiaryFixed,
+              label: 'Airtel Money',
+              padding: fit(12, CnSpace.md),
+            ),
+            SizedBox(height: fit(8, 12)),
+            _PaymentRow(
+              icon: Symbols.storefront,
+              iconColor: CnColors.primaryContainer,
+              circle: CnColors.surfaceContainerHigh,
+              label: 'Pay in person',
+              padding: fit(12, CnSpace.md),
+            ),
+          ],
+        ),
+      ),
+      SizedBox(height: fit(20, CnSpace.xl)),
+      const _Narrative(
+        title: 'Pay with Mobile Money',
+        titleTracking: -0.025 * 28,
+        body: 'Pay seamlessly with MTN Mobile Money, Airtel Money, or pay in '
+            'person when you collect.',
+      ),
+      SizedBox(height: fit(16, CnSpace.xl)),
+    ],
+  );
+}
+
+class _PaymentRow extends StatelessWidget {
+  const _PaymentRow({
+    required this.icon,
+    required this.iconColor,
+    required this.circle,
+    required this.label,
+    this.selected = false,
+    this.padding = CnSpace.md,
+  });
+
+  final IconData icon;
+  final Color iconColor;
+  final Color circle;
+  final String label;
+  final bool selected;
+  final double padding;
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.all(padding),
+      decoration: BoxDecoration(
+        color: CnColors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(CnRadius.base),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(color: circle, shape: BoxShape.circle),
+            child: Icon(icon, size: 22, color: iconColor),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: CnText.titleSm.copyWith(
+                fontWeight: FontWeight.w700,
+                color: CnColors.primaryContainer,
+              ),
+            ),
+          ),
+          Container(
+            width: 20,
+            height: 20,
+            decoration: BoxDecoration(
+              color: selected
+                  ? CnColors.primaryContainer
+                  : CnColors.surfaceContainerHighest,
+              shape: BoxShape.circle,
+            ),
+            child: selected
+                ? const Icon(
+                    Symbols.check,
+                    size: 14,
+                    weight: 700,
+                    color: CnColors.primaryFixed,
+                  )
+                : null,
+          ),
+        ],
+      ),
+    );
+  }
 }

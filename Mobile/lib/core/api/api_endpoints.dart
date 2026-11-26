@@ -14,6 +14,7 @@ class AppEndpoints {
   static const String sendOtp = '/users/send-otp';
   static const String verifyOtp = '/users/verify-otp';
   static const String forgotPassword = '/users/forgot-password';
+  static const String verifyResetOtp = '/users/verify-reset-otp';
   static const String resetPassword = '/users/reset-password';
   static const String refreshToken = '/users/refresh-token';
   static const String verifyEmail = '/users/verify-email';
@@ -35,6 +36,8 @@ class AppEndpoints {
   // ── Listings ──────────────────────────────────────────────────────────────
   static const String listings = '/listings';
   static const String nearbyListings = '/listings/nearby';
+  static const String trendingSearches = '/listings/trending';
+  static String notifyMe(String listingId) => '/listings/$listingId/notify-me';
   static String listingById(String id) => '/listings/$id';
   static String listingPhotos(String id) => '/listings/$id/photos';
   static String listingsByBusiness(String bId) => '/listings/business/$bId';
@@ -72,6 +75,7 @@ class AppEndpoints {
 
   // ── Reviews ───────────────────────────────────────────────────────────────
   static const String reviews = '/reviews';
+  static const String myReviews = '/reviews/my/list';
   static String reviewByOrder(String id) => '/reviews/order/$id';
 
   // ── Favorites ─────────────────────────────────────────────────────────────
@@ -88,11 +92,15 @@ class AppEndpoints {
 
   // ── Disputes ─────────────────────────────────────────────────────────────
   static const String disputes = '/disputes';
+  static const String disputeEvidence = '/disputes/evidence';
   static String disputeById(String id) => '/disputes/$id';
 
   // ── Analytics ────────────────────────────────────────────────────────────
   static const String analytics = '/analytics';
   static const String userImpact = '/analytics/impact/my';
+  static const String impactMethodology = '/analytics/impact/methodology';
+  static const String impactBadges = '/analytics/impact/badges';
+  static const String impactSeries = '/analytics/impact/series';
   static const String businessAnalytics = '/analytics/business/overview';
 
   // ── Payouts ──────────────────────────────────────────────────────────────

@@ -6,7 +6,11 @@ class ApiException implements Exception {
   final String message;
   final int? statusCode;
 
-  const ApiException(this.message, {this.statusCode});
+  /// The server's machine-readable reason when it sends one, for example
+  /// `EMAIL_NOT_VERIFIED`.
+  final String? code;
+
+  const ApiException(this.message, {this.statusCode, this.code});
 
   @override
   String toString() => message;
@@ -40,7 +44,11 @@ class ApiException implements Exception {
         }
 
         if (msg is String && msg.isNotEmpty) {
-          return ApiException(msg, statusCode: dioError.response?.statusCode);
+          return ApiException(
+            msg,
+            statusCode: dioError.response?.statusCode,
+            code: data['code'] is String ? data['code'] as String : null,
+          );
         }
       }
     } catch (_) {}

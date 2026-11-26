@@ -76,7 +76,7 @@ void main() {
       addTearDown(container.dispose);
 
       container.read(listingFiltersProvider.notifier).state =
-          const ListingFilters(sortBy: 'distance');
+          const ListingFilters(sort: ListingSort.distance);
 
       expect(await _visibleIds(container), ['near', 'far', 'unknown']);
     });

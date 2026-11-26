@@ -1,27 +1,37 @@
 import 'dart:async';
+
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:geolocator/geolocator.dart';
-import 'package:geocoding/geocoding.dart';
+import 'package:material_symbols_icons/symbols.dart';
+
 import '../../core/api/api_client.dart';
 import '../../core/api/api_endpoints.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/models/order_model.dart';
 import '../../core/models/user_model.dart';
-import '../../core/providers/cart_provider.dart';
-import '../../core/providers/orders_provider.dart';
 import '../../core/providers/auth_provider.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/providers/cart_provider.dart';
+import '../../core/providers/fulfillment_provider.dart';
+import '../../core/providers/orders_provider.dart';
 import '../../core/utils/delivery_spot.dart';
-import 'mobile_money_payment_sheet.dart';
-import '../../shared/widgets/buttons/cn_buttons.dart';
-import '../../shared/widgets/inputs/cn_text_field.dart';
-import '../../shared/animations/scale_tap.dart';
+import '../../core/utils/listing_display.dart';
+import '../../ui/cn_tokens.dart';
+import '../../ui/widgets/cn_banner.dart';
+import '../../ui/widgets/cn_button.dart';
+import '../../ui/widgets/cn_phone_input.dart';
+import '../payment/mobile_money_screens.dart';
+import '../payment/payment_session.dart';
 
+/// Payment (Stitch: "Payment" and "Choose how to pay"): the server's price for
+/// the whole cart, where it is going (for a delivery), how to pay, and one
+/// "Pay" button.
+///
+/// The server is the only source of truth for prices: this screen asks it for
+/// a quote (the courier prices a delivery for the exact address, which can
+/// take a while) and never adds fees of its own.
 class CheckoutScreen extends ConsumerStatefulWidget {
   const CheckoutScreen({super.key});
 
@@ -29,17 +39,35 @@ class CheckoutScreen extends ConsumerStatefulWidget {
   ConsumerState<CheckoutScreen> createState() => _CheckoutScreenState();
 }
 
+/// The orders a checkout created.
+class _Placed {
+  _Placed(this.checkoutId, this.orders, this.total);
+  final String? checkoutId;
+  final List<Order> orders;
+  final double total;
+}
+
 class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   String _paymentMethod = 'momo';
 
-  // Server-computed prices for the whole cart, one entry per vendor. The
-  // server is the only source of truth for fees, tax and totals.
+  // Server-computed prices for the whole cart, one entry per vendor.
   Map<String, dynamic>? _quote;
   String? _quoteError;
   bool _quoteLoading = false;
   String? _quotedFor;
+
   final _recipientPhoneCtrl = TextEditingController();
   bool _phonePrefilled = false;
+
+  // Starts on whatever was chosen in the cart.
+  late final String _deliveryType = ref.read(fulfillmentProvider);
+  bool _busy = false;
+  String? _error;
+  String? _selectedAddressId;
+
+  // The courier can take up to ~10 s per shop to price a delivery, so a delivery
+  // quote or checkout is given far longer than the app's usual 30 s.
+  static const _courierTimeout = Duration(seconds: 90);
 
   UserAddress? _selectedAddress() => ref
       .read(currentUserProvider)
@@ -70,16 +98,13 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       coordinates: addr.coordinates,
       recipientPhone: withPhone ? _recipientPhoneCtrl.text : null,
       recipientName: name,
+      instructions: ref.read(deliveryNotesProvider),
     );
   }
 
   String _errorText(Object e) => e is DioException
       ? ApiException.fromDioError(e).message
       : e.toString().replaceAll('Exception: ', '');
-
-  // The courier can take up to ~10 s per shop to price a delivery, so a delivery
-  // quote or checkout is given far longer than the app's usual 30 s.
-  static const _courierTimeout = Duration(seconds: 90);
 
   @override
   void dispose() {
@@ -121,666 +146,30 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       if (mounted && signature == _quotedFor) setState(() => _quoteLoading = false);
     }
   }
-  String _deliveryType = 'pickup';
-  bool _isLoading = false;
-  String? _error;
-  String? _selectedAddressId;
 
-  /// [longitude, latitude] for a typed address, or null when it cannot be
-  /// found. It never guesses: a made-up spot would be priced and sent a rider.
-  Future<List<double>?> _resolveCoordinates(String street, String city) async {
-    try {
-      final query = '$street, $city';
-      final locations = await locationFromAddress(query);
-      if (locations.isNotEmpty) {
-        return [locations.first.longitude, locations.first.latitude];
-      }
-    } catch (e) {
-      if (kDebugMode) debugPrint('Geocoding failed for $street, $city: $e');
-    }
-    return null;
-  }
-
-  Future<List<double>> _fillWithCurrentLocation(
-    TextEditingController streetCtrl,
-    TextEditingController cityCtrl,
-    void Function(void Function()) ss,
-  ) async {
-    bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-    if (!serviceEnabled) {
-      throw Exception('Location services are disabled.');
-    }
-
-    LocationPermission permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
-      if (permission == LocationPermission.denied) {
-        throw Exception('Location permission denied.');
-      }
-    }
-
-    if (permission == LocationPermission.deniedForever) {
-      throw Exception('Location permissions are permanently denied.');
-    }
-
-    final position = await Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
-    );
-
-    final placemarks =
-        await placemarkFromCoordinates(position.latitude, position.longitude);
-    if (placemarks.isNotEmpty) {
-      final pm = placemarks.first;
-      final street = [pm.street, pm.subLocality, pm.locality]
-          .where((s) => s != null && s.isNotEmpty)
-          .join(', ');
-      final city = pm.subAdministrativeArea ??
-          pm.administrativeArea ??
-          pm.locality ??
-          'Kigali';
-      ss(() {
-        streetCtrl.text = street.isEmpty ? 'Unnamed Street' : street;
-        cityCtrl.text = city.isEmpty ? 'Kigali' : city;
-      });
-    } else {
-      ss(() {
-        streetCtrl.text =
-            'Location near Lat: ${position.latitude.toStringAsFixed(4)}';
-        cityCtrl.text = 'Kigali';
-      });
-    }
-    return [position.longitude, position.latitude];
-  }
-
-  void _showAddAddressBottomSheet(BuildContext context) {
-    final labelCtrl = TextEditingController();
-    final streetCtrl = TextEditingController();
-    final cityCtrl = TextEditingController();
-    bool isAdding = false;
-    String? addError;
-    // The exact point from "Autofill GPS", used as long as the street text is
-    // left as filled in (typing a different address means looking it up again).
-    List<double>? gpsCoords;
-    String? gpsStreet;
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (ctx) => StatefulBuilder(
-          builder: (ctx, ss) => Padding(
-                padding: EdgeInsets.fromLTRB(
-                    20, 20, 20, MediaQuery.of(context).viewInsets.bottom + 20),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text('Add Address',
-                            style: TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.textPrimary)),
-                        TextButton.icon(
-                          onPressed: isAdding
-                              ? null
-                              : () async {
-                                  ss(() {
-                                    isAdding = true;
-                                    addError = null;
-                                  });
-                                  try {
-                                    gpsCoords = await _fillWithCurrentLocation(
-                                        streetCtrl, cityCtrl, ss);
-                                    gpsStreet = streetCtrl.text;
-                                    HapticFeedback.selectionClick();
-                                  } catch (e) {
-                                    ss(() {
-                                      final str = e.toString().toLowerCase();
-                                      if (str.contains('permissiondenied') || str.contains('permission denied')) {
-                                        addError = 'Location permission denied. Please allow location access to autofill.';
-                                      } else if (str.contains('permanently denied')) {
-                                        addError = 'Location permissions are permanently denied. Please enable them in app settings.';
-                                      } else if (str.contains('disabled') || str.contains('services are disabled')) {
-                                        addError = 'Location services (GPS) are disabled. Please enable them in settings.';
-                                      } else if (str.contains('timeout')) {
-                                        addError = 'Location request timed out. Please try again.';
-                                      } else {
-                                        addError = e.toString().replaceAll('Exception: ', '');
-                                      }
-                                    });
-                                  } finally {
-                                    ss(() {
-                                      isAdding = false;
-                                    });
-                                  }
-                                },
-                          icon: const Icon(Icons.my_location,
-                              size: 16, color: AppColors.primary),
-                          label: const Text('Autofill GPS',
-                              style: TextStyle(
-                                  color: AppColors.primary,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 13)),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    CnTextField(
-                        label: 'Label',
-                        controller: labelCtrl,
-                        hint: 'Home, Work, Other…'),
-                    const SizedBox(height: 12),
-                    CnTextField(
-                        label: 'Street Address',
-                        controller: streetCtrl,
-                        hint: 'KN 5 Rd, Nyarugenge'),
-                    const SizedBox(height: 12),
-                    CnTextField(
-                        label: 'City', controller: cityCtrl, hint: 'Kigali'),
-                    if (addError != null) ...[
-                      const SizedBox(height: 8),
-                      Text(addError!,
-                          style: const TextStyle(
-                              color: AppColors.error, fontSize: 13)),
-                    ],
-                    const SizedBox(height: 20),
-                    CnPrimaryButton(
-                      label: 'Add Address',
-                      isLoading: isAdding,
-                      onTap: isAdding
-                          ? null
-                          : () async {
-                              if (streetCtrl.text.trim().isEmpty) {
-                                ss(() {
-                                  addError = 'Street address is required';
-                                });
-                                return;
-                              }
-                              ss(() {
-                                isAdding = true;
-                                addError = null;
-                              });
-                              try {
-                                final streetVal = streetCtrl.text.trim();
-                                final cityVal = cityCtrl.text.trim().isEmpty
-                                    ? 'Kigali'
-                                    : cityCtrl.text.trim();
-                                final coords = (gpsCoords != null &&
-                                        streetVal == gpsStreet)
-                                    ? gpsCoords
-                                    : await _resolveCoordinates(
-                                        streetVal, cityVal);
-                                final spotIssue = coords == null
-                                    ? 'We could not find that address on the map. Tap "Autofill GPS" while you are there, or add more detail (street and area).'
-                                    : deliverySpotProblem(coords);
-                                if (spotIssue != null) {
-                                  ss(() {
-                                    addError = spotIssue;
-                                    isAdding = false;
-                                  });
-                                  return;
-                                }
-                                final data = {
-                                  'label': labelCtrl.text.trim().isEmpty
-                                      ? 'Home'
-                                      : labelCtrl.text.trim(),
-                                  'street': streetVal,
-                                  'city': cityVal,
-                                  'coordinates': coords,
-                                };
-                                await ref
-                                    .read(authProvider.notifier)
-                                    .addAddress(data);
-                                HapticFeedback.heavyImpact();
-
-                                // Auto-select the newly added address
-                                final updatedUser =
-                                    ref.read(currentUserProvider);
-                                final newAddr = updatedUser?.addresses.last;
-                                if (newAddr != null) {
-                                  setState(() {
-                                    _selectedAddressId = newAddr.id;
-                                  });
-                                }
-
-                                if (ctx.mounted) Navigator.pop(ctx);
-                              } catch (e) {
-                                ss(() {
-                                  addError = e
-                                      .toString()
-                                      .replaceAll('Exception: ', '');
-                                  isAdding = false;
-                                });
-                              }
-                            },
-                    ),
-                  ],
-                ),
-              )),
-    );
-  }
-
-  static const _methods = [
-    {
-      'key': 'momo',
-      'label': 'MTN Mobile Money',
-      'icon': Icons.phone_android_rounded,
-      'color': 0xFFFFCC00
-    },
-    {
-      'key': 'airtel',
-      'label': 'Airtel Money',
-      'icon': Icons.phonelink_ring_rounded,
-      'color': 0xFFFF0000
-    },
-    // {
-    //   'key': 'card',
-    //   'label': 'Visa / Mastercard',
-    //   'icon': Icons.credit_card_rounded,
-    //   'color': 0xFF1A56DB
-    // },
-    {
-      'key': 'cash',
-      'label': 'Cash on Pickup',
-      'icon': Icons.payments_rounded,
-      'color': 0xFF22C55E
-    },
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final cartItems = ref.watch(cartProvider);
-    final signature = _signature(cartItems);
-    if (cartItems.isNotEmpty && signature != _quotedFor) {
-      _quotedFor = signature;
-      WidgetsBinding.instance
-          .addPostFrameCallback((_) => _refreshQuote(cartItems));
-    }
-    final totals = (_quote?['totals'] as Map?)?.cast<String, dynamic>();
-    final quoteTotal = (totals?['total'] as num?)?.toDouble();
-    final vendors = (_quote?['vendors'] as List?) ?? const [];
-    final options = (_quote?['options'] as Map?)?.cast<String, dynamic>();
-    final cashEnabled = options?['cashPaymentsEnabled'] == true;
-    final deliveryFeePerVendor =
-        (options?['deliveryFeePerVendor'] as num?)?.toDouble();
-    final methods =
-        _methods.where((m) => m['key'] != 'cash' || cashEnabled).toList();
-    if (!cashEnabled && _paymentMethod == 'cash') _paymentMethod = 'momo';
-
-    final user = ref.watch(currentUserProvider);
-    final addresses = user?.addresses ?? [];
-    if (_selectedAddressId == null && addresses.isNotEmpty) {
-      final defAddr = addresses.firstWhere((a) => a.isDefault,
-          orElse: () => addresses.first);
-      _selectedAddressId = defAddr.id;
-    }
-    // The rider calls this number: start from the profile one so most people
-    // never have to type it.
-    if (!_phonePrefilled && (user?.phone ?? '').trim().isNotEmpty) {
-      _phonePrefilled = true;
-      _recipientPhoneCtrl.text = user!.phone!.trim();
-    }
-
-    final selectedAddr = _selectedAddress();
-    final courierPriced = options?['courierDelivery'] == true;
-    final needsLocation = options?['deliveryNeedsLocation'] == true;
-    final phoneProblem = recipientPhoneProblem(_recipientPhoneCtrl.text);
-    final deliveryReady = _deliveryType != 'delivery' ||
-        (selectedAddr != null &&
-            deliverySpotProblem(selectedAddr.coordinates) == null &&
-            phoneProblem == null &&
-            !needsLocation);
-    final canPlace = !_isLoading &&
-        !_quoteLoading &&
-        _quote != null &&
-        _quoteError == null &&
-        deliveryReady;
-
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text('Checkout',
-            style: TextStyle(
-                fontWeight: FontWeight.w900,
-                color: AppColors.textPrimary,
-                fontSize: 20)),
-        backgroundColor: AppColors.surface,
-        foregroundColor: AppColors.textPrimary,
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-        bottom: const PreferredSize(
-          preferredSize: Size.fromHeight(1),
-          child: Divider(height: 1, color: AppColors.border),
-        ),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // ── Order Summary ──
-            _SectionCard(
-              title: 'Order Summary',
-              icon: Icons.shopping_bag_outlined,
-              child: _QuoteSummary(
-                vendors: vendors,
-                totals: totals,
-                options: options,
-                loading: _quoteLoading || (_quote == null && _quoteError == null),
-                error: _quoteError,
-                courierPricing: _deliveryType == 'delivery' && selectedAddr != null,
-                onRetry: () => _refreshQuote(cartItems),
-              ),
-            ),
-            const SizedBox(height: 14),
-
-            // ── Delivery Type ──
-            _SectionCard(
-              title: 'Delivery Type',
-              icon: Icons.local_shipping_outlined,
-              child: Column(
-                children: [
-                  _DeliveryOption(
-                    icon: Icons.shopping_bag_outlined,
-                    label: 'Self-Pickup',
-                    subtitle: 'Pick up from the restaurant — Free!',
-                    value: 'pickup',
-                    groupValue: _deliveryType,
-                    onChanged: (v) {
-                      setState(() => _deliveryType = v!);
-                      HapticFeedback.selectionClick();
-                    },
-                  ),
-                  const SizedBox(height: 8),
-                  _DeliveryOption(
-                    icon: Icons.delivery_dining_rounded,
-                    label: 'Delivery',
-                    subtitle: courierPriced
-                        ? 'Delivered to your door by our courier — priced for your address'
-                        : deliveryFeePerVendor == null
-                            ? 'Delivered to your door'
-                            : 'Delivered to your door — +RWF ${deliveryFeePerVendor.toStringAsFixed(0)}${vendors.length > 1 ? ' per vendor' : ''}',
-                    value: 'delivery',
-                    groupValue: _deliveryType,
-                    onChanged: (v) {
-                      setState(() => _deliveryType = v!);
-                      HapticFeedback.selectionClick();
-                    },
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-
-            if (_deliveryType == 'delivery') ...[
-              _SectionCard(
-                title: 'Delivery Address',
-                icon: Icons.pin_drop_outlined,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (addresses.isEmpty) ...[
-                      const Text(
-                        'No addresses saved yet. Please add a delivery address.',
-                        style: TextStyle(
-                            fontSize: 13, color: AppColors.textSecondary),
-                      ),
-                      const SizedBox(height: 12),
-                      CnPrimaryButton(
-                        label: 'Add Address',
-                        onTap: () => _showAddAddressBottomSheet(context),
-                      ),
-                    ] else ...[
-                      ...addresses.map((addr) {
-                        final isSel = _selectedAddressId == addr.id;
-                        return GestureDetector(
-                          onTap: () {
-                            setState(() {
-                              _selectedAddressId = addr.id;
-                            });
-                            HapticFeedback.selectionClick();
-                          },
-                          child: Container(
-                            margin: const EdgeInsets.only(bottom: 8),
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: isSel
-                                  ? AppColors.primarySurface
-                                  : AppColors.background,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: isSel
-                                    ? AppColors.primary
-                                    : AppColors.border,
-                                width: isSel ? 1.5 : 1,
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.location_on_rounded,
-                                  color: isSel
-                                      ? AppColors.primary
-                                      : AppColors.textSecondary,
-                                  size: 20,
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        addr.label,
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.bold,
-                                          color: isSel
-                                              ? AppColors.primary
-                                              : AppColors.textPrimary,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        addr.street +
-                                            (addr.city != null
-                                                ? ', ${addr.city}'
-                                                : ''),
-                                        style: const TextStyle(
-                                            fontSize: 12,
-                                            color: AppColors.textSecondary),
-                                      ),
-                                      if (deliverySpotProblem(addr.coordinates) !=
-                                          null)
-                                        Padding(
-                                          padding:
-                                              const EdgeInsets.only(top: 4),
-                                          child: Text(
-                                            deliverySpotProblem(
-                                                addr.coordinates)!,
-                                            style: const TextStyle(
-                                                fontSize: 11.5,
-                                                color: AppColors.error),
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                                if (isSel)
-                                  const Icon(Icons.check_circle,
-                                      color: AppColors.primary, size: 20)
-                                else
-                                  const Icon(Icons.circle_outlined,
-                                      color: AppColors.border, size: 20),
-                              ],
-                            ),
-                          ),
-                        );
-                      }),
-                      const SizedBox(height: 8),
-                      TextButton.icon(
-                        onPressed: () => _showAddAddressBottomSheet(context),
-                        icon: const Icon(Icons.add,
-                            size: 16, color: AppColors.primary),
-                        label: const Text('Add Another Address',
-                            style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.primary)),
-                      ),
-                    ],
-                    const SizedBox(height: 14),
-                    CnTextField(
-                      label: 'Phone the rider can call',
-                      controller: _recipientPhoneCtrl,
-                      hint: '0788 123 456',
-                      keyboardType: TextInputType.phone,
-                      prefixIcon: Icons.phone_outlined,
-                      onChanged: (_) => setState(() {}),
-                    ),
-                    if (_recipientPhoneCtrl.text.trim().isNotEmpty &&
-                        phoneProblem != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Text(phoneProblem,
-                            style: const TextStyle(
-                                fontSize: 12, color: AppColors.error)),
-                      ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      'Our courier rider will call this number when they arrive.',
-                      style: TextStyle(
-                          fontSize: 11.5, color: AppColors.textTertiary),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
-            ],
-
-            // ── Payment Method ──
-            _SectionCard(
-              title: 'Payment Method',
-              icon: Icons.payment_outlined,
-              child: Column(
-                children: methods.asMap().entries.map((e) {
-                  final i = e.key;
-                  final m = e.value;
-                  return Column(
-                    children: [
-                      _PaymentTile(
-                        icon: m['icon'] as IconData,
-                        label: m['label'] as String,
-                        accentColor: Color(m['color'] as int),
-                        value: m['key'] as String,
-                        groupValue: _paymentMethod,
-                        onChanged: (v) {
-                          setState(() => _paymentMethod = v!);
-                          HapticFeedback.selectionClick();
-                        },
-                      ),
-                      if (i < methods.length - 1)
-                        const Divider(height: 12, color: AppColors.border),
-                    ],
-                  );
-                }).toList(),
-              ),
-            ),
-
-            if (_error != null) ...[
-              const SizedBox(height: 14),
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: AppColors.errorSurface,
-                  borderRadius: BorderRadius.circular(12),
-                  border:
-                      Border.all(color: AppColors.error.withValues(alpha: 0.3)),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.error_outline_rounded,
-                        color: AppColors.error, size: 18),
-                    const SizedBox(width: 8),
-                    Expanded(
-                        child: Text(_error!,
-                            style: const TextStyle(
-                                color: AppColors.error, fontSize: 13))),
-                  ],
-                ),
-              ),
-            ],
-
-            const SizedBox(height: 24),
-
-            // CTA
-            CnPrimaryButton(
-              label: _isLoading
-                  ? 'Placing Order...'
-                  : quoteTotal == null
-                      ? 'Place Order'
-                      : vendors.length > 1
-                          ? 'Place ${vendors.length} Orders · RWF ${quoteTotal.toStringAsFixed(0)}'
-                          : 'Place Order · RWF ${quoteTotal.toStringAsFixed(0)}',
-              isLoading: _isLoading,
-              onTap: canPlace ? _placeOrder : null,
-            ),
-
-            const SizedBox(height: 12),
-
-            // Trust indicator
-            const Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.lock_outline_rounded,
-                    size: 14, color: AppColors.textTertiary),
-                SizedBox(width: 5),
-                Text('Secure checkout · Your data is protected',
-                    style:
-                        TextStyle(fontSize: 11, color: AppColors.textTertiary)),
-              ],
-            ),
-            const SizedBox(height: 20),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Future<void> _placeOrder() async {
+  /// Creates the orders for the whole cart (the server splits it per vendor and
+  /// prices everything itself), then empties the cart: the orders exist now.
+  Future<_Placed> _place() async {
     final cartItems = ref.read(cartProvider);
-    if (cartItems.isEmpty) return;
+    if (cartItems.isEmpty) throw Exception('Your cart is empty.');
 
-    setState(() {
-      _isLoading = true;
-      _error = null;
-    });
+    Map<String, dynamic>? deliveryDetails;
+    if (_deliveryType == 'delivery') {
+      final addr = _selectedAddress();
+      if (addr == null) throw Exception('Please add or select a delivery address.');
+      // A real map spot and a number the rider can call: the courier prices and
+      // books for exactly this, so neither may be guessed.
+      final spotIssue = deliverySpotProblem(addr.coordinates);
+      if (spotIssue != null) throw Exception(spotIssue);
+      final phoneIssue = recipientPhoneProblem(_recipientPhoneCtrl.text);
+      if (phoneIssue != null) throw Exception(phoneIssue);
+      deliveryDetails = _deliveryDetails(withPhone: true);
+      if (deliveryDetails == null) {
+        throw Exception('Please choose a delivery address with a map location.');
+      }
+    }
 
     try {
-      Map<String, dynamic>? deliveryDetails;
-      if (_deliveryType == 'delivery') {
-        // Use where+firstOrNull to avoid StateError if selection is stale
-        final addr = _selectedAddress();
-        if (addr == null) {
-          throw Exception('Please add or select a delivery address.');
-        }
-        // A real map spot and a number the rider can call: the courier prices
-        // and books for exactly this, so neither may be guessed.
-        final spotIssue = deliverySpotProblem(addr.coordinates);
-        if (spotIssue != null) throw Exception(spotIssue);
-        final phoneIssue = recipientPhoneProblem(_recipientPhoneCtrl.text);
-        if (phoneIssue != null) throw Exception(phoneIssue);
-        deliveryDetails = _deliveryDetails(withPhone: true);
-        if (deliveryDetails == null) {
-          throw Exception('Please choose a delivery address with a map location.');
-        }
-      }
-
-      // One checkout for the whole cart: the server splits it into one order
-      // per vendor and prices everything itself.
       final response = await ApiClient.instance.post(
         AppEndpoints.ordersCheckout,
         data: {
@@ -802,414 +191,772 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           .map((o) => Order.fromJson(Map<String, dynamic>.from(o as Map)))
           .toList();
       if (orders.isEmpty) throw Exception('Order could not be placed.');
-      final checkoutId = data['checkoutId']?.toString();
       final total = ((data['totals'] as Map?)?['total'] as num?)?.toDouble() ??
           orders.fold<double>(0, (sum, o) => sum + o.total);
 
       HapticFeedback.heavyImpact();
-      // The orders exist now - the cart is done either way.
       ref.read(cartProvider.notifier).clear();
       ref.invalidate(ordersProvider);
-      if (!mounted) return;
-
-      void goToOrders() {
-        if (!mounted) return;
-        if (orders.length == 1) {
-          context.pushReplacement('/orders/${orders.first.id}/confirmation');
-        } else {
-          context.pushReplacement('/orders');
-        }
-      }
-
-      if (_paymentMethod == 'cash') {
-        goToOrders();
-        return;
-      }
-      await showMobileMoneyPaymentSheet(
-        context: context,
-        ref: ref,
-        checkoutId: checkoutId,
-        orderId: checkoutId == null ? orders.first.id : null,
-        orderIds: orders.map((o) => o.id).toList(),
-        total: total,
-        initialProvider: _paymentMethod,
-        onPaid: () {
-          ref.invalidate(ordersProvider);
-          goToOrders();
-        },
-        onLater: () {
-          if (mounted) context.pushReplacement('/orders');
-        },
-      );
-    } catch (e) {
-      setState(() {
-        _error = _errorText(e);
-      });
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
+      return _Placed(data['checkoutId']?.toString(), orders, total);
+    } on DioException catch (e) {
+      throw Exception(ApiException.fromDioError(e).message);
     }
+  }
+
+  void _toConfirmation(List<Order> orders) {
+    if (!mounted) return;
+    if (orders.length == 1) {
+      context.pushReplacement('/orders/${orders.first.id}/confirmation');
+    } else {
+      context.pushReplacement('/orders');
+    }
+  }
+
+  Future<void> _pay(double total, List<SummaryLine> summary) async {
+    if (_busy) return;
+    setState(() => _error = null);
+
+    // Paying in person: place the order and show it.
+    if (_paymentMethod == 'cash') {
+      setState(() => _busy = true);
+      try {
+        final placed = await _place();
+        _toConfirmation(placed.orders);
+      } catch (e) {
+        if (mounted) setState(() => _error = _errorText(e));
+      } finally {
+        if (mounted) setState(() => _busy = false);
+      }
+      return;
+    }
+
+    // Mobile money: ask for the number first. Nothing is created until they
+    // confirm it, so backing out of the sheet costs nothing.
+    HapticFeedback.mediumImpact();
+    final provider = MomoProvider.fromKey(_paymentMethod);
+    final session = PaymentSession(
+      total: total,
+      provider: provider,
+      deliveryType: _deliveryType,
+      placeOrder: (s) async {
+        final placed = await _place();
+        s
+          ..checkoutId = placed.checkoutId
+          ..orderId = placed.checkoutId == null ? placed.orders.first.id : null
+          ..orderIds = placed.orders.map((o) => o.id).toList()
+          ..total = placed.total;
+      },
+    );
+    final started = await showMomoNumberSheet(
+      context,
+      session: session,
+      provider: provider,
+      summary: summary,
+    );
+    if (!mounted) {
+      session.dispose();
+      return;
+    }
+    if (started) {
+      context.pushReplacement('/payment/waiting', extra: session);
+    } else if (session.orderIds.isNotEmpty) {
+      // The order was created but the person closed the sheet before the
+      // prompt went out: it is saved and can be paid from their orders.
+      session.dispose();
+      context.pushReplacement('/orders');
+    } else {
+      session.dispose();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cartItems = ref.watch(cartProvider);
+
+    // Settle which address is selected BEFORE building the quote signature:
+    // the signature includes the delivery spot, so computing it first would
+    // ask the courier for a price twice on the first open.
+    final user = ref.watch(currentUserProvider);
+    final addresses = user?.addresses ?? const <UserAddress>[];
+    if (_selectedAddressId == null && addresses.isNotEmpty) {
+      _selectedAddressId =
+          addresses.firstWhere((a) => a.isDefault, orElse: () => addresses.first).id;
+    }
+
+    final signature = _signature(cartItems);
+    if (cartItems.isNotEmpty && signature != _quotedFor) {
+      _quotedFor = signature;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _refreshQuote(cartItems);
+      });
+    }
+
+    final totals = (_quote?['totals'] as Map?)?.cast<String, dynamic>();
+    final quoteTotal = (totals?['total'] as num?)?.toDouble();
+    final vendors = (_quote?['vendors'] as List?) ?? const [];
+    final options = (_quote?['options'] as Map?)?.cast<String, dynamic>();
+    final cashEnabled = options?['cashPaymentsEnabled'] == true;
+    if (!cashEnabled && _paymentMethod == 'cash') _paymentMethod = 'momo';
+
+    // The rider calls this number: start from the profile one so most people
+    // never have to type it.
+    if (!_phonePrefilled && (user?.phone ?? '').trim().isNotEmpty) {
+      _phonePrefilled = true;
+      _recipientPhoneCtrl.text = nationalNumber(user!.phone);
+    }
+
+    final delivery = _deliveryType == 'delivery';
+    final selectedAddr = _selectedAddress();
+    final needsLocation = options?['deliveryNeedsLocation'] == true;
+    final phoneProblem = recipientPhoneProblem(_recipientPhoneCtrl.text);
+    final deliveryReady = !delivery ||
+        (selectedAddr != null &&
+            deliverySpotProblem(selectedAddr.coordinates) == null &&
+            phoneProblem == null &&
+            !needsLocation);
+    final canPay = !_busy &&
+        !_quoteLoading &&
+        _quote != null &&
+        _quoteError == null &&
+        deliveryReady;
+
+    // Why the button is off, in words.
+    String? blocker;
+    if (cartItems.isEmpty) {
+      blocker = 'Your cart is empty.';
+    } else if (delivery && selectedAddr == null) {
+      blocker = 'Add a delivery address to continue.';
+    } else if (delivery && deliverySpotProblem(selectedAddr?.coordinates) != null) {
+      blocker = 'Choose an address that has a map location.';
+    } else if (delivery && phoneProblem != null) {
+      blocker = 'Add a phone number the rider can call.';
+    } else if (needsLocation) {
+      blocker = 'Choose your delivery address to see the price.';
+    }
+
+    final methods = <_Method>[
+      const _Method('momo', 'MTN Mobile Money', 'Pay securely with MoMo', Symbols.smartphone),
+      const _Method('airtel', 'Airtel Money', 'Pay securely with Airtel', Symbols.account_balance_wallet),
+      if (cashEnabled)
+        _Method(
+          'cash',
+          delivery ? 'Pay in person on delivery' : 'Pay in person at pickup',
+          delivery ? 'Cash on Delivery' : 'Cash on Pickup',
+          Symbols.payments,
+        ),
+    ];
+
+    final payTotal = quoteTotal ?? 0;
+    final cashPay = _paymentMethod == 'cash';
+    final summaryLines = _summaryLines(totals, vendors, options, delivery);
+
+    return Scaffold(
+      backgroundColor: CnColors.surface,
+      body: Column(
+        children: [
+          _Header(onBack: () => context.canPop() ? context.pop() : context.go('/cart')),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(CnSpace.margin, 8, CnSpace.margin, 24),
+              children: [
+                Text('Payment', style: CnText.displayMd.copyWith(color: CnColors.primary)),
+                const SizedBox(height: CnSpace.md),
+                if (delivery) ...[
+                  _DeliveryCard(
+                    addresses: addresses,
+                    selectedId: _selectedAddressId,
+                    onSelect: (id) {
+                      HapticFeedback.selectionClick();
+                      setState(() => _selectedAddressId = id);
+                    },
+                    onAdd: () => context.push('/profile/addresses'),
+                    phone: _recipientPhoneCtrl,
+                    phoneProblem: phoneProblem,
+                    onPhoneChanged: () => setState(() {}),
+                  ),
+                  const SizedBox(height: CnSpace.md),
+                ],
+                _SummaryCard(
+                  itemCount: cartItems.fold<int>(0, (s, i) => s + i.quantity),
+                  vendors: vendors,
+                  totals: totals,
+                  options: options,
+                  loading: _quoteLoading || (_quote == null && _quoteError == null),
+                  error: _quoteError,
+                  delivery: delivery,
+                  courierPricing: delivery && selectedAddr != null,
+                  onRetry: () => _refreshQuote(cartItems),
+                ),
+                const SizedBox(height: CnSpace.lg),
+                Text('Choose how to pay', style: CnText.labelLg.copyWith(color: CnColors.onSurface)),
+                const SizedBox(height: 12),
+                for (final m in methods) ...[
+                  _MethodCard(
+                    method: m,
+                    selected: _paymentMethod == m.key,
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      setState(() => _paymentMethod = m.key);
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                if (_error != null) ...[
+                  const SizedBox(height: 4),
+                  CnBanner.error(_error!),
+                ],
+              ],
+            ),
+          ),
+          _PayBar(
+            label: cashPay
+                ? 'Place order'
+                : (quoteTotal == null ? 'Pay' : 'Pay ${formatRwf(payTotal)}'),
+            loading: _busy,
+            enabled: canPay,
+            blocker: canPay ? null : blocker,
+            onPressed: () => _pay(payTotal, summaryLines),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The money lines the number sheet repeats before the person confirms.
+  List<SummaryLine> _summaryLines(
+    Map<String, dynamic>? totals,
+    List vendors,
+    Map<String, dynamic>? options,
+    bool delivery,
+  ) {
+    if (totals == null) return const [];
+    final tax = (totals['tax'] as num?) ?? 0;
+    final fee = (totals['deliveryFee'] as num?) ?? 0;
+    return [
+      SummaryLine('Subtotal', formatRwf((totals['subtotal'] as num?) ?? 0)),
+      if (delivery) SummaryLine('Delivery fee', fee == 0 ? 'Free' : formatRwf(fee)),
+      if (tax > 0) SummaryLine(options?['taxLabel']?.toString() ?? 'Tax', formatRwf(tax)),
+    ];
   }
 }
 
-/// Per-vendor breakdown of the server quote.
-class _QuoteSummary extends StatelessWidget {
-  final List vendors;
-  final Map<String, dynamic>? totals;
-  final Map<String, dynamic>? options;
-  final bool loading;
-  final String? error;
+class _Method {
+  const _Method(this.key, this.title, this.subtitle, this.icon);
+  final String key;
+  final String title;
+  final String subtitle;
+  final IconData icon;
+}
 
-  /// A delivery is being priced by the courier (slower than a normal quote).
-  final bool courierPricing;
-  final VoidCallback? onRetry;
-  const _QuoteSummary({
+class _Header extends StatelessWidget {
+  const _Header({required this.onBack});
+
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      bottom: false,
+      child: SizedBox(
+        height: 56,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Semantics(
+              button: true,
+              label: 'Back',
+              excludeSemantics: true,
+              onTap: onBack,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onBack,
+                child: const SizedBox(
+                  width: 48,
+                  height: 48,
+                  child: Icon(Symbols.arrow_back, size: 24, color: CnColors.onSurface),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Card extends StatelessWidget {
+  const _Card({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: CnColors.surfaceContainerLowest,
+          borderRadius: BorderRadius.circular(CnRadius.base),
+          boxShadow: CnShadow.sm,
+        ),
+        child: child,
+      );
+}
+
+class _SummaryCard extends StatelessWidget {
+  const _SummaryCard({
+    required this.itemCount,
     required this.vendors,
     required this.totals,
     required this.options,
     required this.loading,
     required this.error,
-    this.courierPricing = false,
-    this.onRetry,
+    required this.delivery,
+    required this.courierPricing,
+    required this.onRetry,
   });
 
-  String _rwf(num? v) => 'RWF ${(v ?? 0).toStringAsFixed(0)}';
+  final int itemCount;
+  final List vendors;
+  final Map<String, dynamic>? totals;
+  final Map<String, dynamic>? options;
+  final bool loading;
+  final String? error;
+  final bool delivery;
+  final bool courierPricing;
+  final VoidCallback onRetry;
 
-  Widget _line(String label, String value, {bool muted = true}) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 3),
+  Widget _line(String label, String value, {Color? valueColor}) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: Text(label,
-                  style: TextStyle(
-                      fontSize: 13,
-                      color: muted ? AppColors.textSecondary : AppColors.textPrimary,
-                      fontWeight: muted ? FontWeight.w500 : FontWeight.w700)),
+              flex: 2,
+              child: Text(label, style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
             ),
-            Text(value,
-                style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary)),
-          ],
-        ),
-      );
-
-  @override
-  Widget build(BuildContext context) {
-    if (error != null) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(error!,
-              style: const TextStyle(color: AppColors.error, fontSize: 13)),
-          if (onRetry != null)
-            TextButton(
-              onPressed: onRetry,
-              child: const Text('Try again',
-                  style: TextStyle(
-                      color: AppColors.primary, fontWeight: FontWeight.w700)),
-            ),
-        ],
-      );
-    }
-    if (loading || totals == null) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Row(
-          children: [
-            const SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(strokeWidth: 2)),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             Expanded(
+              flex: 3,
               child: Text(
-                  courierPricing
-                      ? 'Getting your delivery price from our courier. This can take up to a minute…'
-                      : 'Calculating your total…',
-                  style: const TextStyle(
-                      fontSize: 13, color: AppColors.textSecondary)),
+                value,
+                textAlign: TextAlign.end,
+                style: CnText.bodySemibold.copyWith(color: valueColor ?? CnColors.onSurface),
+              ),
             ),
           ],
         ),
       );
-    }
-    final needsLocation = options?['deliveryNeedsLocation'] == true;
-    final taxPercent = (options?['taxPercent'] as num?) ?? 0;
-    final taxLabel = options?['taxLabel']?.toString() ?? 'Tax';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final raw in vendors) ...[
-          Builder(builder: (_) {
-            final vendor = Map<String, dynamic>.from(raw as Map);
-            final business = (vendor['business'] as Map?) ?? const {};
-            final pricing = (vendor['pricing'] as Map?) ?? const {};
-            final items = (vendor['items'] as List?) ?? const [];
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Icon(Icons.storefront_outlined,
-                        size: 15, color: AppColors.primary),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(business['name']?.toString() ?? 'Vendor',
-                          style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.textPrimary)),
-                    ),
-                  ],
-                ),
-                for (final item in items)
-                  _line('${(item as Map)['title']} × ${item['quantity']}',
-                      _rwf(item['subtotal'] as num?)),
-                if (((pricing['deliveryFee'] as num?) ?? 0) > 0)
-                  _line('Delivery', _rwf(pricing['deliveryFee'] as num?)),
-                if (vendor['courier'] is Map &&
-                    (vendor['courier']['distanceKm'] != null ||
-                        vendor['courier']['estMinutes'] != null))
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 2),
-                    child: Text(
-                      [
-                        if (vendor['courier']['distanceKm'] is num)
-                          'About ${(vendor['courier']['distanceKm'] as num).toStringAsFixed(1)} km',
-                        if (vendor['courier']['estMinutes'] is num)
-                          'around ${(vendor['courier']['estMinutes'] as num).round()} min',
-                      ].join(' · '),
-                      style: const TextStyle(
-                          fontSize: 11.5, color: AppColors.textTertiary),
-                    ),
-                  ),
-                const SizedBox(height: 8),
-              ],
-            );
-          }),
-        ],
-        const Divider(color: AppColors.border, height: 16),
-        _line('Subtotal', _rwf(totals!['subtotal'] as num?)),
-        _line(
-            vendors.length > 1 ? 'Delivery (${vendors.length} vendors)' : 'Delivery',
-            needsLocation
-                ? 'Choose your address'
-                : ((totals!['deliveryFee'] as num?) ?? 0) == 0
-                    ? 'Free'
-                    : _rwf(totals!['deliveryFee'] as num?)),
-        if (((totals!['tax'] as num?) ?? 0) > 0)
-          _line('$taxLabel ($taxPercent%)', _rwf(totals!['tax'] as num?)),
-        const SizedBox(height: 4),
-        _line('Total', _rwf(totals!['total'] as num?), muted: false),
-        if (vendors.length > 1)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(
-                'One payment covers all ${vendors.length} vendors. Each vendor '
-                'prepares and hands over their part separately.',
-                style: const TextStyle(fontSize: 11, color: AppColors.textTertiary)),
-          ),
-      ],
-    );
-  }
-}
-
-class _SectionCard extends StatelessWidget {
-  final String title;
-  final IconData icon;
-  final Widget child;
-  const _SectionCard(
-      {required this.title, required this.icon, required this.child});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-        boxShadow: [
-          BoxShadow(
-              color: AppColors.char.withValues(alpha: 0.04),
-              blurRadius: 8,
-              offset: const Offset(0, 2))
-        ],
-      ),
+    return _Card(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
+              Expanded(child: Text('Order Summary', style: CnText.titleSm.copyWith(color: CnColors.onSurface))),
               Container(
-                padding: const EdgeInsets.all(7),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                 decoration: BoxDecoration(
-                    color: AppColors.primarySurface,
-                    borderRadius: BorderRadius.circular(10)),
-                child: Icon(icon, size: 16, color: AppColors.primary),
+                  color: CnColors.surfaceContainer,
+                  borderRadius: BorderRadius.circular(CnRadius.full),
+                ),
+                child: Text(
+                  itemCount == 1 ? '1 item' : '$itemCount items',
+                  style: CnText.labelSm.copyWith(color: CnColors.primary),
+                ),
               ),
-              const SizedBox(width: 10),
-              Text(title,
-                  style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary)),
             ],
           ),
-          const SizedBox(height: 14),
-          const Divider(color: AppColors.border, height: 1),
-          const SizedBox(height: 14),
-          child,
+          const SizedBox(height: 16),
+          if (error != null) ...[
+            CnBanner.error(error!),
+            const SizedBox(height: 8),
+            CnInlineLink(label: 'Try again', style: CnText.labelLg, onTap: onRetry),
+          ] else if (loading || totals == null)
+            Row(
+              children: [
+                const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: CnColors.primary),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    courierPricing
+                        ? 'Getting your delivery price from our courier. This can take up to a minute...'
+                        : 'Calculating your total...',
+                    style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
+                  ),
+                ),
+              ],
+            )
+          else
+            ..._loaded(),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _loaded() {
+    final t = totals!;
+    final needsLocation = options?['deliveryNeedsLocation'] == true;
+    final taxPercent = (options?['taxPercent'] as num?) ?? 0;
+    final taxLabel = options?['taxLabel']?.toString() ?? 'Tax';
+    final fee = (t['deliveryFee'] as num?) ?? 0;
+    final tax = (t['tax'] as num?) ?? 0;
+
+    final courier = <String>[];
+    for (final raw in vendors) {
+      final c = (raw as Map)['courier'];
+      if (c is Map) {
+        if (c['distanceKm'] is num) {
+          courier.add('About ${(c['distanceKm'] as num).toStringAsFixed(1)} km');
+        }
+        if (c['estMinutes'] is num) {
+          courier.add('around ${(c['estMinutes'] as num).round()} min');
+        }
+        break;
+      }
+    }
+
+    return [
+      if (vendors.length > 1)
+        for (final raw in vendors) ...[
+          Builder(builder: (_) {
+            final v = Map<String, dynamic>.from(raw as Map);
+            final name = ((v['business'] as Map?)?['name'] ?? 'Vendor').toString();
+            final items = (v['items'] as List?) ?? const [];
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Symbols.storefront, size: 16, color: CnColors.primary),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(name, style: CnText.labelMd.copyWith(color: CnColors.primary)),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  for (final item in items)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 22, top: 2),
+                      child: Text(
+                        '${(item as Map)['title']} × ${item['quantity']}  •  ${formatRwf((item['subtotal'] as num?) ?? 0)}',
+                        style: CnText.labelSm.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
+                      ),
+                    ),
+                ],
+              ),
+            );
+          }),
+        ],
+      _line('Subtotal', formatRwf((t['subtotal'] as num?) ?? 0)),
+      if (delivery) ...[
+        _line(
+          vendors.length > 1 ? 'Delivery fee (${vendors.length} vendors)' : 'Delivery fee',
+          needsLocation ? 'Choose your address' : (fee == 0 ? 'Free' : formatRwf(fee)),
+        ),
+        if (courier.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text(
+              courier.join(' · '),
+              style: CnText.labelSm.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
+            ),
+          ),
+      ],
+      if (tax > 0) _line('$taxLabel ($taxPercent%)', formatRwf(tax)),
+      Container(
+        margin: const EdgeInsets.only(top: 2),
+        padding: const EdgeInsets.only(top: 12),
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: CnColors.surfaceContainerHigh)),
+        ),
+        child: Row(
+          children: [
+            Expanded(child: Text('Total', style: CnText.titleSm.copyWith(color: CnColors.primary))),
+            Text(formatRwf((t['total'] as num?) ?? 0), style: CnText.priceDisplay.copyWith(color: CnColors.primary)),
+          ],
+        ),
+      ),
+      if (vendors.length > 1)
+        Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Text(
+            'One payment covers all ${vendors.length} vendors. Each vendor '
+            'prepares and hands over their part separately.',
+            style: CnText.labelSm.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
+          ),
+        ),
+    ];
+  }
+}
+
+class _DeliveryCard extends StatelessWidget {
+  const _DeliveryCard({
+    required this.addresses,
+    required this.selectedId,
+    required this.onSelect,
+    required this.onAdd,
+    required this.phone,
+    required this.phoneProblem,
+    required this.onPhoneChanged,
+  });
+
+  final List<UserAddress> addresses;
+  final String? selectedId;
+  final ValueChanged<String?> onSelect;
+  final VoidCallback onAdd;
+  final TextEditingController phone;
+  final String? phoneProblem;
+  final VoidCallback onPhoneChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return _Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(Symbols.location_on, size: 22, color: CnColors.secondary),
+              const SizedBox(width: 8),
+              Expanded(child: Text('Delivery details', style: CnText.titleSm.copyWith(color: CnColors.onSurface))),
+              CnInlineLink(
+                label: addresses.isEmpty ? 'Add address' : 'Add another',
+                color: CnColors.secondary,
+                style: CnText.labelMd,
+                onTap: onAdd,
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (addresses.isEmpty)
+            Text(
+              'No addresses saved yet. Add a delivery address to continue.',
+              style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
+            ),
+          for (final a in addresses) ...[
+            Builder(builder: (_) {
+              final sel = a.id == selectedId;
+              final problem = deliverySpotProblem(a.coordinates);
+              return Semantics(
+                button: true,
+                selected: sel,
+                label: '${a.label}, ${a.street}',
+                excludeSemantics: true,
+                onTap: () => onSelect(a.id),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onSelect(a.id),
+                  child: Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: CnColors.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(CnRadius.base),
+                      border: sel ? Border.all(color: CnColors.primary, width: 2) : null,
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 32,
+                          height: 32,
+                          decoration: const BoxDecoration(color: CnColors.surfaceContainer, shape: BoxShape.circle),
+                          child: Icon(a.label.toLowerCase() == 'work' ? Symbols.work : Symbols.home, size: 18, color: CnColors.onSurface),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(a.label, style: CnText.bodySemibold.copyWith(color: CnColors.onSurface)),
+                              Text(
+                                a.street + (a.city != null ? ', ${a.city}' : ''),
+                                style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
+                              ),
+                              if (problem != null)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 4),
+                                  child: Text(problem, style: CnText.labelSm.copyWith(color: CnColors.orange)),
+                                ),
+                            ],
+                          ),
+                        ),
+                        Icon(
+                          sel ? Symbols.check_circle : Symbols.radio_button_unchecked,
+                          size: 22,
+                          fill: sel ? 1 : 0,
+                          color: sel ? CnColors.primary : CnColors.outline,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ],
+          const SizedBox(height: 8),
+          Text('Phone the rider can call', style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant)),
+          const SizedBox(height: 6),
+          CnPhoneInput(
+            controller: phone,
+            semanticLabel: 'Phone the rider can call',
+            errorText: phone.text.trim().isNotEmpty ? phoneProblem : null,
+            onChanged: (_) => onPhoneChanged(),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Our courier rider will call this number when they arrive.',
+            style: CnText.labelSm.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
+          ),
         ],
       ),
     );
   }
 }
 
-class _DeliveryOption extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String subtitle;
-  final String value;
-  final String groupValue;
-  final void Function(String?) onChanged;
-  const _DeliveryOption({
-    required this.icon,
-    required this.label,
-    required this.subtitle,
-    required this.value,
-    required this.groupValue,
-    required this.onChanged,
-  });
+class _MethodCard extends StatelessWidget {
+  const _MethodCard({required this.method, required this.selected, required this.onTap});
+
+  final _Method method;
+  final bool selected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final selected = value == groupValue;
-    return ScaleTap(
-      onTap: () => onChanged(value),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.primarySurface : AppColors.background,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-              color: selected ? AppColors.primary : AppColors.border,
-              width: selected ? 1.5 : 1),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              icon,
-              size: 22,
-              color: selected ? AppColors.primary : AppColors.textSecondary,
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: '${method.title}. ${method.subtitle}',
+      excludeSemantics: true,
+      onTap: onTap,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: CnColors.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(CnRadius.base),
+            boxShadow: CnShadow.sm,
+            // Always a 2px border (clear when not selected) so choosing a
+            // card does not nudge its contents.
+            border: Border.all(
+              color: selected ? CnColors.primary : Colors.transparent,
+              width: 2,
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(label,
-                      style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: selected
-                              ? AppColors.primary
-                              : AppColors.textPrimary)),
-                  Text(subtitle,
-                      style: const TextStyle(
-                          fontSize: 12, color: AppColors.textSecondary)),
-                ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: selected
+                      ? CnColors.primaryFixed.withValues(alpha: 0.5)
+                      : CnColors.surfaceContainer,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  method.icon,
+                  size: 24,
+                  color: selected ? CnColors.primary : CnColors.onSurfaceVariant,
+                ),
               ),
-            ),
-            Container(
-              width: 20,
-              height: 20,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                    color: selected ? AppColors.primary : AppColors.border,
-                    width: 2),
-                color: selected ? AppColors.primary : Colors.transparent,
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(method.title, style: CnText.titleSm.copyWith(color: CnColors.onSurface)),
+                    Text(
+                      method.subtitle,
+                      style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
+                    ),
+                  ],
+                ),
               ),
-              child: selected
-                  ? const Icon(Icons.check, size: 12, color: Colors.white)
-                  : null,
-            ),
-          ],
+              const SizedBox(width: 8),
+              Container(
+                width: 24,
+                height: 24,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: selected ? CnColors.primary : CnColors.surfaceContainerHigh,
+                  shape: BoxShape.circle,
+                ),
+                child: selected
+                    ? Container(
+                        width: 10,
+                        height: 10,
+                        decoration: const BoxDecoration(
+                          color: CnColors.surfaceContainerLowest,
+                          shape: BoxShape.circle,
+                        ),
+                      )
+                    : null,
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _PaymentTile extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final Color accentColor;
-  final String value;
-  final String groupValue;
-  final void Function(String?) onChanged;
-  const _PaymentTile({
-    required this.icon,
+class _PayBar extends StatelessWidget {
+  const _PayBar({
     required this.label,
-    required this.accentColor,
-    required this.value,
-    required this.groupValue,
-    required this.onChanged,
+    required this.loading,
+    required this.enabled,
+    required this.blocker,
+    required this.onPressed,
   });
+
+  final String label;
+  final bool loading;
+  final bool enabled;
+  final String? blocker;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final selected = value == groupValue;
-    return InkWell(
-      onTap: () => onChanged(value),
-      borderRadius: BorderRadius.circular(10),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-        child: Row(
-          children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: accentColor.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(10),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: CnColors.surfaceContainerLowest.withValues(alpha: 0.97),
+        boxShadow: const [BoxShadow(color: Color(0x14000000), offset: Offset(0, -4), blurRadius: 16)],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(CnSpace.margin, 16, CnSpace.margin, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (blocker != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Text(
+                    blocker!,
+                    textAlign: TextAlign.center,
+                    style: CnText.labelMd.copyWith(color: CnColors.tertiary),
+                  ),
+                ),
+              CnButton.cta(
+                label: label,
+                loading: loading,
+                onPressed: enabled ? onPressed : null,
               ),
-              child: Center(
-                  child: Icon(
-                icon,
-                color: accentColor,
-                size: 20,
-              )),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(label,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    color: selected
-                        ? AppColors.textPrimary
-                        : AppColors.textSecondary,
-                  )),
-            ),
-            Container(
-              width: 20,
-              height: 20,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                    color: selected ? AppColors.primary : AppColors.border,
-                    width: 2),
-                color: selected ? AppColors.primary : Colors.transparent,
-              ),
-              child: selected
-                  ? const Icon(Icons.check, size: 12, color: Colors.white)
-                  : null,
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
