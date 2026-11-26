@@ -133,7 +133,9 @@ listings, `StockAlert` (`/listings/:id/notify-me`), `SearchTerm`
 (`/listings/trending`), `Order.cancellation`, `Dispute.ticketNumber` and
 `POST /disputes/evidence`, `Review.tags` (`/reviews/tags`),
 `/analytics/impact/badges` and `/analytics/impact/series`, and `POST /contact`
-accepting optional `subject`/`orderNumber` and returning a `reference`. Details and the app
+accepting optional `subject`/`orderNumber` and returning a `reference`. Vendor additions (Dec 2026, also additive): `Listing.status` may be `draft`
+(`POST /listings` accepts `status: 'draft'`), `GET /analytics/business/series?range=week|month|year`
+(shop sales buckets, `utils/salesSeries.js`), and `order.orderNumber` populated on `GET /reviews/business/:id`. Details and the app
 side are in `Mobile/CLAUDE.md`. Backend tests: run `--runInBand` against a local
 replica-set MongoDB (see there). `$dateTrunc` in the impact series needs
 MongoDB 5.0 or newer.

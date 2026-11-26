@@ -216,6 +216,59 @@ root `CLAUDE.md` for everything in `Mobile/`.
     widths x text 1.0/1.3), `flow8_visual_test` (goldens). In widget tests the helper
     signs in AFTER the screen is built and the app's start-up auth check can sign the
     test user out again, so `flow8_test.dart`'s `open()` re-asserts the sign-in.
+- **Flow 9 (vendor) rebuilt:** verification (9A), dashboard + listings (9B), orders,
+  payouts, reviews, analytics, More & Settings (9C). The old vendor screens, `biz_ui.dart`
+  and the old create-business screen are gone. The vendor bottom bar is `CnBottomNav` with
+  `kVendorTabs` (Home, Listings, Orders, Payouts, More); `BusinessShell` wraps those five.
+  Reviews, Analytics, Shop profile, order details, the scanner and the listing forms are
+  ROOT routes (own back button, no bar). Facts that are not obvious from the code:
+  - **Numbers are worked out on the phone from the server's lists.** Dashboard = newest 100
+    orders (`vendorOrdersProvider`) + the shop's listings (`vendorListingsProvider`, limit 500),
+    pure rules in `core/utils/vendor_dashboard.dart` (Kigali = UTC+2, "today" is Kigali's day).
+    Monthly impact on the dashboard is therefore limited to those 100 orders. Analytics is the
+    exception: it asks `GET /analytics/business/series?range=week|month|year` (server buckets).
+  - `vendorOrderFeedProvider` keeps orders live (socket `new_order` / `order_status_updated`, joins
+    the shop room, plus a 45 s poll); watch it on any vendor order screen. Tests dispose it by
+    unmounting (`closeOrderSocket`), so no timer is left pending.
+  - **Store hours** (`businessHours`) drive "Store Open / Closed" (`storeState`). Stitch's "Store
+    Controls" is the weekly-hours editor (`store_hours_sheet.dart`); there is NO pause-orders flag
+    on the server, so a closed shop can still receive orders (it would need a backend
+    `acceptingOrders` field and a checkout guard).
+  - **Listings:** statuses are `draft` (new, backend-added), `active`, `inactive` (= Paused),
+    `sold_out`, `expired`, `deleted`. A card's tab is worked out by `tabOf` (an "active" listing
+    past its window or with 0 stock shows as Expired / Sold out). New listing = create as a DRAFT
+    first, upload the live camera photo, then PUT status `active`; a failure part-way leaves a
+    draft and a retry reuses `ListingDraft.createdId` (never a second listing). The photo comes
+    only from the camera (the server wants live photos). Stitch's "Repeat daily" is NOT built
+    (no server field). The pickup window is the server's `timeWindow`: customers see the listing
+    only inside it. "N left of M" shows "N left" (the server keeps no starting quantity).
+  - **Orders:** four tabs (Pending / Preparing / Ready / History) from `ordersTabOf`; an order
+    awaiting mobile-money payment is hidden. The pickup window comes from each item's populated
+    `listing.timeWindow` (`orderWindow`). The packing checklist is local only (the server has no
+    such state); marking ready with unticked items asks first. Delivery buttons, courier
+    booking warning, "ChopNow marks it delivered" and the help line are the Courier-section rules.
+  - **Pickup codes are 6 hex characters** (`crypto.randomBytes(4).hex.slice(0,6)`), not Stitch's
+    "KGL" + digits. The scanner is behind `PickupScanner` (`pickupScannerFactoryProvider`) so tests
+    stand in for the camera; a scanned QR counts only if it is EXACTLY 6 letters/digits
+    (`pickupCodeFromScan`, never cut down from a longer string).
+  - **Payouts** follow the server, not Stitch's "weekly settlement": the shop REQUESTS a payout
+    (`POST /payouts/request {amount, method}`) subject to the minimum, one request per interval,
+    and a hold period after each order (all from `GET /payouts/me`). The destination is only
+    "complete" by the server's own rule (`destinationOf`); changing it needs the emailed 6-digit code
+    (`/users/request-sensitive-change-otp` then `/verify-sensitive-change-otp`, then PUT `payoutInfo`,
+    keeping the other method's saved details). "Download statement" shares a CSV of
+    `GET /payouts/ledger` through the share sheet (`statementSharerProvider`).
+  - **Reviews** list `GET /reviews/business/:id?limit=200` (average and bars come from those
+    loaded; the total is the server's) and reply with `POST /reviews/:id/response {comment}`
+    (max 500, a second reply overwrites the first = "Edit reply").
+  - Shop profile edits name, description, phone and logo; the ADDRESS and map point are not
+    editable (the server ignores them), so the screen points to support.
+  - Sell Surplus / "Add your shop" (`/business/create`, `CreateShopScreen`) makes the shop record
+    (no map point) and continues to verification, which collects the point and document.
+  - Tests: `vendor_*_test` (pure rules), `ui/flow9a_*`, `flow9b_*`, `flow9c_*` (behaviour with a
+    fake server + layout at 6 sizes x text 1.0/1.3), `create_shop_test`. Backend:
+    `Backend/tests/salesSeries.test.js` runs without a database
+    (`npx jest --config '{"testEnvironment":"node","testMatch":["**/tests/salesSeries.test.js"]}' --rootDir .`).
 - **Flow 2 facts that are not obvious from the code:**
   - Sign-up screens are in `lib/features/auth/`. Rider signs up on the same
     form as a customer, then `addRiderRole()` and `/become-rider`.

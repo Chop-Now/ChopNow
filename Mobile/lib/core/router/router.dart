@@ -61,7 +61,7 @@ import '../../features/business/analytics/vendor_analytics_screen.dart';
 import '../../features/business/reviews/vendor_reviews_screen.dart';
 import '../../features/business/more/vendor_more_screen.dart';
 import '../../features/business/more/shop_profile_screen.dart';
-import '../../features/business/create_business_screen.dart';
+import '../../features/business/create/create_shop_screen.dart';
 import '../../features/business/verification/application_status_screen.dart';
 import '../../features/business/verification/verify_details_screen.dart';
 import '../../features/business/verification/verify_documents_screen.dart';
@@ -186,6 +186,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
           path: '/become-rider', builder: (_, __) => const BecomeRiderScreen()),
+      GoRoute(
+          path: '/business/create',
+          builder: (_, __) => const CreateShopScreen()),
       GoRoute(
           path: '/business/verify',
           builder: (_, __) => const VerifyDetailsScreen()),
@@ -418,9 +421,6 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
               path: '/business/dashboard',
               builder: (_, __) => const VendorDashboardScreen()),
-          GoRoute(
-              path: '/business/create',
-              builder: (_, __) => const CreateBusinessScreen()),
           GoRoute(
               path: '/business/listings',
               builder: (_, __) => const VendorListingsScreen()),
