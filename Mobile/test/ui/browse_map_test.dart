@@ -16,7 +16,6 @@ import '../helpers/fake_dio_adapter.dart';
 import '../helpers/fake_secure_storage.dart';
 import '../helpers/load_fonts.dart';
 import '../helpers/orders_host.dart';
-import '../helpers/orders_kit.dart';
 
 /// The Browse map view (Stitch flow 3): a pin and a card for each shop that has
 /// a real map point.

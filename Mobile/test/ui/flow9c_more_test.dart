@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:chopnow/core/api/api_endpoints.dart';
 import 'package:chopnow/core/providers/auth_provider.dart';
-import 'package:chopnow/core/utils/vendor_analytics.dart';
 import 'package:chopnow/features/business/analytics/vendor_analytics_screen.dart';
 import 'package:chopnow/features/business/more/shop_profile_screen.dart';
 import 'package:chopnow/features/business/more/vendor_more_screen.dart';

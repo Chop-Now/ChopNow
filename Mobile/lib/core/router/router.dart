@@ -69,10 +69,12 @@ import '../../features/business/verification/verify_documents_screen.dart';
 import '../../features/business/verification/verify_review_screen.dart';
 import '../../features/business/payouts/vendor_payouts_screen.dart';
 import '../../features/rider/rider_shell.dart';
-import '../../features/rider/rider_dashboard_screen.dart';
-import '../../features/rider/active_delivery_screen.dart';
-import '../../features/rider/rider_earnings_screen.dart';
-import '../../features/rider/rider_profile_screen.dart';
+import '../../features/rider/home/rider_dashboard_screen.dart';
+import '../../features/rider/home/rider_deliveries_screen.dart';
+import '../../features/rider/home/rider_profile_screen.dart';
+import '../../features/rider/home/rider_request_screen.dart';
+import '../../features/rider/delivery/rider_delivery_screen.dart';
+import '../../features/rider/earnings/rider_earnings_screen.dart';
 import '../../features/rider/onboarding/become_rider_screen.dart';
 import '../../features/home/browse_map_screen.dart';
 import '../../features/home/browse_screen.dart';
@@ -456,24 +458,22 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
 
-      // ── Rider Shell ──
+      // ── Rider ──
+      GoRoute(
+        path: '/rider/requests/:id',
+        builder: (_, state) => RiderRequestScreen(deliveryId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/rider/deliveries/:id',
+        builder: (_, state) => RiderDeliveryScreen(deliveryId: state.pathParameters['id']!),
+      ),
       ShellRoute(
         builder: (context, state, child) => RiderShell(child: child),
         routes: [
-          GoRoute(
-              path: '/rider/dashboard',
-              builder: (_, __) => const RiderDashboardScreen()),
-          GoRoute(
-              path: '/rider/earnings',
-              builder: (_, __) => const RiderEarningsScreen()),
-          GoRoute(
-              path: '/rider/profile',
-              builder: (_, __) => const RiderProfileScreen()),
-          GoRoute(
-            path: '/rider/deliveries/:id',
-            builder: (_, state) =>
-                ActiveDeliveryScreen(orderId: state.pathParameters['id']!),
-          ),
+          GoRoute(path: '/rider/dashboard', builder: (_, __) => const RiderDashboardScreen()),
+          GoRoute(path: '/rider/deliveries', builder: (_, __) => const RiderDeliveriesScreen()),
+          GoRoute(path: '/rider/earnings', builder: (_, __) => const RiderEarningsScreen()),
+          GoRoute(path: '/rider/profile', builder: (_, __) => const RiderProfileScreen()),
         ],
       ),
     ],

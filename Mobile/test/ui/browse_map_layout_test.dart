@@ -11,7 +11,6 @@ import '../helpers/fake_dio_adapter.dart';
 import '../helpers/fake_secure_storage.dart';
 import '../helpers/load_fonts.dart';
 import '../helpers/orders_host.dart';
-import '../helpers/orders_kit.dart';
 import '../helpers/screen_harness.dart';
 
 /// The Browse map at every supported phone size and at 130% text, with long

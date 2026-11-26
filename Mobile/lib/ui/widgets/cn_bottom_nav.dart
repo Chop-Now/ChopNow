@@ -123,6 +123,14 @@ const List<CnNavItem> kConsumerTabs = [
   CnNavItem('Profile', Symbols.person, '/profile'),
 ];
 
+/// The rider bottom bar (Stitch flow 10): Home, Deliveries, Earnings, Profile.
+const List<CnNavItem> kRiderTabs = [
+  CnNavItem('Home', Symbols.two_wheeler, '/rider/dashboard'),
+  CnNavItem('Deliveries', Symbols.local_shipping, '/rider/deliveries'),
+  CnNavItem('Earnings', Symbols.payments, '/rider/earnings'),
+  CnNavItem('Profile', Symbols.account_circle, '/rider/profile'),
+];
+
 /// The vendor bottom bar (Stitch flow 9): Home, Listings, Orders, Payouts, More.
 const List<CnNavItem> kVendorTabs = [
   CnNavItem('Home', Symbols.dashboard, '/business/dashboard'),

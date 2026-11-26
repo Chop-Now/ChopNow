@@ -300,6 +300,39 @@ root `CLAUDE.md` for everything in `Mobile/`.
     shows a kind message instead of the grey box (`friendlyErrorWidget`).
   - Tests: `system_state_test` (versions, state machine, API client events), `ui/flow11_test`
     (behaviour), `ui/flow11_layout_test` (every screen x 6 phone sizes x text 1.0/1.3).
+- **Flow 10 (rider) rebuilt:** onboarding (10A: landing, vehicle, identity, photos, pending,
+  not approved), and the rider app (10B: Home, new request, the five delivery pages, Earnings,
+  Deliveries, Profile). The old rider screens and `active_delivery_screen` are gone. Facts that are
+  not obvious from the code:
+  - The rider bar is `CnBottomNav` with `kRiderTabs` (Home, Deliveries, Earnings, Profile).
+    New request (`/rider/requests/:id`) and the delivery (`/rider/deliveries/:id`, by DELIVERY id,
+    not order id) are root routes.
+  - `/become-rider` is ONE screen that follows `user.riderStatus` (none -> landing + 3 steps,
+    pending, rejected -> "Update my details", approved -> opens the rider home, adding/switching
+    the role). The server's `apply-rider` needs BOTH photos again on a re-application, and asks for
+    the account phone (the screen only asks when the account has none). NIDA = 16 digits; plate only
+    for motorcycle/car (`core/utils/rider_application.dart`).
+  - **Server model:** a delivery is `pending` (no rider) -> the rider self-assigns
+    (`PATCH /deliveries/:id/assign`, 409 if someone was quicker) -> `assigned` -> `picked_up` ->
+    `in_transit` -> `delivered`, one step at a time (so "Picked up & Start Delivery" sends two
+    PATCHes). There is no decline on the server: Decline/time-out only hides the request on this phone
+    (`declinedRequestsProvider`); the 45 s countdown is local. Online/offline is
+    `PUT /rider/availability`; lists are polled every 15 s while online (`riderFeedProvider`).
+  - **Not built (no server basis):** the 4-digit "customer confirmation code" on Complete Delivery
+    (the server has none; the rider hands over and confirms, with an optional proof photo via
+    `POST /deliveries/:id/proof`), turn-by-turn guidance (the page shows straight-line distance and
+    time and opens the phone's map app for directions), a pickup photo, "Active hours", and a rider
+    rating (the server reports none).
+  - Location: while a delivery is open the rider's position is posted to
+    `PATCH /deliveries/:id/location` at most every 15 s; if the position stream fails a banner says
+    the customer cannot follow the delivery. Tests inject the stream (`riderPositionStreamProvider`);
+    tests that load Home or the request page must install `FakeGeolocatorPlatform` because the
+    position provider otherwise waits forever under `flutter test`.
+  - Earnings reuse the vendor payout machinery (`/payouts/me`, the request sheet, payout rules); a
+    rider is paid to the phone on their rider profile (the server decides), so there is no "Change
+    method" row. `GET /rider/earnings` gives today / this week / Monday-first daily bars.
+  - Tests: `rider_application_test`, `rider_delivery_test` (pure), `ui/flow10a_test`,
+    `ui/flow10b_test` (behaviour), `ui/flow10b_layout_test` (every screen x 6 sizes x 1.0/1.3).
 - **Flow 2 facts that are not obvious from the code:**
   - Sign-up screens are in `lib/features/auth/`. Rider signs up on the same
     form as a customer, then `addRiderRole()` and `/become-rider`.

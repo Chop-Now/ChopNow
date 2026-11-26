@@ -13,7 +13,6 @@ import '../helpers/fake_dio_adapter.dart';
 import '../helpers/fake_secure_storage.dart';
 import '../helpers/load_fonts.dart';
 import '../helpers/orders_host.dart';
-import '../helpers/orders_kit.dart';
 
 /// A picture of the Browse map, to put next to the Stitch design. The map
 /// pictures (tiles) come from the internet, so the background is plain here.
