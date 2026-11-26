@@ -1,53 +1,40 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../shared/widgets/layout/cn_floating_nav.dart';
 
-/// BusinessShell — same floating glass nav as the consumer side, so the two
-/// roles feel like one app. See [CnFloatingNav].
-class BusinessShell extends ConsumerWidget {
-  final Widget child;
+import '../../ui/cn_tokens.dart';
+import '../../ui/widgets/cn_bottom_nav.dart';
+
+/// The vendor app frame (Stitch flow 9): the page and the five-tab bar
+/// (Home, Listings, Orders, Payouts, More), in the same dark forest bar as
+/// the customer app so the two roles feel like one product.
+class BusinessShell extends StatelessWidget {
   const BusinessShell({super.key, required this.child});
 
-  static const _tabs = [
-    CnNavTab(
-        label: 'Dashboard',
-        icon: Icons.dashboard_outlined,
-        activeIcon: Icons.dashboard_rounded,
-        path: '/business/dashboard'),
-    CnNavTab(
-        label: 'Listings',
-        icon: Icons.store_outlined,
-        activeIcon: Icons.store_rounded,
-        path: '/business/listings'),
-    CnNavTab(
-        label: 'Orders',
-        icon: Icons.receipt_long_outlined,
-        activeIcon: Icons.receipt_long_rounded,
-        path: '/business/orders'),
-    CnNavTab(
-        label: 'Analytics',
-        icon: Icons.bar_chart_outlined,
-        activeIcon: Icons.bar_chart_rounded,
-        path: '/business/analytics'),
-  ];
+  final Widget child;
 
-  int _current(BuildContext context) {
-    final path = GoRouterState.of(context).uri.path;
-    if (path.startsWith('/business/listings')) return 1;
-    if (path.startsWith('/business/orders')) return 2;
-    if (path.startsWith('/business/analytics')) return 3;
-    return 0;
+  /// Which tab a page belongs to, or -1 for none (for example the analytics
+  /// page, which is opened from More).
+  static int indexFor(String location) {
+    if (location.startsWith('/business/listings')) return 1;
+    if (location.startsWith('/business/orders')) return 2;
+    if (location.startsWith('/business/payouts')) return 3;
+    if (location.startsWith('/business/more') ||
+        location.startsWith('/business/analytics') ||
+        location.startsWith('/business/reviews')) {
+      return 4;
+    }
+    if (location.startsWith('/business/dashboard')) return 0;
+    return -1;
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final current = _current(context);
+  Widget build(BuildContext context) {
+    final current = indexFor(GoRouterState.of(context).uri.path);
 
-    // Same guard as ConsumerShell: tab switches use context.go(), which
-    // replaces GoRouter's page stack, so a system back gesture can pop the
-    // last page and trip a 'currentConfiguration.isNotEmpty' assertion.
+    // Tab switches use context.go(), which replaces GoRouter's page stack, so a
+    // system back gesture could pop the last page and trip a
+    // 'currentConfiguration.isNotEmpty' assertion. Handle back ourselves.
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
@@ -59,18 +46,12 @@ class BusinessShell extends ConsumerWidget {
         }
       },
       child: Scaffold(
-        extendBody: true,
-        body: Stack(
-          children: [
-            Positioned.fill(
-              child: Padding(
-                padding:
-                    const EdgeInsets.only(bottom: CnFloatingNav.reservedHeight),
-                child: child,
-              ),
-            ),
-            CnFloatingNav(tabs: _tabs, current: current),
-          ],
+        backgroundColor: CnColors.surface,
+        body: child,
+        bottomNavigationBar: CnBottomNav(
+          items: kVendorTabs,
+          current: current,
+          onSelected: (i) => context.go(kVendorTabs[i].path),
         ),
       ),
     );

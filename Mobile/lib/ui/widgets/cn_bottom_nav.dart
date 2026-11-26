@@ -122,3 +122,12 @@ const List<CnNavItem> kConsumerTabs = [
   CnNavItem('Impact', Symbols.eco, '/impact'),
   CnNavItem('Profile', Symbols.person, '/profile'),
 ];
+
+/// The vendor bottom bar (Stitch flow 9): Home, Listings, Orders, Payouts, More.
+const List<CnNavItem> kVendorTabs = [
+  CnNavItem('Home', Symbols.dashboard, '/business/dashboard'),
+  CnNavItem('Listings', Symbols.inventory_2, '/business/listings'),
+  CnNavItem('Orders', Symbols.receipt_long, '/business/orders'),
+  CnNavItem('Payouts', Symbols.payments, '/business/payouts'),
+  CnNavItem('More', Symbols.more_horiz, '/business/more'),
+];

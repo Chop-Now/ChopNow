@@ -1,0 +1,79 @@
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../api/api_client.dart';
+import '../api/api_endpoints.dart';
+import '../api/api_exception.dart';
+import '../utils/order_helpers.dart' show VendorAction;
+import 'business_provider.dart';
+
+typedef Json = Map<String, dynamic>;
+
+List<Json> _items(dynamic data, List<String> keys) {
+  dynamic list = data;
+  if (data is Map) {
+    for (final k in keys) {
+      if (data[k] is List) {
+        list = data[k];
+        break;
+      }
+    }
+  }
+  return list is List
+      ? [for (final e in list) if (e is Map) Map<String, dynamic>.from(e)]
+      : <Json>[];
+}
+
+/// The signed-in shop's orders (newest first, up to 100): the dashboard, the
+/// order list and the payout screens all read this one list.
+final vendorOrdersProvider = FutureProvider<List<Json>>((ref) async {
+  final res = await ApiClient.instance.get(AppEndpoints.orders, queryParameters: {'limit': 100});
+  return _items(res.data, const ['orders', 'data']);
+});
+
+/// Every listing of the signed-in shop (all statuses).
+final vendorListingsProvider = FutureProvider<List<Json>>((ref) async {
+  final shops = await ref.watch(myBusinessesProvider.future);
+  if (shops.isEmpty) return <Json>[];
+  final res = await ApiClient.instance
+      .get(AppEndpoints.listingsByBusiness(shops.first.id), queryParameters: {'limit': 500});
+  return _items(res.data, const ['listings', 'data']);
+});
+
+/// What a shop does to an order. All of these go through the server, which
+/// enforces the real rules; failures carry the server's own words.
+class VendorOrderService {
+  const VendorOrderService();
+
+  static String statusFor(VendorAction a) => switch (a) {
+        VendorAction.accept => 'confirmed',
+        VendorAction.startPreparing => 'preparing',
+        VendorAction.markReady => 'ready_for_pickup',
+        VendorAction.sendOut => 'out_for_delivery',
+        VendorAction.markDelivered => 'completed',
+        _ => throw ArgumentError('$a is not a status change'),
+      };
+
+  Future<void> setStatus(String orderId, String status) =>
+      _run(() => ApiClient.instance.put(AppEndpoints.orderStatus(orderId), data: {'status': status}));
+
+  Future<void> cancel(String orderId, {String? reason}) => _run(() => ApiClient.instance
+      .put(AppEndpoints.cancelOrder(orderId), data: {if (reason != null && reason.isNotEmpty) 'reason': reason}));
+
+  Future<void> verifyPickup(String orderId, String code) =>
+      _run(() => ApiClient.instance.post(AppEndpoints.verifyPickup(orderId), data: {'code': code}));
+
+  /// Verifies a customer's code without knowing which order it is for.
+  Future<void> verifyPickupCode(String code) =>
+      _run(() => ApiClient.instance.post(AppEndpoints.verifyPickupDirect, data: {'code': code}));
+
+  Future<void> _run(Future<Response<dynamic>> Function() call) async {
+    try {
+      await call();
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+}
+
+final vendorOrderServiceProvider = Provider<VendorOrderService>((ref) => const VendorOrderService());

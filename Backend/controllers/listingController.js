@@ -51,6 +51,7 @@ const createListing = async (req, res) => {
       dietary,
       ingredients,
       limitPerCustomer,
+      status,
     } = req.body;
 
     // Validation
@@ -98,6 +99,8 @@ const createListing = async (req, res) => {
       dietary,
       ingredients,
       limitPerCustomer,
+      // A shop may save a listing as a draft; anything else starts live.
+      ...(status === 'draft' ? { status: 'draft' } : {}),
     });
 
     // Update business stats

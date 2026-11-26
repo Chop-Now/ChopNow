@@ -33,6 +33,9 @@ class Business {
   final String? infoRequestMessage;
   final String? approvalMessage;
 
+  /// Opening hours, one entry per weekday the shop has set.
+  final List<DayHours> hours;
+
   const Business({
     required this.id,
     required this.name,
@@ -58,6 +61,7 @@ class Business {
     this.rejectionReason,
     this.infoRequestMessage,
     this.approvalMessage,
+    this.hours = const [],
   });
 
   bool get isPending => verificationStatus == 'pending';
@@ -138,6 +142,12 @@ class Business {
       rejectionReason: text(verification['rejectionReason']),
       infoRequestMessage: text(verification['infoRequestMessage']),
       approvalMessage: text(verification['approvalMessage']),
+      hours: json['businessHours'] is List
+          ? [
+              for (final h in json['businessHours'] as List)
+                if (h is Map) DayHours.fromJson(Map<String, dynamic>.from(h)),
+            ]
+          : const [],
     );
   }
 
@@ -149,5 +159,40 @@ class Business {
         if (phone != null) 'phone': phone,
         if (email != null) 'email': email,
         if (payoutInfo != null) 'payoutInfo': payoutInfo,
+      };
+}
+
+
+/// One weekday's opening hours: "Monday 08:00 to 20:00", or closed.
+class DayHours {
+  const DayHours({required this.day, this.from, this.to, this.closed = false});
+
+  /// English day name, as the server stores it ("Monday").
+  final String day;
+
+  /// "HH:mm" or null when not set.
+  final String? from;
+  final String? to;
+  final bool closed;
+
+  factory DayHours.fromJson(Map<String, dynamic> j) {
+    String? t(dynamic v) {
+      final s = v?.toString().trim();
+      return (s == null || s.isEmpty) ? null : s;
+    }
+
+    return DayHours(
+      day: '${j['day']}',
+      from: t(j['from']),
+      to: t(j['to']),
+      closed: j['closed'] == true,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'day': day,
+        if (from != null) 'from': from,
+        if (to != null) 'to': to,
+        'closed': closed,
       };
 }

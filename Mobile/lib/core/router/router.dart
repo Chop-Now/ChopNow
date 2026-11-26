@@ -47,10 +47,12 @@ import '../../features/impact/impact_method_screen.dart';
 import '../../features/impact/impact_over_time_screen.dart';
 import '../../features/impact/impact_screen.dart';
 import '../../features/business/business_shell.dart';
-import '../../features/business/business_dashboard_screen.dart';
-import '../../features/business/my_listings_screen.dart';
-import '../../features/business/create_listing_camera_screen.dart';
-import '../../features/business/create_listing_details_screen.dart';
+import '../../features/business/dashboard/vendor_dashboard_screen.dart';
+import '../../features/business/listings/listings_screen.dart';
+import '../../features/business/listings/new_listing_step1_screen.dart';
+import '../../features/business/listings/new_listing_step2_screen.dart';
+import '../../features/business/listings/listing_published_screen.dart';
+import '../../features/business/listings/edit_listing_screen.dart';
 import '../../features/business/business_orders_screen.dart';
 import '../../features/business/analytics_screen.dart';
 import '../../features/business/create_business_screen.dart';
@@ -193,6 +195,25 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
           path: '/business/approved',
           builder: (_, __) => const VendorApprovedScreen()),
+      GoRoute(
+          path: '/business/listings/new',
+          builder: (_, __) => const NewListingStep1Screen()),
+      GoRoute(
+          path: '/business/listings/new/details',
+          builder: (_, __) => const NewListingStep2Screen()),
+      GoRoute(
+          path: '/business/listings/published',
+          builder: (_, state) => ListingPublishedScreen(
+              listing: state.extra is Map<String, dynamic>
+                  ? state.extra as Map<String, dynamic>
+                  : null)),
+      GoRoute(
+        path: '/business/listings/:id/edit',
+        builder: (_, state) => EditListingScreen(
+          listingId: state.pathParameters['id']!,
+          relist: state.uri.queryParameters['relist'] == '1',
+        ),
+      ),
       GoRoute(
         path: '/listings/:id',
         builder: (_, state) =>
@@ -362,23 +383,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         routes: [
           GoRoute(
               path: '/business/dashboard',
-              builder: (_, __) => const BusinessDashboardScreen()),
+              builder: (_, __) => const VendorDashboardScreen()),
           GoRoute(
               path: '/business/create',
               builder: (_, __) => const CreateBusinessScreen()),
           GoRoute(
               path: '/business/listings',
-              builder: (_, __) => const MyListingsScreen()),
-          GoRoute(
-              path: '/business/listings/camera',
-              builder: (_, __) => const CreateListingCameraScreen()),
-          GoRoute(
-            path: '/business/listings/create',
-            builder: (_, state) {
-              final imagePath = state.uri.queryParameters['imagePath'] ?? '';
-              return CreateListingDetailsScreen(imagePath: imagePath);
-            },
-          ),
+              builder: (_, __) => const VendorListingsScreen()),
           GoRoute(
               path: '/business/orders',
               builder: (_, __) => const BusinessOrdersScreen()),
@@ -388,13 +399,6 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
               path: '/business/payouts',
               builder: (_, __) => const PayoutsScreen()),
-          GoRoute(
-            path: '/business/listings/:id/edit',
-            builder: (_, state) {
-              final id = state.pathParameters['id']!;
-              return CreateListingDetailsScreen(imagePath: '', listingId: id);
-            },
-          ),
         ],
       ),
 

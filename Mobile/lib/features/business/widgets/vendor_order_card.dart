@@ -1,0 +1,137 @@
+import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
+
+import '../../../core/utils/order_helpers.dart';
+import '../../../core/utils/vendor_dashboard.dart' show groupedNumber, orderEarnings;
+import '../../../core/utils/vendor_order_display.dart';
+import '../../../ui/cn_tokens.dart';
+import '../../../ui/widgets/cn_button.dart';
+import '../../profile/account_kit.dart';
+
+/// One order on the dashboard or in the order list (Stitch flow 9): number and
+/// status, who and when, what they pay, what they ordered, and the next step.
+class VendorOrderCard extends StatelessWidget {
+  const VendorOrderCard({
+    super.key,
+    required this.order,
+    required this.now,
+    required this.onAction,
+    required this.onOpen,
+    this.showSecondary = true,
+  });
+
+  final Map<String, dynamic> order;
+  final DateTime now;
+  final void Function(VendorAction action) onAction;
+  final VoidCallback onOpen;
+
+  /// Whether to also offer Decline / Cancel under the main button.
+  final bool showSecondary;
+
+  @override
+  Widget build(BuildContext context) {
+    final actions = vendorActionsFor(order);
+    final primary = actions.where((a) => a != VendorAction.decline && a != VendorAction.cancel).toList();
+    final secondary = actions.where((a) => a == VendorAction.decline || a == VendorAction.cancel).toList();
+    final word = vendorStatusWord(order);
+    final created = DateTime.tryParse('${order['createdAt']}');
+    final isNew = word == 'Pending';
+
+    return AccountCard(
+      padding: const EdgeInsets.all(CnSpace.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(orderNumberOf(order),
+                        style: CnText.titleSm.copyWith(color: CnColors.primary)),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: isNew ? CnColors.secondaryFixed : CnColors.primaryFixed,
+                        borderRadius: BorderRadius.circular(CnRadius.full),
+                      ),
+                      child: Text(word,
+                          style: CnText.labelSm.copyWith(
+                              color: isNew ? CnColors.onSecondaryContainer : CnColors.onPrimaryFixedVariant)),
+                    ),
+                  ],
+                ),
+              ),
+              Semantics(
+                button: true,
+                label: 'Order details',
+                excludeSemantics: true,
+                onTap: onOpen,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onOpen,
+                  child: const SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: Icon(Symbols.more_vert, size: 22, color: CnColors.onSurfaceVariant),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          Text('Customer: ${customerLabel(order)} • ${agoLabel(created, now)}',
+              style: CnText.labelMd.copyWith(
+                  color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('${groupedNumber(orderEarnings(order))} RWF',
+                  style: CnText.titleSm.copyWith(color: CnColors.onSurface)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(vendorPaymentWord(order),
+                    style: CnText.labelSm.copyWith(color: CnColors.secondary)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(itemsSummary(order),
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: CnText.bodyMd.copyWith(color: CnColors.onSurface)),
+          if (primary.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            CnButton.filled(
+              label: vendorActionLabel(primary.first),
+              leading: switch (primary.first) {
+                VendorAction.accept || VendorAction.startPreparing => Symbols.skillet,
+                VendorAction.verifyPickup => Symbols.qr_code_scanner,
+                VendorAction.sendOut => Symbols.local_shipping,
+                _ => Symbols.check_circle,
+              },
+              height: 48,
+              background: isNew ? CnColors.secondaryContainer : CnColors.forest,
+              foreground: isNew ? CnColors.primaryContainer : CnColors.onPrimary,
+              shadow: const [],
+              onPressed: () => onAction(primary.first),
+            ),
+          ],
+          if (showSecondary && secondary.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: CnButton.text(
+                label: vendorActionLabel(secondary.first),
+                onPressed: () => onAction(secondary.first),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}

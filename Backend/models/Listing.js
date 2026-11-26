@@ -79,7 +79,8 @@ const listingSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['active', 'inactive', 'sold_out', 'expired', 'deleted'],
+      // 'draft' = saved by the shop but not published yet; 'inactive' = paused.
+      enum: ['draft', 'active', 'inactive', 'sold_out', 'expired', 'deleted'],
       default: 'active',
     },
     nutritionalInfo: {
