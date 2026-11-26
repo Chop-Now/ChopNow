@@ -9,6 +9,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../core/models/listing_model.dart';
 import '../../core/models/user_model.dart';
 import '../../core/providers/auth_provider.dart';
+import '../system/system_flows.dart';
 import '../../core/providers/cart_provider.dart';
 import '../../core/providers/notifications_provider.dart';
 import '../../core/utils/listing_display.dart';
@@ -68,6 +69,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _tick = Timer.periodic(const Duration(seconds: 30), (_) {
       if (mounted) setState(() {});
     });
+    // First visit: explain why we want location, then (for a signed-in person)
+    // why we want to send notifications, before the phone's own prompts.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _askPermissions());
+  }
+
+  Future<void> _askPermissions() async {
+    if (!mounted) return;
+    await maybeShowLocationPrimer(context, ref);
+    if (!mounted) return;
+    await maybeShowNotificationPrimer(context, ref);
   }
 
   @override
@@ -280,13 +291,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         iconColor: CnColors.primary,
         title: 'Near you',
         trailing: Flexible(
-          child: Text(
-            noLocation ? 'Location is off' : '$area area',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: CnText.labelSm.copyWith(
-              color: CnColors.onSurfaceVariant,
-              fontWeight: FontWeight.w500,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: noLocation ? () => context.push('/location/off') : null,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: noLocation ? 44 : 0),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: Text(
+                  noLocation ? 'Location is off' : '$area area',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: CnText.labelSm.copyWith(
+                    color: noLocation ? CnColors.secondary : CnColors.onSurfaceVariant,
+                    fontWeight: FontWeight.w500,
+                    decoration: noLocation ? TextDecoration.underline : null,
+                  ),
+                ),
+              ),
             ),
           ),
         ),

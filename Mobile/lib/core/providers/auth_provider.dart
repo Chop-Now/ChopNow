@@ -1,3 +1,4 @@
+import '../system/system_state.dart' show SystemEvents;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
@@ -48,9 +49,36 @@ class AuthError extends AuthState {
 /// change signs this device out. The login screen shows it once and clears it.
 final loginNoticeProvider = StateProvider<String?>((ref) => null);
 
+/// True after the server stopped accepting this device's login while the
+/// person was using the app ("Please log in again"). The login screen or the
+/// session-expired screen clears it.
+final sessionExpiredProvider = StateProvider<bool>((ref) => false);
+
 class AuthNotifier extends StateNotifier<AuthState> {
-  AuthNotifier() : super(const AuthInitial()) {
+  AuthNotifier({void Function()? onSessionExpired})
+      : _onSessionExpired = onSessionExpired,
+        super(const AuthInitial()) {
+    SystemEvents.sessionExpired = _sessionExpired;
     _checkExistingAuth();
+  }
+
+  final void Function()? _onSessionExpired;
+
+  /// The API client could not renew the login. Only meaningful while someone
+  /// is signed in (at start-up the normal login screen handles it).
+  void _sessionExpired() {
+    if (state is! AuthAuthenticated) return;
+    SocketService().disconnect();
+    _onSessionExpired?.call();
+    state = const AuthUnauthenticated();
+  }
+
+  @override
+  void dispose() {
+    if (SystemEvents.sessionExpired == _sessionExpired) {
+      SystemEvents.sessionExpired = null;
+    }
+    super.dispose();
   }
 
   /// Clear error state (e.g., when user starts retyping)
@@ -536,7 +564,9 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
 // ── Providers ─────────────────────────────────────────────────────────────────
 final authProvider = StateNotifierProvider<AuthNotifier, AuthState>((ref) {
-  return AuthNotifier();
+  return AuthNotifier(
+    onSessionExpired: () => ref.read(sessionExpiredProvider.notifier).state = true,
+  );
 });
 
 final isAuthenticatedProvider =

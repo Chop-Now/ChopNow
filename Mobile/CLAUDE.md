@@ -269,6 +269,37 @@ root `CLAUDE.md` for everything in `Mobile/`.
     fake server + layout at 6 sizes x text 1.0/1.3), `create_shop_test`. Backend:
     `Backend/tests/salesSeries.test.js` runs without a database
     (`npx jest --config '{"testEnvironment":"node","testMatch":["**/tests/salesSeries.test.js"]}' --rootDir .`).
+- **Flow 11 (system states) rebuilt:** offline, page not found, something went wrong,
+  maintenance, update required, session ended, the first-run location question, "Location is
+  off" (with a typed-address fallback) and the notification question. Screens are plain widgets in
+  `features/system/system_screens.dart`; the logic is `features/system/system_flows.dart` and
+  `core/system/system_state.dart`. Facts that are not obvious from the code:
+  - `SystemGate` (in `MaterialApp.builder`) covers the whole app with Offline / Maintenance /
+    Update. The state comes from `SystemNotifier`: connectivity_plus (offline only when the PHONE
+    has no connection, never because Render is cold-starting), `GET /settings/public`
+    (`maintenanceMode`, `minimumAppVersion`), and `SystemEvents` hooks the API client fires on a
+    503 + `maintenanceMode` or a connection error. Offline lifts by itself when the phone is back.
+  - **Forced update** = `PlatformSettings.minimumAppVersion` ("1.2.0", empty = none, backend-added,
+    editable through the admin settings). The app compares with `AppConstants.appVersion`
+    (`versionIsOlder`). "Update now" opens `AppLinks.storePage` (Play Store link; iOS opens the
+    website until the App Store listing id exists: set it there when the app is listed).
+  - **Session ended:** the API client ends a session ONLY when the server rejects the refresh token
+    (401/403 from `/refresh`) on a request that carried a token. A network failure or a real error on
+    the retried request never signs anyone out (it used to wipe the login on any retry error).
+    `AuthNotifier` then goes unauthenticated and sets `sessionExpiredProvider`; the router sends the
+    person to `/auth/session-expired` until they log in. At start-up an expired login goes to the
+    normal login screen instead.
+  - **Location:** the phone's own prompt is shown only by the "Find surplus food near you" screen
+    (`/location/allow`, first Home visit, once). `currentPositionProvider` never prompts by itself
+    any more; a typed address (`manualLocationProvider`, saved in SharedPreferences, geocoded and
+    kept inside Rwanda) wins over GPS. "Location is off" on Home opens `/location/off`.
+  - **Notifications:** `NotificationService.initialize()` no longer asks at start-up. The "Stay in the
+    loop" screen (`/notifications/allow`, signed-in, once, only if the status is `notDetermined`)
+    calls `askPermission()`. iOS still has no push (no paid Apple account), so it is never asked.
+  - Unknown routes show "page not found" (`errorBuilder`); in release a widget that fails to build
+    shows a kind message instead of the grey box (`friendlyErrorWidget`).
+  - Tests: `system_state_test` (versions, state machine, API client events), `ui/flow11_test`
+    (behaviour), `ui/flow11_layout_test` (every screen x 6 phone sizes x text 1.0/1.3).
 - **Flow 2 facts that are not obvious from the code:**
   - Sign-up screens are in `lib/features/auth/`. Rider signs up on the same
     form as a customer, then `addRiderRole()` and `/become-rider`.

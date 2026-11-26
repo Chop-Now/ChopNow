@@ -10,6 +10,7 @@ import 'core/theme/app_theme.dart';
 import 'core/router/router.dart';
 import 'core/services/notification_service.dart';
 import 'shared/widgets/notifications/in_app_notification_overlay.dart';
+import 'features/system/system_flows.dart';
 
 // H18: without this, a crash in the field is invisible to the team - it
 // just looks like a user "the app closed" report with no stack trace, no
@@ -20,6 +21,9 @@ import 'shared/widgets/notifications/in_app_notification_overlay.dart';
 void main() async {
   runZonedGuarded(() async {
     WidgetsFlutterBinding.ensureInitialized();
+
+    // A screen that fails to build shows a kind message, not a grey box.
+    ErrorWidget.builder = friendlyErrorWidget;
 
     // ── 1. Initialize Firebase ────────────────────────────────────────────────
     await Firebase.initializeApp(
@@ -100,8 +104,10 @@ class ChopNowApp extends ConsumerWidget {
         // Wrap the entire app in the premium in-app notification overlay
         return MediaQuery(
           data: media.copyWith(textScaler: capped),
-          child: NotificationOverlayWrapper(
-            child: child ?? const SizedBox.shrink(),
+          child: SystemGate(
+            child: NotificationOverlayWrapper(
+              child: child ?? const SizedBox.shrink(),
+            ),
           ),
         );
       },

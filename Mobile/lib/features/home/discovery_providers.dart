@@ -6,6 +6,7 @@ import '../../core/api/api_endpoints.dart';
 import '../../core/models/listing_model.dart';
 import '../../core/services/local_storage_service.dart';
 import '../../core/utils/listing_display.dart';
+import '../system/system_flows.dart' show manualLocationProvider;
 
 // ── Providers & Filters ────────────────────────────────────────────────────────
 /// Largest value on the distance slider (km); also the radius fetched.
@@ -23,11 +24,13 @@ class UserPosition {
 final currentPositionProvider =
     FutureProvider.autoDispose<UserPosition?>((ref) async {
   try {
+    // An address the person typed instead of sharing their location wins.
+    final typed = await ref.watch(manualLocationProvider.future);
+    if (typed != null) return UserPosition(typed.lat, typed.lng);
     if (!await Geolocator.isLocationServiceEnabled()) return null;
-    var permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
-    }
+    // The phone's own prompt is shown by the "Find surplus food near you"
+    // screen, with a reason, not out of the blue here.
+    final permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied ||
         permission == LocationPermission.deniedForever) {
       return null;

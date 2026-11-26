@@ -47,6 +47,7 @@ import '../../features/impact/impact_method_screen.dart';
 import '../../features/impact/impact_over_time_screen.dart';
 import '../../features/impact/impact_screen.dart';
 import '../../features/business/business_shell.dart';
+import '../../features/system/system_flows.dart';
 import '../../features/business/dashboard/vendor_dashboard_screen.dart';
 import '../../features/business/listings/listings_screen.dart';
 import '../../features/business/listings/new_listing_step1_screen.dart';
@@ -108,6 +109,7 @@ bool _isSignedInAuthFlow(String path) =>
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: '/splash',
+    errorBuilder: (_, __) => const NotFoundRoute(),
     refreshListenable:
         GoRouterRefreshStream(ref.watch(authProvider.notifier).stream),
     redirect: (context, state) async {
@@ -119,6 +121,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         '/onboarding',
         '/welcome',
         '/auth/login',
+        '/auth/session-expired',
         '/auth/register',
         '/auth/forgot-password',
         '/auth/verify-email',
@@ -127,6 +130,14 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       if (auth is AuthInitial) {
         return path == '/splash' ? null : '/splash';
+      }
+
+      // The login stopped working mid-session: say so, before anything else.
+      if (auth is AuthUnauthenticated &&
+          ref.read(sessionExpiredProvider) &&
+          path != '/auth/session-expired' &&
+          !path.startsWith('/auth/login')) {
+        return '/auth/session-expired';
       }
 
       if (auth is AuthLoading) {
@@ -168,6 +179,15 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       // ── System ──
       GoRoute(path: '/splash', builder: (_, __) => const SplashScreen()),
+      GoRoute(
+          path: '/auth/session-expired',
+          builder: (_, __) => const SessionExpiredRoute()),
+      GoRoute(path: '/error', builder: (_, __) => const SomethingWentWrongRoute()),
+      GoRoute(path: '/location/allow', builder: (_, __) => const LocationAllowRoute()),
+      GoRoute(path: '/location/off', builder: (_, __) => const LocationOffRoute()),
+      GoRoute(
+          path: '/notifications/allow',
+          builder: (_, __) => const NotificationPrimerRoute()),
       GoRoute(
           path: '/onboarding', builder: (_, __) => const OnboardingScreen()),
       GoRoute(path: '/welcome', builder: (_, __) => const WelcomeScreen()),

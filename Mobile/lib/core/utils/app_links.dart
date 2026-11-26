@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Every public web page the app links to, in one place.
@@ -14,6 +15,12 @@ class AppLinks {
   static const String termsOfService = '$website/terms-of-service';
   static const String faq = '$website/faq';
   static const String contact = '$website/contact-us';
+
+  /// Where "Update ChopNow" sends the person. Android has a real Play Store page; until
+  /// the App Store listing exists (it needs its numeric id) iOS opens the website.
+  static String get storePage => defaultTargetPlatform == TargetPlatform.android
+      ? 'https://play.google.com/store/apps/details?id=com.chopnow.chopnow'
+      : website;
 
   /// Opens [url] in the person's browser (or mail app for mailto:).
   static Future<void> open(String url) async {

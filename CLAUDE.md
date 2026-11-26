@@ -135,7 +135,8 @@ listings, `StockAlert` (`/listings/:id/notify-me`), `SearchTerm`
 `/analytics/impact/badges` and `/analytics/impact/series`, and `POST /contact`
 accepting optional `subject`/`orderNumber` and returning a `reference`. Vendor additions (Dec 2026, also additive): `Listing.status` may be `draft`
 (`POST /listings` accepts `status: 'draft'`), `GET /analytics/business/series?range=week|month|year`
-(shop sales buckets, `utils/salesSeries.js`), and `order.orderNumber` populated on `GET /reviews/business/:id`. Details and the app
+(shop sales buckets, `utils/salesSeries.js`), and `order.orderNumber` populated on `GET /reviews/business/:id`. `PlatformSettings.minimumAppVersion` (public via `GET /settings/public`)
+makes older mobile apps show "Update ChopNow". Details and the app
 side are in `Mobile/CLAUDE.md`. Backend tests: run `--runInBand` against a local
 replica-set MongoDB (see there). `$dateTrunc` in the impact series needs
 MongoDB 5.0 or newer.
