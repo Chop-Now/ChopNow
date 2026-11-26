@@ -132,7 +132,8 @@ list filters, shop `location` on listing responses, `timeWindow` on order
 listings, `StockAlert` (`/listings/:id/notify-me`), `SearchTerm`
 (`/listings/trending`), `Order.cancellation`, `Dispute.ticketNumber` and
 `POST /disputes/evidence`, `Review.tags` (`/reviews/tags`),
-`/analytics/impact/badges` and `/analytics/impact/series`. Details and the app
+`/analytics/impact/badges` and `/analytics/impact/series`, and `POST /contact`
+accepting optional `subject`/`orderNumber` and returning a `reference`. Details and the app
 side are in `Mobile/CLAUDE.md`. Backend tests: run `--runInBand` against a local
 replica-set MongoDB (see there). `$dateTrunc` in the impact series needs
 MongoDB 5.0 or newer.

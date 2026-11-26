@@ -774,15 +774,21 @@ const escapeHtml = (value) =>
  * A message typed into the public Contact page, delivered to the support inbox.
  * Replying to the email answers the sender directly.
  */
-const sendContactMessage = async (inbox, { name, email, message }) => {
+const sendContactMessage = async (
+  inbox,
+  { name, email, message, subject, orderNumber, reference }
+) => {
   const content = `
     <p><strong>From:</strong> ${escapeHtml(name)} &lt;${escapeHtml(email)}&gt;</p>
+    ${reference ? `<p><strong>Reference:</strong> ${escapeHtml(reference)}</p>` : ''}
+    ${subject ? `<p><strong>Topic:</strong> ${escapeHtml(subject)}</p>` : ''}
+    ${orderNumber ? `<p><strong>Order number:</strong> ${escapeHtml(orderNumber)}</p>` : ''}
     <div style="background: white; border-radius: 8px; padding: 20px; margin: 20px 0; white-space: pre-wrap;">${escapeHtml(message)}</div>
     <p style="color: #6b7280; font-size: 14px;">Sent from the ChopNow Contact page. Reply to this email to answer them.</p>
   `;
   return sendEmail(
     inbox,
-    `ChopNow contact: ${String(name).slice(0, 60)}`,
+    `ChopNow contact${reference ? ` ${reference}` : ''}: ${String(name).slice(0, 60)}`,
     emailTemplate('New message from the Contact page', content),
     { replyTo: email }
   );

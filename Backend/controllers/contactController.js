@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const { sendContactMessage, sendVendorInterest } = require('../utils/emailService');
 const logger = require('../utils/logger');
 
@@ -25,15 +26,29 @@ const sendContact = async (req, res) => {
     return res.status(400).json({ message: 'Please write a message of 10 to 2000 characters' });
   }
 
+  // Optional extras from the mobile app's contact form. Both are short free text; the
+  // reference lets the sender quote the message back to support.
+  const subject = typeof req.body?.subject === 'string' ? req.body.subject.trim().slice(0, 80) : '';
+  const orderNumber =
+    typeof req.body?.orderNumber === 'string' ? req.body.orderNumber.trim().slice(0, 30) : '';
+  const reference = `MSG-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+
   try {
-    const sent = await sendContactMessage(CONTACT_INBOX(), { name, email, message });
+    const sent = await sendContactMessage(CONTACT_INBOX(), {
+      name,
+      email,
+      message,
+      reference,
+      ...(subject && { subject }),
+      ...(orderNumber && { orderNumber }),
+    });
     if (!sent) {
       logger.error('Contact message could not be delivered by the mail provider');
       return res.status(503).json({
         message: `We could not send your message right now. Please email ${CONTACT_INBOX()} instead.`,
       });
     }
-    return res.status(202).json({ message: 'Thanks, your message has been sent.' });
+    return res.status(202).json({ message: 'Thanks, your message has been sent.', reference });
   } catch (error) {
     logger.error({ err: error }, 'Contact message failed');
     return res.status(500).json({ message: 'Something went wrong. Please try again.' });
