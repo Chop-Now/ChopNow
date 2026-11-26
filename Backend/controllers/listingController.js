@@ -161,7 +161,7 @@ const getListings = async (req, res) => {
     }
 
     const listings = await Listing.find(query)
-      .populate('business', 'name type address media location')
+      .populate('business', 'name type address media location rating')
       .skip(skip)
       .limit(limit)
       .sort({ createdAt: -1 })
@@ -254,7 +254,7 @@ const getNearbyListings = async (req, res) => {
     query['timeWindow.availableUntil'] = { $gt: now };
 
     const listings = await Listing.find(query)
-      .populate('business', 'name type address media location')
+      .populate('business', 'name type address media location rating')
       .skip(skip)
       .limit(limit)
       .sort({ createdAt: -1 })
