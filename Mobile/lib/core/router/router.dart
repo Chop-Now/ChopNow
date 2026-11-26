@@ -73,7 +73,7 @@ import '../../features/rider/rider_dashboard_screen.dart';
 import '../../features/rider/active_delivery_screen.dart';
 import '../../features/rider/rider_earnings_screen.dart';
 import '../../features/rider/rider_profile_screen.dart';
-import '../../features/rider/become_rider_screen.dart';
+import '../../features/rider/onboarding/become_rider_screen.dart';
 import '../../features/home/browse_map_screen.dart';
 import '../../features/home/browse_screen.dart';
 import '../../features/profile/settings_screen.dart';
