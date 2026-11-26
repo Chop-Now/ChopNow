@@ -11,6 +11,7 @@ const { syncOrderImpactWithRefunds } = require('../services/impactService');
 const Notification = require('../models/Notification');
 const User = require('../models/User');
 const { sendRefundCompletedEmail } = require('../utils/emailService');
+const { uploadMultipleToCloudinary } = require('../utils/cloudinaryUpload');
 
 // Maps the mobile app's "what went wrong?" reason labels (dispute_screen.dart)
 // to the Dispute model's `type` enum, since the client never sends `type`.
@@ -711,7 +712,28 @@ const updateRefundRequest = async (req, res) => {
   }
 };
 
+/**
+ * @desc    Upload photos to attach to a dispute (they come back as links to send as `evidence`)
+ * @route   POST /api/disputes/evidence
+ * @access  Private (customer)
+ */
+const uploadEvidence = async (req, res) => {
+  try {
+    if (!req.files || req.files.length === 0) {
+      return res.status(400).json({ message: 'Please add at least one photo' });
+    }
+    const urls = await uploadMultipleToCloudinary(req.files, 'chopnow/disputes');
+    res.json({ urls });
+  } catch (error) {
+    logger.error({ err: error }, 'Dispute evidence upload error');
+    res.status(500).json({
+      message: process.env.NODE_ENV === 'production' ? 'Internal server error' : error.message,
+    });
+  }
+};
+
 module.exports = {
+  uploadEvidence,
   createDispute,
   getMyDisputes,
   getBusinessDisputes,

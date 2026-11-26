@@ -35,6 +35,7 @@ const notificationSchema = new Schema(
         'order_cancelled',
         'new_listing_nearby',
         'favorite_business_new_listing',
+        'listing_back_in_stock',
         'payment_success',
         'delivery_assigned',
         'dispute_resolved',

@@ -11,7 +11,9 @@ const {
   deleteListing,
   uploadPhotos,
   getListingsByBusiness,
+  getTrendingSearches,
 } = require('../controllers/listingController');
+const { getNotifyMe, addNotifyMe, removeNotifyMe } = require('../controllers/stockAlertController');
 const { protect, authorize, optionalAuth } = require('../middleware/auth');
 const { requireVerifiedEmail } = require('../middleware/requireVerifiedEmail');
 const upload = require('../middleware/upload');
@@ -39,7 +41,11 @@ const { checkListingOwnership } = require('../middleware/ownership');
  */
 router.get('/', optionalAuth, cacheListings, getListings);
 router.get('/nearby', optionalAuth, getNearbyListings);
+router.get('/trending', getTrendingSearches);
 router.get('/business/:businessId', getListingsByBusiness);
+router.get('/:id/notify-me', protect, getNotifyMe);
+router.post('/:id/notify-me', protect, addNotifyMe);
+router.delete('/:id/notify-me', protect, removeNotifyMe);
 router.get('/:id', optionalAuth, cacheListing, getListingById);
 
 // Protected routes - business owner or admin

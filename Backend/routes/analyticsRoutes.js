@@ -17,6 +17,7 @@ const {
   previewTestDataPurge,
   runTestDataPurge,
 } = require('../controllers/analyticsController');
+const { getImpactSeries, getMyBadges } = require('../controllers/impactDetailController');
 const { protect, authorize } = require('../middleware/auth');
 
 router.get('/platform/overview', protect, authorize('admin'), getPlatformOverview);
@@ -35,6 +36,8 @@ router.get(
   getBusinessOverview
 );
 router.get('/impact/my', protect, getMyImpact);
+router.get('/impact/series', protect, getImpactSeries);
+router.get('/impact/badges', protect, getMyBadges);
 router.get('/impact/leaderboard', getImpactLeaderboard);
 router.get('/impact/methodology', getImpactMethodology);
 

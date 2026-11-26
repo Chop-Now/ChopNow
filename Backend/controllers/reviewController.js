@@ -4,6 +4,7 @@ const Business = require('../models/Business');
 const logger = require('../utils/logger');
 const Notification = require('../models/Notification');
 const _User = require('../models/User');
+const { REVIEW_TAGS } = require('../config/reviewTags');
 
 /**
  * @desc    Create a review
@@ -12,7 +13,7 @@ const _User = require('../models/User');
  */
 const createReview = async (req, res) => {
   try {
-    const { order, rating, comment } = req.body;
+    const { order, rating, comment, tags } = req.body;
 
     // Validation
     if (!order || !rating) {
@@ -51,6 +52,8 @@ const createReview = async (req, res) => {
       business,
       rating,
       comment,
+      // Each highlight once (the validator has already checked they are known)
+      ...(Array.isArray(tags) && tags.length ? { tags: [...new Set(tags)] } : {}),
     });
 
     // Notify business owner of new review with rich metadata
@@ -295,7 +298,17 @@ const getMyReviews = async (req, res) => {
   }
 };
 
+/**
+ * @desc    The highlights a customer can pick when reviewing an order
+ * @route   GET /api/reviews/tags
+ * @access  Public
+ */
+const getReviewTags = (req, res) => {
+  res.json({ tags: REVIEW_TAGS });
+};
+
 module.exports = {
+  getReviewTags,
   createReview,
   getBusinessReviews,
   getReviewById,

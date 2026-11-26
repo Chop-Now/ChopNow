@@ -1,3 +1,5 @@
+const { DIETARY_TAGS } = require('../config/listingOptions');
+const { REVIEW_TAG_IDS, MAX_REVIEW_TAGS } = require('../config/reviewTags');
 const { body, param, validationResult } = require('express-validator');
 
 // Middleware to handle validation errors
@@ -169,6 +171,20 @@ const validateCreateListing = [
     .isFloat({ min: 0 })
     .withMessage('Original price must be a positive number'),
   body('pricing.price').isFloat({ min: 0 }).withMessage('Price must be a positive number'),
+  body('dietary').optional().isArray({ max: 4 }).withMessage('Dietary must be a list of tags'),
+  body('dietary.*')
+    .isIn(DIETARY_TAGS)
+    .withMessage(`Dietary tags must be among: ${DIETARY_TAGS.join(', ')}`),
+  body('ingredients')
+    .optional()
+    .isString()
+    .withMessage('Ingredients must be text')
+    .isLength({ max: 500 })
+    .withMessage('Ingredients cannot exceed 500 characters'),
+  body('limitPerCustomer')
+    .optional({ nullable: true })
+    .isInt({ min: 1, max: 100 })
+    .withMessage('The limit per customer must be a whole number from 1 to 100'),
   body('inventory.quantity')
     .isInt({ min: 0 })
     .withMessage('Quantity must be a non-negative integer'),
@@ -236,6 +252,11 @@ const validateCreateReview = [
     .trim()
     .isLength({ max: 500 })
     .withMessage('Comment cannot exceed 500 characters'),
+  body('tags')
+    .optional()
+    .isArray({ max: MAX_REVIEW_TAGS })
+    .withMessage(`Tags must be a list of at most ${MAX_REVIEW_TAGS}`),
+  body('tags.*').isIn(REVIEW_TAG_IDS).withMessage('Unknown review tag'),
   handleValidationErrors,
 ];
 
@@ -395,6 +416,15 @@ const validateCreateDispute = [
       'other',
     ])
     .withMessage('Invalid dispute type'),
+  // Photo links must be ones our own photo upload returned (Cloudinary, https), at most 3.
+  body('evidence')
+    .optional()
+    .isArray({ max: 3 })
+    .withMessage('Evidence must be a list of up to 3 photos'),
+  body('evidence.*')
+    .isString()
+    .matches(/^https:\/\/res\.cloudinary\.com\//)
+    .withMessage('Evidence must be photos uploaded through ChopNow'),
   handleValidationErrors,
 ];
 

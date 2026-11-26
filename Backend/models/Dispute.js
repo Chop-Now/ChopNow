@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const crypto = require('crypto');
 const Schema = mongoose.Schema;
 
 const disputeSchema = new Schema(
@@ -17,6 +18,13 @@ const disputeSchema = new Schema(
       type: Schema.Types.ObjectId,
       ref: 'Business',
       required: true,
+    },
+    // The reference a customer quotes to support, e.g. TKT-3F9A12C4
+    ticketNumber: {
+      type: String,
+      trim: true,
+      unique: true,
+      sparse: true,
     },
     type: {
       type: String,
@@ -84,6 +92,13 @@ const disputeSchema = new Schema(
     timestamps: true,
   }
 );
+
+// Give every new dispute a ticket number (8 hex characters, ~4 billion values)
+disputeSchema.pre('validate', function () {
+  if (this.isNew && !this.ticketNumber) {
+    this.ticketNumber = `TKT-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+  }
+});
 
 // Indexes for query optimization
 disputeSchema.index({ status: 1, priority: -1, createdAt: -1 }); // Admin queue (high priority first)

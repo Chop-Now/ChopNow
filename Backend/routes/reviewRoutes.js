@@ -3,6 +3,7 @@ const { guardIdParams } = require('../middleware/validateParams');
 
 const router = guardIdParams(express.Router());
 const {
+  getReviewTags,
   createReview,
   getBusinessReviews,
   getReviewById,
@@ -29,6 +30,7 @@ router.post(
 );
 
 // Public routes
+router.get('/tags', getReviewTags);
 router.get('/business/:businessId', getBusinessReviews);
 router.get('/:id', getReviewById);
 router.put('/:id', protect, updateReview);
