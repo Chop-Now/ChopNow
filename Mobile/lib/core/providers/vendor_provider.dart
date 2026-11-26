@@ -1,13 +1,16 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/api_client.dart';
 import '../api/api_endpoints.dart';
 import '../api/api_exception.dart';
-import '../utils/order_helpers.dart' show VendorAction;
-import 'business_provider.dart';
+import '../utils/order_helpers.dart' show Json, VendorAction;
 
-typedef Json = Map<String, dynamic>;
+export '../utils/order_helpers.dart' show Json;
+import '../services/socket_service.dart';
+import 'business_provider.dart';
 
 List<Json> _items(dynamic data, List<String> keys) {
   dynamic list = data;
@@ -29,6 +32,25 @@ List<Json> _items(dynamic data, List<String> keys) {
 final vendorOrdersProvider = FutureProvider<List<Json>>((ref) async {
   final res = await ApiClient.instance.get(AppEndpoints.orders, queryParameters: {'limit': 100});
   return _items(res.data, const ['orders', 'data']);
+});
+
+/// Keeps the shop's orders live: joins the shop's socket room and refreshes the
+/// order list when a new order arrives or an order changes. Watch it on a vendor
+/// screen. Polling backs it up for a socket that has dropped.
+final vendorOrderFeedProvider = Provider<void>((ref) {
+  final socket = SocketService();
+  ref.watch(myBusinessesProvider).whenData((shops) {
+    if (shops.isNotEmpty) socket.joinBusinessRoom(shops.first.id);
+  });
+  void refresh(Map<String, dynamic> _) => ref.invalidate(vendorOrdersProvider);
+  final a = socket.newOrderStream.listen(refresh);
+  final b = socket.orderStatusStream.listen(refresh);
+  final timer = Timer.periodic(const Duration(seconds: 45), (_) => ref.invalidate(vendorOrdersProvider));
+  ref.onDispose(() {
+    a.cancel();
+    b.cancel();
+    timer.cancel();
+  });
 });
 
 /// Every listing of the signed-in shop (all statuses).
@@ -60,12 +82,37 @@ class VendorOrderService {
   Future<void> cancel(String orderId, {String? reason}) => _run(() => ApiClient.instance
       .put(AppEndpoints.cancelOrder(orderId), data: {if (reason != null && reason.isNotEmpty) 'reason': reason}));
 
-  Future<void> verifyPickup(String orderId, String code) =>
-      _run(() => ApiClient.instance.post(AppEndpoints.verifyPickup(orderId), data: {'code': code}));
+  /// Completes a pickup order with the customer's code. Returns the order the
+  /// server sends back (not always fully filled in), or null.
+  Future<Json?> verifyPickup(String orderId, String code) =>
+      _order(() => ApiClient.instance.post(AppEndpoints.verifyPickup(orderId), data: {'code': code}));
 
   /// Verifies a customer's code without knowing which order it is for.
-  Future<void> verifyPickupCode(String code) =>
-      _run(() => ApiClient.instance.post(AppEndpoints.verifyPickupDirect, data: {'code': code}));
+  Future<Json?> verifyPickupCode(String code) =>
+      _order(() => ApiClient.instance.post(AppEndpoints.verifyPickupDirect, data: {'code': code}));
+
+  /// One order by id, with the customer and items filled in.
+  Future<Json?> order(String id) async {
+    try {
+      final res = await ApiClient.instance.get(AppEndpoints.orderById(id));
+      final d = res.data;
+      final m = d is Map ? (d['order'] ?? d['data'] ?? d) : null;
+      return m is Map ? Map<String, dynamic>.from(m) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<Json?> _order(Future<Response<dynamic>> Function() call) async {
+    try {
+      final res = await call();
+      final d = res.data;
+      final o = d is Map ? d['order'] : null;
+      return o is Map ? Map<String, dynamic>.from(o) : null;
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
 
   Future<void> _run(Future<Response<dynamic>> Function() call) async {
     try {

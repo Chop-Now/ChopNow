@@ -96,6 +96,7 @@ class _Home extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(vendorOrderFeedProvider);
     final orders = ref.watch(vendorOrdersProvider);
     final listings = ref.watch(vendorListingsProvider);
     final unread = ref.watch(unreadCountProvider).valueOrNull ?? 0;

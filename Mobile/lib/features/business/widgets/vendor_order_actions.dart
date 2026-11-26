@@ -11,7 +11,8 @@ import '../../../ui/cn_tokens.dart';
 /// Does what a shop asks of an order (accept, prepare, ready, send out,
 /// decline, cancel, verify) with the confirmations the actions need, and says
 /// what happened. Shared by the dashboard and the order list.
-Future<void> runVendorAction(
+/// Returns whether the action was carried out.
+Future<bool> runVendorAction(
   BuildContext context,
   WidgetRef ref,
   Map<String, dynamic> order,
@@ -59,7 +60,7 @@ Future<void> runVendorAction(
     switch (action) {
       case VendorAction.verifyPickup:
         context.push('/business/orders/$id/verify');
-        return;
+        return false;
       case VendorAction.decline:
       case VendorAction.cancel:
         final decline = action == VendorAction.decline;
@@ -68,7 +69,7 @@ Future<void> runVendorAction(
           useRootNavigator: false,
           builder: (_) => CancelReasonDialog(decline: decline),
         );
-        if (reason == null) return;
+        if (reason == null) return false;
         HapticFeedback.mediumImpact();
         await service.cancel(id, reason: reason);
         say(decline ? 'Order declined' : 'Order cancelled');
@@ -78,14 +79,14 @@ Future<void> runVendorAction(
           'This books a courier rider to collect it from you. Only do it when the food is ready to hand over. Once a rider is booked, the order can no longer be cancelled.',
           'Book the rider',
         )) {
-          return;
+          return false;
         }
         HapticFeedback.mediumImpact();
         await service.setStatus(id, VendorOrderService.statusFor(action));
         say('Sent out: a courier rider has been booked');
       case VendorAction.markDelivered:
         if (!await confirm('Mark as delivered?', 'Only do this once the customer has received the food.', 'Delivered')) {
-          return;
+          return false;
         }
         HapticFeedback.mediumImpact();
         await service.setStatus(id, VendorOrderService.statusFor(action));
@@ -102,10 +103,13 @@ Future<void> runVendorAction(
         });
     }
     ref.invalidate(vendorOrdersProvider);
+    return true;
   } on ApiException catch (e) {
     say(e.message, error: true);
+    return false;
   } catch (_) {
     say("We couldn't update the order. Please try again.", error: true);
+    return false;
   }
 }
 

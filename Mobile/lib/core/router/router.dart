@@ -53,7 +53,10 @@ import '../../features/business/listings/new_listing_step1_screen.dart';
 import '../../features/business/listings/new_listing_step2_screen.dart';
 import '../../features/business/listings/listing_published_screen.dart';
 import '../../features/business/listings/edit_listing_screen.dart';
-import '../../features/business/business_orders_screen.dart';
+import '../../features/business/orders/vendor_orders_screen.dart';
+import '../../features/business/orders/vendor_order_detail_screen.dart';
+import '../../features/business/orders/verify_pickup_screen.dart';
+import '../../features/business/orders/pickup_confirmed_screen.dart';
 import '../../features/business/analytics_screen.dart';
 import '../../features/business/create_business_screen.dart';
 import '../../features/business/verification/application_status_screen.dart';
@@ -207,6 +210,25 @@ final routerProvider = Provider<GoRouter>((ref) {
               listing: state.extra is Map<String, dynamic>
                   ? state.extra as Map<String, dynamic>
                   : null)),
+      GoRoute(
+          path: '/business/orders/verify',
+          builder: (_, __) => const VerifyPickupScreen()),
+      GoRoute(
+        path: '/business/orders/pickup-confirmed',
+        builder: (_, state) {
+          final x = state.extra is Map ? Map<String, dynamic>.from(state.extra as Map) : <String, dynamic>{};
+          final order = x['order'] is Map ? Map<String, dynamic>.from(x['order'] as Map) : <String, dynamic>{};
+          return PickupConfirmedScreen(order: order, code: x['code']?.toString());
+        },
+      ),
+      GoRoute(
+        path: '/business/orders/:id/verify',
+        builder: (_, state) => VerifyPickupScreen(orderId: state.pathParameters['id']),
+      ),
+      GoRoute(
+        path: '/business/orders/:id',
+        builder: (_, state) => VendorOrderDetailScreen(orderId: state.pathParameters['id']!),
+      ),
       GoRoute(
         path: '/business/listings/:id/edit',
         builder: (_, state) => EditListingScreen(
@@ -392,7 +414,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               builder: (_, __) => const VendorListingsScreen()),
           GoRoute(
               path: '/business/orders',
-              builder: (_, __) => const BusinessOrdersScreen()),
+              builder: (_, __) => const VendorOrdersScreen()),
           GoRoute(
               path: '/business/analytics',
               builder: (_, __) => const AnalyticsScreen()),

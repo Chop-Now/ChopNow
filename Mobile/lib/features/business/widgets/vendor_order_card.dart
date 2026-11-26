@@ -4,6 +4,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../../core/utils/order_helpers.dart';
 import '../../../core/utils/vendor_dashboard.dart' show groupedNumber, orderEarnings;
 import '../../../core/utils/vendor_order_display.dart';
+import '../../../core/utils/vendor_order_view.dart';
 import '../../../ui/cn_tokens.dart';
 import '../../../ui/widgets/cn_button.dart';
 import '../../profile/account_kit.dart';
@@ -18,6 +19,7 @@ class VendorOrderCard extends StatelessWidget {
     required this.onAction,
     required this.onOpen,
     this.showSecondary = true,
+    this.acceptOpensDetails = false,
   });
 
   final Map<String, dynamic> order;
@@ -27,6 +29,10 @@ class VendorOrderCard extends StatelessWidget {
 
   /// Whether to also offer Decline / Cancel under the main button.
   final bool showSecondary;
+
+  /// In the order list a new order's button opens the details ("View and
+  /// accept") so the shop sees what it is accepting.
+  final bool acceptOpensDetails;
 
   @override
   Widget build(BuildContext context) {
@@ -85,7 +91,29 @@ class VendorOrderCard extends StatelessWidget {
           Text('Customer: ${customerLabel(order)} • ${agoLabel(created, now)}',
               style: CnText.labelMd.copyWith(
                   color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Icon(isDeliveryOrder(order) ? Symbols.electric_bike : Symbols.storefront,
+                  size: 18, color: CnColors.onSurfaceVariant),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(fulfillmentLine(order, now),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: CnText.labelMd.copyWith(color: CnColors.onSurface)),
+              ),
+              if (pickupCodeOf(order) != null && '${order['status']}' == 'ready_for_pickup')
+                Container(
+                  margin: const EdgeInsets.only(left: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration:
+                      BoxDecoration(color: CnColors.surfaceContainer, borderRadius: BorderRadius.circular(CnRadius.full)),
+                  child: Text('CODE: ${pickupCodeOf(order)}', style: CnText.labelSm.copyWith(color: CnColors.primary)),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -106,8 +134,9 @@ class VendorOrderCard extends StatelessWidget {
           if (primary.isNotEmpty) ...[
             const SizedBox(height: 12),
             CnButton.filled(
-              label: vendorActionLabel(primary.first),
-              leading: switch (primary.first) {
+              label: (acceptOpensDetails && isNew) ? 'View and accept' : vendorActionLabel(primary.first),
+              trailing: (acceptOpensDetails && isNew) ? Symbols.arrow_forward : null,
+              leading: (acceptOpensDetails && isNew) ? null : switch (primary.first) {
                 VendorAction.accept || VendorAction.startPreparing => Symbols.skillet,
                 VendorAction.verifyPickup => Symbols.qr_code_scanner,
                 VendorAction.sendOut => Symbols.local_shipping,
@@ -117,7 +146,7 @@ class VendorOrderCard extends StatelessWidget {
               background: isNew ? CnColors.secondaryContainer : CnColors.forest,
               foreground: isNew ? CnColors.primaryContainer : CnColors.onPrimary,
               shadow: const [],
-              onPressed: () => onAction(primary.first),
+              onPressed: (acceptOpensDetails && isNew) ? onOpen : () => onAction(primary.first),
             ),
           ],
           if (showSecondary && secondary.isNotEmpty) ...[

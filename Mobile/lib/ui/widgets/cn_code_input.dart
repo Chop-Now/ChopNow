@@ -20,6 +20,7 @@ class CnCodeInput extends StatefulWidget {
     this.onChanged,
     this.onCompleted,
     this.semanticLabel = '6 digit code',
+    this.alphanumeric = false,
   });
 
   final TextEditingController controller;
@@ -30,6 +31,10 @@ class CnCodeInput extends StatefulWidget {
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onCompleted;
   final String semanticLabel;
+
+  /// Letters and digits (a pickup code), not just digits. Typed letters are
+  /// shown in capitals.
+  final bool alphanumeric;
 
   @override
   State<CnCodeInput> createState() => _CnCodeInputState();
@@ -103,14 +108,19 @@ class _CnCodeInputState extends State<CnCodeInput> {
                     focusNode: _focus,
                     enabled: widget.enabled,
                     autofocus: widget.autofocus,
-                    keyboardType: TextInputType.number,
+                    keyboardType: widget.alphanumeric ? TextInputType.visiblePassword : TextInputType.number,
+                    textCapitalization: widget.alphanumeric ? TextCapitalization.characters : TextCapitalization.none,
                     textInputAction: TextInputAction.done,
                     autofillHints: const [AutofillHints.oneTimeCode],
                     enableInteractiveSelection: false,
                     showCursor: false,
                     maxLength: widget.length,
                     inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
+                      if (widget.alphanumeric) ...[
+                        FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9]')),
+                        const _UpperCase(),
+                      ] else
+                        FilteringTextInputFormatter.digitsOnly,
                       LengthLimitingTextInputFormatter(widget.length),
                     ],
                     onChanged: _changed,
@@ -157,4 +167,12 @@ class _Box extends StatelessWidget {
       ),
     );
   }
+}
+
+class _UpperCase extends TextInputFormatter {
+  const _UpperCase();
+
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) =>
+      newValue.copyWith(text: newValue.text.toUpperCase());
 }
