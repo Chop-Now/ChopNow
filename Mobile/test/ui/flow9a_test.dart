@@ -309,7 +309,11 @@ void main() {
       await tapIt(t, find.textContaining('I confirm that all information'));
       await t.runAsync(() async {
         await t.tap(find.text('Submit for review'));
-        await Future<void>.delayed(const Duration(milliseconds: 300));
+        // Wait for the upload to reach the fake server (real time, so a busy machine
+        // does not make this flaky), for up to 10 s.
+        for (var i = 0; i < 200 && _sent('POST', AppEndpoints.businessKyc('b1')).isEmpty; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        }
       });
       await settle(t);
 
@@ -342,7 +346,7 @@ void main() {
       await tapIt(t, find.textContaining('I confirm that all information'));
       await t.runAsync(() async {
         await t.tap(find.text('Submit for review'));
-        await Future<void>.delayed(const Duration(milliseconds: 300));
+        await Future<void>.delayed(const Duration(milliseconds: 1000));
       });
       await settle(t);
       expect(find.text('Please upload one verification document.'), findsOneWidget);
@@ -365,7 +369,7 @@ void main() {
       await tapIt(t, find.textContaining('I confirm that all information'));
       await t.runAsync(() async {
         await t.tap(find.text('Submit for review'));
-        await Future<void>.delayed(const Duration(milliseconds: 200));
+        await Future<void>.delayed(const Duration(milliseconds: 1000));
       });
       await settle(t);
       expect(find.textContaining('shop location'), findsWidgets);

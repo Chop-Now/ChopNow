@@ -189,6 +189,29 @@ void main() {
       SystemEvents.sessionExpired = null;
     });
 
+    test('a read that times out while the server wakes is tried once more', () async {
+      final adapter = _TimeoutThenOk();
+      ApiClient.instance.httpClientAdapter = adapter;
+      final res = await ApiClient.instance.get('/listings');
+      expect(res.statusCode, 200);
+      expect(adapter.calls, 2);
+      expect(unreachable, 0);
+    });
+
+    test('a write that times out is never repeated (no double payment or order)', () async {
+      final adapter = _TimeoutThenOk();
+      ApiClient.instance.httpClientAdapter = adapter;
+      await expectLater(ApiClient.instance.post('/orders', data: {}), throwsA(isA<DioException>()));
+      expect(adapter.calls, 1);
+    });
+
+    test('a read that keeps timing out gives up after the one retry', () async {
+      final adapter = _TimeoutThenOk(okAfter: 99);
+      ApiClient.instance.httpClientAdapter = adapter;
+      await expectLater(ApiClient.instance.get('/listings'), throwsA(isA<DioException>()));
+      expect(adapter.calls, 2);
+    });
+
     test('a 503 with maintenanceMode raises the maintenance state', () async {
       ApiClient.instance.httpClientAdapter = FakeHttpClientAdapter(
           (o) async => const FakeResponse(503, {'message': 'Platform is currently under maintenance.', 'maintenanceMode': true}));
@@ -244,5 +267,27 @@ class _Throwing implements HttpClientAdapter {
   @override
   Future<ResponseBody> fetch(RequestOptions options, Stream<List<int>>? requestStream, Future<void>? cancelFuture) {
     throw DioException(requestOptions: options, type: type, error: 'no route to host');
+  }
+}
+
+/// Times out on the first [okAfter] calls, then answers 200.
+class _TimeoutThenOk implements HttpClientAdapter {
+  _TimeoutThenOk({this.okAfter = 1});
+
+  final int okAfter;
+  int calls = 0;
+
+  @override
+  void close({bool force = false}) {}
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions options, Stream<List<int>>? requestStream, Future<void>? cancelFuture) async {
+    calls++;
+    if (calls <= okAfter) {
+      throw DioException(requestOptions: options, type: DioExceptionType.connectionTimeout);
+    }
+    return ResponseBody.fromString('{}', 200, headers: {
+      Headers.contentTypeHeader: ['application/json'],
+    });
   }
 }

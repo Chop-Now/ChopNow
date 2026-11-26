@@ -40,6 +40,22 @@ class ApiClient {
           return handler.next(options);
         },
         onError: (error, handler) async {
+          // A hosting server that has been asleep takes 30-50 s to wake, so the first
+          // read after a quiet spell can time out while it is still starting. Reads are
+          // safe to repeat: try a timed-out GET once more before giving up. (Writes are
+          // never repeated here: a payment or order must not be sent twice.)
+          if (error.requestOptions.method == 'GET' &&
+              error.requestOptions.extra['retriedAfterTimeout'] != true &&
+              (error.type == DioExceptionType.connectionTimeout ||
+                  error.type == DioExceptionType.receiveTimeout)) {
+            try {
+              error.requestOptions.extra['retriedAfterTimeout'] = true;
+              return handler.resolve(await dio.fetch(error.requestOptions));
+            } on DioException catch (e) {
+              return handler.next(e);
+            }
+          }
+
           // Tell the app what the server (or the network) is saying, so it can
           // show the maintenance or offline screen instead of a bare error.
           final body = error.response?.data;
