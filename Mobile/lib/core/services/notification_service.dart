@@ -54,7 +54,7 @@ class NotificationService {
       // ── 4. Get & cache the FCM token ─────────────────────────────────────────
       try {
         _fcmToken = await _messaging.getToken();
-        if (kDebugMode) debugPrint('FCM Token: $_fcmToken');
+        if (kDebugMode) debugPrint('FCM token obtained (${_fcmToken?.length ?? 0} chars)');
       } catch (e) {
         if (kDebugMode) debugPrint('Failed to get FCM token: $e');
       }
@@ -80,7 +80,7 @@ class NotificationService {
         });
       }
     } else if (kDebugMode) {
-      debugPrint('Skipping FCM setup on iOS (no Push Notifications entitlement).');
+      if (kDebugMode) debugPrint('Skipping FCM setup on iOS (no Push Notifications entitlement).');
     }
 
     // ── 9. Initialize local notifications ────────────────────────────────────

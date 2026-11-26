@@ -4,19 +4,18 @@ import 'package:chopnow/core/system/system_state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'helpers/fake_dio_adapter.dart';
 import 'helpers/fake_firebase.dart';
 import 'helpers/fake_secure_storage.dart';
 
-AppUser _user() => AppUser(
+AppUser _user() => const AppUser(
       id: 'u1',
       firstName: 'Ama',
       lastName: 'K',
       email: 'a@b.rw',
       phone: '0788000000',
-      roles: const ['consumer'],
+      roles: ['consumer'],
       activeRole: 'consumer',
-      addresses: const [],
+      addresses: [],
     );
 
 void main() {

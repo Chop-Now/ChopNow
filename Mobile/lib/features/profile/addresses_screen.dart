@@ -82,7 +82,7 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
         return [locations.first.longitude, locations.first.latitude];
       }
     } catch (e) {
-      if (kDebugMode) debugPrint('Geocoding failed for $street, $city: $e');
+      if (kDebugMode) debugPrint('Geocoding failed for a saved address');
     }
     return null;
   }

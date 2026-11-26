@@ -22,11 +22,18 @@ class AppLinks {
       ? 'https://play.google.com/store/apps/details?id=com.chopnow.chopnow'
       : website;
 
-  /// Opens [url] in the person's browser (or mail app for mailto:).
-  static Future<void> open(String url) async {
-    final uri = Uri.parse(url);
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
+  /// Opens [url] in the person's browser (or the mail / phone / SMS / maps app).
+  ///
+  /// Returns whether something opened. It launches directly instead of asking
+  /// `canLaunchUrl` first: on Android 11+ that check says "no" for every scheme
+  /// not listed in the manifest `<queries>`, which made Call / Email / Directions
+  /// do nothing. A phone with no app for the link (a tablet with no dialler) gives
+  /// false rather than an exception.
+  static Future<bool> open(String url) async {
+    try {
+      return await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+    } catch (_) {
+      return false;
     }
   }
 }

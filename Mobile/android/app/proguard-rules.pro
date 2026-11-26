@@ -11,4 +11,4 @@
 -dontwarn io.socket.**
 
 # Keep model classes (avoiding reflection errors if compiled with shrinking/obfuscation)
--keep class com.chopnow.app.models.** { *; }
+-keep class com.chopnow.chopnow.** { *; }
