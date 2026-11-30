@@ -853,7 +853,7 @@ void main() {
         'otp': '123456',
         'newPassword': 'Abcdefg1',
       });
-      expect(find.text('Password reset'), findsOneWidget);
+      expect(find.text('PASSWORD RESET.'), findsOneWidget);
       expect(
         find.text('You can now log in with your new password.'),
         findsOneWidget,
