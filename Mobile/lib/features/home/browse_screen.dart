@@ -1,147 +1,150 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../../core/providers/auth_provider.dart';
+import '../../core/providers/cart_provider.dart';
 import '../../ui/cn_tokens.dart';
+import '../../ui/widgets/cn_guest_sheet.dart';
+import '../../ui/widgets/cn_header_panel.dart';
 import 'browse_view_toggle.dart';
-import 'discovery_header.dart';
 import 'discovery_providers.dart';
 
-/// Browse (Stitch: "Shop surplus food deals"): a tile for each category. A tile
-/// opens that category's deals.
+/// Browse (design C3): a Moringa header with the cart and a search box, the
+/// List | Map switch, and a photo tile for each category. A tile opens that
+/// category's deals.
 class BrowseScreen extends ConsumerWidget {
   const BrowseScreen({super.key});
 
-  /// Each tile's colours, all from the brand palette with cream text on top.
-  static const _tints = <(Color, Color)>[
-    (CnColors.forest, CnColors.forestLight),
-    (CnColors.forestLight, CnColors.primaryContainer),
-    (CnColors.onSecondaryContainer, Color(0xFF8A6500)),
-    (CnColors.tertiaryContainer, Color(0xFF8A2A12)),
-    (CnColors.primary, CnColors.forest),
-    (CnColors.forestDark, CnColors.forestLight),
+  /// Tile colour, label colour and photo for each category, in order.
+  static const _tiles = <_TileStyle>[
+    _TileStyle(CnColors.secondaryContainer, CnColors.primaryContainer,
+        'assets/images/hero_bread.jpg', 'Bakery & Breads'),
+    _TileStyle(CnColors.primaryContainer, CnColors.inverseOnSurface,
+        'assets/images/hero_veg.jpg', 'Organic Veggies'),
+    _TileStyle(CnColors.tertiaryContainer, CnColors.inverseOnSurface,
+        'assets/images/hero_bag.jpg', 'Fresh Fruits'),
+    _TileStyle(CnColors.surfaceContainerHigh, CnColors.primaryContainer,
+        'assets/images/hero_pastry.jpg', 'Dairy Products'),
+    _TileStyle(CnColors.primaryContainer, CnColors.inverseOnSurface,
+        'assets/images/hero_bowl.jpg', 'Instant Food'),
+    _TileStyle(CnColors.secondaryContainer, CnColors.primaryContainer,
+        'assets/images/hero_bread.jpg', 'Drinks'),
   ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Six photo tiles in a grid, then the seventh as a wide banner.
-    final grid = kCategoryChips.take(6).toList();
-    final wide = kCategoryChips.length > 6 ? kCategoryChips[6] : null;
+    final signedIn = ref.watch(authProvider) is AuthAuthenticated;
+    final cartCount = ref.watch(cartCountProvider);
+
+    // Tiles follow the design's order (bakery first); the wide banner is the
+    // grains category.
+    final byLabel = {for (final c in kCategoryChips) c.label: c};
+    final grid = [
+      for (final t in _tiles)
+        if (byLabel[t.label] != null) (byLabel[t.label]!, t),
+    ];
+    final wide = byLabel['Grains & Cereals'];
 
     void open(CategoryChip c) => context.push('/browse/category', extra: c.label);
 
     return Scaffold(
       backgroundColor: CnColors.surface,
-      body: Column(
+      body: ListView(
+        padding: EdgeInsets.zero,
         children: [
-          const DiscoveryHeader(title: 'Browse'),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(
-                CnSpace.margin,
-                CnSpace.md,
-                CnSpace.margin,
-                CnSpace.lg,
+          CnHeaderPanel(
+            logoLeading: true,
+            trailing: [
+              CnHeaderCircle(
+                icon: Symbols.shopping_bag,
+                label: cartCount == 0
+                    ? 'Cart'
+                    : 'Cart ($cartCount ${cartCount == 1 ? 'item' : 'items'})',
+                badge: cartCount,
+                onTap: () => signedIn
+                    ? context.push('/cart')
+                    : showGuestPrompt(context),
               ),
-              children: [
-                Text(
-                  'Shop surplus food deals',
-                  style: CnText.displayMd.copyWith(color: CnColors.primary),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  "Explore today's rescued surplus from top bakeries, "
-                  'groceries & cafes across Kigali.',
-                  style: CnText.bodyMd.copyWith(
-                    color: CnColors.onSurfaceVariant,
-                    fontWeight: FontWeight.w400,
+            ],
+            headline: 'Browse',
+            headlineSize: 46,
+            subtitle: 'Shop surplus food deals',
+            rings: false,
+            bottomPadding: 22,
+            bottom: Semantics(
+              button: true,
+              label: 'Search all surplus categories',
+              excludeSemantics: true,
+              onTap: () => context.push('/search'),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => context.push('/search'),
+                child: Container(
+                  height: 52,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  decoration: BoxDecoration(
+                    color: CnColors.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(CnRadius.md),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Symbols.search,
+                        size: 24,
+                        color: CnColors.primaryContainer,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'Search all surplus categories',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: CnText.bodyLg
+                              .copyWith(color: CnColors.onSurfaceVariant),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: CnSpace.md),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              CnSpace.margin - 4,
+              16,
+              CnSpace.margin - 4,
+              CnSpace.lg,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
                 Align(
-                  alignment: Alignment.centerLeft,
+                  alignment: Alignment.centerRight,
                   child: BrowseViewToggle(
                     mapSelected: false,
                     onList: () {},
                     onMap: () => context.go('/browse/map'),
                   ),
                 ),
-                const SizedBox(height: CnSpace.md),
-                Semantics(
-                  button: true,
-                  label: 'Search all surplus categories',
-                  excludeSemantics: true,
-                  onTap: () => context.push('/search'),
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => context.push('/search'),
-                    child: Container(
-                      height: 52,
-                      padding: const EdgeInsets.only(left: 16, right: 8),
-                      decoration: BoxDecoration(
-                        color: CnColors.surfaceContainer,
-                        borderRadius: BorderRadius.circular(CnRadius.full),
-                        boxShadow: CnShadow.sm,
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Symbols.search,
-                            size: 22,
-                            color: CnColors.onSurfaceVariant,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              'Search all surplus categories...',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: CnText.bodyMd.copyWith(
-                                color: CnColors.onSurfaceVariant
-                                    .withValues(alpha: 0.7),
-                                fontWeight: FontWeight.w400,
-                              ),
-                            ),
-                          ),
-                          Container(
-                            width: 36,
-                            height: 36,
-                            decoration: const BoxDecoration(
-                              color: CnColors.surfaceContainerLowest,
-                              shape: BoxShape.circle,
-                              boxShadow: CnShadow.sm,
-                            ),
-                            child: const Icon(
-                              Symbols.tune,
-                              size: 20,
-                              color: CnColors.primary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: CnSpace.md),
-                Text(
-                  'All Categories',
-                  style: CnText.titleSm.copyWith(color: CnColors.primary),
-                ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 16),
                 for (var i = 0; i < grid.length; i += 2) ...[
-                  if (i > 0) const SizedBox(height: 14),
+                  if (i > 0) const SizedBox(height: 12),
                   Row(
                     children: [
-                      for (var j = i; j < i + 2; j++) ...[
-                        if (j > i) const SizedBox(width: 14),
+                      for (var j = i; j < math.min(i + 2, grid.length); j++) ...[
+                        if (j > i) const SizedBox(width: 12),
                         Expanded(
                           child: AspectRatio(
-                            aspectRatio: 4 / 5,
+                            aspectRatio: 171 / 150,
                             child: _CategoryTile(
-                              chip: grid[j],
-                              tint: _tints[j % _tints.length],
-                              onTap: () => open(grid[j]),
+                              chip: grid[j].$1,
+                              style: grid[j].$2,
+                              onTap: () => open(grid[j].$1),
                             ),
                           ),
                         ),
@@ -150,7 +153,7 @@ class BrowseScreen extends ConsumerWidget {
                   ),
                 ],
                 if (wide != null) ...[
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 12),
                   _WideTile(chip: wide, onTap: () => open(wide)),
                 ],
               ],
@@ -162,15 +165,23 @@ class BrowseScreen extends ConsumerWidget {
   }
 }
 
+class _TileStyle {
+  const _TileStyle(this.fill, this.ink, this.photo, this.label);
+  final Color fill;
+  final Color ink;
+  final String photo;
+  final String label;
+}
+
 class _CategoryTile extends StatelessWidget {
   const _CategoryTile({
     required this.chip,
-    required this.tint,
+    required this.style,
     required this.onTap,
   });
 
   final CategoryChip chip;
-  final (Color, Color) tint;
+  final _TileStyle style;
   final VoidCallback onTap;
 
   @override
@@ -185,65 +196,42 @@ class _CategoryTile extends StatelessWidget {
         onTap: onTap,
         child: Container(
           clipBehavior: Clip.antiAlias,
-          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: CnShadow.sm,
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [tint.$1, tint.$2],
-            ),
+            color: style.fill,
+            borderRadius: BorderRadius.circular(CnRadius.lg),
           ),
           child: Stack(
             children: [
-              // A soft oversized emoji stands in for the category photo.
               Positioned(
-                top: -6,
-                right: -4,
-                child: Opacity(
-                  opacity: 0.9,
-                  child: Text(
-                    chip.emoji,
-                    style: const TextStyle(fontSize: 56, height: 1),
+                top: 0,
+                right: 0,
+                width: 112,
+                height: 100,
+                child: ClipRRect(
+                  borderRadius: const BorderRadius.only(
+                    bottomLeft: Radius.circular(56),
+                  ),
+                  child: Image.asset(
+                    style.photo,
+                    fit: BoxFit.cover,
+                    excludeFromSemantics: true,
+                    gaplessPlayback: true,
                   ),
                 ),
               ),
-              Align(
-                alignment: Alignment.bottomLeft,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      chip.label,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: CnText.titleSm.copyWith(
-                        color: CnColors.cream,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'Explore',
-                          style: CnText.labelSm.copyWith(
-                            color: CnColors.primaryFixed,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        const Icon(
-                          Symbols.arrow_forward,
-                          size: 14,
-                          color: CnColors.primaryFixed,
-                        ),
-                      ],
-                    ),
-                  ],
+              Positioned(
+                left: 14,
+                right: 14,
+                bottom: 14,
+                child: Text(
+                  chip.label.toUpperCase(),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: CnText.antonCustom(
+                    size: 22,
+                    line: 22,
+                    color: style.ink,
+                  ),
                 ),
               ),
             ],
@@ -271,66 +259,35 @@ class _WideTile extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: Container(
-          constraints: const BoxConstraints(minHeight: 160),
-          clipBehavior: Clip.antiAlias,
-          padding: const EdgeInsets.all(16),
+          constraints: const BoxConstraints(minHeight: 100),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: CnShadow.sm,
-            gradient: const LinearGradient(
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
-              colors: [CnColors.forest, CnColors.forestLight],
-            ),
+            color: CnColors.primaryContainer,
+            borderRadius: BorderRadius.circular(CnRadius.lg),
           ),
-          child: Stack(
+          child: Row(
             children: [
-              Positioned(
-                right: 0,
-                top: 0,
-                child: Text(chip.emoji, style: const TextStyle(fontSize: 64, height: 1)),
-              ),
-              Align(
-                alignment: Alignment.bottomLeft,
-                child: Padding(
-                  padding: const EdgeInsets.only(right: 56),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        chip.label,
-                        style: CnText.headlineMd.copyWith(color: CnColors.cream),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      chip.label.toUpperCase(),
+                      style: CnText.antonCustom(
+                        size: 28,
+                        line: 30,
+                        color: CnColors.secondaryContainer,
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Local rice, millet, whole oats & dried legumes',
-                        style: CnText.bodyMd.copyWith(
-                          color: CnColors.primaryFixed,
-                          fontWeight: FontWeight.w400,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
-              Positioned(
-                right: 0,
-                bottom: 0,
-                child: Container(
-                  width: 36,
-                  height: 36,
-                  decoration: const BoxDecoration(
-                    color: CnColors.secondaryContainer,
-                    shape: BoxShape.circle,
-                    boxShadow: CnShadow.md,
-                  ),
-                  child: const Icon(
-                    Symbols.arrow_forward,
-                    size: 20,
-                    color: CnColors.onSecondaryContainer,
-                  ),
-                ),
+              const SizedBox(width: 12),
+              const Icon(
+                Symbols.arrow_forward,
+                size: 26,
+                color: CnColors.secondaryContainer,
               ),
             ],
           ),

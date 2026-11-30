@@ -23,7 +23,23 @@ Workflow per screen
 
 Status (update as you go)
 - [x] Tokens (`lib/ui/cn_tokens.dart`), fonts, bottom nav, logo font
-- [ ] Shared widgets (button, text field, banner, listing cards, headers)
-- [ ] A start  [ ] B auth  [ ] C discovery  [ ] D cart+payment  [ ] E orders  [ ] F impact  [ ] G notifications
+- [x] Shared: CnButton (.cta yellow / .dark moringa+yellow arrow / .outlined), CnTextField (white, 1px sand, r14), CnFormPage (coloured header panel + eyebrow + Anton headline + step bars), CnBanner (.success yellow / .error / .info cream), CnRuleGrid, CnCheckBox, CnCodeInput, CnRings, CnHeroPhoto, CnPageDots
+- [ ] Shared still to do: listing cards (CnDealCard/CnNearbyCard), CnGuestSheet, sheet/dialog kit
+- [x] A start (A1-A3)  [x] B auth (B1-B8; B9 Session ended is with Flow K)  [ ] C discovery  [ ] D cart+payment  [ ] E orders  [ ] F impact  [ ] G notifications
 - [ ] H profile+help  [ ] I vendor  [ ] J rider  [ ] K system  [ ] L sheets  [ ] M dialogs
 - [ ] Final: full test suite, flutter analyze, release builds (Android appbundle, iOS config), device checks, store readiness
+
+Lessons / gotchas (read before continuing)
+- Shell heredocs with big Dart text break (`unexpected EOF`): write patch scripts + Dart tails with the Write tool into `tool/_x.py` /
+  `tool/_x.dart.txt`, run them, delete them. In Python, a Dart `
+` must be built with `chr(92)+'n'` (or a `@@NL@@` placeholder).
+- Anton text is UPPERCASE in the design: pass literal uppercase strings (tests find them uppercase, e.g. `find.text('GOOD FOOD,
+NOT WASTE.')`).
+  Anton has NO emoji glyphs: never put an emoji in Anton text.
+- Tests: `tester.ensureVisible` does not pump; every use is now followed by `await t.pump();` (long forms put buttons below the fold).
+- Golden tests need hero photos pre-decoded: `test/helpers/precache.dart` -> `precacheBrandImages(tester)`.
+- Measure the design with `python tool/rows.py <ID> x0 x1 y0 y1` (content bands in 390-wide px) and `python tool/anton.py "TEXT"`
+  (Anton em width; font size = measured width / em). Compare with `python tool/compare.py <ID> <golden.png>`.
+- Measured sizes: display headline 50px (onboarding/welcome 58), auth header headline 46 (42 on account steps) lh .956, Home hero 36/34,
+  eyebrow = JetBrains Mono 11px tracking .2em, body 16/24, buttons 54 tall r16, inputs 52 tall r14 border #E6D9BC.
+- CnFormPage `fillBody:true` only for short pages (choose role, verify email); long forms scroll normally.

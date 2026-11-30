@@ -6,6 +6,24 @@ import '../models/listing_model.dart';
 String formatRwf(num amount) =>
     'RWF ${NumberFormat.decimalPattern('en').format(amount.round())}';
 
+/// "6,000": an amount with thousands separators and no currency, for the
+/// struck-through old price.
+String formatPlainAmount(num amount) =>
+    NumberFormat.decimalPattern('en').format(amount.round());
+
+/// "5 to 7pm" / "5:30 to 7pm" / "9am to 12pm": a pickup window in plain words.
+String _windowWords(DateTime from, DateTime until) {
+  String hour(DateTime d, {required bool withSuffix}) {
+    final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
+    final m = d.minute == 0 ? '' : ':${d.minute.toString().padLeft(2, '0')}';
+    final suffix = d.hour < 12 ? 'am' : 'pm';
+    return withSuffix ? '$h$m$suffix' : '$h$m';
+  }
+
+  final sameHalf = (from.hour < 12) == (until.hour < 12);
+  return '${hour(from, withSuffix: !sameHalf)} to ${hour(until, withSuffix: true)}';
+}
+
 /// Text the discovery cards show for a [Listing]. Kept out of the widgets so
 /// the rules (what counts as "ending soon", how a distance reads) are tested
 /// on their own.
@@ -89,6 +107,29 @@ extension ListingDisplay on Listing {
     return from == null
         ? 'Pickup until ${t(until)}'
         : 'Pickup ${t(from)} – ${t(until)}';
+  }
+
+  /// "Pickup today, 5 to 7pm" / "Pickup tomorrow, 9am to 12pm" / "Pickup Sat 12 Dec,
+  /// 5 to 7pm": the window in plain words, in the phone's local time. With no
+  /// start it reads "Pickup today until 7pm".
+  String? pickupSentence(DateTime now) {
+    final until = endsAt?.toLocal();
+    if (until == null) return null;
+    final from = availableFrom?.toLocal();
+    final today = DateTime(now.year, now.month, now.day);
+    final day = DateTime(until.year, until.month, until.day);
+    final diff = day.difference(today).inDays;
+    final when = diff == 0
+        ? 'today'
+        : diff == 1
+            ? 'tomorrow'
+            : DateFormat('EEE d MMM', 'en').format(until);
+    if (from == null) {
+      final h = until.hour % 12 == 0 ? 12 : until.hour % 12;
+      final m = until.minute == 0 ? '' : ':${until.minute.toString().padLeft(2, '0')}';
+      return 'Pickup $when until $h$m${until.hour < 12 ? 'am' : 'pm'}';
+    }
+    return 'Pickup $when, ${_windowWords(from, until)}';
   }
 
   /// "0.8 km" or "350 m"; null when the phone's position is unknown.

@@ -17,6 +17,7 @@ import '../../ui/cn_tokens.dart';
 import '../../ui/widgets/cn_button.dart';
 import '../../ui/widgets/cn_guest_sheet.dart';
 import '../../ui/widgets/cn_listing_cards.dart';
+import '../../ui/widgets/cn_logo.dart';
 import 'discovery_providers.dart';
 import 'listing_actions.dart';
 
@@ -47,8 +48,9 @@ String? defaultArea(AppUser? user) {
   return area.toLowerCase() == 'kigali' ? null : area;
 }
 
-/// Home (Stitch: "1. Home"): where you are, a search box, your impact, the
-/// categories, deals about to end and everything near you.
+/// Home (design C1): a Moringa header with where you are and the search box,
+/// the "Ready to rescue good food today?" headline, a location note, your
+/// impact, the categories, deals about to end and everything near you.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key, this.clock = DateTime.now});
 
@@ -112,97 +114,84 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           orElse: () => false,
         );
 
-    final name = user?.firstName.trim() ?? '';
-    final greeting =
-        name.isEmpty ? '${greetingFor(now)} \u{1F44B}' : '${greetingFor(now)}, $name \u{1F44B}';
-
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-        statusBarBrightness: Brightness.light,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
       ),
       child: Scaffold(
         backgroundColor: CnColors.surface,
-        body: Column(
-          children: [
-            _HomeHeader(user: user),
-            Expanded(
-              child: RefreshIndicator(
-                color: CnColors.primary,
-                onRefresh: _refresh,
-                child: ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.only(top: 8, bottom: 24),
+        body: RefreshIndicator(
+          color: CnColors.primary,
+          onRefresh: _refresh,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.zero,
+            children: [
+              _HomeHeader(user: user),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  CnSpace.margin - 4,
+                  22,
+                  CnSpace.margin - 4,
+                  0,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: CnSpace.margin,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            greeting,
-                            style: CnText.displayMd.copyWith(
-                              color: CnColors.primary,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Ready to rescue good food today?',
-                            style: CnText.bodyMd.copyWith(
-                              color: CnColors.onSurfaceVariant,
-                              fontWeight: FontWeight.w400,
-                            ),
-                          ),
-                          const SizedBox(height: CnSpace.lg),
-                          _SearchRow(
-                            onSearch: () => context.push('/search'),
-                            onFilter: () =>
-                                context.push('/search', extra: 'filters'),
-                          ),
-                          const SizedBox(height: CnSpace.lg),
-                          _ImpactBanner(onTap: () => context.go('/impact')),
-                          const SizedBox(height: CnSpace.lg),
-                          Text(
-                            'Categories',
-                            style: CnText.headlineMd.copyWith(
-                              color: CnColors.primary,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                        ],
+                    Text(
+                      greetingFor(now).toUpperCase(),
+                      style: CnText.monoCustom(
+                        size: 11,
+                        line: 14,
+                        tracking: 0.2,
+                        color: CnColors.tertiaryContainer,
                       ),
                     ),
-                    _CategoryChips(
-                      selected: selected,
-                      onSelected: (label) => ref
-                          .read(selectedCategoryProvider.notifier)
-                          .state = selected == label ? 'All' : label,
-                    ),
-                    const SizedBox(height: CnSpace.lg),
-                    ...async.when(
-                      loading: () => [const _HomeSkeleton()],
-                      error: (_, __) => [
-                        _HomeError(onRetry: _refresh),
-                      ],
-                      data: (raw) => _sections(
-                        context,
-                        raw.map(_parse).toList(),
-                        now: now,
-                        favourites: favourites,
-                        noLocation: noLocation,
-                        categoryActive: selected != 'All',
-                        area: defaultArea(user) ?? 'Kigali',
+                    const SizedBox(height: 10),
+                    Text(
+                      'READY TO RESCUE GOOD FOOD TODAY?',
+                      style: CnText.antonCustom(
+                        size: 36,
+                        line: 34,
+                        color: CnColors.primaryContainer,
                       ),
                     ),
+                    if (noLocation) ...[
+                      const SizedBox(height: 22),
+                      _LocationNote(
+                        onTap: () => context.push('/location/off'),
+                      ),
+                    ],
+                    const SizedBox(height: 22),
+                    _ImpactBanner(onTap: () => context.go('/impact')),
+                    const SizedBox(height: 22),
                   ],
                 ),
               ),
-            ),
-          ],
+              _CategoryChips(
+                selected: selected,
+                onSelected: (label) => ref
+                    .read(selectedCategoryProvider.notifier)
+                    .state = label == 'All' || selected == label ? 'All' : label,
+              ),
+              const SizedBox(height: 24),
+              ...async.when(
+                loading: () => [const _HomeSkeleton()],
+                error: (_, __) => [_HomeError(onRetry: _refresh)],
+                data: (raw) => _sections(
+                  context,
+                  raw.map(_parse).toList(),
+                  now: now,
+                  favourites: favourites,
+                  noLocation: noLocation,
+                  categoryActive: selected != 'All',
+                ),
+              ),
+              const SizedBox(height: 24),
+            ],
+          ),
         ),
       ),
     );
@@ -215,7 +204,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     required Set<String> favourites,
     required bool noLocation,
     required bool categoryActive,
-    required String area,
   }) {
     if (all.isEmpty) {
       return [
@@ -247,24 +235,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return [
       if (endingShown.isNotEmpty) ...[
         _SectionTitle(
-          icon: Symbols.timer,
-          iconColor: CnColors.tertiaryContainer,
           title: 'Ending soon',
-          trailing: CnInlineLink(
-            label: 'See all',
-            color: CnColors.secondary,
-            style: CnText.labelMd,
-            onTap: () => context.go('/browse'),
-          ),
+          linkLabel: 'See all',
+          onLink: () => context.go('/browse'),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 14),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           clipBehavior: Clip.none,
-          padding: const EdgeInsets.symmetric(
-            horizontal: CnSpace.margin,
-            vertical: 4,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: CnSpace.margin - 4),
           child: IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -278,75 +257,33 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     onFavourite: () => toggleListingFavourite(context, ref, l),
                     onAdd: () => addListingToCart(context, ref, l),
                   ),
-                  if (l != endingShown.last) const SizedBox(width: 16),
+                  if (l != endingShown.last) const SizedBox(width: 14),
                 ],
               ],
             ),
           ),
         ),
-        const SizedBox(height: CnSpace.lg),
+        const SizedBox(height: 28),
       ],
       _SectionTitle(
-        icon: Symbols.near_me,
-        iconColor: CnColors.primary,
         title: 'Near you',
-        trailing: Flexible(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: noLocation ? () => context.push('/location/off') : null,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: noLocation ? 44 : 0),
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: Text(
-                  noLocation ? 'Location is off' : '$area area',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: CnText.labelSm.copyWith(
-                    color: noLocation ? CnColors.secondary : CnColors.onSurfaceVariant,
-                    fontWeight: FontWeight.w500,
-                    decoration: noLocation ? TextDecoration.underline : null,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
+        linkLabel: 'See all ${near.length} deals',
+        onLink: () => context.go('/browse'),
       ),
-      if (noLocation)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            CnSpace.margin,
-            6,
-            CnSpace.margin,
-            0,
-          ),
-          child: Text(
-            'Turn on location to see how far each deal is.',
-            style: CnText.labelMd.copyWith(
-              color: CnColors.onSurfaceVariant,
-              fontWeight: FontWeight.w400,
-            ),
-          ),
-        ),
-      const SizedBox(height: 12),
+      const SizedBox(height: 14),
       Padding(
-        padding: const EdgeInsets.symmetric(horizontal: CnSpace.margin),
+        padding: const EdgeInsets.symmetric(horizontal: CnSpace.margin - 4),
         child: Column(
           children: [
             for (final l in nearShown) ...[
               CnNearbyCard(
                 listing: l,
+                now: now,
                 onTap: () => _open(l),
                 onAdd: () => addListingToCart(context, ref, l),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
             ],
-            if (near.length > nearShown.length)
-              CnButton.outlined(
-                label: 'See all ${near.length} deals',
-                onPressed: () => context.go('/browse'),
-              ),
           ],
         ),
       ),
@@ -367,108 +304,44 @@ class _HomeHeader extends ConsumerWidget {
     final signedIn = user != null;
     final area = defaultArea(user);
     final where = area == null ? 'Kigali' : '$area, Kigali';
+    final initials = user == null
+        ? ''
+        : '${user!.firstName.trim().isEmpty ? '' : user!.firstName.trim()[0]}'
+            '${user!.lastName.trim().isEmpty ? '' : user!.lastName.trim()[0]}'
+            .toUpperCase();
+    final insetTop = MediaQuery.of(context).padding.top;
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: CnColors.surface.withValues(alpha: 0.97),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x08000000),
-            offset: Offset(0, 1),
-            blurRadius: 8,
-          ),
-        ],
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: SizedBox(
-          height: 56,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: CnSpace.margin),
-            child: Row(
+    void toLocation() => signedIn
+        ? context.push('/profile/addresses')
+        : showGuestPrompt(context, title: 'Log in to set your location');
+
+    return ColoredBox(
+      color: CnColors.forest,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          CnSpace.margin - 4,
+          insetTop + (insetTop > 0 ? 8 : 13),
+          CnSpace.margin - 4,
+          20,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
               children: [
-                Expanded(
+                const Expanded(
                   child: Align(
                     alignment: Alignment.centerLeft,
-                    child: Semantics(
-                      button: true,
-                      label: 'Select neighbourhood location',
-                      excludeSemantics: true,
-                      onTap: () => signedIn
-                          ? context.push('/profile/addresses')
-                          : showGuestPrompt(
-                              context,
-                              title: 'Log in to set your location',
-                            ),
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => signedIn
-                            ? context.push('/profile/addresses')
-                            : showGuestPrompt(
-                                context,
-                                title: 'Log in to set your location',
-                              ),
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(minHeight: 44),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Symbols.location_on,
-                                size: 22,
-                                color: CnColors.primary,
-                              ),
-                              const SizedBox(width: 4),
-                              Flexible(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Text(
-                                      'DELIVER TO',
-                                      style: CnText.labelSm.copyWith(
-                                        color: CnColors.onSurfaceVariant,
-                                        fontSize: 10,
-                                        height: 1.2,
-                                        letterSpacing: 0.05 * 11,
-                                      ),
-                                    ),
-                                    Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Flexible(
-                                          child: Text(
-                                            where,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: CnText.titleSm.copyWith(
-                                              color: CnColors.onSurface,
-                                              fontSize: 15,
-                                              height: 1.2,
-                                            ),
-                                          ),
-                                        ),
-                                        const Icon(
-                                          Symbols.keyboard_arrow_down,
-                                          size: 18,
-                                          color: CnColors.onSurfaceVariant,
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: CnLogoLockup(fontSize: 24, textColor: Colors.white),
                     ),
                   ),
                 ),
-                _HeaderIcon(
+                _HeaderCircle(
                   icon: Symbols.notifications,
                   label: 'Notifications',
-                  dot: unread > 0,
+                  badge: unread,
                   onTap: () => signedIn
                       ? context.push('/notifications')
                       : showGuestPrompt(
@@ -476,7 +349,8 @@ class _HomeHeader extends ConsumerWidget {
                           title: 'Log in to see notifications',
                         ),
                 ),
-                _HeaderIcon(
+                const SizedBox(width: 10),
+                _HeaderCircle(
                   icon: Symbols.shopping_bag,
                   label: cartCount == 0
                       ? 'Cart'
@@ -486,56 +360,134 @@ class _HomeHeader extends ConsumerWidget {
                       ? context.push('/cart')
                       : showGuestPrompt(context),
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(width: 10),
                 Semantics(
                   button: true,
                   label: signedIn ? 'Profile' : 'Log in',
                   excludeSemantics: true,
-                  onTap: () =>
-                      signedIn ? context.go('/profile') : context.go('/auth/login'),
+                  onTap: () => signedIn
+                      ? context.go('/profile')
+                      : context.go('/auth/login'),
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: () => signedIn
                         ? context.go('/profile')
                         : context.go('/auth/login'),
                     child: Container(
-                      width: 32,
-                      height: 32,
+                      width: 44,
+                      height: 44,
+                      alignment: Alignment.center,
                       decoration: const BoxDecoration(
-                        color: CnColors.primary,
+                        color: CnColors.secondaryContainer,
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(
-                        Symbols.person,
-                        size: 18,
-                        color: CnColors.onPrimary,
-                      ),
+                      child: initials.isEmpty
+                          ? const Icon(
+                              Symbols.person,
+                              size: 22,
+                              color: CnColors.primaryContainer,
+                            )
+                          : Text(
+                              initials,
+                              style: CnText.antonCustom(
+                                size: 18,
+                                line: 20,
+                                color: CnColors.primaryContainer,
+                              ),
+                            ),
                     ),
                   ),
                 ),
               ],
             ),
-          ),
+            const SizedBox(height: 18),
+            Semantics(
+              button: true,
+              label: 'Select neighbourhood location',
+              excludeSemantics: true,
+              onTap: toLocation,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: toLocation,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Symbols.location_on,
+                      size: 26,
+                      weight: 500,
+                      color: CnColors.secondaryContainer,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'DELIVER TO',
+                            style: CnText.monoCustom(
+                              size: 11,
+                              line: 14,
+                              tracking: 0.2,
+                              color: CnColors.secondaryContainer,
+                            ),
+                          ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  where,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: CnText.custom(
+                                    size: 20,
+                                    line: 26,
+                                    weight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              const Icon(
+                                Symbols.keyboard_arrow_down,
+                                size: 22,
+                                color: Colors.white,
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            _SearchRow(
+              onSearch: () => context.push('/search'),
+              onFilter: () => context.push('/search', extra: 'filters'),
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-class _HeaderIcon extends StatelessWidget {
-  const _HeaderIcon({
+/// A 44px outlined circle with an icon and an optional yellow count badge.
+class _HeaderCircle extends StatelessWidget {
+  const _HeaderCircle({
     required this.icon,
     required this.label,
     required this.onTap,
     this.badge = 0,
-    this.dot = false,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
   final int badge;
-  final bool dot;
 
   @override
   Widget build(BuildContext context) {
@@ -548,20 +500,31 @@ class _HeaderIcon extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: SizedBox(
-          width: 44,
-          height: 44,
+          width: 48,
+          height: 48,
           child: Stack(
+            clipBehavior: Clip.none,
             alignment: Alignment.center,
             children: [
-              Icon(icon, size: 24, color: CnColors.onSurface),
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: CnColors.inverseOnSurface.withValues(alpha: 0.28),
+                  ),
+                ),
+                child: Icon(icon, size: 22, color: CnColors.inverseOnSurface),
+              ),
               if (badge > 0)
                 Positioned(
-                  top: 6,
-                  right: 4,
+                  top: -2,
+                  right: -2,
                   child: Container(
-                    constraints: const BoxConstraints(minWidth: 18),
-                    height: 18,
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    constraints: const BoxConstraints(minWidth: 20),
+                    height: 20,
+                    padding: const EdgeInsets.symmetric(horizontal: 5),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: CnColors.secondaryContainer,
@@ -569,25 +532,12 @@ class _HeaderIcon extends StatelessWidget {
                     ),
                     child: Text(
                       badge > 99 ? '99+' : '$badge',
-                      style: CnText.labelSm.copyWith(
-                        fontSize: 10,
-                        height: 1,
-                        color: CnColors.onSecondaryContainer,
+                      style: CnText.custom(
+                        size: 12,
+                        line: 14,
+                        weight: FontWeight.w700,
+                        color: CnColors.primaryContainer,
                       ),
-                    ),
-                  ),
-                ),
-              if (dot)
-                Positioned(
-                  top: 10,
-                  right: 11,
-                  child: Container(
-                    width: 9,
-                    height: 9,
-                    decoration: BoxDecoration(
-                      color: CnColors.orange,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: CnColors.surface, width: 1.5),
                     ),
                   ),
                 ),
@@ -599,7 +549,7 @@ class _HeaderIcon extends StatelessWidget {
   }
 }
 
-// ── Search, impact, categories ────────────────────────────────────────────────
+// ── Search, notes, impact, categories ─────────────────────────────────────────
 class _SearchRow extends StatelessWidget {
   const _SearchRow({required this.onSearch, required this.onFilter});
 
@@ -613,37 +563,34 @@ class _SearchRow extends StatelessWidget {
         Expanded(
           child: Semantics(
             button: true,
-            label: 'Search bakeries, meals and groceries',
+            label: 'Search food and shops',
             excludeSemantics: true,
             onTap: onSearch,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: onSearch,
               child: Container(
-                height: 52,
+                height: 50,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 decoration: BoxDecoration(
-                  color: CnColors.surfaceContainer,
-                  borderRadius: BorderRadius.circular(CnRadius.full),
-                  boxShadow: CnShadow.sm,
+                  color: CnColors.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(CnRadius.md),
                 ),
                 child: Row(
                   children: [
                     const Icon(
                       Symbols.search,
-                      size: 22,
-                      color: CnColors.onSurfaceVariant,
+                      size: 24,
+                      color: CnColors.primaryContainer,
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        'Search bakeries, meals and groceries',
+                        'Search food and shops',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: CnText.bodyMd.copyWith(
-                          color: CnColors.onSurfaceVariant
-                              .withValues(alpha: 0.7),
-                          fontWeight: FontWeight.w400,
+                        style: CnText.bodyLg.copyWith(
+                          color: CnColors.onSurfaceVariant,
                         ),
                       ),
                     ),
@@ -653,7 +600,7 @@ class _SearchRow extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 10),
         Semantics(
           button: true,
           label: 'Filter listings',
@@ -663,20 +610,125 @@ class _SearchRow extends StatelessWidget {
             behavior: HitTestBehavior.opaque,
             onTap: onFilter,
             child: Container(
-              width: 52,
-              height: 52,
+              width: 50,
+              height: 50,
               decoration: const BoxDecoration(
-                color: CnColors.surfaceContainerLowest,
+                color: CnColors.secondaryContainer,
                 shape: BoxShape.circle,
-                boxShadow: CnShadow.sm,
               ),
-              child: const Icon(Symbols.tune, size: 22, color: CnColors.primary),
+              child: const Icon(
+                Symbols.tune,
+                size: 24,
+                color: CnColors.primaryContainer,
+              ),
             ),
           ),
         ),
       ],
     );
   }
+}
+
+/// "Location is off." note with a dashed Pepper outline (design C1).
+class _LocationNote extends StatelessWidget {
+  const _LocationNote({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Location is off. Turn on location to see how far each deal is.',
+      excludeSemantics: true,
+      onTap: onTap,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: CustomPaint(
+          painter: const _DashedRRect(
+            color: CnColors.tertiaryContainer,
+            radius: CnRadius.md,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+            child: Row(
+              children: [
+                const Icon(
+                  Symbols.location_on,
+                  size: 24,
+                  color: CnColors.tertiaryContainer,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text.rich(
+                    TextSpan(
+                      style: CnText.custom(
+                        size: 16,
+                        line: 22,
+                        color: CnColors.primaryContainer,
+                      ),
+                      children: [
+                        TextSpan(
+                          text: 'Location is off.',
+                          style: CnText.custom(
+                            size: 16,
+                            line: 22,
+                            weight: FontWeight.w700,
+                            color: CnColors.primaryContainer,
+                          ),
+                        ),
+                        const TextSpan(
+                          text: ' Turn on location to see how far each deal is.',
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Icon(
+                  Symbols.chevron_right,
+                  size: 24,
+                  color: CnColors.primaryContainer,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DashedRRect extends CustomPainter {
+  const _DashedRRect({required this.color, required this.radius});
+
+  final Color color;
+  final double radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rrect = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      Radius.circular(radius),
+    ).deflate(0.75);
+    final path = Path()..addRRect(rrect);
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    for (final metric in path.computeMetrics()) {
+      var d = 0.0;
+      while (d < metric.length) {
+        canvas.drawPath(metric.extractPath(d, d + 5), paint);
+        d += 9;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedRRect old) =>
+      old.color != color || old.radius != radius;
 }
 
 class _ImpactBanner extends StatelessWidget {
@@ -695,61 +747,55 @@ class _ImpactBanner extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(14, 18, 18, 18),
           decoration: BoxDecoration(
-            color: CnColors.primaryContainer,
-            borderRadius: BorderRadius.circular(CnRadius.lg),
-            boxShadow: CnShadow.sm,
+            color: CnColors.secondaryContainer,
+            borderRadius: BorderRadius.circular(CnRadius.xl - 4),
           ),
           child: Row(
             children: [
               Container(
-                width: 44,
-                height: 44,
+                width: 60,
+                height: 60,
                 decoration: const BoxDecoration(
-                  color: CnColors.secondaryContainer,
+                  color: CnColors.primaryContainer,
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
                   Symbols.eco,
-                  size: 24,
-                  color: CnColors.onSecondaryContainer,
+                  size: 30,
+                  color: CnColors.secondaryContainer,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'See your impact',
-                      style: CnText.titleSm.copyWith(
-                        color: CnColors.surfaceContainerLowest,
+                      'SEE YOUR IMPACT',
+                      style: CnText.antonCustom(
+                        size: 26,
+                        line: 28,
+                        color: CnColors.primaryContainer,
                       ),
                     ),
                     Text(
                       'Your meals rescued and food saved',
-                      style: CnText.labelSm.copyWith(
-                        color: CnColors.surfaceVariant.withValues(alpha: 0.9),
-                        fontWeight: FontWeight.w500,
+                      style: CnText.custom(
+                        size: 16,
+                        line: 22,
+                        color: CnColors.primaryContainer,
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 12),
-              Container(
-                width: 36,
-                height: 36,
-                decoration: const BoxDecoration(
-                  color: CnColors.primary,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Symbols.arrow_forward,
-                  size: 20,
-                  color: CnColors.surfaceContainerLowest,
-                ),
+              const SizedBox(width: 8),
+              const Icon(
+                Symbols.arrow_forward,
+                size: 26,
+                color: CnColors.primaryContainer,
               ),
             ],
           ),
@@ -767,22 +813,19 @@ class _CategoryChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final labels = ['All', for (final c in kCategoryChips) c.label];
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(
-        horizontal: CnSpace.margin,
-        vertical: 4,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: CnSpace.margin - 4),
       child: Row(
         children: [
-          for (final c in kCategoryChips) ...[
+          for (final label in labels) ...[
             _Chip(
-              emoji: c.emoji,
-              label: c.label,
-              selected: selected == c.label,
-              onTap: () => onSelected(c.label),
+              label: label,
+              selected: selected == label,
+              onTap: () => onSelected(label),
             ),
-            if (c != kCategoryChips.last) const SizedBox(width: 10),
+            if (label != labels.last) const SizedBox(width: 10),
           ],
         ],
       ),
@@ -792,13 +835,11 @@ class _CategoryChips extends StatelessWidget {
 
 class _Chip extends StatelessWidget {
   const _Chip({
-    required this.emoji,
     required this.label,
     required this.selected,
     required this.onTap,
   });
 
-  final String emoji;
   final String label;
   final bool selected;
   final VoidCallback onTap;
@@ -817,25 +858,27 @@ class _Chip extends StatelessWidget {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
           height: 44,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: selected ? CnColors.primary : CnColors.surfaceContainer,
+            color: selected
+                ? CnColors.primaryContainer
+                : CnColors.surfaceContainerLowest,
             borderRadius: BorderRadius.circular(CnRadius.full),
+            border: Border.all(
+              color: selected
+                  ? CnColors.primaryContainer
+                  : CnColors.outlineVariant,
+            ),
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(emoji, style: const TextStyle(fontSize: 16, height: 1)),
-              const SizedBox(width: 8),
-              Text(
-                label,
-                style: CnText.labelMd.copyWith(
-                  color: selected
-                      ? CnColors.secondaryContainer
-                      : CnColors.onSurface,
-                ),
-              ),
-            ],
+          child: Text(
+            label,
+            style: CnText.custom(
+              size: 16,
+              line: 20,
+              weight: FontWeight.w600,
+              color: selected ? Colors.white : CnColors.primaryContainer,
+            ),
           ),
         ),
       ),
@@ -845,34 +888,43 @@ class _Chip extends StatelessWidget {
 
 class _SectionTitle extends StatelessWidget {
   const _SectionTitle({
-    required this.icon,
-    required this.iconColor,
     required this.title,
-    required this.trailing,
+    required this.linkLabel,
+    required this.onLink,
   });
 
-  final IconData icon;
-  final Color iconColor;
   final String title;
-  final Widget trailing;
+  final String linkLabel;
+  final VoidCallback onLink;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: CnSpace.margin),
+      padding: const EdgeInsets.symmetric(horizontal: CnSpace.margin - 4),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Icon(icon, size: 20, color: iconColor),
-          const SizedBox(width: 6),
-          Text(
-            title,
-            style: CnText.headlineMd.copyWith(
-              color: CnColors.primary,
-              fontWeight: FontWeight.w700,
+          Expanded(
+            child: Text(
+              title.toUpperCase(),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: CnText.antonCustom(
+                size: 28,
+                line: 30,
+                color: CnColors.primaryContainer,
+              ),
             ),
           ),
-          const Spacer(),
-          trailing,
+          CnInlineLink(
+            label: linkLabel,
+            style: CnText.custom(
+              size: 16,
+              line: 20,
+              weight: FontWeight.w700,
+            ).copyWith(decoration: TextDecoration.underline),
+            onTap: onLink,
+          ),
         ],
       ),
     );
@@ -889,24 +941,28 @@ class _HomeSkeleton extends StatelessWidget {
           height: h,
           width: w,
           decoration: BoxDecoration(
-            color: CnColors.surfaceContainer,
+            color: CnColors.surfaceContainerHigh,
             borderRadius: BorderRadius.circular(CnRadius.lg),
           ),
         );
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: CnSpace.margin),
+      padding: const EdgeInsets.symmetric(horizontal: CnSpace.margin - 4),
       child: ExcludeSemantics(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            block(22, w: 140),
-            const SizedBox(height: 12),
-            Row(children: [Expanded(child: block(250)), const SizedBox(width: 16), block(250, w: 60)]),
-            const SizedBox(height: 24),
-            block(22, w: 110),
-            const SizedBox(height: 12),
-            block(150),
+            block(26, w: 150),
             const SizedBox(height: 14),
+            Row(children: [
+              Expanded(child: block(224)),
+              const SizedBox(width: 14),
+              block(224, w: 60),
+            ]),
+            const SizedBox(height: 28),
+            block(26, w: 120),
+            const SizedBox(height: 14),
+            block(150),
+            const SizedBox(height: 12),
             block(150),
           ],
         ),
@@ -930,10 +986,15 @@ class _HomeError extends StatelessWidget {
           const Icon(Symbols.cloud_off, size: 48, color: CnColors.outline),
           const SizedBox(height: 12),
           Text(
-            'We could not load deals',
-            style: CnText.headlineMd.copyWith(color: CnColors.primary),
+            'WE COULD NOT LOAD DEALS',
+            textAlign: TextAlign.center,
+            style: CnText.antonCustom(
+              size: 26,
+              line: 28,
+              color: CnColors.primaryContainer,
+            ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 8),
           Text(
             'Check your connection and try again.',
             textAlign: TextAlign.center,
@@ -968,10 +1029,15 @@ class _HomeEmpty extends StatelessWidget {
           const Icon(Symbols.shopping_basket, size: 48, color: CnColors.outline),
           const SizedBox(height: 12),
           Text(
-            filtered ? 'Nothing in this category' : 'No deals right now',
-            style: CnText.headlineMd.copyWith(color: CnColors.primary),
+            filtered ? 'NOTHING IN THIS CATEGORY' : 'NO DEALS RIGHT NOW',
+            textAlign: TextAlign.center,
+            style: CnText.antonCustom(
+              size: 26,
+              line: 28,
+              color: CnColors.primaryContainer,
+            ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 8),
           Text(
             filtered
                 ? 'Try another category to see more surplus food.'

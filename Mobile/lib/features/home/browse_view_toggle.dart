@@ -26,10 +26,10 @@ class BrowseViewToggle extends StatelessWidget {
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: translucent
-            ? CnColors.surfaceContainerLowest.withValues(alpha: 0.92)
-            : CnColors.surfaceContainer,
+            ? CnColors.surfaceContainerLowest.withValues(alpha: 0.95)
+            : CnColors.surfaceContainerLow,
         borderRadius: BorderRadius.circular(CnRadius.full),
-        boxShadow: translucent ? CnShadow.sm : null,
+        border: Border.all(color: CnColors.outlineVariant),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -77,12 +77,11 @@ class _Segment extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: Container(
-          constraints: const BoxConstraints(minHeight: 40, minWidth: 80),
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+          constraints: const BoxConstraints(minHeight: 40, minWidth: 76),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
           decoration: BoxDecoration(
-            color: selected ? CnColors.primary : Colors.transparent,
+            color: selected ? CnColors.primaryContainer : Colors.transparent,
             borderRadius: BorderRadius.circular(CnRadius.full),
-            boxShadow: selected ? CnShadow.sm : null,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -90,11 +89,12 @@ class _Segment extends StatelessWidget {
             children: [
               Icon(icon,
                   size: 18,
-                  color: selected ? CnColors.onPrimary : CnColors.onSurfaceVariant),
+                  color: selected ? Colors.white : CnColors.primaryContainer),
               const SizedBox(width: 6),
               Text(label,
-                  style: CnText.labelMd.copyWith(
-                    color: selected ? CnColors.onPrimary : CnColors.onSurfaceVariant,
+                  style: CnText.labelLg.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: selected ? Colors.white : CnColors.primaryContainer,
                   )),
             ],
           ),

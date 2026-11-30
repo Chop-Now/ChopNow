@@ -45,50 +45,93 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(listingsProvider);
-    final favourites = ref.watch(favouriteIdsProvider);
     final now = widget.clock();
 
     return Scaffold(
       backgroundColor: CnColors.surface,
       body: Column(
         children: [
-          DiscoveryHeader(title: widget.category, back: true, showSearch: true),
+          DiscoveryHeader(title: widget.category, back: true),
           Expanded(
             child: RefreshIndicator(
               color: CnColors.primary,
               onRefresh: () async => ref.refresh(listingsProvider.future),
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.only(top: 8, bottom: 32),
+                padding: const EdgeInsets.only(top: 16, bottom: 32),
                 children: [
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: CnSpace.margin),
-                    child: Row(
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: CnSpace.margin - 4,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _SortChip(
-                          value: _sort,
-                          onChanged: (s) => setState(() => _sort = s),
+                        GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => context.canPop()
+                              ? context.pop()
+                              : context.go('/browse'),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 32),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Symbols.arrow_back,
+                                  size: 18,
+                                  color: CnColors.primaryContainer,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  'Back to Browse categories',
+                                  style: CnText.bodySemibold.copyWith(
+                                    color: CnColors.primaryContainer,
+                                    fontWeight: FontWeight.w700,
+                                    decoration: TextDecoration.underline,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                        const SizedBox(width: 8),
-                        _ToggleChip(
-                          label: 'Under 2,500 RWF',
-                          on: _underPrice,
-                          onTap: () => setState(() => _underPrice = !_underPrice),
+                        const SizedBox(height: 8),
+                        Text(
+                          widget.category.toUpperCase(),
+                          style: CnText.antonCustom(
+                            size: 44,
+                            line: 44,
+                            color: CnColors.primaryContainer,
+                          ),
                         ),
-                        const SizedBox(width: 8),
-                        _ToggleChip(
-                          label: 'Within 3 km',
-                          icon: Symbols.near_me,
-                          on: _within,
-                          onTap: () => setState(() => _within = !_within),
+                        const SizedBox(height: 16),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
+                          children: [
+                            _SortChip(
+                              value: _sort,
+                              onChanged: (s) => setState(() => _sort = s),
+                            ),
+                            _ToggleChip(
+                              label: 'Under 2,500 RWF',
+                              on: _underPrice,
+                              onTap: () =>
+                                  setState(() => _underPrice = !_underPrice),
+                            ),
+                            _ToggleChip(
+                              label: 'Within 3 km',
+                              on: _within,
+                              onTap: () => setState(() => _within = !_within),
+                            ),
+                          ],
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(height: 12),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: CnSpace.margin),
+                    padding: const EdgeInsets.symmetric(horizontal: CnSpace.margin - 4),
                     child: async.when(
                       loading: () => const _Skeleton(),
                       error: (_, __) => _Message(
@@ -126,35 +169,14 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
                         }
                         return Column(
                           children: [
-                            for (var i = 0; i < items.length; i += 2) ...[
-                              if (i > 0) const SizedBox(height: 12),
-                              IntrinsicHeight(
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                                  children: [
-                                    for (var j = i; j < i + 2; j++) ...[
-                                      if (j > i) const SizedBox(width: 12),
-                                      Expanded(
-                                        child: j < items.length
-                                            ? CnResultCard(
-                                                listing: items[j],
-                                                now: now,
-                                                favourite: favourites
-                                                    .contains(items[j].id),
-                                                onTap: () => context.push(
-                                                    '/listings/${items[j].id}'),
-                                                onFavourite: () =>
-                                                    toggleListingFavourite(
-                                                        context, ref, items[j]),
-                                                onAdd: () => addListingToCart(
-                                                    context, ref, items[j]),
-                                              )
-                                            : const SizedBox.shrink(),
-                                      ),
-                                    ],
-                                  ],
-                                ),
+                            for (final l in items) ...[
+                              CnNearbyCard(
+                                listing: l,
+                                now: now,
+                                onTap: () => context.push('/listings/${l.id}'),
+                                onAdd: () => addListingToCart(context, ref, l),
                               ),
+                              const SizedBox(height: 12),
                             ],
                           ],
                         );
@@ -201,21 +223,23 @@ class _SortChip extends StatelessWidget {
       ],
       child: Container(
         height: 44,
-        padding: const EdgeInsets.only(left: 16, right: 10),
+        padding: const EdgeInsets.only(left: 18, right: 12),
         decoration: BoxDecoration(
           color: CnColors.primaryContainer,
           borderRadius: BorderRadius.circular(CnRadius.full),
-          boxShadow: CnShadow.sm,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Sort: ${value.label}',
-              style: CnText.labelMd.copyWith(color: CnColors.onPrimary),
+              value.label,
+              style: CnText.labelLg.copyWith(
+                color: Colors.white,
+                fontWeight: FontWeight.w600,
+              ),
             ),
-            const SizedBox(width: 4),
-            const Icon(Symbols.keyboard_arrow_down, size: 18, color: CnColors.onPrimary),
+            const SizedBox(width: 6),
+            const Icon(Symbols.keyboard_arrow_down, size: 20, color: Colors.white),
           ],
         ),
       ),
@@ -228,13 +252,11 @@ class _ToggleChip extends StatelessWidget {
     required this.label,
     required this.on,
     required this.onTap,
-    this.icon,
   });
 
   final String label;
   final bool on;
   final VoidCallback onTap;
-  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -250,29 +272,22 @@ class _ToggleChip extends StatelessWidget {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
           height: 44,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 18),
           decoration: BoxDecoration(
-            color: on ? CnColors.primary : CnColors.surfaceContainerLow,
+            color: on ? CnColors.primaryContainer : CnColors.surfaceContainerLowest,
             borderRadius: BorderRadius.circular(CnRadius.full),
-            border: on
-                ? null
-                : Border.all(color: CnColors.outlineVariant.withValues(alpha: 0.4)),
+            border: Border.all(
+              color: on ? CnColors.primaryContainer : CnColors.outlineVariant,
+            ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (icon != null) ...[
-                Icon(
-                  icon,
-                  size: 16,
-                  color: on ? CnColors.secondaryContainer : CnColors.onSurface,
-                ),
-                const SizedBox(width: 4),
-              ],
               Text(
                 label,
-                style: CnText.labelMd.copyWith(
-                  color: on ? CnColors.secondaryContainer : CnColors.onSurface,
+                style: CnText.labelLg.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: on ? Colors.white : CnColors.primaryContainer,
                 ),
               ),
             ],
@@ -332,7 +347,7 @@ class _Message extends StatelessWidget {
         const SizedBox(height: 32),
         Icon(icon, size: 48, color: CnColors.outline),
         const SizedBox(height: 12),
-        Text(title, textAlign: TextAlign.center, style: CnText.headlineMd.copyWith(color: CnColors.primary)),
+        Text(title.toUpperCase(), textAlign: TextAlign.center, style: CnText.antonCustom(size: 26, line: 28, color: CnColors.primaryContainer)),
         const SizedBox(height: 4),
         Text(body, textAlign: TextAlign.center, style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
         const SizedBox(height: 20),

@@ -3,17 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../cn_tokens.dart';
+import 'cn_header_panel.dart';
 import 'cn_logo.dart';
 import 'cn_rings.dart';
 
-/// Colour of the big header panel on the sign-up, login and reset screens.
-enum CnHeaderTone {
-  /// Moringa panel, cream headline, yellow eyebrow.
-  moringa,
-
-  /// Now Yellow panel, Moringa headline and eyebrow.
-  yellow,
-}
+export 'cn_header_panel.dart' show CnHeaderTone;
 
 /// Page frame for the sign-up, login and reset screens (design B1-B9):
 /// a coloured header panel (white back button, centred logo, a mono eyebrow, an

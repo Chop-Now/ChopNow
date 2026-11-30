@@ -18,6 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../helpers/discovery_kit.dart';
 import '../helpers/fake_secure_storage.dart';
 import '../helpers/load_fonts.dart';
+import '../helpers/precache.dart';
 import '../helpers/screen_harness.dart';
 
 /// Visual snapshots of flow 3 (discovery) at the Stitch frame width (390).
@@ -87,6 +88,7 @@ void main() {
         ),
       );
       await settle(tester);
+      await precacheBrandImages(tester);
       await act?.call(tester);
       await settle(tester);
       await expectLater(
