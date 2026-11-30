@@ -405,9 +405,13 @@ class _MiniBadge extends StatelessWidget {
                       const Icon(Symbols.check_circle,
                           size: 14, fill: 1, color: CnColors.primary),
                       const SizedBox(width: 4),
-                      Text('Earned',
-                          style:
-                              CnText.labelSm.copyWith(color: CnColors.primary)),
+                      Flexible(
+                        child: Text('Earned',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: CnText.labelSm
+                                .copyWith(color: CnColors.primary)),
+                      ),
                     ],
                   ),
                 )

@@ -302,11 +302,16 @@ class _ContactScreenState extends ConsumerState<ContactScreen> {
                     Text('Message',
                         style:
                             CnText.labelMd.copyWith(color: CnColors.primary)),
-                    const Spacer(),
-                    Text('Minimum $contactMessageMin characters',
-                        style: CnText.labelSm.copyWith(
-                            color: CnColors.onSurfaceVariant,
-                            fontWeight: FontWeight.w500)),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text('Minimum $contactMessageMin characters',
+                          textAlign: TextAlign.end,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: CnText.labelSm.copyWith(
+                              color: CnColors.onSurfaceVariant,
+                              fontWeight: FontWeight.w500)),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 6),

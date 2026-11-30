@@ -121,7 +121,7 @@ void main() {
         review('r4', 3, comment: 'Had to wait at the counter.', name: 'Jean', ago: const Duration(days: 3)),
       ];
       await open(t, const VendorReviewsScreen(clock: clock));
-      expect(find.text('Customer Reviews'), findsOneWidget);
+      expect(find.text('CUSTOMER REVIEWS'), findsOneWidget);
       expect(find.text('4.3'), findsOneWidget); // (5+5+4+3)/4 = 4.25 -> 4.3
       expect(find.text('4 verified reviews'), findsOneWidget);
       expect(find.text('50%'), findsOneWidget); // five-star share
@@ -253,7 +253,7 @@ void main() {
 
     testWidgets('Month: the totals, the bars and the best week', (t) async {
       await open(t, const VendorAnalyticsScreen());
-      expect(find.text('Analytics'), findsOneWidget);
+      expect(find.text('ANALYTICS'), findsOneWidget);
       expect(find.text('Brioche Artisan Bakery'), findsOneWidget);
       expect(find.text('Live Shop'), findsOneWidget);
       expect(find.text('248,500'), findsOneWidget);
@@ -325,7 +325,7 @@ void main() {
   group('Shop profile', () {
     testWidgets('starts with what is on file', (t) async {
       await open(t, const ShopProfileScreen(clock: clock));
-      expect(find.text('Shop profile'), findsOneWidget);
+      expect(find.text('SHOP PROFILE'), findsOneWidget);
       final fields = t.widgetList<TextField>(find.byType(TextField)).toList();
       expect(fields[0].controller!.text, 'Brioche Artisan Bakery');
       expect(fields[1].controller!.text, '788 345 678');
@@ -402,7 +402,7 @@ void main() {
         for (final d in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']) {'day': d, 'from': '00:00', 'to': '23:59', 'closed': false},
       ]);
       await open(t, const VendorMoreScreen(clock: clock));
-      expect(find.text('More & Settings'), findsOneWidget);
+      expect(find.text('MORE & SETTINGS'), findsOneWidget);
       expect(find.text('Brioche Artisan Bakery'), findsOneWidget);
       expect(find.text('Verified'), findsOneWidget);
       expect(find.text('Bakery • KG 9 Ave, Kigali'), findsOneWidget);

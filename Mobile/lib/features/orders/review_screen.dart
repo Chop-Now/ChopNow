@@ -370,7 +370,9 @@ class _Stars extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         for (var i = 1; i <= 5; i++)
@@ -401,6 +403,7 @@ class _Stars extends StatelessWidget {
             ),
           ),
       ],
+    ),
     );
   }
 }

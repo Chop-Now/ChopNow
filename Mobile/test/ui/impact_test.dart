@@ -195,7 +195,7 @@ void main() {
 
     testWidgets('month view: bars, totals and the CO2e so far', (t) async {
       await _pump(t, ImpactOverTimeScreen(clock: () => kNow));
-      expect(find.text('Impact Over Time'), findsOneWidget);
+      expect(find.text('IMPACT OVER TIME'), findsOneWidget);
       expect(find.text('Your impact over time'), findsOneWidget);
       expect(find.text('Week'), findsOneWidget);
       expect(find.text('Month'), findsOneWidget);

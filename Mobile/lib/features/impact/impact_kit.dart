@@ -9,11 +9,13 @@ import '../../core/utils/impact_badges.dart';
 import '../../core/utils/impact_series.dart';
 import '../../core/utils/order_display.dart' show dayLabel;
 import '../../ui/cn_tokens.dart';
+import '../../ui/widgets/cn_top_bar.dart';
 import '../../ui/widgets/cn_button.dart';
 
 /// Pieces shared by the Impact screens (Stitch flow 7).
 
-/// Back arrow, the screen's name in the middle, the profile circle on the right.
+/// The Moringa top bar of the Impact screens: back, the logo with the screen's
+/// name as a small caption.
 class ImpactTopBar extends StatelessWidget {
   const ImpactTopBar({super.key, required this.title});
 
@@ -21,85 +23,12 @@ class ImpactTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: CnColors.surface.withValues(alpha: 0.95),
-        boxShadow: const [
-          BoxShadow(
-              color: Color(0x0A000000), offset: Offset(0, 1), blurRadius: 8),
-        ],
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: SizedBox(
-          height: 56,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: CnSpace.margin - 8),
-            child: Row(
-              children: [
-                Semantics(
-                  button: true,
-                  label: 'Go back',
-                  excludeSemantics: true,
-                  onTap: () => _back(context),
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => _back(context),
-                    child: const SizedBox(
-                      width: 48,
-                      height: 48,
-                      child: Icon(Symbols.arrow_back,
-                          size: 24, color: CnColors.primary),
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: CnText.titleSm.copyWith(color: CnColors.primary),
-                  ),
-                ),
-                Semantics(
-                  button: true,
-                  label: 'Profile',
-                  excludeSemantics: true,
-                  onTap: () => context.go('/profile'),
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => context.go('/profile'),
-                    child: const SizedBox(
-                      width: 48,
-                      height: 48,
-                      child: Center(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: CnColors.primary,
-                            shape: BoxShape.circle,
-                          ),
-                          child: SizedBox(
-                            width: 32,
-                            height: 32,
-                            child: Icon(Symbols.person,
-                                size: 18, color: CnColors.onPrimary),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+    return CnTopBar(
+      caption: title,
+      onBack: () =>
+          context.canPop() ? context.pop() : context.go('/impact'),
     );
   }
-
-  void _back(BuildContext context) =>
-      context.canPop() ? context.pop() : context.go('/impact');
 }
 
 /// A white (or tinted) rounded card with the design's soft shadow.

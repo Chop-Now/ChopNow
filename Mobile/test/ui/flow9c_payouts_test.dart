@@ -122,7 +122,7 @@ void main() {
         {'amount': 9000, 'availableAt': '2026-11-28T10:00:00Z'}
       ]);
       await open(t);
-      expect(find.text('Payouts'), findsOneWidget);
+      expect(find.text('PAYOUTS'), findsOneWidget);
       expect(find.text('AVAILABLE FOR PAYOUT'), findsOneWidget);
       expect(find.text('68,400'), findsOneWidget);
       expect(find.text('Pending: 14,200 RWF'), findsOneWidget);

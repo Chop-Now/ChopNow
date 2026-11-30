@@ -698,7 +698,7 @@ void main() {
 
     testWidgets('loads the listing with its status, stock and window', (t) async {
       await open(t, const EditListingScreen(listingId: 'l1', clock: clock));
-      expect(find.text('Edit Listing'), findsOneWidget);
+      expect(find.text('EDIT LISTING'), findsOneWidget);
       expect(find.text('Active • Visible to customers'), findsOneWidget);
       expect(find.text('4'), findsOneWidget);
       expect(find.text('loaves remaining'), findsOneWidget);
@@ -784,7 +784,7 @@ void main() {
 
     testWidgets('Relist needs a stock, then puts it back on sale with a new window', (t) async {
       await open(t, const EditListingScreen(listingId: 'l3', relist: true, clock: clock));
-      expect(find.text('Relist Listing'), findsOneWidget);
+      expect(find.text('RELIST LISTING'), findsOneWidget);
       await tapIt(t, find.text('Relist now'));
       expect(find.text('Set how many you have left (at least 1).'), findsOneWidget);
       expect(_sent('PUT', AppEndpoints.listingById('l3')), isEmpty);

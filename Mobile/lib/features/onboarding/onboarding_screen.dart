@@ -322,14 +322,14 @@ class _MarketArt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FittedBox(
+    return const FittedBox(
       fit: BoxFit.scaleDown,
       child: SizedBox(
         width: 390,
         height: 262,
         child: Stack(
           clipBehavior: Clip.none,
-          children: const [
+          children: [
             CnHeroPhoto(
               asset: 'assets/images/hero_bread.jpg',
               cx: 112,

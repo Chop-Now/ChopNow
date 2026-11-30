@@ -412,7 +412,12 @@ class _RiderDeliveryState extends ConsumerState<RiderDeliveryScreen> {
                 const Icon(Symbols.payments, size: 22, color: CnColors.primaryContainer),
                 const SizedBox(width: 10),
                 Expanded(child: Text('Delivery payout', style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant))),
-                Text('Earn ${groupedNumber(feeOf(d))} RWF', style: CnText.titleSm.copyWith(color: CnColors.primary)),
+                Flexible(
+                  child: Text('Earn ${groupedNumber(feeOf(d))} RWF',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: CnText.titleSm.copyWith(color: CnColors.primary)),
+                ),
               ]),
             ),
             Padding(

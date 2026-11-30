@@ -277,7 +277,7 @@ void main() {
     testWidgets('a new order: items, note, totals, window, customer, payment', (t) async {
       _orders = [vOrder(id: 'p1', status: 'paid', note: 'Please pack in a paper bag')];
       await open(t, const VendorOrderDetailScreen(orderId: 'p1', clock: clock));
-      expect(find.text('Order Details'), findsOneWidget);
+      expect(find.text('ORDER DETAILS'), findsOneWidget);
       expect(find.text('Order #CN-8501'), findsOneWidget);
       expect(find.text('2 Units'), findsOneWidget);
       expect(find.text('Artisanal Sourdough (800g)'), findsOneWidget);
@@ -349,7 +349,7 @@ void main() {
         ])
       ];
       await open(t, const VendorOrderDetailScreen(orderId: 'c1', clock: clock));
-      expect(find.text('Preparing Order'), findsOneWidget);
+      expect(find.text('PREPARING ORDER'), findsOneWidget);
       expect(find.text('Items to Pack'), findsOneWidget);
       expect(find.text('0 of 2 Packed'), findsOneWidget);
       await tapIt(t, find.text('1x Sourdough Loaf'));
@@ -375,7 +375,7 @@ void main() {
     testWidgets('a ready pickup order shows its code and asks to verify, never to send out', (t) async {
       _orders = [vOrder(id: 'r1', status: 'ready_for_pickup')];
       await open(t, const VendorOrderDetailScreen(orderId: 'r1', clock: clock));
-      expect(find.text('Ready for Pickup'), findsOneWidget);
+      expect(find.text('READY FOR PICKUP'), findsOneWidget);
       expect(find.text('A1B2C3'), findsOneWidget);
       expect(find.text('Send out for delivery'), findsNothing);
       await tapIt(t, find.text('Verify pickup'));
@@ -512,7 +512,7 @@ void main() {
 
     testWidgets('Confirm is off until all 6 characters are in', (t) async {
       await open(t, const VerifyPickupScreen());
-      expect(find.text('Verify Pickup'), findsOneWidget);
+      expect(find.text('VERIFY PICKUP'), findsOneWidget);
       expect(find.text('CAMERA ACTIVE'), findsOneWidget);
       await typeCode(t, 'A1B2');
       await t.tap(find.text('Confirm pickup'));

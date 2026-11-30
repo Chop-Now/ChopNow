@@ -5,10 +5,12 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../core/providers/notifications_provider.dart';
 import '../../../ui/cn_tokens.dart';
+import '../../../ui/widgets/cn_header_panel.dart';
 import '../../../ui/widgets/cn_button.dart';
 
-/// The top bar of the vendor tabs (Listings, Orders, Payouts, More): the screen
-/// name on the left, the bell and the account circle on the right.
+/// The header of the vendor tabs (Listings, Orders, Payouts, More): the logo and
+/// the bell on a Moringa panel, then the screen name in Anton with an optional
+/// line of support text.
 class VendorTopBar extends ConsumerWidget {
   const VendorTopBar({super.key, required this.title, this.subtitle});
 
@@ -18,50 +20,21 @@ class VendorTopBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final unread = ref.watch(unreadCountProvider).valueOrNull ?? 0;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: CnColors.surface.withValues(alpha: 0.95),
-        boxShadow: const [BoxShadow(color: Color(0x0A000000), offset: Offset(0, 1), blurRadius: 8)],
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(CnSpace.margin, 8, CnSpace.margin - 8, 8),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: CnText.headlineLg.copyWith(color: CnColors.primary)),
-                    if (subtitle != null)
-                      Text(subtitle!,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: CnText.labelMd.copyWith(
-                              color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
-                  ],
-                ),
-              ),
-              VendorBarIcon(
-                icon: Symbols.notifications,
-                label: 'Notifications',
-                dot: unread > 0,
-                onTap: () => context.push('/notifications'),
-              ),
-              VendorBarIcon(
-                icon: Symbols.person,
-                label: 'More',
-                filled: true,
-                onTap: () => context.go('/business/more'),
-              ),
-            ],
-          ),
+    return CnHeaderPanel(
+      logoLeading: true,
+      rings: false,
+      trailing: [
+        CnHeaderCircle(
+          icon: Symbols.notifications,
+          label: 'Notifications',
+          badge: unread,
+          onTap: () => context.push('/notifications'),
         ),
-      ),
+      ],
+      headline: title,
+      headlineSize: 40,
+      subtitle: subtitle,
+      bottomPadding: 20,
     );
   }
 }

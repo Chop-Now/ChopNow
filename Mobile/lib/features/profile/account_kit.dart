@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../ui/cn_tokens.dart';
+import '../../ui/widgets/cn_top_bar.dart';
 
 /// Pieces shared by the account, notification, help and legal screens
 /// (Stitch flows 8A and 8B).
@@ -31,54 +32,10 @@ class AccountTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: CnColors.surface.withValues(alpha: 0.95),
-        boxShadow: const [
-          BoxShadow(
-              color: Color(0x0A000000), offset: Offset(0, 1), blurRadius: 8),
-        ],
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: SizedBox(
-          height: 56,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: CnSpace.margin - 8),
-            child: Row(
-              children: [
-                Semantics(
-                  button: true,
-                  label: 'Go back',
-                  excludeSemantics: true,
-                  onTap: () => _back(context),
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => _back(context),
-                    child: const SizedBox(
-                      width: 48,
-                      height: 48,
-                      child: Icon(Symbols.arrow_back,
-                          size: 24, color: CnColors.primary),
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: centerTitle ? TextAlign.center : TextAlign.start,
-                    style: CnText.titleSm.copyWith(color: CnColors.primary),
-                  ),
-                ),
-                // Keeps the title centred when there is no action.
-                trailing ?? const SizedBox(width: 48),
-              ],
-            ),
-          ),
-        ),
-      ),
+    return CnTopBar(
+      caption: title,
+      onBack: () => _back(context),
+      trailing: trailing,
     );
   }
 
@@ -113,9 +70,10 @@ class TopBarTextAction extends StatelessWidget {
               textAlign: TextAlign.end,
               maxLines: 2,
               style: CnText.labelMd.copyWith(
+                fontWeight: FontWeight.w700,
                 color: onTap == null
-                    ? CnColors.outline
-                    : CnColors.primaryContainer,
+                    ? CnColors.onPrimaryContainer.withValues(alpha: 0.6)
+                    : CnColors.sunnyYellow,
               ),
             ),
           ),

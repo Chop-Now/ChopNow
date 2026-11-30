@@ -9,120 +9,40 @@ import '../../../core/providers/platform_settings_provider.dart';
 import '../../../core/utils/app_links.dart';
 import '../../../core/utils/order_display.dart';
 import '../../../ui/cn_tokens.dart';
+import '../../../ui/widgets/cn_header_panel.dart' show CnHeaderCircle;
 import '../../../ui/widgets/cn_image.dart';
+import '../../../ui/widgets/cn_top_bar.dart';
 import 'delivery_info_card.dart' show telUri;
 
 /// The small pieces the order screens share (Stitch flow 6): the top bar with
 /// back / help / profile, the status pill, the progress stepper, cards, and
 /// the help sheet.
 
-/// Back arrow on the left; Help and the profile circle on the right.
+/// The Moringa top bar of the order screens: back, the logo with a small
+/// caption ("ORDER CN-20481"), and a Help circle on the right.
 class OrderTopBar extends ConsumerWidget {
-  const OrderTopBar({super.key, this.orderId, this.onBack});
+  const OrderTopBar({super.key, this.orderId, this.onBack, this.caption});
 
   /// The order the Help sheet is about (offers "Report a problem" for it).
   final String? orderId;
   final VoidCallback? onBack;
 
+  /// Mono line under the logo; defaults to "ORDERS".
+  final String? caption;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: CnColors.surface.withValues(alpha: 0.95),
-        boxShadow: const [
-          BoxShadow(color: Color(0x0A000000), offset: Offset(0, 1), blurRadius: 8),
-        ],
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: SizedBox(
-          height: 56,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: CnSpace.margin - 8),
-            child: Row(
-              children: [
-                _RoundIcon(
-                  icon: Symbols.arrow_back,
-                  label: 'Go back',
-                  color: CnColors.onSurface,
-                  onTap: onBack ??
-                      () => context.canPop() ? context.pop() : context.go('/orders'),
-                ),
-                const Spacer(),
-                _RoundIcon(
-                  icon: Symbols.help,
-                  label: 'Help and support',
-                  color: CnColors.onSurfaceVariant,
-                  onTap: () => showOrderHelp(context, orderId: orderId),
-                ),
-                const SizedBox(width: 4),
-                Semantics(
-                  button: true,
-                  label: 'Profile',
-                  excludeSemantics: true,
-                  onTap: () => context.go('/profile'),
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => context.go('/profile'),
-                    child: const SizedBox(
-                      width: 44,
-                      height: 44,
-                      child: Center(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: CnColors.primary,
-                            shape: BoxShape.circle,
-                          ),
-                          child: SizedBox(
-                            width: 32,
-                            height: 32,
-                            child: Icon(Symbols.person,
-                                size: 18, color: CnColors.onPrimary),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-              ],
-            ),
-          ),
-        ),
+    return CnTopBar(
+      caption: caption ?? 'Orders',
+      onBack: onBack ??
+          () => context.canPop() ? context.pop() : context.go('/orders'),
+      trailing: CnHeaderCircle(
+        icon: Symbols.help,
+        label: 'Help and support',
+        onTap: () => showOrderHelp(context, orderId: orderId),
       ),
     );
   }
-}
-
-class _RoundIcon extends StatelessWidget {
-  const _RoundIcon({
-    required this.icon,
-    required this.label,
-    required this.color,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final Color color;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-        button: true,
-        label: label,
-        excludeSemantics: true,
-        onTap: onTap,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          child: SizedBox(
-            width: 44,
-            height: 44,
-            child: Icon(icon, size: 24, color: color),
-          ),
-        ),
-      );
 }
 
 /// A rounded status label ("Ready for pickup", "Completed"...).
