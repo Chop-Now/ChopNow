@@ -363,7 +363,7 @@ void main() {
       _orders = [vOrder(id: 'c1', status: 'preparing')];
       await open(t, const VendorOrderDetailScreen(orderId: 'c1', clock: clock));
       await tapIt(t, find.text('Mark as ready for pickup'));
-      expect(find.text('Everything packed?'), findsOneWidget);
+      expect(find.text('EVERYTHING PACKED?'), findsOneWidget);
       await tapIt(t, find.text('Keep packing'));
       expect(_calls.where((c) => c.method == 'PUT'), isEmpty);
       await tapIt(t, find.text('2x Artisanal Sourdough (800g)'));

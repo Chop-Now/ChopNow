@@ -396,9 +396,9 @@ void main() {
     testWidgets('log out asks first, and Stay signed in keeps you in', (t) async {
       await openProfile(t);
       await tapIt(t, find.text('Log out'));
-      expect(find.text('Log out?'), findsOneWidget);
+      expect(find.text('LOG OUT?'), findsOneWidget);
       await tapIt(t, find.text('Stay signed in'));
-      expect(find.text('Log out?'), findsNothing);
+      expect(find.text('LOG OUT?'), findsNothing);
       expect(find.text('Ama K'), findsOneWidget);
       await closeOrderSocket(t);
     });
@@ -809,7 +809,7 @@ void main() {
       await settle(t);
 
       await tapIt(t, find.text('Register your business'));
-      expect(find.text('Add a business to your account?'), findsOneWidget);
+      expect(find.text('ADD A BUSINESS TO YOUR ACCOUNT?'), findsOneWidget);
       await tapIt(t, find.text('Continue'));
 
       expect((_sent('POST', AppEndpoints.addRole).single.data as Map)['role'], 'business_owner');

@@ -31,7 +31,7 @@ class VendorMoreScreen extends ConsumerWidget {
       builder: (ctx) => AlertDialog(
         backgroundColor: CnColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CnRadius.lg)),
-        title: Text('Log out?', style: CnText.headlineMd.copyWith(color: CnColors.primary)),
+        title: Text('LOG OUT?', style: CnText.antonCustom(size: 26, line: 28, color: CnColors.primaryContainer)),
         content: Text('You will stop getting order alerts for $shopName until you log back in.',
             style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
         actions: [

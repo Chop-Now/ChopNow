@@ -67,7 +67,7 @@ class AppTheme {
           color: CnColors.surfaceContainerLowest,
           elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(14),
             side: const BorderSide(color: CnColors.outlineVariant, width: 1),
           ),
           margin: EdgeInsets.zero,
@@ -80,23 +80,23 @@ class AppTheme {
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(14),
             borderSide: const BorderSide(color: CnColors.outlineVariant),
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(14),
             borderSide: const BorderSide(color: CnColors.outlineVariant),
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(14),
             borderSide: const BorderSide(color: CnColors.primaryContainer, width: 1.5),
           ),
           errorBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(14),
             borderSide: const BorderSide(color: CnColors.error),
           ),
           focusedErrorBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(14),
             borderSide: const BorderSide(color: CnColors.error, width: 1.5),
           ),
           labelStyle: _text.bodyMedium
@@ -113,7 +113,7 @@ class AppTheme {
             elevation: 0,
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
             shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             textStyle: _text.titleMedium?.copyWith(
               fontWeight: FontWeight.w600,
             ),
@@ -127,7 +127,7 @@ class AppTheme {
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
             side: const BorderSide(color: CnColors.primaryContainer),
             shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             textStyle: _text.titleMedium,
           ),
         ),
@@ -179,6 +179,39 @@ class AppTheme {
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           behavior: SnackBarBehavior.floating,
+        ),
+
+        // Dialogs: white card, 20px corners, Anton title (the design's look).
+        dialogTheme: DialogThemeData(
+          backgroundColor: CnColors.surfaceContainerLowest,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          insetPadding:
+              const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(CnRadius.lg),
+          ),
+          titleTextStyle: CnText.antonCustom(
+            size: 26,
+            line: 28,
+            color: CnColors.primaryContainer,
+          ),
+          contentTextStyle:
+              CnText.bodyLg.copyWith(color: CnColors.onSurfaceVariant),
+        ),
+
+        // Bottom sheets: white, 28px top corners.
+        bottomSheetTheme: const BottomSheetThemeData(
+          backgroundColor: CnColors.surfaceContainerLowest,
+          modalBackgroundColor: CnColors.surfaceContainerLowest,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(
+              top: Radius.circular(CnRadius.xl),
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
         ),
 
         pageTransitionsTheme: const PageTransitionsTheme(

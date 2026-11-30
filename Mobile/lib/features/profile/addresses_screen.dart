@@ -303,7 +303,7 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('Delete Address'),
+        title: const Text('DELETE ADDRESS'),
         content: const Text('Remove this address?'),
         actions: [
           TextButton(

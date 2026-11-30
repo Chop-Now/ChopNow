@@ -56,8 +56,8 @@ class _SellSurplusScreenState extends ConsumerState<SellSurplusScreen> {
         backgroundColor: CnColors.surface,
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(CnRadius.lg)),
-        title: Text('Add a business to your account?',
-            style: CnText.headlineMd.copyWith(color: CnColors.primary)),
+        title: Text('ADD A BUSINESS TO YOUR ACCOUNT?',
+            style: CnText.antonCustom(size: 26, line: 28, color: CnColors.primaryContainer)),
         content: Text(
           'You keep your customer account and can switch between customer and '
           'business any time. Next you will add your shop details.',

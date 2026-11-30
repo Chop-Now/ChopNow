@@ -280,7 +280,7 @@ class _EditFormState extends ConsumerState<_EditForm> {
       builder: (ctx) => AlertDialog(
         backgroundColor: CnColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CnRadius.lg)),
-        title: Text('Delete this listing?', style: CnText.headlineMd.copyWith(color: CnColors.primary)),
+        title: Text('DELETE THIS LISTING?', style: CnText.antonCustom(size: 26, line: 28, color: CnColors.primaryContainer)),
         content: Text(
           'It will be removed from customer discovery. Orders already placed still need to be fulfilled. This cannot be undone.',
           style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),

@@ -50,9 +50,9 @@ class _CartScreenState extends ConsumerState<CartScreen> {
       context: context,
       useRootNavigator: false,
       builder: (ctx) => AlertDialog(
-        backgroundColor: CnColors.cream,
+        backgroundColor: CnColors.surfaceContainerLowest,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CnRadius.lg)),
-        title: Text('Clear cart?', style: CnText.headlineMd.copyWith(color: CnColors.primary)),
+        title: Text('CLEAR CART?', style: CnText.antonCustom(size: 26, line: 28, color: CnColors.primaryContainer)),
         content: Text(
           'Remove all items from your cart?',
           style: CnText.bodyMd.copyWith(color: CnColors.onSurface, fontWeight: FontWeight.w400),

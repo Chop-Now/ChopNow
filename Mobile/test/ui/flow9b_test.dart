@@ -772,7 +772,7 @@ void main() {
     testWidgets('delete asks first, and only a yes deletes', (t) async {
       await open(t, const EditListingScreen(listingId: 'l1', clock: clock));
       await tapIt(t, find.text('Delete listing'));
-      expect(find.text('Delete this listing?'), findsOneWidget);
+      expect(find.text('DELETE THIS LISTING?'), findsOneWidget);
       await tapIt(t, find.text('Keep listing'));
       expect(_sent('DELETE', AppEndpoints.listingById('l1')), isEmpty);
       await tapIt(t, find.text('Delete listing'));

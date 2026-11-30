@@ -229,8 +229,8 @@ class ProfileScreen extends ConsumerWidget {
         backgroundColor: CnColors.surface,
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(CnRadius.lg)),
-        title: Text('Log out?',
-            style: CnText.headlineMd.copyWith(color: CnColors.primary)),
+        title: Text('LOG OUT?',
+            style: CnText.antonCustom(size: 26, line: 28, color: CnColors.primaryContainer)),
         content: Text('You can log back in any time.',
             style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
         actions: [

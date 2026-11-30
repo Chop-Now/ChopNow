@@ -477,7 +477,7 @@ void main() {
     testP('Clear asks first, then empties the cart', (tester) async {
       await _pumpCart(tester, items: [sourdough]);
       await _tap(tester, find.text('Clear cart'));
-      expect(find.text('Clear cart?'), findsOneWidget);
+      expect(find.text('CLEAR CART?'), findsOneWidget);
       await _tap(tester, find.text('Keep items'));
       expect(find.text('YOUR CART'), findsWidgets);
       await _tap(tester, find.text('Clear cart'));

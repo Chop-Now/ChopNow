@@ -379,7 +379,7 @@ void main() {
       await openDelivery(t, 'assigned');
       await tapIt(t, find.text('Arrived at pickup'));
       await tapIt(t, find.text('Picked up & Start Delivery'));
-      expect(find.text('Check everything first?'), findsOneWidget);
+      expect(find.text('CHECK EVERYTHING FIRST?'), findsOneWidget);
       await tapIt(t, find.text('Keep checking'));
       expect(_calls.where((c) => c.method == 'PATCH'), isEmpty);
       await tapIt(t, find.text('1x Artisanal Sourdough Loaf'));

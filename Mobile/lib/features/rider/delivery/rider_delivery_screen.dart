@@ -175,7 +175,7 @@ class _RiderDeliveryState extends ConsumerState<RiderDeliveryScreen> {
         builder: (ctx) => AlertDialog(
           backgroundColor: CnColors.surface,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CnRadius.lg)),
-          title: Text('Check everything first?', style: CnText.headlineMd.copyWith(color: CnColors.primary)),
+          title: Text('CHECK EVERYTHING FIRST?', style: CnText.antonCustom(size: 26, line: 28, color: CnColors.primaryContainer)),
           content: Text('${lines.length - _checked.length} item${lines.length - _checked.length == 1 ? '' : 's'} not checked yet. Start the delivery anyway?',
               style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
           actions: [

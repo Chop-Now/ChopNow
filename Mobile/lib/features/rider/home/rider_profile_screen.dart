@@ -24,7 +24,7 @@ class RiderProfileScreen extends ConsumerWidget {
       builder: (ctx) => AlertDialog(
         backgroundColor: CnColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CnRadius.lg)),
-        title: Text('Log out?', style: CnText.headlineMd.copyWith(color: CnColors.primary)),
+        title: Text('LOG OUT?', style: CnText.antonCustom(size: 26, line: 28, color: CnColors.primaryContainer)),
         content: Text('You will stop receiving delivery requests until you log back in.', style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Stay signed in', style: CnText.labelLg.copyWith(color: CnColors.primary))),

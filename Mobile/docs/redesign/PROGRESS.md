@@ -26,7 +26,7 @@ Status (update as you go)
 - [x] Shared: CnButton (.cta yellow / .dark moringa+yellow arrow / .outlined), CnTextField (white, 1px sand, r14), CnFormPage (coloured header panel + eyebrow + Anton headline + step bars), CnBanner (.success yellow / .error / .info cream), CnRuleGrid, CnCheckBox, CnCodeInput, CnRings, CnHeroPhoto, CnPageDots
 - [x] Shared: listing cards (CnDealCard/CnNearbyCard/CnResultCard/CnPriceRow/CnDiscountBadge), CnHeaderPanel (+CnHeaderCircle: tall Moringa header), CnTopBar (compact bar: back + logo + mono caption), DiscoveryHeader/OrderTopBar/AccountTopBar/ImpactTopBar/VendorTopBar/RiderTopBar now render those
 - [ ] Shared still to do: CnGuestSheet, sheet kit (L), dialog kit (M)
-- [x] A start (A1-A3)  [x] B auth (B1-B8; B9 Session ended is with Flow K)  [x] C discovery (C1,C3,C5,C6,C7,C8 done; C2 search + C4 map still old layout but re-skinned)  [ ] D cart+payment  [ ] E orders  [ ] F impact  [ ] G notifications
+- [x] A start (A1-A3)  [x] B auth (B1-B8; B9 Session ended is with Flow K)  [x] C discovery (C1,C3,C5,C6,C7,C8 done; C2 search + C4 map still old layout but re-skinned)  [x] D cart+payment (D1,D2,D4,D5; D3 number sheet re-skinned only)  [~] E orders (E1 header/tabs done; E2-E6 re-skinned, layouts not yet like the frames)  [ ] F impact  [ ] G notifications
 - [ ] H profile+help  [ ] I vendor  [ ] J rider  [ ] K system  [ ] L sheets  [ ] M dialogs
 - [ ] Final: full test suite, flutter analyze, release builds (Android appbundle, iOS config), device checks, store readiness
 
@@ -48,3 +48,4 @@ NOT WASTE.')`).
 Status log
 - 2026-11-30: full suite after the re-skin: 3854 pass / 235 fail, nearly all layout overflow + uppercase text; flows A,B,C fixed. Remaining screens (D..M) are re-skinned by tokens + kits but NOT yet laid out like the frames: D2 payment, D3-D5, E1-E6, F1-F4, G, H, I, J, K, L, M, B9.
 - Deliberate deviations: Favourites rows carry a small heart (design has none) so a saved deal can be removed; Google/Apple buttons keep their brand logos (store rules).
+- 2026-11-30 (later): dialogs: AppTheme has dialogTheme + bottomSheetTheme; AlertDialog titles are Anton uppercase (text buttons, not the frame's filled buttons yet). Sheets (S01-S19) and dialogs (X01-X12) still need per-frame layout (Anton titles with round close button, filled cream/pepper buttons).

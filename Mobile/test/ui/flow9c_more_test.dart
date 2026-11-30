@@ -450,7 +450,7 @@ void main() {
     testWidgets('Log out asks first, and only a yes signs out', (t) async {
       final c = await open(t, const VendorMoreScreen(clock: clock));
       await tapIt(t, find.text('Log out'));
-      expect(find.text('Log out?'), findsOneWidget);
+      expect(find.text('LOG OUT?'), findsOneWidget);
       await tapIt(t, find.text('Stay signed in'));
       expect(c.read(authProvider), isA<AuthAuthenticated>());
       await tapIt(t, find.text('Log out'));

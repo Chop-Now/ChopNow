@@ -107,7 +107,7 @@ class _VendorOrderDetailState extends ConsumerState<VendorOrderDetailScreen> {
           builder: (ctx) => AlertDialog(
             backgroundColor: CnColors.surface,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CnRadius.lg)),
-            title: Text('Everything packed?', style: CnText.headlineMd.copyWith(color: CnColors.primary)),
+            title: Text('EVERYTHING PACKED?', style: CnText.antonCustom(size: 26, line: 28, color: CnColors.primaryContainer)),
             content: Text(
               '${lines.length - _packed.length} item${lines.length - _packed.length == 1 ? '' : 's'} not ticked off yet. Mark ready anyway?',
               style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
