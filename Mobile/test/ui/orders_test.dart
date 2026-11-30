@@ -111,8 +111,7 @@ void main() {
       _serve(orderJson(id: 'o3', status: 'completed', shop: 'Inzora Rooftop Cafe'));
       await openHistory(t);
 
-      expect(find.text('Order history'), findsOneWidget);
-      expect(find.text('Your active orders and pickups'), findsOneWidget);
+      expect(find.text('ORDERS'), findsOneWidget);
       expect(find.text('Active (2)'), findsOneWidget);
       expect(find.text('Brioche Bakery Kigali'), findsOneWidget);
       expect(find.text('READY FOR PICKUP'), findsOneWidget);
@@ -272,7 +271,6 @@ void main() {
       pastOrders();
       await openPast(t);
 
-      expect(find.text('Your past orders & pickups'), findsOneWidget);
       expect(find.text('All statuses'), findsOneWidget);
       expect(find.text('Completed'), findsWidgets);
       expect(find.text('Cancelled'), findsWidgets);

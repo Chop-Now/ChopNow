@@ -12,8 +12,8 @@ import '../../core/providers/orders_provider.dart';
 import '../../core/utils/order_display.dart';
 import '../../core/utils/order_filters.dart';
 import '../../ui/cn_tokens.dart';
+import '../../ui/widgets/cn_header_panel.dart';
 import '../../ui/widgets/cn_button.dart';
-import '../home/discovery_header.dart';
 import 'widgets/order_kit.dart';
 
 /// Order history (Stitch flow 6: "Order history - active" and "- past"):
@@ -132,7 +132,30 @@ class _OrderHistoryScreenState extends ConsumerState<OrderHistoryScreen> {
       backgroundColor: CnColors.surface,
       body: Column(
         children: [
-          const DiscoveryHeader(title: 'Orders'),
+          Consumer(
+            builder: (context, ref, _) {
+              final cartCount = ref.watch(cartCountProvider);
+              return CnHeaderPanel(
+                logoLeading: true,
+                rings: false,
+                trailing: [
+                  CnHeaderCircle(
+                    icon: Symbols.shopping_bag,
+                    label: cartCount == 0
+                        ? 'Cart'
+                        : 'Cart ($cartCount ${cartCount == 1 ? 'item' : 'items'})',
+                    badge: cartCount,
+                    onTap: () => signedIn
+                        ? context.push('/cart')
+                        : context.push('/auth/login'),
+                  ),
+                ],
+                headline: 'Orders',
+                headlineSize: 46,
+                bottomPadding: 20,
+              );
+            },
+          ),
           Expanded(
             child: !signedIn
                 ? _SignedOut(onLogin: () => context.go('/auth/login'))
@@ -218,58 +241,33 @@ class _Loaded extends ConsumerWidget {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(
-          CnSpace.margin, 8, CnSpace.margin, CnSpace.xl + 24),
+          CnSpace.margin - 4, 16, CnSpace.margin - 4, CnSpace.xl + 24),
       children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 8, bottom: 8),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Order history',
-                        style: CnText.displayMd.copyWith(color: CnColors.primary)),
-                    const SizedBox(height: 4),
-                    Text(
-                      onPast ? 'Your past orders & pickups' : 'Your active orders and pickups',
-                      style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
-                    ),
-                  ],
+        if (onPast)
+          Align(
+            alignment: Alignment.centerRight,
+            child: Semantics(
+              button: true,
+              label: 'Choose a date range',
+              excludeSemantics: true,
+              onTap: state._pickRange,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: state._pickRange,
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: CnColors.surfaceContainerLowest,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: CnColors.outlineVariant),
+                  ),
+                  child: const Icon(Symbols.calendar_month,
+                      size: 22, color: CnColors.primaryContainer),
                 ),
               ),
-              if (onPast) ...[
-                const SizedBox(width: 12),
-                Semantics(
-                  button: true,
-                  label: 'Choose a date range',
-                  excludeSemantics: true,
-                  onTap: state._pickRange,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: state._pickRange,
-                    child: Container(
-                      width: 44,
-                      height: 44,
-                      alignment: Alignment.center,
-                      child: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: const BoxDecoration(
-                          color: CnColors.surfaceContainerHigh,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Symbols.calendar_month,
-                            size: 22, color: CnColors.primary),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ],
+            ),
           ),
-        ),
         const SizedBox(height: 8),
         _SearchField(
           controller: state._search,
@@ -412,7 +410,7 @@ class _Tabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget tab(String label, int count, bool selected, bool badge, VoidCallback onTap) {
-      final fg = selected ? CnColors.secondaryContainer : CnColors.onSurfaceVariant;
+      final fg = selected ? Colors.white : CnColors.primaryContainer;
       return Expanded(
         child: Semantics(
           button: true,
@@ -428,9 +426,8 @@ class _Tabs extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: 44),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
-                color: selected ? CnColors.primary : Colors.transparent,
-                borderRadius: BorderRadius.circular(CnRadius.full),
-                boxShadow: selected ? CnShadow.sm : null,
+                color: selected ? CnColors.primaryContainer : Colors.transparent,
+                borderRadius: BorderRadius.circular(CnRadius.md),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -440,7 +437,7 @@ class _Tabs extends StatelessWidget {
                       !badge && count > 0 ? '$label ($count)' : label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: CnText.bodySemibold.copyWith(color: fg),
+                      style: CnText.labelLg.copyWith(fontWeight: FontWeight.w700, color: fg),
                     ),
                   ),
                   if (badge && count > 0) ...[
@@ -474,8 +471,9 @@ class _Tabs extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: CnColors.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(CnRadius.full),
+        color: CnColors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(CnRadius.base),
+        border: Border.all(color: CnColors.outlineVariant),
       ),
       child: Row(
         children: [
