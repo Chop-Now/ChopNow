@@ -14,7 +14,6 @@ import '../../ui/cn_tokens.dart';
 import '../../ui/widgets/cn_banner.dart';
 import '../../ui/widgets/cn_button.dart';
 import '../../ui/widgets/cn_form_page.dart';
-import '../../ui/widgets/cn_logo.dart';
 import '../../ui/widgets/cn_social_button.dart';
 import '../../ui/widgets/cn_text_field.dart';
 import 'verify_email_screen.dart';
@@ -204,51 +203,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     return CnFormPage(
       onBack: () => context.canPop() ? context.pop() : context.go('/welcome'),
-      topGap: 12,
+      eyebrow: 'Welcome back',
+      headline: 'Log in to\nChopNow.',
+      topGap: 22,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Align(
-            alignment: Alignment.centerLeft,
-            child: CnAppIconBadge(size: 40),
-          ),
-          const SizedBox(height: CnSpace.sm + 4),
-          Text(
-            'Welcome back',
-            style: CnText.displayMd.copyWith(
-              color: CnColors.primary,
-              height: 1.2,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Log in to rescue fresh surplus food across Kigali.',
-            style: CnText.bodyMd.copyWith(color: CnColors.onSurface),
-          ),
-          const SizedBox(height: CnSpace.lg),
-          CnGoogleButton(
-            onPressed: anyBusy ? null : _google,
-            loading: _googleBusy,
-          ),
-          if (AppleAuthService.isSupported) ...[
-            const SizedBox(height: 10),
-            CnAppleButton(
-              onPressed: anyBusy ? null : _apple,
-              loading: _appleBusy,
-            ),
+          if (info != null && notice == null) ...[
+            CnBanner.success(info),
+            const SizedBox(height: 22),
           ],
-          const CnOrDivider(vertical: 20),
+          if (notice != null) ...[
+            CnBanner.error(notice),
+            const SizedBox(height: 22),
+          ],
           CnTextField(
-            label: 'Email address',
+            label: 'Email',
             controller: _email,
-            hint: 'name@example.com',
-            style: CnFieldStyle.pill,
-            height: 56,
-            horizontalPadding: 20,
-            leadingIcon: Symbols.mail,
-            focusFill: CnColors.surfaceContainerLow,
-            labelInset: 8,
-            labelStyle: CnText.labelMd.copyWith(color: CnColors.onSurface),
+            hint: 'you@example.com',
             keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.next,
             autofillHints: const [AutofillHints.email],
@@ -256,18 +228,32 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             errorRing: wrongCredentials,
             onChanged: (_) => _edited(),
           ),
-          const SizedBox(height: CnSpace.md),
+          const SizedBox(height: 22),
+          Row(
+            children: [
+              Text(
+                'Password',
+                style: CnText.bodySemibold.copyWith(color: CnColors.primary),
+              ),
+              const Spacer(),
+              CnInlineLink(
+                label: 'Forgot password?',
+                style: CnText.labelMd.copyWith(
+                  fontWeight: FontWeight.w700,
+                  decoration: TextDecoration.underline,
+                ),
+                onTap: () => context.push(
+                  '/auth/forgot-password',
+                  extra: _email.text.trim(),
+                ),
+              ),
+            ],
+          ),
           CnTextField(
             label: 'Password',
+            hideLabel: true,
             controller: _password,
-            hint: 'Enter your password',
-            style: CnFieldStyle.pill,
-            height: 56,
-            horizontalPadding: 20,
-            leadingIcon: Symbols.lock,
-            focusFill: CnColors.surfaceContainerLow,
-            labelInset: 8,
-            labelStyle: CnText.labelMd.copyWith(color: CnColors.onSurface),
+            hint: 'Your password',
             password: true,
             textInputAction: TextInputAction.done,
             autofillHints: const [AutofillHints.password],
@@ -279,52 +265,48 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             onChanged: (_) => _edited(),
             onSubmitted: (_) => anyBusy ? null : _submit(),
           ),
-          Align(
-            alignment: Alignment.centerRight,
-            child: CnInlineLink(
-              label: 'Forgot password?',
-              style: CnText.labelMd,
-              onTap: () => context.push(
-                '/auth/forgot-password',
-                extra: _email.text.trim(),
-              ),
-            ),
-          ),
-          if (info != null && notice == null) ...[
-            CnBanner.success(info),
-            const SizedBox(height: CnSpace.sm),
-          ],
-          if (notice != null) ...[
-            CnBanner.error(notice),
-            const SizedBox(height: CnSpace.sm),
-          ],
-          CnButton.cta(
+          const SizedBox(height: 14),
+          CnButton.dark(
             label: 'Log in',
             loading: busy,
             onPressed: anyBusy ? null : _submit,
-            textStyle: CnText.labelLg,
           ),
           if (_biometricReady) ...[
-            const SizedBox(height: CnSpace.sm),
+            const SizedBox(height: 12),
             CnButton.outlined(
               label: 'Log in with biometrics',
               leading: _biometricIcon,
-              height: 52,
               onPressed: anyBusy ? null : _biometric,
             ),
           ],
-          const SizedBox(height: CnSpace.md),
+          const CnOrDivider(vertical: 20),
+          CnGoogleButton(
+            onPressed: anyBusy ? null : _google,
+            loading: _googleBusy,
+          ),
+          if (AppleAuthService.isSupported) ...[
+            const SizedBox(height: 12),
+            CnAppleButton(
+              onPressed: anyBusy ? null : _apple,
+              loading: _appleBusy,
+            ),
+          ],
+          const SizedBox(height: 22),
           Wrap(
             alignment: WrapAlignment.center,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
                 'Do not have an account?',
-                style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
+                style: CnText.bodyLg.copyWith(color: CnColors.primary),
               ),
               const SizedBox(width: 6),
               CnInlineLink(
                 label: 'Create account',
+                style: CnText.bodyLg.copyWith(
+                  fontWeight: FontWeight.w700,
+                  decoration: TextDecoration.underline,
+                ),
                 onTap: () => context.go('/auth/register'),
               ),
             ],

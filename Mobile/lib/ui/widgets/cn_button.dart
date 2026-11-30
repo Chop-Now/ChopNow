@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../cn_tokens.dart';
 
@@ -28,6 +29,7 @@ class CnButton extends StatefulWidget {
     required this.loading,
     required this.expand,
     required this.haptic,
+    this.iconColor,
   });
 
   factory CnButton.filled({
@@ -88,6 +90,36 @@ class CnButton extends StatefulWidget {
         textStyle:
             textStyle ?? CnText.labelLg.copyWith(fontWeight: FontWeight.w700),
         haptic: true,
+      );
+
+  /// Moringa button with a cream label and a yellow arrow: the main action on
+  /// the sign-in and reset forms (design B1, B3, B8).
+  factory CnButton.dark({
+    Key? key,
+    required String label,
+    required VoidCallback? onPressed,
+    double height = 54,
+    IconData? trailing = Symbols.arrow_forward,
+    IconData? leading,
+    bool loading = false,
+    TextStyle? textStyle,
+  }) =>
+      CnButton._(
+        key: key,
+        label: label,
+        onPressed: onPressed,
+        height: height,
+        background: CnColors.primaryContainer,
+        foreground: CnColors.inverseOnSurface,
+        border: null,
+        shadow: const [],
+        textStyle: textStyle,
+        leading: leading,
+        trailing: trailing,
+        loading: loading,
+        expand: true,
+        haptic: true,
+        iconColor: CnColors.sunnyYellow,
       );
 
   factory CnButton.outlined({
@@ -161,6 +193,7 @@ class CnButton extends StatefulWidget {
   final bool loading;
   final bool expand;
   final bool haptic;
+  final Color? iconColor;
 
   @override
   State<CnButton> createState() => _CnButtonState();
@@ -195,7 +228,7 @@ class _CnButtonState extends State<CnButton> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (widget.leading != null) ...[
-                Icon(widget.leading, size: 20, color: widget.foreground),
+                Icon(widget.leading, size: 20, color: widget.iconColor ?? widget.foreground),
                 const SizedBox(width: 8),
               ],
               Flexible(
@@ -209,7 +242,7 @@ class _CnButtonState extends State<CnButton> {
               ),
               if (widget.trailing != null) ...[
                 const SizedBox(width: 8),
-                Icon(widget.trailing, size: 20, color: widget.foreground),
+                Icon(widget.trailing, size: 20, weight: 600, color: widget.iconColor ?? widget.foreground),
               ],
             ],
           );

@@ -12,14 +12,14 @@ const String _googleG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24
     '<path d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.35 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z" fill="#EA4335"/>'
     '</svg>';
 
-/// White pill "Continue with Google" button.
+/// Cream "Continue with Google" button (design B1): sand fill, 1px border.
 class CnGoogleButton extends StatelessWidget {
   const CnGoogleButton({
     super.key,
     required this.onPressed,
     this.label = 'Continue with Google',
     this.loading = false,
-    this.height = 56,
+    this.height = 52,
   });
 
   final VoidCallback? onPressed;
@@ -50,9 +50,9 @@ class CnGoogleButton extends StatelessWidget {
             height: height,
             width: double.infinity,
             decoration: BoxDecoration(
-              color: CnColors.surfaceContainerLowest,
-              borderRadius: BorderRadius.circular(CnRadius.full),
-              boxShadow: CnShadow.sm,
+              color: CnColors.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(CnRadius.md),
+              border: Border.all(color: CnColors.hairline),
             ),
             child: Center(
               child: loading
@@ -72,8 +72,10 @@ class CnGoogleButton extends StatelessWidget {
                         const SizedBox(width: 12),
                         Text(
                           label,
-                          style: CnText.labelLg
-                              .copyWith(color: CnColors.onSurface),
+                          style: CnText.labelLg.copyWith(
+                            color: CnColors.onSurface,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ],
                     ),
@@ -85,15 +87,16 @@ class CnGoogleButton extends StatelessWidget {
   }
 }
 
-/// Apple's own button (Apple's rules require their branding), shaped as a
-/// pill to sit under the Google button. iPhone and iPad only.
+/// Apple's own button (Apple's rules require their branding: logo and a
+/// black / white / outlined style), sized to sit under the Google button.
+/// iPhone and iPad only.
 class CnAppleButton extends StatelessWidget {
   const CnAppleButton({
     super.key,
     required this.onPressed,
     this.label = 'Continue with Apple',
     this.loading = false,
-    this.height = 56,
+    this.height = 52,
   });
 
   final VoidCallback? onPressed;
@@ -116,8 +119,8 @@ class CnAppleButton extends StatelessWidget {
             child: SignInWithAppleButton(
               text: label,
               height: height,
-              borderRadius: BorderRadius.circular(CnRadius.full),
-              style: SignInWithAppleButtonStyle.black,
+              borderRadius: BorderRadius.circular(CnRadius.md),
+              style: SignInWithAppleButtonStyle.whiteOutlined,
               onPressed: () {
                 HapticFeedback.lightImpact();
                 onPressed?.call();
@@ -145,22 +148,22 @@ class CnOrDivider extends StatelessWidget {
           const Expanded(
             child: SizedBox(
               height: 1,
-              child: ColoredBox(color: CnColors.surfaceVariant),
+              child: ColoredBox(color: CnColors.outlineVariant),
             ),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Text(
               'or',
-              style: CnText.labelMd.copyWith(
-                color: CnColors.onSurfaceVariant.withValues(alpha: 0.8),
+              style: CnText.bodyMd.copyWith(
+                color: CnColors.onSurfaceVariant,
               ),
             ),
           ),
           const Expanded(
             child: SizedBox(
               height: 1,
-              child: ColoredBox(color: CnColors.surfaceVariant),
+              child: ColoredBox(color: CnColors.outlineVariant),
             ),
           ),
         ],

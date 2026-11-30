@@ -316,119 +316,65 @@ class _VendorLocationScreenState extends ConsumerState<VendorLocationScreen> {
         ? 'Set your shop address below'
         : _address.text.trim();
 
-    const pillFill = CnColors.surfaceContainerHigh;
-    const pillFocus = CnColors.surfaceContainerHighest;
-
     return CnFormPage(
       onBack: () => context.canPop() ? context.pop() : context.go('/auth/register'),
-      topGap: 8,
+      eyebrow: 'Step 2 of 2 · Final step',
+      step: 2,
+      stepCount: 2,
+      headline: 'Where you are.',
+      headlineSize: 42,
+      topGap: 22,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'STEP 2 OF 2',
-                style: CnText.labelSm.copyWith(
-                  color: CnColors.onSurfaceVariant,
-                  letterSpacing: 0.05 * 11,
-                ),
-              ),
-              Text(
-                'Final Step',
-                style: CnText.labelSm.copyWith(color: CnColors.primary),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          const CnStepBar(fraction: 1),
-          const SizedBox(height: CnSpace.md),
-          Text(
-            'Where is your business',
-            style: CnText.custom(
-              size: 28,
-              line: 33.6,
-              weight: FontWeight.w800,
-              color: CnColors.primary,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Where customers and riders will collect surplus orders.',
-            style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
-          ),
-          const SizedBox(height: CnSpace.lg),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Flexible(
-                child: Text(
-                  'Store Location in Kigali',
-                  style: CnText.labelMd.copyWith(color: CnColors.onSurface),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                'Kigali, Rwanda',
-                style: CnText.labelSm.copyWith(
-                  color: CnColors.onSurfaceVariant,
-                  fontWeight: FontWeight.w400,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: CnSpace.sm),
           _MapCard(address: addressChip, located: _coords != null),
-          const SizedBox(height: CnSpace.sm),
-          _LocateButton(loading: _locating, onTap: _useCurrentLocation),
-          if (_locationNote != null) ...[
-            const SizedBox(height: 8),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Text(
-                _locationNote!,
-                style: CnText.labelMd.copyWith(
-                  color: CnColors.onSurfaceVariant,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ),
-          ],
           const SizedBox(height: 12),
+          _LocateButton(loading: _locating, onTap: _useCurrentLocation),
+          const SizedBox(height: 22),
           CnTextField(
             label: 'Shop address',
-            hideLabel: true,
             controller: _address,
-            hint: 'e.g. KG 9 Ave, Nyarutarama',
-            style: CnFieldStyle.pill,
-            fill: pillFill,
-            focusFill: pillFocus,
-            horizontalPadding: 16,
-            leadingIcon: Symbols.location_on,
+            hint: 'KG 9 Ave, Nyarutarama',
             textInputAction: TextInputAction.next,
             capitalization: TextCapitalization.words,
             autofillHints: const [AutofillHints.fullStreetAddress],
             errorText: _addressError,
             onChanged: (_) => setState(() {}),
           ),
-          const SizedBox(height: CnSpace.lg),
-          Text(
-            'Your login details',
-            style: CnText.titleSm.copyWith(color: CnColors.primary),
-          ),
-          const SizedBox(height: CnSpace.md),
+          if (_locationNote != null) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+              decoration: BoxDecoration(
+                color: CnColors.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(CnRadius.md),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    Symbols.location_on,
+                    size: 20,
+                    weight: 500,
+                    color: CnColors.primaryContainer,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      _locationNote!,
+                      style: CnText.bodyMd
+                          .copyWith(color: CnColors.primaryContainer),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 22),
           CnTextField(
-            label: 'Business Email',
+            label: 'Business email',
             controller: _email,
-            hint: 'business@example.com',
-            style: CnFieldStyle.pill,
-            fill: pillFill,
-            focusFill: pillFocus,
-            horizontalPadding: 16,
-            labelInset: 4,
-            labelStyle: CnText.labelMd,
-            leadingIcon: Symbols.mail,
+            hint: 'shop@example.com',
             enabled: !_accountCreated,
             keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.next,
@@ -436,17 +382,11 @@ class _VendorLocationScreenState extends ConsumerState<VendorLocationScreen> {
             errorText: _emailError,
             onChanged: (_) => setState(() {}),
           ),
-          const SizedBox(height: CnSpace.md),
+          const SizedBox(height: 22),
           CnTextField(
             label: 'Password',
             controller: _password,
-            hint: 'At least 8 characters',
-            style: CnFieldStyle.pill,
-            fill: pillFill,
-            focusFill: pillFocus,
-            horizontalPadding: 16,
-            labelInset: 4,
-            leadingIcon: Symbols.lock,
+            hint: 'Min. 8 characters',
             password: true,
             enabled: !_accountCreated,
             textInputAction: TextInputAction.next,
@@ -454,17 +394,11 @@ class _VendorLocationScreenState extends ConsumerState<VendorLocationScreen> {
             errorText: _passwordError,
             onChanged: (_) => setState(() {}),
           ),
-          const SizedBox(height: CnSpace.md),
+          const SizedBox(height: 22),
           CnTextField(
-            label: 'Confirm Password',
+            label: 'Confirm password',
             controller: _confirm,
-            hint: 'Re-enter password',
-            style: CnFieldStyle.pill,
-            fill: pillFill,
-            focusFill: pillFocus,
-            horizontalPadding: 16,
-            labelInset: 4,
-            leadingIcon: Symbols.verified_user,
+            hint: 'Type it again',
             password: true,
             enabled: !_accountCreated,
             textInputAction: TextInputAction.done,
@@ -474,26 +408,23 @@ class _VendorLocationScreenState extends ConsumerState<VendorLocationScreen> {
             onSubmitted: (_) => _submit(),
           ),
           if (banner != null) ...[
-            const SizedBox(height: CnSpace.md),
+            const SizedBox(height: 16),
             CnBanner.error(banner),
           ],
-          const SizedBox(height: CnSpace.xl),
+          const SizedBox(height: 16),
           CnButton.cta(
             label: _accountCreated ? 'Save my shop' : 'Create vendor account',
             trailing: Symbols.arrow_forward,
-            shadow: CnShadow.md,
-            textStyle: CnText.titleSm,
             loading: _busy,
             onPressed: _busy ? null : _submit,
           ),
-          const SizedBox(height: CnSpace.sm),
+          const SizedBox(height: 16),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Text.rich(
               TextSpan(
-                style: CnText.labelSm.copyWith(
+                style: CnText.bodyMd.copyWith(
                   color: CnColors.onSurfaceVariant,
-                  fontWeight: FontWeight.w400,
                   height: 1.45,
                 ),
                 children: [
@@ -504,13 +435,11 @@ class _VendorLocationScreenState extends ConsumerState<VendorLocationScreen> {
                     text: 'Merchant Terms',
                     recognizer: _termsTap,
                     style: const TextStyle(
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: CnColors.primary,
                       decoration: TextDecoration.underline,
-                      decorationColor: CnColors.secondary,
                     ),
                   ),
-                  const TextSpan(text: '.'),
                 ],
               ),
               textAlign: TextAlign.center,
@@ -540,12 +469,12 @@ class _LocateButton extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: loading ? null : onTap,
         child: Container(
-          height: 46,
+          height: 54,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: CnColors.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(CnRadius.full),
-            boxShadow: CnShadow.sm,
+            borderRadius: BorderRadius.circular(CnRadius.base),
+            border: Border.all(color: CnColors.primaryContainer, width: 1.5),
           ),
           child: loading
               ? const SizedBox(
@@ -556,20 +485,12 @@ class _LocateButton extends StatelessWidget {
                     valueColor: AlwaysStoppedAnimation(CnColors.primary),
                   ),
                 )
-              : Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Symbols.my_location,
-                      size: 20,
-                      color: CnColors.primary,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Use my current location',
-                      style: CnText.labelLg.copyWith(color: CnColors.primary),
-                    ),
-                  ],
+              : Text(
+                  'Use my current location',
+                  style: CnText.labelLg.copyWith(
+                    color: CnColors.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
         ),
       ),
@@ -577,8 +498,9 @@ class _LocateButton extends StatelessWidget {
   }
 }
 
-/// The map preview: a drawn street map with the shop pin and the address on a
-/// chip. It is a picture of where the shop will appear, not a live map.
+/// The map preview: a drawn street map with a "Your shop" tag. It is a picture
+/// of where the shop will appear, not a live map; the address is read out to
+/// screen readers.
 class _MapCard extends StatelessWidget {
   const _MapCard({required this.address, required this.located});
 
@@ -593,94 +515,36 @@ class _MapCard extends StatelessWidget {
           : 'Map preview. Address: $address',
       excludeSemantics: true,
       child: Container(
-        height: 140,
+        height: 150,
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(CnRadius.lg),
-          boxShadow: CnShadow.sm,
         ),
         child: Stack(
           fit: StackFit.expand,
           children: [
             const CustomPaint(painter: _StreetMapPainter()),
-            ColoredBox(color: CnColors.primary.withValues(alpha: 0.06)),
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: 18),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: const BoxDecoration(
-                        color: CnColors.primary,
-                        shape: BoxShape.circle,
-                        boxShadow: CnShadow.md,
-                      ),
-                      child: const Icon(
-                        Symbols.storefront,
-                        size: 22,
-                        fill: 1,
-                        color: CnColors.secondaryContainer,
-                      ),
-                    ),
-                    Transform.translate(
-                      offset: const Offset(0, -5),
-                      child: Transform.rotate(
-                        angle: 0.785398,
-                        child: Container(
-                          width: 10,
-                          height: 10,
-                          decoration: BoxDecoration(
-                            color: CnColors.primary,
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Positioned(
-              left: 10,
-              right: 10,
-              bottom: 10,
+            Align(
+              alignment: const Alignment(0.1, -0.35),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                height: 32,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
                 decoration: BoxDecoration(
-                  color: CnColors.surface.withValues(alpha: 0.95),
+                  color: CnColors.secondaryContainer,
                   borderRadius: BorderRadius.circular(CnRadius.full),
-                  boxShadow: CnShadow.sm,
+                  border:
+                      Border.all(color: CnColors.primaryContainer, width: 2),
                 ),
                 child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
-                      Symbols.pin_drop,
-                      size: 18,
-                      fill: 1,
-                      color: CnColors.primary,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        address,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: CnText.labelSm.copyWith(
-                          color: CnColors.onSurface,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    if (located)
-                      const Icon(
-                        Symbols.check_circle,
-                        size: 16,
-                        fill: 1,
+                    Text(
+                      'Your shop',
+                      style: CnText.labelMd.copyWith(
                         color: CnColors.primaryContainer,
+                        fontWeight: FontWeight.w700,
                       ),
+                    ),
                   ],
                 ),
               ),
@@ -699,50 +563,39 @@ class _StreetMapPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.drawRect(
       Offset.zero & size,
-      Paint()..color = const Color(0xFFEFE9D8),
+      Paint()..color = CnColors.surfaceContainerHigh,
     );
 
-    // A green block (park) and a pale block.
-    final park = Paint()..color = CnColors.primaryFixed.withValues(alpha: 0.7);
+    // A green block (park), as in the design.
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        Rect.fromLTWH(size.width * 0.06, size.height * 0.12,
-            size.width * 0.26, size.height * 0.42),
-        const Radius.circular(14),
+        Rect.fromLTWH(size.width * 0.58, size.height * 0.5,
+            size.width * 0.2, size.height * 0.46),
+        const Radius.circular(24),
       ),
-      park,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(size.width * 0.68, size.height * 0.5,
-            size.width * 0.26, size.height * 0.34),
-        const Radius.circular(14),
-      ),
-      park,
+      Paint()..color = CnColors.primaryFixedDim,
     );
 
     final minor = Paint()
       ..color = Colors.white
-      ..strokeWidth = 5
+      ..strokeWidth = 7
       ..strokeCap = StrokeCap.round;
     final major = Paint()
       ..color = Colors.white
-      ..strokeWidth = 11
+      ..strokeWidth = 12
       ..strokeCap = StrokeCap.round;
 
     // Streets.
-    canvas.drawLine(Offset(0, size.height * 0.62),
-        Offset(size.width, size.height * 0.34), major);
-    canvas.drawLine(Offset(size.width * 0.38, 0),
-        Offset(size.width * 0.5, size.height), major);
-    canvas.drawLine(Offset(0, size.height * 0.2),
-        Offset(size.width * 0.9, size.height * 0.05), minor);
-    canvas.drawLine(Offset(size.width * 0.72, 0),
-        Offset(size.width * 0.84, size.height), minor);
-    canvas.drawLine(Offset(size.width * 0.1, size.height),
-        Offset(size.width * 0.28, size.height * 0.5), minor);
-    canvas.drawLine(Offset(0, size.height * 0.92),
-        Offset(size.width, size.height * 0.8), minor);
+    canvas.drawLine(Offset(0, size.height * 0.74),
+        Offset(size.width, size.height * 0.5), major);
+    canvas.drawLine(Offset(size.width * 0.18, size.height * 0.62),
+        Offset(size.width * 0.9, size.height * 0.42), minor);
+    canvas.drawLine(Offset(size.width * 0.74, 0),
+        Offset(size.width * 0.8, size.height), major);
+    canvas.drawLine(Offset(size.width * 0.5, size.height * 0.55),
+        Offset(size.width * 0.58, size.height), minor);
+    canvas.drawLine(Offset(0, size.height * 0.08),
+        Offset(size.width * 0.5, size.height * 0.02), minor);
   }
 
   @override

@@ -5,9 +5,8 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../ui/cn_tokens.dart';
 import '../../ui/widgets/cn_button.dart';
 import '../../ui/widgets/cn_form_page.dart';
-import '../../ui/widgets/cn_logo.dart';
 
-/// Which kind of account to create (Stitch: "Choose How You Will Use
+/// Which kind of account to create (design B2: "Choose how you will use
 /// ChopNow"). Customers and riders share the personal sign-up form; vendors
 /// get the two-step business form.
 class ChooseRoleScreen extends StatefulWidget {
@@ -31,58 +30,26 @@ class _ChooseRoleScreenState extends State<ChooseRoleScreen> {
   @override
   Widget build(BuildContext context) {
     return CnFormPage(
-      showBack: false,
-      topGap: 48,
+      fillBody: true,
+      onBack: () => context.canPop() ? context.pop() : context.go('/welcome'),
+      eyebrow: 'Create account',
+      headline: 'Choose how you\nwill use ChopNow.',
+      topGap: 22,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Center(
-            child: CnLogoLockup(
-              fontSize: 24,
-              markColor: CnColors.forest,
-              textColor: CnColors.forest,
-            ),
-          ),
-          const SizedBox(height: CnSpace.lg),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Text(
-              'Choose how you will use ChopNow',
-              textAlign: TextAlign.center,
-              style: CnText.custom(
-                size: 28,
-                line: 33.6,
-                weight: FontWeight.w800,
-                tracking: -0.025,
-                color: CnColors.primary,
-              ),
-            ),
-          ),
-          const SizedBox(height: CnSpace.sm),
-          Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 280),
-              child: Text(
-                'Select your role to get started with tailored features.',
-                textAlign: TextAlign.center,
-                style: CnText.bodyMd.copyWith(color: CnColors.onSurface),
-              ),
-            ),
-          ),
-          const SizedBox(height: CnSpace.lg),
           RadioGroupSemantics(
             label: 'Select your role',
             child: Column(
               children: [
                 _RoleCard(
                   icon: Symbols.shopping_bag,
-                  filled: true,
                   title: 'Customer',
                   subtitle: 'Buy fresh surplus food at great prices',
                   selected: _role == 'customer',
                   onTap: () => setState(() => _role = 'customer'),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
                 _RoleCard(
                   icon: Symbols.storefront,
                   title: 'Vendor',
@@ -90,24 +57,20 @@ class _ChooseRoleScreenState extends State<ChooseRoleScreen> {
                   selected: _role == 'vendor',
                   onTap: () => setState(() => _role = 'vendor'),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
                 _RoleCard(
-                  icon: Symbols.two_wheeler,
+                  icon: Symbols.deployed_code,
                   title: 'Rider',
-                  subtitle: 'Deliver orders and earn flexibly',
+                  subtitle: 'Deliver orders and earn',
                   selected: _role == 'rider',
                   onTap: () => setState(() => _role = 'rider'),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: CnSpace.xl),
-          CnButton.cta(
-            label: 'Continue',
-            shadow: CnShadow.md,
-            textStyle: CnText.titleSm,
-            onPressed: _continue,
-          ),
+          const Spacer(),
+          const SizedBox(height: CnSpace.lg),
+          CnButton.dark(label: 'Continue', onPressed: _continue),
           const SizedBox(height: CnSpace.md),
           _LoginPrompt(onLogin: () => context.go('/auth/login')),
         ],
@@ -139,14 +102,12 @@ class _RoleCard extends StatelessWidget {
     required this.subtitle,
     required this.selected,
     required this.onTap,
-    this.filled = false,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
   final bool selected;
-  final bool filled;
   final VoidCallback onTap;
 
   @override
@@ -163,13 +124,17 @@ class _RoleCard extends StatelessWidget {
         onTap: onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: selected
-                ? CnColors.surfaceContainerLowest
-                : CnColors.surfaceContainerLow,
+                ? CnColors.surfaceContainerLow
+                : CnColors.surfaceContainerLowest,
             borderRadius: BorderRadius.circular(CnRadius.lg),
-            boxShadow: selected ? CnShadow.md : CnShadow.sm,
+            border: Border.all(
+              color:
+                  selected ? CnColors.primaryContainer : CnColors.outlineVariant,
+              width: selected ? 2 : 1,
+            ),
           ),
           child: Row(
             children: [
@@ -179,27 +144,28 @@ class _RoleCard extends StatelessWidget {
                 height: 52,
                 decoration: BoxDecoration(
                   color: selected
-                      ? CnColors.secondaryContainer
-                      : CnColors.surfaceContainer,
-                  shape: BoxShape.circle,
+                      ? CnColors.primaryContainer
+                      : CnColors.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(CnRadius.md),
                 ),
                 child: Icon(
                   icon,
                   size: 26,
-                  fill: filled ? 1 : 0,
                   color: selected
-                      ? CnColors.onSecondaryFixed
-                      : CnColors.primary,
+                      ? CnColors.secondaryContainer
+                      : CnColors.primaryContainer,
                 ),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       title,
-                      style: CnText.headlineMd.copyWith(color: CnColors.primary),
+                      style: CnText.headlineMd
+                          .copyWith(color: CnColors.primaryContainer),
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -210,26 +176,23 @@ class _RoleCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                width: 24,
-                height: 24,
-                decoration: BoxDecoration(
-                  color: selected
-                      ? CnColors.primary
-                      : CnColors.surfaceContainerHigh,
-                  shape: BoxShape.circle,
+              if (selected) ...[
+                const SizedBox(width: 8),
+                Container(
+                  width: 26,
+                  height: 26,
+                  decoration: const BoxDecoration(
+                    color: CnColors.secondaryContainer,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Symbols.check,
+                    size: 16,
+                    weight: 700,
+                    color: CnColors.primaryContainer,
+                  ),
                 ),
-                child: selected
-                    ? const Icon(
-                        Symbols.check,
-                        size: 16,
-                        weight: 700,
-                        color: CnColors.onPrimary,
-                      )
-                    : null,
-              ),
+              ],
             ],
           ),
         ),
@@ -253,10 +216,17 @@ class _LoginPrompt extends StatelessWidget {
       children: [
         Text(
           'Already have an account?',
-          style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
+          style: CnText.bodyLg.copyWith(color: CnColors.primary),
         ),
         const SizedBox(width: 6),
-        CnInlineLink(label: 'Log in', onTap: onLogin),
+        CnInlineLink(
+          label: 'Log in',
+          style: CnText.bodyLg.copyWith(
+            fontWeight: FontWeight.w700,
+            decoration: TextDecoration.underline,
+          ),
+          onTap: onLogin,
+        ),
       ],
     );
   }

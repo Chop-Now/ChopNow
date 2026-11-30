@@ -219,12 +219,14 @@ final _cases = <_Case>[
         user: _user(roles: const ['consumer', 'business_owner']))),
   _Case('delete account dialog', (t, s, z) => _show(t, const SettingsScreen(), s, z, act: () async {
         await t.ensureVisible(find.text('Delete account').last);
+        await t.pump();
         await t.tap(find.text('Delete account').last);
       })),
   _Case('delete account dialog business owner', (t, s, z) => _show(
         t, const SettingsScreen(), s, z,
         user: _user(roles: const ['consumer', 'business_owner']), act: () async {
       await t.ensureVisible(find.text('Delete account').last);
+      await t.pump();
       await t.tap(find.text('Delete account').last);
     })),
 
@@ -269,6 +271,7 @@ final _cases = <_Case>[
   _Case('sell surplus customer', (t, s, z) => _show(t, const SellSurplusScreen(), s, z)),
   _Case('sell surplus asking', (t, s, z) => _show(t, const SellSurplusScreen(), s, z, act: () async {
         await t.ensureVisible(find.text('Register your business'));
+        await t.pump();
         await t.tap(find.text('Register your business'));
       })),
 ];

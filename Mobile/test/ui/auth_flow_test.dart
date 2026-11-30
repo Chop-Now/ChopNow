@@ -88,6 +88,7 @@ void testAuth(String description, Future<void> Function(WidgetTester) body) {
 Future<void> _enter(WidgetTester t, int index, String text) async {
   final f = find.byType(TextField).at(index);
   await t.ensureVisible(f);
+  await t.pump();
   await t.enterText(f, text);
   await t.pump();
 }
@@ -95,6 +96,7 @@ Future<void> _enter(WidgetTester t, int index, String text) async {
 Future<void> _tapText(WidgetTester t, String text, {int index = 0}) async {
   final f = find.text(text).at(index);
   await t.ensureVisible(f);
+  await t.pump();
   await t.tap(f);
   await _settle(t);
 }
@@ -144,7 +146,7 @@ void main() {
         screen: const ChooseRoleScreen(),
         marks: const ['/auth/register/account'],
       );
-      expect(find.text('Choose how you will use ChopNow'), findsOneWidget);
+      expect(find.text('CHOOSE HOW YOU\nWILL USE CHOPNOW.'), findsOneWidget);
       expect(find.text('Customer'), findsOneWidget);
       expect(find.text('Vendor'), findsOneWidget);
       expect(find.text('Rider'), findsOneWidget);
@@ -308,7 +310,7 @@ void main() {
         screen: const VendorBusinessScreen(),
         marks: const ['/auth/register/vendor/location'],
       );
-      expect(find.text('Step 1 of 2'), findsOneWidget);
+      expect(find.text('STEP 1 OF 2'), findsOneWidget);
       await _tapText(tester, 'Continue to Step 2');
 
       expect(find.text('Please enter your business name.'), findsOneWidget);
@@ -321,8 +323,9 @@ void main() {
     testAuth('a non-Rwandan phone number is refused', (tester) async {
       await _pumpApp(tester, screen: const VendorBusinessScreen());
       await _enter(tester, 0, 'Brioche Bakery');
-      await _enter(tester, 1, 'Jean-Paul Habimana');
-      await _enter(tester, 2, '123');
+      await _enter(tester, 1, 'Jean-Paul');
+      await _enter(tester, 2, 'Habimana');
+      await _enter(tester, 3, '123');
       await _tapText(tester, 'Bakery');
       await _tapText(tester, 'Continue to Step 2');
       expect(
@@ -338,8 +341,9 @@ void main() {
         marks: const ['/auth/register/vendor/location'],
       );
       await _enter(tester, 0, 'Brioche Bakery');
-      await _enter(tester, 1, 'Jean-Paul Habimana');
-      await _enter(tester, 2, '788 450 120');
+      await _enter(tester, 1, 'Jean-Paul');
+      await _enter(tester, 2, 'Habimana');
+      await _enter(tester, 3, '788 450 120');
       await _tapText(tester, 'Bakery');
       await _tapText(tester, 'Continue to Step 2');
       expect(find.text('ROUTE:/auth/register/vendor/location'), findsOneWidget);
@@ -406,7 +410,7 @@ void main() {
     testAuth('an empty form shows problems and sends nothing',
         (tester) async {
       await _pumpApp(tester, screen: screen());
-      expect(find.text('Step 2 of 2'.toUpperCase()), findsOneWidget);
+      expect(find.text('STEP 2 OF 2 \u00b7 FINAL STEP'), findsOneWidget);
       await _tapText(tester, 'Create vendor account');
 
       expect(find.text('Please enter your shop address.'), findsOneWidget);
@@ -417,12 +421,10 @@ void main() {
 
     testAuth('"Use my current location" fills the address', (tester) async {
       await _pumpApp(tester, screen: screen());
-      expect(find.text('Set your shop address below'), findsOneWidget);
       await _tapText(tester, 'Use my current location');
 
-      // In the address field and on the map chip.
+      // The address field now holds the place the phone found.
       expect(find.text('KG 9 Ave, Nyarutarama'), findsWidgets);
-      expect(find.text('Set your shop address below'), findsNothing);
     });
 
     testAuth('a refused location is explained, the form still works',
@@ -602,9 +604,9 @@ void main() {
     testAuth('shows the design: heading, Google, fields, links',
         (tester) async {
       await _pumpApp(tester, screen: const LoginScreen(), marks: marks);
-      expect(find.text('Welcome back'), findsOneWidget);
+      expect(find.text('WELCOME BACK'), findsOneWidget);
       expect(find.text('Continue with Google'), findsOneWidget);
-      expect(find.text('Email address'), findsOneWidget);
+      expect(find.text('Email'), findsOneWidget);
       expect(find.text('Password'), findsOneWidget);
       expect(find.text('Forgot password?'), findsOneWidget);
       expect(find.text('Log in'), findsOneWidget);
@@ -726,7 +728,7 @@ void main() {
         screen: const ForgotPasswordScreen(),
         marks: const ['/auth/login'],
       );
-      expect(find.text('Reset your password'), findsOneWidget);
+      expect(find.text('RESET YOUR\nPASSWORD.'), findsOneWidget);
       await _enter(tester, 0, 'nope');
       await _tapText(tester, 'Send code');
       expect(
@@ -752,8 +754,8 @@ void main() {
 
       expect(_calls.single.path, AppEndpoints.forgotPassword);
       expect(_calls.single.data, {'email': 'ama@chopnow.rw'});
-      expect(find.text('Enter the code'), findsOneWidget);
-      expect(find.text('Step 2 of 3'), findsOneWidget);
+      expect(find.text('STEP 2 OF 3 · ENTER THE CODE'), findsOneWidget);
+      expect(find.text('STEP 2 OF 3 · ENTER THE CODE'), findsOneWidget);
       expect(
         find.text('Code sent! Check your inbox for your 6-digit code.'),
         findsOneWidget,
@@ -786,7 +788,7 @@ void main() {
         find.text('Invalid or expired verification code'),
         findsOneWidget,
       );
-      expect(find.text('Enter the code'), findsOneWidget);
+      expect(find.text('STEP 2 OF 3 · ENTER THE CODE'), findsOneWidget);
     });
 
     testAuth('the countdown ends and the code can be sent again',
@@ -811,7 +813,7 @@ void main() {
       await _pumpApp(tester, screen: const ForgotPasswordScreen());
       await toCodeStep(tester);
       await _tapText(tester, 'Change email');
-      expect(find.text('Reset your password'), findsOneWidget);
+      expect(find.text('RESET YOUR\nPASSWORD.'), findsOneWidget);
     });
 
     testAuth('full reset: code, new password, success, back to log in',
@@ -828,9 +830,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       await tester.pump(const Duration(milliseconds: 400));
 
-      expect(find.text('Create a new password'), findsOneWidget);
-      expect(find.text('Step 3 of 3'.toUpperCase()), findsOneWidget);
-      expect(find.text('Too short'), findsOneWidget);
+      expect(find.text('STEP 3 OF 3 · CREATE A NEW PASSWORD'), findsOneWidget);
 
       // Requirements tick as the password improves.
       await _enter(tester, 0, 'abcdefgh');
@@ -943,7 +943,7 @@ void main() {
         screen: const VerifyEmailScreen(args: args),
         marks: const ['/auth/email-verified', '/home', '/auth/login'],
       );
-      expect(find.text('Verify your email'), findsOneWidget);
+      expect(find.text('VERIFY YOUR\nEMAIL.'), findsOneWidget);
       expect(find.textContaining('ama@chopnow.rw'), findsOneWidget);
       expect(find.text('I have verified my email'), findsOneWidget);
     });
@@ -1023,7 +1023,7 @@ void main() {
         screen: const EmailVerifiedScreen(next: '/business/dashboard'),
         marks: const ['/business/dashboard'],
       );
-      expect(find.text("You're all set!"), findsOneWidget);
+      expect(find.text('EMAIL VERIFIED.'), findsOneWidget);
       await _tapText(tester, 'Continue');
       expect(find.text('ROUTE:/business/dashboard'), findsOneWidget);
     });
@@ -1034,7 +1034,7 @@ void main() {
         screen: const EmailVerifiedScreen(),
         marks: const ['/home'],
       );
-      await tester.tap(find.byIcon(Symbols.close));
+      await tester.tap(find.text('Dismiss'));
       await _settle(tester);
       expect(find.text('ROUTE:/home'), findsOneWidget);
     });

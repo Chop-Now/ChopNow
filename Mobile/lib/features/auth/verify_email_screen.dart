@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui' show ImageFilter;
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -123,224 +122,119 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
     final signedIn = ref.watch(authProvider) is AuthAuthenticated;
 
     return CnFormPage(
+      fillBody: true,
       onBack: signedIn ? _skip : () => context.go('/auth/login'),
-      topGap: 20,
+      eyebrow: 'One last step',
+      headline: 'Verify your\nemail.',
+      topGap: 28,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Center(child: _MailBadge()),
-          const SizedBox(height: CnSpace.md),
-          Text(
-            'Verify your email',
-            textAlign: TextAlign.center,
-            style: CnText.displayMd.copyWith(
-              color: CnColors.primary,
-              fontWeight: FontWeight.w800,
-              height: 1.2,
-            ),
-          ),
-          const SizedBox(height: CnSpace.xs),
-          Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 300),
-              child: Text.rich(
-                TextSpan(
-                  style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
-                  children: [
-                    const TextSpan(text: 'We sent a verification link to '),
-                    TextSpan(
-                      text: widget.args.email,
-                      style: CnText.bodySemibold
-                          .copyWith(color: CnColors.primary),
-                    ),
-                    const TextSpan(text: '. Open it to confirm your account.'),
-                  ],
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ),
-          ),
-          const SizedBox(height: CnSpace.lg),
-          Container(
-            padding: const EdgeInsets.all(CnSpace.md),
-            decoration: BoxDecoration(
-              color: CnColors.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(CnRadius.base),
-            ),
-            child: Row(
+          const SizedBox(height: 20),
+          Text.rich(
+            TextSpan(
+              style: CnText.bodyLg.copyWith(color: CnColors.primary),
               children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: CnColors.primary.withValues(alpha: 0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Symbols.mail,
-                    size: 20,
-                    color: CnColors.primary,
-                  ),
-                ),
-                const SizedBox(width: CnSpace.sm),
-                Expanded(
-                  child: Text(
-                    'Check your inbox or spam folder.',
-                    style: CnText.labelMd
-                        .copyWith(color: CnColors.onSurfaceVariant),
-                  ),
+                const TextSpan(text: 'We sent a verification link to\n'),
+                TextSpan(
+                  text: widget.args.email,
+                  style: CnText.titleSm.copyWith(color: CnColors.primary),
                 ),
               ],
             ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 14),
+          Text(
+            'Can not find it? Check your spam folder.',
+            textAlign: TextAlign.center,
+            style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
           ),
           if (_notice != null) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 20),
             CnBanner.success(_notice!),
           ],
           if (_problem != null) ...[
-            const SizedBox(height: 12),
-            CnBanner.error(_problem!),
+            const SizedBox(height: 20),
+            CnBanner.info(_problem!),
           ],
-          const SizedBox(height: CnSpace.xl),
-          CnButton.cta(
+          const Spacer(),
+          const SizedBox(height: 28),
+          CnButton.dark(
             label: signedIn ? 'I have verified my email' : 'Back to log in',
-            trailing: Symbols.arrow_forward,
             loading: _checking,
             onPressed: _checking ? null : _checkVerified,
           ),
-          const SizedBox(height: CnSpace.md),
-          Center(
-            child: _cooldown > 0
-                ? Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Symbols.schedule,
-                        size: 18,
-                        color: CnColors.outline,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        'Resend link in 0:${_cooldown.toString().padLeft(2, '0')}',
-                        style:
-                            CnText.labelMd.copyWith(color: CnColors.onSurface),
-                      ),
-                    ],
-                  )
-                : CnInlineLink(
-                    label: _resending ? 'Sending...' : 'Resend link now',
-                    leading: Symbols.schedule,
-                    color: CnColors.secondary,
-                    style: CnText.labelMd.copyWith(fontWeight: FontWeight.w600),
-                    onTap: _resending ? null : _resend,
+          const SizedBox(height: 12),
+          _cooldown > 0
+              ? Container(
+                  height: 48,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: CnColors.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(CnRadius.md),
+                    border: Border.all(color: CnColors.outlineVariant),
                   ),
-          ),
+                  child: Text(
+                    'Resend link in 0:${_cooldown.toString().padLeft(2, '0')}',
+                    style: CnText.labelLg.copyWith(
+                      color: CnColors.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                )
+              : CnButton.outlined(
+                  label: _resending ? 'Sending...' : 'Resend link now',
+                  height: 48,
+                  onPressed: _resending ? null : _resend,
+                ),
+          const SizedBox(height: 4),
           if (signedIn)
             Center(
               child: CnInlineLink(
                 label: 'Skip for now',
-                style: CnText.labelMd.copyWith(fontWeight: FontWeight.w600),
+                style: CnText.bodySemibold.copyWith(
+                  decoration: TextDecoration.underline,
+                ),
                 onTap: _skip,
               ),
             ),
+          Center(
+            child: CnInlineLink(
+              label: 'Back to log in',
+              color: CnColors.onSurfaceVariant,
+              style: CnText.bodySemibold.copyWith(
+                decoration: TextDecoration.underline,
+              ),
+              onTap: () => context.go('/auth/login'),
+            ),
+          ),
         ],
       ),
     );
   }
 }
 
-/// Mail icon cluster at the top of the screen.
+/// The yellow mail badge at the top of the screen.
 class _MailBadge extends StatelessWidget {
   const _MailBadge();
 
   @override
   Widget build(BuildContext context) {
     return ExcludeSemantics(
-      child: SizedBox(
-        width: 112,
-        height: 112,
-        child: Stack(
-          alignment: Alignment.center,
-          clipBehavior: Clip.none,
-          children: [
-            ImageFiltered(
-              imageFilter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-              child: Container(
-                width: 112,
-                height: 112,
-                decoration: BoxDecoration(
-                  color: CnColors.secondaryFixed.withValues(alpha: 0.5),
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ),
-            Container(
-              width: 96,
-              height: 96,
-              decoration: const BoxDecoration(
-                color: CnColors.surfaceContainer,
-                shape: BoxShape.circle,
-                boxShadow: CnShadow.sm,
-              ),
-              child: Center(
-                child: Container(
-                  width: 64,
-                  height: 64,
-                  clipBehavior: Clip.antiAlias,
-                  decoration: BoxDecoration(
-                    color: CnColors.primary,
-                    borderRadius: BorderRadius.circular(CnRadius.base),
-                    boxShadow: CnShadow.md,
-                  ),
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Positioned(
-                        top: -12,
-                        right: -12,
-                        child: Container(
-                          width: 32,
-                          height: 32,
-                          decoration: BoxDecoration(
-                            color: CnColors.secondaryContainer
-                                .withValues(alpha: 0.4),
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                      ),
-                      // Stitch tints this dark gold (#785900), which almost
-                      // vanishes on the forest tile; Now Yellow reads clearly.
-                      const Icon(
-                        Symbols.mark_email_unread,
-                        size: 36,
-                        fill: 1,
-                        color: CnColors.secondaryContainer,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              right: 4,
-              bottom: 4,
-              child: Container(
-                width: 32,
-                height: 32,
-                decoration: const BoxDecoration(
-                  color: CnColors.secondaryContainer,
-                  shape: BoxShape.circle,
-                  boxShadow: CnShadow.sm,
-                ),
-                child: const Icon(
-                  Symbols.lock_open,
-                  size: 18,
-                  fill: 1,
-                  color: CnColors.primary,
-                ),
-              ),
-            ),
-          ],
+      child: Container(
+        width: 96,
+        height: 96,
+        decoration: const BoxDecoration(
+          color: CnColors.secondaryContainer,
+          shape: BoxShape.circle,
+        ),
+        child: const Icon(
+          Symbols.mail,
+          size: 44,
+          fill: 1,
+          color: CnColors.primaryContainer,
         ),
       ),
     );

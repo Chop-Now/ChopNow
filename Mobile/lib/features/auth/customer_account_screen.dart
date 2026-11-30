@@ -198,71 +198,17 @@ class _CustomerAccountScreenState
       if (next is AuthAuthenticated) _onSignedIn(next);
     });
 
-    final score = PasswordRules.strength(_password.text);
     final termsError = _submitted && !_agreed;
 
     return CnFormPage(
       onBack: () => context.canPop() ? context.pop() : context.go('/auth/register'),
-      topGap: 8,
+      eyebrow: _isRider ? 'Rider' : 'Customer',
+      headline: _isRider ? 'Join as a\nrider.' : 'Create your\naccount.',
+      headlineSize: 42,
+      topGap: 22,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Heading
-          Row(
-            children: [
-              Container(
-                width: 10,
-                height: 10,
-                decoration: const BoxDecoration(
-                  color: CnColors.secondary,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                _isRider ? 'JOIN AS A RIDER' : 'JOIN THE MOVEMENT',
-                style: CnText.labelSm.copyWith(
-                  color: CnColors.secondary,
-                  letterSpacing: 0.05 * 11,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: CnSpace.sm),
-          Text(
-            'Create your account',
-            style: CnText.displayMd.copyWith(
-              color: CnColors.primary,
-              letterSpacing: -0.025 * 28,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            _isRider
-                ? 'Start with your details. You will add your vehicle and documents next.'
-                : 'Join ChopNow to rescue delicious food across Kigali.',
-            style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
-          ),
-          const SizedBox(height: CnSpace.lg),
-
-          // Social sign-up (new accounts through Google or Apple)
-          CnGoogleButton(
-            height: 52,
-            onPressed: (_googleBusy || _appleBusy || busy) ? null : _google,
-            loading: _googleBusy,
-          ),
-          if (AppleAuthService.isSupported) ...[
-            const SizedBox(height: 10),
-            CnAppleButton(
-              height: 52,
-              label: 'Sign up with Apple',
-              onPressed: (_googleBusy || _appleBusy || busy) ? null : _apple,
-              loading: _appleBusy,
-            ),
-          ],
-          const CnOrDivider(),
-
-          // Form
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -270,7 +216,7 @@ class _CustomerAccountScreenState
                 child: CnTextField(
                   label: 'First name',
                   controller: _first,
-                  hint: 'e.g. Keza',
+                  hint: 'Keza',
                   autofillHints: const [AutofillHints.givenName],
                   textInputAction: TextInputAction.next,
                   capitalization: TextCapitalization.words,
@@ -283,7 +229,7 @@ class _CustomerAccountScreenState
                 child: CnTextField(
                   label: 'Last name',
                   controller: _last,
-                  hint: 'e.g. Kalisa',
+                  hint: 'Uwase',
                   autofillHints: const [AutofillHints.familyName],
                   textInputAction: TextInputAction.next,
                   capitalization: TextCapitalization.words,
@@ -293,45 +239,40 @@ class _CustomerAccountScreenState
               ),
             ],
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 22),
           CnTextField(
             label: 'Email address',
             controller: _email,
-            hint: 'name@example.com',
-            leadingIcon: Symbols.mail,
+            hint: 'you@example.com',
             keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.next,
             autofillHints: const [AutofillHints.email],
             errorText: _emailError,
             onChanged: (_) => setState(() {}),
           ),
-          const SizedBox(height: 18),
-          const _CountryField(),
-          const SizedBox(height: 18),
+          const SizedBox(height: 22),
           CnTextField(
             label: 'Password',
             controller: _password,
-            leadingIcon: Symbols.lock,
+            hint: 'Min. 8 characters',
             password: true,
             textInputAction: TextInputAction.next,
             autofillHints: const [AutofillHints.newPassword],
             errorText: _passwordError,
             onChanged: (_) => setState(() {}),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
-            child: CnStrengthMeter(
-              score: score,
-              label: PasswordRules.strengthLabel(_password.text),
-              hint: _password.text.isEmpty ? null : 'Min. 8 characters',
-              labelWeight: FontWeight.w600,
-            ),
+          const SizedBox(height: 12),
+          CnRuleGrid(
+            hasLength: PasswordRules.hasLength(_password.text),
+            hasNumber: PasswordRules.hasNumber(_password.text),
+            hasUpper: PasswordRules.hasUpper(_password.text),
+            hasLower: PasswordRules.hasLower(_password.text),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 22),
           CnTextField(
             label: 'Confirm password',
             controller: _confirm,
-            leadingIcon: Symbols.lock_reset,
+            hint: 'Type it again',
             password: true,
             textInputAction: TextInputAction.done,
             autofillHints: const [AutofillHints.newPassword],
@@ -339,7 +280,9 @@ class _CustomerAccountScreenState
             onChanged: (_) => setState(() {}),
             onSubmitted: (_) => _submit(),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 22),
+          const _CountryField(),
+          const SizedBox(height: 12),
 
           // Terms
           Row(
@@ -349,32 +292,31 @@ class _CustomerAccountScreenState
                 checked: _agreed,
                 onChanged: (v) => setState(() => _agreed = v),
               ),
+              const SizedBox(width: 4),
               Expanded(
                 child: Text.rich(
                   TextSpan(
                     style: CnText.bodyMd.copyWith(
                       color: CnColors.onSurface,
-                      height: 1.25,
+                      height: 1.4,
                     ),
                     children: [
                       const TextSpan(text: 'I agree to the '),
                       TextSpan(
                         text: 'Terms of Service',
                         recognizer: _termsTap,
-                        style: CnText.bodySemibold.copyWith(
+                        style: CnText.bodyMd.copyWith(
                           color: CnColors.primary,
                           decoration: TextDecoration.underline,
-                          decorationColor: CnColors.secondary,
                         ),
                       ),
                       const TextSpan(text: ' and '),
                       TextSpan(
                         text: 'Privacy Policy',
                         recognizer: _privacyTap,
-                        style: CnText.bodySemibold.copyWith(
+                        style: CnText.bodyMd.copyWith(
                           color: CnColors.primary,
                           decoration: TextDecoration.underline,
-                          decorationColor: CnColors.secondary,
                         ),
                       ),
                     ],
@@ -388,31 +330,61 @@ class _CustomerAccountScreenState
               padding: const EdgeInsets.only(left: 4, top: 2),
               child: Text(
                 'Please agree to the terms to continue.',
-                style: CnText.labelMd.copyWith(color: CnColors.orange),
+                style: CnText.labelMd.copyWith(color: CnColors.error),
               ),
             ),
           if (serverError != null) ...[
             const SizedBox(height: 12),
             CnBanner.error(serverError),
           ],
-          const SizedBox(height: CnSpace.md),
-          CnButton.cta(
+          const SizedBox(height: 14),
+          CnButton.dark(
             label: 'Create account',
             loading: busy,
             onPressed: busy ? null : _submit,
           ),
           const SizedBox(height: 12),
+
+          // Social sign-up (new accounts through Google or Apple)
+          Row(
+            children: [
+              Expanded(
+                child: CnGoogleButton(
+                  label: 'Google',
+                  onPressed:
+                      (_googleBusy || _appleBusy || busy) ? null : _google,
+                  loading: _googleBusy,
+                ),
+              ),
+              if (AppleAuthService.isSupported) ...[
+                const SizedBox(width: 12),
+                Expanded(
+                  child: CnAppleButton(
+                    label: 'Apple',
+                    onPressed:
+                        (_googleBusy || _appleBusy || busy) ? null : _apple,
+                    loading: _appleBusy,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 16),
           Wrap(
             alignment: WrapAlignment.center,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
                 'Already have an account?',
-                style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
+                style: CnText.bodyLg.copyWith(color: CnColors.primary),
               ),
               const SizedBox(width: 6),
               CnInlineLink(
                 label: 'Log in',
+                style: CnText.bodyLg.copyWith(
+                  fontWeight: FontWeight.w700,
+                  decoration: TextDecoration.underline,
+                ),
                 onTap: () => context.go('/auth/login'),
               ),
             ],
@@ -434,35 +406,29 @@ class _CountryField extends StatelessWidget {
       children: [
         Text(
           'Country',
-          style: CnText.labelMd.copyWith(color: CnColors.primary),
+          style: CnText.bodySemibold.copyWith(color: CnColors.primary),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         Container(
           height: 52,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
             color: CnColors.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(CnRadius.base),
-            boxShadow: CnShadow.sm,
+            borderRadius: BorderRadius.circular(CnRadius.md),
+            border: Border.all(color: CnColors.outlineVariant),
           ),
           child: Row(
             children: [
-              const Text('🇷🇼', style: TextStyle(fontSize: 20, height: 1)),
-              const SizedBox(width: 10),
               Text(
                 'Rwanda',
-                style: CnText.bodyMd.copyWith(color: CnColors.onSurface),
-              ),
-              const SizedBox(width: 10),
-              Text(
-                '(+250)',
-                style: CnText.labelMd.copyWith(
-                  color: CnColors.onSurfaceVariant,
-                  fontWeight: FontWeight.w400,
-                ),
+                style: CnText.bodyLg.copyWith(color: CnColors.onSurface),
               ),
               const Spacer(),
-              const Icon(Symbols.expand_more, size: 20, color: CnColors.outline),
+              const Icon(
+                Symbols.expand_more,
+                size: 22,
+                color: CnColors.primaryContainer,
+              ),
             ],
           ),
         ),

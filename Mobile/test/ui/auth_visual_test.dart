@@ -54,6 +54,7 @@ void main() {
   Future<void> tapText(WidgetTester t, String text) async {
     final f = find.text(text).first;
     await t.ensureVisible(f);
+    await t.pump();
     await t.tap(f);
     await settle(t);
   }

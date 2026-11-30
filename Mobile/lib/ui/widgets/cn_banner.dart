@@ -12,10 +12,17 @@ class CnBanner extends StatelessWidget {
         icon = Symbols.error;
 
   const CnBanner.success(this.message, {super.key})
-      : background = CnColors.primaryFixed,
-        foreground = CnColors.onPrimaryFixed,
+      : background = CnColors.secondaryContainer,
+        foreground = CnColors.primaryContainer,
         iconColor = CnColors.primaryContainer,
-        icon = Symbols.mark_email_read;
+        icon = Symbols.check;
+
+  /// Neutral cream note (a hint, not a result).
+  const CnBanner.info(this.message, {super.key})
+      : background = CnColors.surfaceContainerLow,
+        foreground = CnColors.primaryContainer,
+        iconColor = CnColors.primaryContainer,
+        icon = Symbols.help;
 
   final String message;
   final Color background;
@@ -28,20 +35,20 @@ class CnBanner extends StatelessWidget {
     return Semantics(
       liveRegion: true,
       child: Container(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
         decoration: BoxDecoration(
           color: background,
-          borderRadius: BorderRadius.circular(CnRadius.base),
+          borderRadius: BorderRadius.circular(CnRadius.md),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, size: 18, fill: 1, color: iconColor),
-            const SizedBox(width: 8),
+            Icon(icon, size: 20, weight: 600, color: iconColor),
+            const SizedBox(width: 12),
             Expanded(
               child: Text(
                 message,
-                style: CnText.labelMd.copyWith(color: foreground),
+                style: CnText.bodyMd.copyWith(color: foreground),
               ),
             ),
           ],

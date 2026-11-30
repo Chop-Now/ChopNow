@@ -157,6 +157,7 @@ Future<void> settle(WidgetTester t) async {
 Future<void> tapIt(WidgetTester t, Finder f) async {
   await t.ensureVisible(f);
   await t.pump();
+  await t.pump();
   await t.tap(f);
   await settle(t);
 }

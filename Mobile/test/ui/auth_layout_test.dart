@@ -40,6 +40,7 @@ Future<void> _settle(WidgetTester t) async {
 Future<void> _tapText(WidgetTester t, String text) async {
   final f = find.text(text).first;
   await t.ensureVisible(f);
+  await t.pump();
   await t.tap(f);
   await _settle(t);
 }
@@ -47,6 +48,7 @@ Future<void> _tapText(WidgetTester t, String text) async {
 Future<void> _enter(WidgetTester t, int index, String text) async {
   final f = find.byType(TextField).at(index);
   await t.ensureVisible(f);
+  await t.pump();
   await t.enterText(f, text);
   await t.pump();
 }

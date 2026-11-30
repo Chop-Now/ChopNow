@@ -136,6 +136,7 @@ Future<void> _pump(
 
 Future<void> _tap(WidgetTester t, Finder f) async {
   await t.ensureVisible(f);
+  await t.pump();
   await t.tap(f);
   await t.pump();
   await t.pump(const Duration(milliseconds: 400));

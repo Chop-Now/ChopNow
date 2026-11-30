@@ -14,8 +14,8 @@ class CnStrengthMeter extends StatelessWidget {
     required this.label,
     this.segments = 4,
     this.gap = 6,
-    this.fillColor = CnColors.secondaryContainer,
-    this.weakColor = CnColors.orange,
+    this.fillColor = CnColors.primaryContainer,
+    this.weakColor = CnColors.tertiaryContainer,
     this.hint,
     this.labelColor,
     this.labelWeight,
@@ -48,9 +48,7 @@ class CnStrengthMeter extends StatelessWidget {
               decoration: BoxDecoration(
                 color: i < score
                     ? (score <= 1 && segments == 4 ? weakColor : fillColor)
-                    : (segments == 4
-                        ? CnColors.surfaceVariant
-                        : CnColors.surfaceContainerHighest),
+                    : CnColors.surfaceContainerHigh,
                 borderRadius: BorderRadius.circular(CnRadius.full),
               ),
             ),
@@ -67,7 +65,7 @@ class CnStrengthMeter extends StatelessWidget {
             label,
             style: CnText.labelSm.copyWith(
               color: labelColor ??
-                  (score > 0 ? CnColors.secondary : CnColors.outline),
+                  (score > 0 ? CnColors.onSurfaceVariant : CnColors.outline),
               fontWeight: labelWeight,
             ),
           ),
@@ -84,15 +82,17 @@ class CnStrengthMeter extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: captionFirst
               ? [caption, const SizedBox(height: 8), bar]
-              : [bar, const SizedBox(height: 6), caption],
+              : label.isEmpty
+                  ? [bar]
+                  : [bar, const SizedBox(height: 6), caption],
         ),
       ),
     );
   }
 }
 
-/// One line of the password requirements list: an empty or ticked circle and
-/// the rule text.
+/// One line of the password requirements list: a tick (or an empty dot) and
+/// the rule text, sized to sit two to a row.
 class CnRuleRow extends StatelessWidget {
   const CnRuleRow({super.key, required this.text, required this.met});
 
@@ -106,20 +106,74 @@ class CnRuleRow extends StatelessWidget {
       label: '$text: ${met ? 'done' : 'not yet'}',
       child: ExcludeSemantics(
         child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              met ? Symbols.check_circle : Symbols.radio_button_unchecked,
-              size: 18,
-              fill: met ? 1 : 0,
-              color: color,
+            SizedBox(
+              width: 16,
+              child: met
+                  ? const Icon(
+                      Symbols.check,
+                      size: 16,
+                      weight: 600,
+                      color: CnColors.primaryContainer,
+                    )
+                  : Center(
+                      child: Container(
+                        width: 7,
+                        height: 7,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: CnColors.onSurfaceVariant,
+                            width: 1.2,
+                          ),
+                        ),
+                      ),
+                    ),
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(text, style: CnText.bodyMd.copyWith(color: color)),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                text,
+                style: CnText.labelMd.copyWith(
+                  color: color,
+                  fontWeight: FontWeight.w400,
+                ),
+              ),
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The four password rules laid out two by two (design B3 and B8).
+class CnRuleGrid extends StatelessWidget {
+  const CnRuleGrid({
+    super.key,
+    required this.hasLength,
+    required this.hasNumber,
+    required this.hasUpper,
+    required this.hasLower,
+  });
+
+  final bool hasLength;
+  final bool hasNumber;
+  final bool hasUpper;
+  final bool hasLower;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 20,
+      runSpacing: 6,
+      children: [
+        CnRuleRow(text: '8 or more characters', met: hasLength),
+        CnRuleRow(text: 'A number', met: hasNumber),
+        CnRuleRow(text: 'An uppercase letter', met: hasUpper),
+        CnRuleRow(text: 'A lowercase letter', met: hasLower),
+      ],
     );
   }
 }
@@ -144,16 +198,27 @@ class CnCheckBox extends StatelessWidget {
           child: Center(
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 150),
-              width: 20,
-              height: 20,
+              width: 24,
+              height: 24,
               decoration: BoxDecoration(
-                color:
-                    checked ? CnColors.primary : CnColors.surfaceContainerLowest,
-                borderRadius: BorderRadius.circular(6),
-                boxShadow: CnShadow.sm,
+                color: checked
+                    ? CnColors.primaryContainer
+                    : CnColors.surfaceContainerLowest,
+                borderRadius: BorderRadius.circular(7),
+                border: Border.all(
+                  color: checked
+                      ? CnColors.primaryContainer
+                      : CnColors.outlineVariant,
+                  width: 1.5,
+                ),
               ),
               child: checked
-                  ? const Icon(Symbols.check, size: 16, color: CnColors.onPrimary)
+                  ? const Icon(
+                      Symbols.check,
+                      size: 18,
+                      weight: 700,
+                      color: CnColors.secondaryContainer,
+                    )
                   : null,
             ),
           ),

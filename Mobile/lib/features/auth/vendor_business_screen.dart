@@ -40,15 +40,15 @@ class _BusinessType {
 }
 
 const List<_BusinessType> _types = [
-  _BusinessType('farmer', 'Farmer', 'Fresh produce', Symbols.potted_plant),
+  _BusinessType('farmer', 'Farmer', 'Fresh produce', Symbols.eco),
   _BusinessType(
     'supermarket',
     'Supermarket',
     'Groceries and packaged goods',
-    Symbols.shopping_cart,
+    Symbols.storefront,
   ),
-  _BusinessType('bakery', 'Bakery', 'Bread and pastries', Symbols.bakery_dining),
-  _BusinessType('restaurant', 'Restaurant', 'Cooked meals', Symbols.restaurant),
+  _BusinessType('bakery', 'Bakery', 'Bread and pastries', Symbols.local_fire_department),
+  _BusinessType('restaurant', 'Restaurant', 'Cooked meals', Symbols.receipt_long),
 ];
 
 /// Vendor sign-up, step 1 of 2 (Stitch: "Vendor Account - Step 1 of 2").
@@ -61,7 +61,8 @@ class VendorBusinessScreen extends StatefulWidget {
 
 class _VendorBusinessScreenState extends State<VendorBusinessScreen> {
   final _name = TextEditingController();
-  final _contact = TextEditingController();
+  final _first = TextEditingController();
+  final _last = TextEditingController();
   final _phone = TextEditingController();
 
   String? _type;
@@ -70,21 +71,17 @@ class _VendorBusinessScreenState extends State<VendorBusinessScreen> {
   @override
   void dispose() {
     _name.dispose();
-    _contact.dispose();
+    _first.dispose();
+    _last.dispose();
     _phone.dispose();
     super.dispose();
   }
 
-  List<String> get _contactParts => _contact.text
-      .trim()
-      .split(RegExp(r'\s+'))
-      .where((p) => p.isNotEmpty)
-      .toList();
-
   String? get _nameError => _submitted && _name.text.trim().length < 2
       ? 'Please enter your business name.'
       : null;
-  String? get _contactError => _submitted && _contactParts.length < 2
+  String? get _contactError => _submitted &&
+          (_first.text.trim().isEmpty || _last.text.trim().isEmpty)
       ? 'Please enter a first and last name.'
       : null;
   String? get _phoneError {
@@ -108,13 +105,15 @@ class _VendorBusinessScreenState extends State<VendorBusinessScreen> {
       return;
     }
     HapticFeedback.mediumImpact();
-    final parts = _contactParts;
     context.push(
       '/auth/register/vendor/location',
       extra: VendorDraft(
         businessName: _name.text.trim(),
-        firstName: parts.first,
-        lastName: parts.sublist(1).join(' '),
+        firstName: _first.text.trim().split(RegExp(r'\s+')).first,
+        lastName: [
+          ..._first.text.trim().split(RegExp(r'\s+')).skip(1),
+          ..._last.text.trim().split(RegExp(r'\s+')),
+        ].where((p) => p.isNotEmpty).join(' '),
         phone: toInternationalRwandaMobile(_phone.text)!,
         type: _type!,
       ),
@@ -125,92 +124,61 @@ class _VendorBusinessScreenState extends State<VendorBusinessScreen> {
   Widget build(BuildContext context) {
     return CnFormPage(
       onBack: () => context.canPop() ? context.pop() : context.go('/auth/register'),
-      topGap: 8,
+      eyebrow: 'Step 1 of 2',
+      step: 1,
+      stepCount: 2,
+      headline: 'Your business.',
+      headlineSize: 42,
+      topGap: 22,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'SETUP PROGRESS',
-                style: CnText.labelSm.copyWith(
-                  color: CnColors.onSurfaceVariant,
-                  letterSpacing: 0.05 * 11,
-                ),
-              ),
-              Text(
-                'Step 1 of 2',
-                style: CnText.labelMd.copyWith(
-                  color: CnColors.primary,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          const CnStepBar(fraction: 0.5),
-          const SizedBox(height: CnSpace.lg),
-          Text(
-            'Tell us about your business',
-            style: CnText.custom(
-              size: 28,
-              line: 33.6,
-              weight: FontWeight.w800,
-              color: CnColors.primary,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Tell us about your business to start listing surplus food.',
-            style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
-          ),
-          const SizedBox(height: CnSpace.lg),
           CnTextField(
             label: 'Business name',
             controller: _name,
-            hint: 'e.g. Brioche Bakery Kigali',
+            hint: 'e.g. Kimihurura Bakehouse',
             textInputAction: TextInputAction.next,
             capitalization: TextCapitalization.words,
-            showValidTick: _name.text.trim().length >= 2,
             errorText: _nameError,
             onChanged: (_) => setState(() {}),
           ),
-          const SizedBox(height: CnSpace.lg),
-          CnTextField(
-            label: 'Contact person',
-            controller: _contact,
-            hint: 'e.g. Jean-Paul Habimana',
-            textInputAction: TextInputAction.next,
-            capitalization: TextCapitalization.words,
-            autofillHints: const [AutofillHints.name],
-            errorText: _contactError,
-            onChanged: (_) => setState(() {}),
-          ),
-          const SizedBox(height: CnSpace.lg),
-          _PhoneField(
-            controller: _phone,
-            errorText: _phoneError,
-            onChanged: (_) => setState(() {}),
-          ),
-          const SizedBox(height: CnSpace.lg),
+          const SizedBox(height: 22),
           Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Business type',
-                style: CnText.labelLg.copyWith(color: CnColors.primary),
+              Expanded(
+                child: CnTextField(
+                  label: 'Contact first name',
+                  controller: _first,
+                  hint: 'First name',
+                  textInputAction: TextInputAction.next,
+                  capitalization: TextCapitalization.words,
+                  autofillHints: const [AutofillHints.givenName],
+                  errorText: _contactError,
+                  onChanged: (_) => setState(() {}),
+                ),
               ),
-              Text(
-                'Select one',
-                style: CnText.labelSm
-                    .copyWith(color: CnColors.onSurfaceVariant),
+              const SizedBox(width: 12),
+              Expanded(
+                child: CnTextField(
+                  label: 'Contact last name',
+                  controller: _last,
+                  hint: 'Last name',
+                  textInputAction: TextInputAction.next,
+                  capitalization: TextCapitalization.words,
+                  autofillHints: const [AutofillHints.familyName],
+                  errorRing: _contactError != null,
+                  onChanged: (_) => setState(() {}),
+                ),
               ),
             ],
           ),
-          const SizedBox(height: CnSpace.sm),
+          const SizedBox(height: 22),
+          Text(
+            'Business type',
+            style: CnText.bodySemibold.copyWith(color: CnColors.primary),
+          ),
+          const SizedBox(height: 8),
           Semantics(
             container: true,
             label: 'Select business category',
@@ -218,13 +186,13 @@ class _VendorBusinessScreenState extends State<VendorBusinessScreen> {
             child: Column(
               children: [
                 for (var i = 0; i < _types.length; i += 2) ...[
-                  if (i > 0) const SizedBox(height: CnSpace.sm),
+                  if (i > 0) const SizedBox(height: 12),
                   IntrinsicHeight(
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         for (var j = i; j < i + 2 && j < _types.length; j++) ...[
-                          if (j > i) const SizedBox(width: CnSpace.sm),
+                          if (j > i) const SizedBox(width: 12),
                           Expanded(
                             child: _TypeCard(
                               type: _types[j],
@@ -245,99 +213,37 @@ class _VendorBusinessScreenState extends State<VendorBusinessScreen> {
               padding: const EdgeInsets.only(left: 4, top: 8),
               child: Text(
                 _typeError!,
-                style: CnText.labelMd.copyWith(color: CnColors.orange),
+                style: CnText.labelMd.copyWith(color: CnColors.error),
               ),
             ),
-          const SizedBox(height: CnSpace.lg),
+          const SizedBox(height: 22),
+          CnTextField(
+            label: 'Business phone number',
+            controller: _phone,
+            hint: '07X XXX XXXX',
+            keyboardType: TextInputType.phone,
+            textInputAction: TextInputAction.done,
+            autofillHints: const [AutofillHints.telephoneNumberNational],
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[0-9 +]')),
+              LengthLimitingTextInputFormatter(16),
+            ],
+            errorText: _phoneError,
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Used for MoMo or Airtel payout checks.',
+            style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
+          ),
+          const SizedBox(height: 16),
           CnButton.cta(
             label: 'Continue to Step 2',
             trailing: Symbols.arrow_forward,
-            shadow: CnShadow.md,
-            textStyle: CnText.titleSm.copyWith(fontWeight: FontWeight.w700),
             onPressed: _continue,
           ),
         ],
       ),
-    );
-  }
-}
-
-class _PhoneField extends StatelessWidget {
-  const _PhoneField({
-    required this.controller,
-    required this.errorText,
-    required this.onChanged,
-  });
-
-  final TextEditingController controller;
-  final String? errorText;
-  final ValueChanged<String> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Business phone number',
-          style: CnText.labelMd.copyWith(color: CnColors.primary),
-        ),
-        const SizedBox(height: 6),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              height: 52,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: CnColors.surfaceContainerHigh,
-                borderRadius: BorderRadius.circular(CnRadius.base),
-                boxShadow: CnShadow.sm,
-              ),
-              child: Text(
-                '🇷🇼 +250',
-                style: CnText.labelMd.copyWith(
-                  color: CnColors.primary,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            const SizedBox(width: CnSpace.sm),
-            Expanded(
-              child: CnTextField(
-                label: '',
-                controller: controller,
-                hint: '788 000 000',
-                keyboardType: TextInputType.phone,
-                textInputAction: TextInputAction.done,
-                autofillHints: const [AutofillHints.telephoneNumberNational],
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'[0-9 ]')),
-                  LengthLimitingTextInputFormatter(16),
-                ],
-                errorText: errorText,
-                onChanged: onChanged,
-                hideLabel: true,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 4),
-        Row(
-          children: [
-            const Icon(Symbols.verified_user, size: 14, color: CnColors.secondary),
-            const SizedBox(width: 4),
-            Expanded(
-              child: Text(
-                'Used for MTN MoMo & Airtel Money payout verification',
-                style: CnText.labelSm
-                    .copyWith(color: CnColors.onSurfaceVariant),
-              ),
-            ),
-          ],
-        ),
-      ],
     );
   }
 }
@@ -367,12 +273,18 @@ class _TypeCard extends StatelessWidget {
         onTap: onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
-          constraints: const BoxConstraints(minHeight: 116),
+          constraints: const BoxConstraints(minHeight: 112),
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: selected ? CnColors.primary : CnColors.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(CnRadius.base),
-            boxShadow: selected ? CnShadow.md : CnShadow.sm,
+            color: selected
+                ? CnColors.surfaceContainerLow
+                : CnColors.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(CnRadius.lg),
+            border: Border.all(
+              color:
+                  selected ? CnColors.primaryContainer : CnColors.outlineVariant,
+              width: selected ? 2 : 1,
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -382,67 +294,54 @@ class _TypeCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Container(
-                    width: 36,
-                    height: 36,
+                    width: 38,
+                    height: 38,
                     decoration: BoxDecoration(
                       color: selected
                           ? CnColors.primaryContainer
-                          : CnColors.surfaceContainer,
-                      shape: BoxShape.circle,
+                          : CnColors.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(CnRadius.md - 2),
                     ),
                     child: Icon(
                       type.icon,
                       size: 20,
-                      fill: selected ? 1 : 0,
-                      color: selected
-                          ? CnColors.secondaryFixed
-                          : CnColors.primary,
-                    ),
-                  ),
-                  Container(
-                    width: 20,
-                    height: 20,
-                    decoration: BoxDecoration(
                       color: selected
                           ? CnColors.secondaryContainer
-                          : CnColors.surfaceContainer,
-                      shape: BoxShape.circle,
+                          : CnColors.primaryContainer,
                     ),
-                    child: selected
-                        ? Center(
-                            child: Container(
-                              width: 8,
-                              height: 8,
-                              decoration: const BoxDecoration(
-                                color: CnColors.primary,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                          )
-                        : null,
                   ),
+                  if (selected)
+                    Container(
+                      width: 22,
+                      height: 22,
+                      decoration: const BoxDecoration(
+                        color: CnColors.secondaryContainer,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Symbols.check,
+                        size: 14,
+                        weight: 700,
+                        color: CnColors.primaryContainer,
+                      ),
+                    ),
                 ],
               ),
-              const SizedBox(height: 8),
-              // Label and description stay together at the bottom of the card.
+              const SizedBox(height: 12),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     type.label,
-                    style: CnText.titleSm.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: selected ? CnColors.onPrimary : CnColors.primary,
-                    ),
+                    style: CnText.titleSm.copyWith(color: CnColors.primary),
                   ),
+                  const SizedBox(height: 2),
                   Text(
                     type.description,
                     maxLines: 2,
-                    style: CnText.labelSm.copyWith(
-                      height: 1.25,
-                      color: selected
-                          ? CnColors.primaryFixedDim
-                          : CnColors.onSurfaceVariant,
+                    style: CnText.labelMd.copyWith(
+                      fontWeight: FontWeight.w400,
+                      color: CnColors.onSurfaceVariant,
                     ),
                   ),
                 ],

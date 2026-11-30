@@ -184,6 +184,7 @@ void main() {
   });
   snap('07_delete_account', const Size(390, 900), () => const SettingsScreen(), act: (t) async {
     await t.ensureVisible(find.text('Delete account').last);
+    await t.pump();
     await t.tap(find.text('Delete account').last);
   });
   snap('08_account_settings', const Size(390, 1300), () => const SettingsScreen());

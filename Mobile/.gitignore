@@ -58,3 +58,4 @@ app.*.map.json
 *.p8
 *.properties
 !gradle.properties
+docs/redesign/cmp/

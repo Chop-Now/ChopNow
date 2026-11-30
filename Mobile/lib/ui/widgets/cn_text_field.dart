@@ -116,33 +116,26 @@ class _CnTextFieldState extends State<CnTextField> {
 
   @override
   Widget build(BuildContext context) {
-    final isCard = widget.style == CnFieldStyle.card;
-    final pillFill = widget.fill ?? CnColors.surfaceContainer;
-    final fill = isCard
-        ? CnColors.surfaceContainerLowest
-        : (_focused
-            ? (widget.focusFill ?? CnColors.surfaceContainerLowest)
-            : pillFill);
-    final radius = isCard
-        ? BorderRadius.circular(CnRadius.base)
-        : BorderRadius.circular(CnRadius.full);
+    // One field look for the whole app (design): white box, 1px sand border,
+    // 14px corners. Focus draws a 1.5px Moringa border, errors a 1.5px red one.
+    // [CnFieldStyle] is kept so older call sites still compile.
+    final fill = widget.fill ?? CnColors.surfaceContainerLowest;
+    final radius = BorderRadius.circular(CnRadius.md);
 
-    Color? ring;
+    Color ring = CnColors.outlineVariant;
+    var ringWidth = 1.0;
     if (_hasError || widget.errorRing) {
-      ring = CnColors.orange;
-    } else if (isCard && _focused) {
+      ring = CnColors.error;
+      ringWidth = 1.5;
+    } else if (_focused) {
       ring = CnColors.primary;
+      ringWidth = 1.5;
     }
 
-    final inputStyle = (widget.textStyle ??
-            (isCard ? CnText.bodyMd : CnText.bodyLg))
-        .copyWith(color: CnColors.onSurface);
-    final hintStyle = inputStyle.copyWith(
-      color: isCard
-          ? CnColors.outline
-          : CnColors.onSurfaceVariant.withValues(alpha: 0.6),
-    );
-    final padH = widget.horizontalPadding ?? (isCard ? 16 : 24);
+    final inputStyle =
+        (widget.textStyle ?? CnText.bodyLg).copyWith(color: CnColors.onSurface);
+    final hintStyle = inputStyle.copyWith(color: CnColors.outline);
+    final padH = widget.horizontalPadding ?? 16;
 
     final field = AnimatedContainer(
       duration: const Duration(milliseconds: 150),
@@ -151,8 +144,7 @@ class _CnTextFieldState extends State<CnTextField> {
       decoration: BoxDecoration(
         color: fill,
         borderRadius: radius,
-        boxShadow: isCard || _focused ? CnShadow.sm : const [],
-        border: ring != null ? Border.all(color: ring, width: 2) : null,
+        border: Border.all(color: ring, width: ringWidth),
       ),
       child: Row(
         children: [
@@ -160,7 +152,7 @@ class _CnTextFieldState extends State<CnTextField> {
             Icon(
               widget.leadingIcon,
               size: 20,
-              color: isCard ? CnColors.outline : CnColors.onSurfaceVariant,
+              color: CnColors.onSurfaceVariant,
             ),
             const SizedBox(width: 10),
           ],
@@ -241,11 +233,11 @@ class _CnTextFieldState extends State<CnTextField> {
             padding: EdgeInsets.only(left: widget.labelInset),
             child: Text(
               widget.label,
-              style: (widget.labelStyle ?? CnText.labelMd)
+              style: (widget.labelStyle ?? CnText.bodySemibold)
                   .copyWith(color: CnColors.primary),
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
         ],
         field,
         if (_hasError)
@@ -260,14 +252,14 @@ class _CnTextFieldState extends State<CnTextField> {
                     Symbols.error,
                     size: 16,
                     fill: 1,
-                    color: CnColors.orange,
+                    color: CnColors.error,
                   ),
                 ),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     widget.errorText!,
-                    style: CnText.labelMd.copyWith(color: CnColors.orange),
+                    style: CnText.labelMd.copyWith(color: CnColors.error),
                   ),
                 ),
               ],

@@ -80,14 +80,14 @@ class _CnCodeInputState extends State<CnCodeInput> {
         behavior: HitTestBehavior.opaque,
         onTap: widget.enabled ? () => _focus.requestFocus() : null,
         child: SizedBox(
-          height: 56,
+          height: 58,
           child: Stack(
             children: [
               ExcludeSemantics(
                 child: Row(
                   children: [
                     for (var i = 0; i < widget.length; i++) ...[
-                      if (i > 0) const SizedBox(width: CnSpace.sm),
+                      if (i > 0) const SizedBox(width: 6),
                       Expanded(
                         child: _Box(
                           char: i < text.length ? text[i] : '',
@@ -150,20 +150,33 @@ class _Box extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final filled = char.isNotEmpty;
+    Color border = filled ? CnColors.primaryContainer : CnColors.outlineVariant;
+    var width = filled ? 1.2 : 1.0;
+    if (hasError) {
+      border = CnColors.error;
+      width = 1.5;
+    } else if (lifted) {
+      border = CnColors.primaryContainer;
+      width = 1.5;
+    }
     return AnimatedContainer(
       duration: const Duration(milliseconds: 150),
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: lifted
-            ? CnColors.surfaceContainerLowest
-            : CnColors.surfaceContainer,
-        borderRadius: BorderRadius.circular(CnRadius.base),
-        boxShadow: lifted ? CnShadow.md : const [],
-        border: hasError ? Border.all(color: CnColors.orange, width: 2) : null,
+        color: filled
+            ? CnColors.surfaceContainerLow
+            : CnColors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(CnRadius.md),
+        border: Border.all(color: border, width: width),
       ),
       child: Text(
         char,
-        style: CnText.displayMd.copyWith(color: CnColors.primary, height: 1.1),
+        style: CnText.antonCustom(
+          size: 28,
+          line: 32,
+          color: CnColors.primaryContainer,
+        ),
       ),
     );
   }

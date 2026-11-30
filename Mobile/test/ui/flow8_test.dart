@@ -570,6 +570,7 @@ void main() {
     testWidgets('a notification switch is remembered', (t) async {
       await openSettings(t);
       await t.ensureVisible(find.byType(Switch).last);
+      await t.pump();
       await t.tap(find.byType(Switch).last);
       await settle(t);
       final prefs = await SharedPreferences.getInstance();
@@ -771,6 +772,7 @@ void main() {
       await settle(t);
       expect(find.text('Terms of Service'), findsWidgets);
       await t.ensureVisible(find.text('Contact us').last);
+      await t.pump();
       await t.pump();
       await t.tap(find.text('Contact us').last);
       await t.pumpAndSettle();
