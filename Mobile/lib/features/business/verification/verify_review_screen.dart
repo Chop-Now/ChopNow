@@ -73,7 +73,7 @@ class _VerifyReviewScreenState extends ConsumerState<VerifyReviewScreen> {
               children: [
                 const StepHeader(step: 3, label: 'Review & Submit'),
                 const SizedBox(height: CnSpace.lg),
-                Text('Review your application',
+                Text('REVIEW YOUR APPLICATION',
                     style: CnText.displayMd.copyWith(color: CnColors.primary, height: 1.2)),
                 const SizedBox(height: 4),
                 Text('Please check all details before submitting. We will notify you in the app once reviewed.',

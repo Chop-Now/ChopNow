@@ -134,7 +134,7 @@ class _SellSurplusScreenState extends ConsumerState<SellSurplusScreen> {
                       'footprint easily.',
                 ),
                 const SizedBox(height: CnSpace.lg),
-                Text('How it works',
+                Text('HOW IT WORKS',
                     style: CnText.headlineLg.copyWith(color: CnColors.primary)),
                 const SizedBox(height: 4),
                 Text('Simple, fast, and fits seamlessly into your daily workflow.',
@@ -262,7 +262,7 @@ class _Hero extends StatelessWidget {
             ],
           ),
           const SizedBox(height: CnSpace.md),
-          Text('Sell your surplus food',
+          Text('SELL YOUR SURPLUS FOOD',
               style: CnText.displayMd
                   .copyWith(color: CnColors.onPrimary, height: 1.2)),
           const SizedBox(height: CnSpace.sm),

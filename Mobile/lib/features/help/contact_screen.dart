@@ -199,7 +199,7 @@ class _ContactScreenState extends ConsumerState<ContactScreen> {
               padding: const EdgeInsets.fromLTRB(
                   CnSpace.margin, CnSpace.lg, CnSpace.margin, CnSpace.xl),
               children: [
-                Text('Contact us',
+                Text('CONTACT US',
                     style: CnText.displayMd
                         .copyWith(color: CnColors.primary, height: 1.2)),
                 const SizedBox(height: CnSpace.sm),

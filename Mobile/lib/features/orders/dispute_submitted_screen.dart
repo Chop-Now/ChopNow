@@ -48,7 +48,7 @@ class DisputeSubmittedScreen extends ConsumerWidget {
                 children: [
                   const _Burst(),
                   const SizedBox(height: 24),
-                  Text('Report received',
+                  Text('REPORT RECEIVED',
                       textAlign: TextAlign.center,
                       style: CnText.displayMd.copyWith(color: CnColors.primary)),
                   const SizedBox(height: 8),

@@ -215,7 +215,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         const _NoResultsArt(),
         const SizedBox(height: CnSpace.md),
         Text(
-          'No matches yet',
+          'NO MATCHES YET',
           textAlign: TextAlign.center,
           style: CnText.headlineLg.copyWith(
             color: CnColors.primary,

@@ -111,7 +111,7 @@ class _ImpactOverTimeScreenState extends ConsumerState<ImpactOverTimeScreen> {
         padding: const EdgeInsets.fromLTRB(
             CnSpace.margin, 12, CnSpace.margin, CnSpace.xl),
         children: [
-          Text('Your impact over time',
+          Text('YOUR IMPACT OVER TIME',
               style: CnText.displayMd.copyWith(color: CnColors.onSurface)),
           const SizedBox(height: 4),
           Text(

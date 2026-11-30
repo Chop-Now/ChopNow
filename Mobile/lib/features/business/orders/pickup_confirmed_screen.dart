@@ -97,7 +97,7 @@ class PickupConfirmedScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  Text('Pickup Confirmed',
+                  Text('PICKUP CONFIRMED',
                       textAlign: TextAlign.center, style: CnText.displayMd.copyWith(color: CnColors.primary)),
                   const SizedBox(height: 8),
                   Text(

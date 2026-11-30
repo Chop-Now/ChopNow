@@ -310,7 +310,7 @@ class _Title extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Settings',
+              Text('SETTINGS',
                   style: CnText.displayMd.copyWith(color: CnColors.primary)),
               const SizedBox(height: 2),
               Text('Manage your ChopNow Kigali account',

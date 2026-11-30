@@ -212,7 +212,7 @@ class _DisputeScreenState extends ConsumerState<DisputeScreen> {
                     _ContextCard(order: order),
                     const SizedBox(height: 24),
                   ],
-                  Text('Report a problem',
+                  Text('REPORT A PROBLEM',
                       style: CnText.displayMd.copyWith(color: CnColors.primary)),
                   const SizedBox(height: 4),
                   Text(

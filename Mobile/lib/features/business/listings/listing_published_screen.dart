@@ -103,7 +103,7 @@ class ListingPublishedScreen extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Text('Your listing is live!',
+                  Text('YOUR LISTING IS LIVE!',
                       textAlign: TextAlign.center, style: CnText.displayMd.copyWith(color: CnColors.primary)),
                   const SizedBox(height: 8),
                   Text(

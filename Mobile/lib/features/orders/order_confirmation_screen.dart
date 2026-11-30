@@ -78,7 +78,7 @@ class _Failed extends StatelessWidget {
             const Icon(Symbols.cloud_off, size: 48, color: CnColors.outline),
             const SizedBox(height: 12),
             Text(
-              'Your order is placed',
+              'YOUR ORDER IS PLACED',
               textAlign: TextAlign.center,
               style: CnText.headlineLg.copyWith(color: CnColors.primary),
             ),

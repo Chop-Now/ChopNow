@@ -461,7 +461,7 @@ class _HelpSheet extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 16),
-          Text('How can we help?',
+          Text('HOW CAN WE HELP?',
               style: CnText.headlineLg.copyWith(color: CnColors.primary)),
           const SizedBox(height: 16),
           if (orderId != null) ...[

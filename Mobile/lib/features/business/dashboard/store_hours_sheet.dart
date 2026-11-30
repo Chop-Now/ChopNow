@@ -141,7 +141,7 @@ class _HoursSheetState extends ConsumerState<_HoursSheet> {
           shrinkWrap: true,
           padding: const EdgeInsets.fromLTRB(CnSpace.margin, 0, CnSpace.margin, CnSpace.md),
           children: [
-            Text('Store Controls', style: CnText.headlineLg.copyWith(color: CnColors.primary)),
+            Text('STORE CONTROLS', style: CnText.headlineLg.copyWith(color: CnColors.primary)),
             const SizedBox(height: 4),
             Text('Set the hours customers see. Your dashboard shows Open or Closed from these.',
                 style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),

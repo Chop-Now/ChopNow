@@ -241,7 +241,7 @@ void main() {
       final cart = ProviderScope.containerOf(tester.element(find.byType(ListingDetailScreen)))
           .read(cartProvider);
       expect(cart.single.quantity, 2);
-      expect(find.text('Added to your cart!'), findsOneWidget);
+      expect(find.text('ADDED TO YOUR CART!'), findsOneWidget);
       expect(find.text('2 items in your cart'), findsOneWidget);
       expect(find.text('Qty: 2 • RWF 3,600'), findsOneWidget);
       expect(find.textContaining('Pickup note:'), findsOneWidget);
@@ -254,7 +254,7 @@ void main() {
       await _pumpProduct(tester);
       await _tap(tester, find.text('Add to cart'));
       await _tap(tester, find.text('Keep browsing surplus food'));
-      expect(find.text('Added to your cart!'), findsNothing);
+      expect(find.text('ADDED TO YOUR CART!'), findsNothing);
 
       await _tap(tester, find.text('Add to cart'));
       await _tap(tester, find.textContaining('View cart ('));
@@ -422,7 +422,7 @@ void main() {
 
     testP('an empty cart invites you to browse', (tester) async {
       await _pumpCart(tester);
-      expect(find.text('Your cart is empty'), findsOneWidget);
+      expect(find.text('YOUR CART IS EMPTY'), findsOneWidget);
       await _tap(tester, find.text('Browse deals'));
       expect(find.text('ROUTE:/browse'), findsOneWidget);
     });
@@ -463,7 +463,7 @@ void main() {
       expect(find.byIcon(Symbols.delete), findsOneWidget);
       await _tap(tester, find.byIcon(Symbols.delete));
       expect(container.read(cartProvider), isEmpty);
-      expect(find.text('Your cart is empty'), findsOneWidget);
+      expect(find.text('YOUR CART IS EMPTY'), findsOneWidget);
     });
 
     testP('the + stops at the shop\'s stock and says so', (tester) async {
@@ -482,7 +482,7 @@ void main() {
       expect(find.text('YOUR CART'), findsWidgets);
       await _tap(tester, find.text('Clear cart'));
       await _tap(tester, find.text('Clear').last);
-      expect(find.text('Your cart is empty'), findsOneWidget);
+      expect(find.text('YOUR CART IS EMPTY'), findsOneWidget);
     });
 
     testP('Delivery shows the courier, the saved address, notes and a '

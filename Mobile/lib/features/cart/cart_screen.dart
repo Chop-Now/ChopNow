@@ -928,7 +928,7 @@ class _Empty extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 20),
-          Text('Your cart is empty', style: CnText.headlineLg.copyWith(color: CnColors.primary)),
+          Text('YOUR CART IS EMPTY', style: CnText.headlineLg.copyWith(color: CnColors.primary)),
           const SizedBox(height: 8),
           Text(
             'Find discounted meals near you and rescue them from waste.',

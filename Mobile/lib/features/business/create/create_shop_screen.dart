@@ -99,7 +99,7 @@ class _CreateShopScreenState extends ConsumerState<CreateShopScreen> {
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.fromLTRB(CnSpace.margin, CnSpace.md, CnSpace.margin, CnSpace.xl),
               children: [
-                Text('Tell us about your shop',
+                Text('TELL US ABOUT YOUR SHOP',
                     style: CnText.displayMd.copyWith(color: CnColors.primary, height: 1.2)),
                 const SizedBox(height: 4),
                 Text('Next you will verify it so you can start listing surplus food.',

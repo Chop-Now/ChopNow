@@ -109,7 +109,7 @@ class ImpactSummary extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(
           CnSpace.margin, 16, CnSpace.margin, CnSpace.xl + 24),
       children: [
-        Text('Your Impact Summary',
+        Text('YOUR IMPACT SUMMARY',
             style: CnText.displayMd.copyWith(color: CnColors.primary)),
         const SizedBox(height: 4),
         Text(
@@ -563,7 +563,7 @@ class _SignedOut extends StatelessWidget {
           const SizedBox(height: 48),
           const Icon(Symbols.eco, size: 56, color: CnColors.primaryContainer),
           const SizedBox(height: 16),
-          Text('Log in to see your impact',
+          Text('LOG IN TO SEE YOUR IMPACT',
               textAlign: TextAlign.center,
               style: CnText.headlineLg.copyWith(color: CnColors.primary)),
           const SizedBox(height: 8),

@@ -438,7 +438,7 @@ void main() {
 
     testWidgets('delivered: the earnings and where to go next', (t) async {
       await openDelivery(t, 'delivered');
-      expect(find.text('Delivery complete!'), findsOneWidget);
+      expect(find.text('DELIVERY COMPLETE!'), findsOneWidget);
       expect(find.text('+2,200'), findsOneWidget);
       expect(find.textContaining('handed over to Keza Mutesi in Kacyiru'), findsOneWidget);
       await tapIt(t, find.text('View delivery receipt'));
@@ -500,7 +500,7 @@ void main() {
 
     testWidgets('the week, what can be paid out, the deliveries and past payouts', (t) async {
       await open(t, const RiderEarningsScreen(clock: clock));
-      expect(find.text('Weekly Earnings'), findsOneWidget);
+      expect(find.text('WEEKLY EARNINGS'), findsOneWidget);
       expect(find.text('Available for Payout'), findsOneWidget);
       expect(find.text('48,600'), findsOneWidget);
       expect(find.text('MTWTFSS'.split('').first), findsOneWidget);
@@ -521,7 +521,7 @@ void main() {
     testWidgets('Request payout asks for an amount and posts it as mobile money', (t) async {
       await open(t, const RiderEarningsScreen(clock: clock));
       await tapIt(t, find.text('Request payout').last);
-      expect(find.text('Request a payout'), findsOneWidget);
+      expect(find.text('REQUEST A PAYOUT'), findsOneWidget);
       await t.enterText(find.byType(TextField).last, '20000');
       await settle(t);
       await tapIt(t, find.text('Request 20,000 RWF'));

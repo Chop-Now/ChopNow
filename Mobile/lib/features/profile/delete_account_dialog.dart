@@ -121,7 +121,7 @@ class _DeleteAccountDialogState extends ConsumerState<_DeleteAccountDialog> {
               ),
               const SizedBox(height: CnSpace.md),
               Center(
-                child: Text('Delete your account?',
+                child: Text('DELETE YOUR ACCOUNT?',
                     textAlign: TextAlign.center,
                     style: CnText.headlineLg.copyWith(color: CnColors.primary)),
               ),

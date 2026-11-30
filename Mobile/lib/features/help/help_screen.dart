@@ -52,7 +52,7 @@ class _HelpScreenState extends ConsumerState<HelpScreen> {
               padding: const EdgeInsets.fromLTRB(
                   CnSpace.margin, CnSpace.lg, CnSpace.margin, CnSpace.xl),
               children: [
-                Text('Frequently Asked Questions',
+                Text('FREQUENTLY ASKED QUESTIONS',
                     style: CnText.displayMd
                         .copyWith(color: CnColors.primary, height: 1.2)),
                 const SizedBox(height: CnSpace.sm),

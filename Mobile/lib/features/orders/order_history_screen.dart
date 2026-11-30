@@ -80,7 +80,7 @@ class _OrderHistoryScreenState extends ConsumerState<OrderHistoryScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              Text('Date range',
+              Text('DATE RANGE',
                   style: CnText.headlineLg.copyWith(color: CnColors.primary)),
               const SizedBox(height: 8),
               for (final r in DateRange.values)
@@ -1325,7 +1325,7 @@ class _SignedOut extends StatelessWidget {
           const SizedBox(height: 48),
           const Icon(Symbols.receipt_long, size: 56, color: CnColors.primaryContainer),
           const SizedBox(height: 16),
-          Text('Log in to see your orders',
+          Text('LOG IN TO SEE YOUR ORDERS',
               textAlign: TextAlign.center,
               style: CnText.headlineLg.copyWith(color: CnColors.primary)),
           const SizedBox(height: 8),

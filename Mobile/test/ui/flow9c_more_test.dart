@@ -373,7 +373,7 @@ void main() {
     testWidgets('Opening hours opens the hours sheet', (t) async {
       await open(t, const ShopProfileScreen(clock: clock));
       await tapIt(t, find.text('Opening hours'));
-      expect(find.text('Store Controls'), findsOneWidget);
+      expect(find.text('STORE CONTROLS'), findsOneWidget);
       expect(find.text('Save hours'), findsOneWidget);
       await closeOrderSocket(t);
     });

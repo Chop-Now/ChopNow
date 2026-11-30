@@ -608,7 +608,7 @@ void main() {
 
     testWidgets('shows who, when, what, payment and the impact', (t) async {
       await open(t, PickupConfirmedScreen(order: done(), code: 'A1B2C3', clock: clock));
-      expect(find.text('Pickup Confirmed'), findsOneWidget);
+      expect(find.text('PICKUP CONFIRMED'), findsOneWidget);
       expect(find.text('Order #CN-8501 was successfully handed over to Jean Niyonzima.'), findsOneWidget);
       expect(find.text('Customer • A1B2C3'), findsOneWidget);
       expect(find.text('Verified ✓'), findsOneWidget);

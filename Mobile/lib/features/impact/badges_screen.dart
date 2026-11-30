@@ -87,7 +87,7 @@ class BadgesScreen extends ConsumerWidget {
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Text('Your Badges',
+                    Text('YOUR BADGES',
                         style: CnText.displayMd
                             .copyWith(color: CnColors.onSurface)),
                     const SizedBox(height: 4),

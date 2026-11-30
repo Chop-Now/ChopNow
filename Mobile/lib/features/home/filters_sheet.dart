@@ -129,7 +129,7 @@ class _FiltersSheetState extends State<_FiltersSheet> {
                   ),
                   Expanded(
                     child: Text(
-                      'Filters',
+                      'FILTERS',
                       textAlign: TextAlign.center,
                       style: CnText.displayMd.copyWith(color: CnColors.primary),
                     ),

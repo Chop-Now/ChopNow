@@ -227,7 +227,7 @@ void main() {
           ? const FakeResponse(200, {'businesses': []})
           : null;
       await open(t, const VerifyDetailsScreen());
-      expect(find.text('Add your shop first'), findsOneWidget);
+      expect(find.text('ADD YOUR SHOP FIRST'), findsOneWidget);
       await tapIt(t, find.text('Add my shop'));
       expect(_nav.last, '/business/create');
       await closeOrderSocket(t);
@@ -394,7 +394,7 @@ void main() {
     testWidgets('pending: reference, shop, when sent, and a way out', (t) async {
       _shop = shopJson(verification: 'pending', extra: {'submittedAt': DateTime.now().toUtc().toIso8601String()});
       await open(t, const ApplicationStatusScreen(clock: DateTime.now));
-      expect(find.text('Application pending review'), findsOneWidget);
+      expect(find.text('APPLICATION PENDING REVIEW'), findsOneWidget);
       expect(find.text('We will notify you in the app once reviewed.'), findsOneWidget);
       expect(find.text('#VND-b1'.toUpperCase()), findsOneWidget);
       expect(find.text('Brioche Artisan Bakery Ltd'), findsOneWidget);
@@ -437,7 +437,7 @@ void main() {
     testWidgets('You are approved: shown once, then the dashboard', (t) async {
       _shop = shopJson(verification: 'approved', extra: {'approvalMessage': 'Welcome to ChopNow!'});
       await open(t, const VendorApprovedScreen());
-      expect(find.text('You are approved'), findsOneWidget);
+      expect(find.text('YOU ARE APPROVED'), findsOneWidget);
       expect(find.text('VERIFIED VENDOR'), findsOneWidget);
       expect(find.text('Brioche Artisan Bakery Ltd'), findsOneWidget);
       expect(find.text('Welcome to ChopNow!'), findsOneWidget);

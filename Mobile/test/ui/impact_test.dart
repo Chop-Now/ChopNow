@@ -84,7 +84,7 @@ void main() {
     testWidgets('shows the totals, milestones and the year of meals', (t) async {
       await _pump(t, const ImpactScreen());
 
-      expect(find.text('Your Impact Summary'), findsOneWidget);
+      expect(find.text('YOUR IMPACT SUMMARY'), findsOneWidget);
       expect(find.text('YOUR IMPACT'), findsOneWidget);
       expect(find.text('Meals Rescued'), findsOneWidget);
       expect(find.text('Food Saved'), findsOneWidget);
@@ -164,13 +164,13 @@ void main() {
       expect(find.text('We could not load your impact'), findsOneWidget);
       failing = false;
       await tapIt(t, find.text('Try again'));
-      expect(find.text('Your Impact Summary'), findsOneWidget);
+      expect(find.text('YOUR IMPACT SUMMARY'), findsOneWidget);
       await closeOrderSocket(t);
     });
 
     testWidgets('signed out: asks to log in and asks the server nothing', (t) async {
       await _pump(t, const ImpactScreen(), signedIn: false);
-      expect(find.text('Log in to see your impact'), findsOneWidget);
+      expect(find.text('LOG IN TO SEE YOUR IMPACT'), findsOneWidget);
       expect(_sent(AppEndpoints.userImpact), isEmpty);
       await tapIt(t, find.text('Log in'));
       expect(_nav.last, '/auth/login');
@@ -196,7 +196,7 @@ void main() {
     testWidgets('month view: bars, totals and the CO2e so far', (t) async {
       await _pump(t, ImpactOverTimeScreen(clock: () => kNow));
       expect(find.text('IMPACT OVER TIME'), findsOneWidget);
-      expect(find.text('Your impact over time'), findsOneWidget);
+      expect(find.text('YOUR IMPACT OVER TIME'), findsOneWidget);
       expect(find.text('Week'), findsOneWidget);
       expect(find.text('Month'), findsOneWidget);
       expect(find.text('Year'), findsOneWidget);
@@ -323,7 +323,7 @@ void main() {
   group('Badges', () {
     testWidgets('every badge with its progress, earned first', (t) async {
       await _pump(t, const BadgesScreen());
-      expect(find.text('Your Badges'), findsOneWidget);
+      expect(find.text('YOUR BADGES'), findsOneWidget);
       expect(find.text('MILESTONES & IMPACT'), findsOneWidget);
       expect(find.text('Featured Milestones'), findsOneWidget);
 
@@ -521,7 +521,7 @@ void main() {
       expect(find.text('We could not load your badges'), findsOneWidget);
       failing = false;
       await tapIt(t, find.text('Try again'));
-      expect(find.text('Your Badges'), findsOneWidget);
+      expect(find.text('YOUR BADGES'), findsOneWidget);
       await closeOrderSocket(t);
     });
   });

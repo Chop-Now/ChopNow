@@ -554,7 +554,7 @@ class _EmptyNotifications extends StatelessWidget {
         ),
         const SizedBox(height: CnSpace.lg),
         Text(
-          'No notifications to display',
+          'NO NOTIFICATIONS TO DISPLAY',
           textAlign: TextAlign.center,
           style: CnText.headlineLg.copyWith(color: CnColors.primary),
         ),

@@ -142,7 +142,7 @@ class _NewListingStep2State extends ConsumerState<NewListingStep2Screen> {
               children: [
                 const StepHeader(step: 2, total: 2, label: 'Pickup & Details'),
                 const SizedBox(height: CnSpace.lg),
-                Text('Pickup window & details',
+                Text('PICKUP WINDOW & DETAILS',
                     style: CnText.displayMd.copyWith(color: CnColors.primary, height: 1.2)),
                 const SizedBox(height: 4),
                 Text('Set when customers can collect their surplus food in Kigali.',

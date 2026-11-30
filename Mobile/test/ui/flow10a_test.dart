@@ -97,7 +97,7 @@ void main() {
   group('landing and vehicle', () {
     testWidgets('the landing page invites, and Log in goes to login', (t) async {
       await open(t);
-      expect(find.text('Deliver and earn'), findsOneWidget);
+      expect(find.text('DELIVER AND EARN'), findsWidgets);
       expect(find.text('Deliver surplus food orders around Kigali.'), findsOneWidget);
       await tapIt(t, find.text('Log in'));
       expect(_nav.last, '/auth/login');
@@ -254,7 +254,7 @@ void main() {
   group('status', () {
     testWidgets('pending: reference, vehicle, time and how to reach support', (t) async {
       await open(t, u: user(status: 'pending', details: {'vehicleType': 'motorcycle', 'licensePlate': 'RA 123 A', 'appliedAt': kNow.toUtc().toIso8601String()}));
-      expect(find.text('Application pending review'), findsOneWidget);
+      expect(find.text('APPLICATION PENDING REVIEW'), findsOneWidget);
       expect(find.text('We will notify you in the app once reviewed.'), findsOneWidget);
       expect(find.text('#RDR-5192'), findsOneWidget);
       expect(find.text('Motorcycle • RA 123 A'), findsOneWidget);
@@ -266,7 +266,7 @@ void main() {
 
     testWidgets('not approved: the reviewer message, and Update my details reopens the steps', (t) async {
       await open(t, u: user(status: 'rejected', details: {'vehicleType': 'bicycle', 'rejectedReason': 'Please upload a clearer photo of your National ID.'}));
-      expect(find.text('Application not approved'), findsOneWidget);
+      expect(find.text('APPLICATION NOT APPROVED'), findsOneWidget);
       expect(find.text('“Please upload a clearer photo of your National ID.”'), findsOneWidget);
       await tapIt(t, find.text('Update my details'));
       expect(find.text('Step 1 of 3'), findsOneWidget);

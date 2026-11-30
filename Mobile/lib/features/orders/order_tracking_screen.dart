@@ -212,7 +212,7 @@ class _OrderTrackingScreenState extends ConsumerState<OrderTrackingScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Track order',
+              Text('TRACK ORDER',
                   style: CnText.headlineLg.copyWith(color: CnColors.primary)),
               const SizedBox(height: 4),
               Wrap(

@@ -837,7 +837,7 @@ class _Done extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 14),
-            Text('Delivery complete!', textAlign: TextAlign.center, style: CnText.displayMd.copyWith(color: CnColors.primary)),
+            Text('DELIVERY COMPLETE!', textAlign: TextAlign.center, style: CnText.displayMd.copyWith(color: CnColors.primary)),
             const SizedBox(height: 6),
             Text('Order ${orderNumberOfDelivery(delivery)} handed over to ${recipientName(delivery)} in ${areaOf(dropoffAddress(delivery)).split(',').first}.',
                 textAlign: TextAlign.center, style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),

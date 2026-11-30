@@ -294,7 +294,7 @@ class _Empty extends ConsumerWidget {
       children: [
         Row(
           children: [
-            Text('Favourites', style: CnText.headlineLg.copyWith(color: CnColors.primary)),
+            Text('FAVOURITES', style: CnText.headlineLg.copyWith(color: CnColors.primary)),
             const SizedBox(width: 12),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -344,7 +344,7 @@ class _Empty extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
               Text(
-                'Nothing saved yet',
+                'NOTHING SAVED YET',
                 textAlign: TextAlign.center,
                 style: CnText.headlineLg.copyWith(color: CnColors.primary),
               ),
@@ -448,7 +448,7 @@ class _SignedOut extends StatelessWidget {
           const Icon(Symbols.favorite, size: 56, color: CnColors.tertiaryContainer),
           const SizedBox(height: 16),
           Text(
-            'Log in to see your favourites',
+            'LOG IN TO SEE YOUR FAVOURITES',
             textAlign: TextAlign.center,
             style: CnText.headlineLg.copyWith(color: CnColors.primary),
           ),

@@ -369,7 +369,7 @@ void main() {
     testWidgets('no listings: the empty state with tips and a way to start', (t) async {
       _listings = [];
       await open(t, const VendorListingsScreen(clock: clock));
-      expect(find.text('No listings yet'), findsOneWidget);
+      expect(find.text('NO LISTINGS YET'), findsOneWidget);
       expect(find.text('Keep descriptions clear and accurate.'), findsOneWidget);
       await tapIt(t, find.text('Create your first listing'));
       expect(_nav.last, '/business/listings/new');
@@ -646,7 +646,7 @@ void main() {
   group('Listing published', () {
     testWidgets('shows the listing and the next steps', (t) async {
       await open(t, ListingPublishedScreen(listing: vListing('abc123', 'Sourdough Loaf', qty: 10), clock: clock));
-      expect(find.text('Your listing is live!'), findsOneWidget);
+      expect(find.text('YOUR LISTING IS LIVE!'), findsOneWidget);
       expect(find.text('LISTING IS LIVE'), findsOneWidget);
       expect(find.text('Sourdough Loaf'), findsOneWidget);
       expect(find.text('10 loaves available today'), findsOneWidget);

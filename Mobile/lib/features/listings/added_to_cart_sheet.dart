@@ -90,7 +90,7 @@ class _AddedSheet extends ConsumerWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Added to your cart!', style: CnText.headlineLg.copyWith(color: CnColors.primary)),
+                            Text('ADDED TO YOUR CART!', style: CnText.headlineLg.copyWith(color: CnColors.primary)),
                             Text(
                               count == 1 ? '1 item in your cart' : '$count items in your cart',
                               style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),

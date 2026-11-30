@@ -92,7 +92,7 @@ class _RiderEarningsState extends ConsumerState<RiderEarningsScreen> {
                     children: [
                       Row(
                         children: [
-                          Expanded(child: Text('Weekly Earnings', style: CnText.displayMd.copyWith(color: CnColors.primary))),
+                          Expanded(child: Text('WEEKLY EARNINGS', style: CnText.displayMd.copyWith(color: CnColors.primary))),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                             decoration: BoxDecoration(color: CnColors.surfaceContainer, borderRadius: BorderRadius.circular(CnRadius.full)),

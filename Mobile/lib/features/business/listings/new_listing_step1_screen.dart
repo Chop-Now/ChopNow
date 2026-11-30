@@ -147,7 +147,7 @@ class _NewListingStep1State extends ConsumerState<NewListingStep1Screen> {
               children: [
                 const StepHeader(step: 1, total: 2, label: 'Basic Info'),
                 const SizedBox(height: CnSpace.lg),
-                Text('Create a surplus listing',
+                Text('CREATE A SURPLUS LISTING',
                     style: CnText.displayMd.copyWith(color: CnColors.primary, height: 1.2)),
                 const SizedBox(height: 4),
                 Text('List fresh unsold food at a rescue discount to reduce waste.',

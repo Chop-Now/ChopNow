@@ -138,7 +138,7 @@ void main() {
       expect(find.text('There is nothing available to pay out yet.'), findsOneWidget);
       await t.tap(find.text('Request payout'));
       await settle(t);
-      expect(find.text('Request a payout'), findsNothing);
+      expect(find.text('REQUEST A PAYOUT'), findsNothing);
       await closeOrderSocket(t);
     });
 
@@ -206,7 +206,7 @@ void main() {
     testWidgets('a good amount is sent with the saved method, and the list refreshes', (t) async {
       await open(t);
       await tapIt(t, find.text('Request payout'));
-      expect(find.text('Request a payout'), findsOneWidget);
+      expect(find.text('REQUEST A PAYOUT'), findsOneWidget);
       expect(find.text('Available now: 68,400 RWF'), findsOneWidget);
       expect(find.text('Mobile Money (MTN MoMo)'), findsWidgets);
       await t.enterText(find.byType(TextField).last, '20000');
@@ -252,7 +252,7 @@ void main() {
       await settle(t);
       await tapIt(t, find.text('Request 20,000 RWF'));
       expect(find.text('You can only request one payout every 7 days'), findsOneWidget);
-      expect(find.text('Request a payout'), findsOneWidget);
+      expect(find.text('REQUEST A PAYOUT'), findsOneWidget);
       await closeOrderSocket(t);
     });
   });
@@ -279,7 +279,7 @@ void main() {
     testWidgets('step 1: asking to save emails a code and does not save yet', (t) async {
       await open(t);
       await tapIt(t, find.text('Change method'));
-      expect(find.text('Payout method'), findsOneWidget);
+      expect(find.text('PAYOUT METHOD'), findsOneWidget);
       await tapIt(t, find.text('Send me a code'));
       final req = _sent('POST', AppEndpoints.requestSensitiveChangeOtp).single;
       expect(req.data, {'changeType': 'payout settings'});

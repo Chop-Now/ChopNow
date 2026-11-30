@@ -200,7 +200,7 @@ void main() {
   group('Favourites', () {
     testB('a guest is asked to log in', (tester) async {
       await _pump(tester, FavoritesScreen(clock: () => kNow));
-      expect(find.text('Log in to see your favourites'), findsOneWidget);
+      expect(find.text('LOG IN TO SEE YOUR FAVOURITES'), findsOneWidget);
       await _tap(tester, find.text('Log in').last);
       expect(find.text('ROUTE:/auth/login'), findsOneWidget);
     });
@@ -209,7 +209,7 @@ void main() {
         (tester) async {
       await AuthService.saveAccessToken('t');
       await _pump(tester, FavoritesScreen(clock: () => kNow));
-      expect(find.text('Nothing saved yet'), findsOneWidget);
+      expect(find.text('NOTHING SAVED YET'), findsOneWidget);
       expect(find.text('0 items'), findsOneWidget);
       expect(find.text('Browse surplus food'), findsOneWidget);
       expect(find.text('Trending in Kigali right now'), findsOneWidget);

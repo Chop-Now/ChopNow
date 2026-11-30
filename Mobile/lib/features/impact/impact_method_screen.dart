@@ -54,7 +54,7 @@ class ImpactMethodScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text('How We Calculate Impact',
+                Text('HOW WE CALCULATE IMPACT',
                     style: CnText.displayMd.copyWith(color: CnColors.primary)),
                 const SizedBox(height: 4),
                 Text(

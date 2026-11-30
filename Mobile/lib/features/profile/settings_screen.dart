@@ -102,7 +102,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               padding: const EdgeInsets.fromLTRB(
                   CnSpace.margin, CnSpace.md, CnSpace.margin, CnSpace.xl),
               children: [
-                Text('Account Settings',
+                Text('ACCOUNT SETTINGS',
                     style: CnText.displayMd.copyWith(color: CnColors.primary)),
                 const SizedBox(height: 2),
                 Text('Manage your security and Kigali rescue profile',

@@ -189,7 +189,7 @@ class _VerifyDetailsScreenState extends ConsumerState<VerifyDetailsScreen> {
       children: [
         const StepHeader(step: 1, label: 'Business Details'),
         const SizedBox(height: CnSpace.lg),
-        Text('Verify your business',
+        Text('VERIFY YOUR BUSINESS',
             style: CnText.displayMd.copyWith(color: CnColors.primary, height: 1.2)),
         const SizedBox(height: 4),
         Text('Provide your Kigali business information to begin listing surplus food.',
@@ -497,7 +497,7 @@ class _NoShop extends StatelessWidget {
           const SizedBox(height: 60),
           const Icon(Symbols.storefront, size: 56, color: CnColors.primaryContainer),
           const SizedBox(height: 16),
-          Text('Add your shop first',
+          Text('ADD YOUR SHOP FIRST',
               textAlign: TextAlign.center,
               style: CnText.headlineLg.copyWith(color: CnColors.primary)),
           const SizedBox(height: 8),

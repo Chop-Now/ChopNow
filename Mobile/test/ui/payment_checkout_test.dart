@@ -255,7 +255,7 @@ void main() {
       await tester.tap(find.text('Pay'), warnIfMissed: false);
       await _settle(tester);
       expect(_to(AppEndpoints.ordersCheckout), isEmpty);
-      expect(find.text('Enter your Mobile Money number'), findsNothing);
+      expect(find.text('ENTER YOUR MOBILE MONEY NUMBER'), findsNothing);
     });
   });
 
@@ -329,7 +329,7 @@ void main() {
       _answer();
       await _pump(tester);
       await _tap(tester, find.text('Pay RWF 5,000'));
-      expect(find.text('Enter your Mobile Money number'), findsOneWidget);
+      expect(find.text('ENTER YOUR MOBILE MONEY NUMBER'), findsOneWidget);
       expect(find.text('You will get a prompt on your phone to approve.'), findsOneWidget);
       expect(find.text('+250'), findsOneWidget);
       // The profile number is already in the box.
@@ -343,7 +343,7 @@ void main() {
       await _tap(tester, find.text('Pay RWF 5,000'));
       await tester.tapAt(const Offset(200, 60)); // the dimmed area above
       await _settle(tester);
-      expect(find.text('Enter your Mobile Money number'), findsNothing);
+      expect(find.text('ENTER YOUR MOBILE MONEY NUMBER'), findsNothing);
       expect(_to(AppEndpoints.ordersCheckout), isEmpty);
       expect(c.read(cartProvider), hasLength(1));
     });
@@ -409,7 +409,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       expect(find.text('Test Meal is sold out'), findsOneWidget);
       expect(_to(AppEndpoints.paymentDeposit), isEmpty);
-      expect(find.text('Enter your Mobile Money number'), findsOneWidget);
+      expect(find.text('ENTER YOUR MOBILE MONEY NUMBER'), findsOneWidget);
     });
 
     testWidgets('a provider that declines is explained, and the same order is '

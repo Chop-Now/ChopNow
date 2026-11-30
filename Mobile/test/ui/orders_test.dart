@@ -223,7 +223,7 @@ void main() {
     testWidgets('signed out: asks to log in and asks the server nothing', (t) async {
       await pumpOrderScreen(t, OrderHistoryScreen(clock: () => kNow), _nav, signedIn: false);
       await settle(t);
-      expect(find.text('Log in to see your orders'), findsOneWidget);
+      expect(find.text('LOG IN TO SEE YOUR ORDERS'), findsOneWidget);
       expect(_sent('GET', AppEndpoints.orders), isEmpty);
       await tapIt(t, find.text('Log in'));
       expect(_nav.last, '/auth/login');
@@ -584,7 +584,7 @@ void main() {
       _serve(orderJson());
       await openDetail(t);
       await tapIt(t, find.byIcon(Symbols.help).first);
-      expect(find.text('How can we help?'), findsOneWidget);
+      expect(find.text('HOW CAN WE HELP?'), findsOneWidget);
       expect(find.text('Call support'), findsOneWidget);
       expect(find.text('+250 788 000 111'), findsOneWidget);
       expect(find.text('Email support'), findsOneWidget);
@@ -626,7 +626,7 @@ void main() {
     testWidgets('shows what is being cancelled and the refund promise', (t) async {
       await openCancel(t);
       expect(find.text('ORDER ACTION'), findsOneWidget);
-      expect(find.text('Cancel this order?'), findsOneWidget);
+      expect(find.text('CANCEL THIS ORDER?'), findsOneWidget);
       expect(find.textContaining('Are you sure you want to cancel Order #ORD-20261122-AB12CD34 from Brioche Bakery Kigali?'),
           findsOneWidget);
       expect(find.textContaining('refunded to your original payment method (Mobile Money)'),
@@ -673,7 +673,7 @@ void main() {
     testWidgets('Keep order closes the sheet and sends nothing', (t) async {
       await openCancel(t);
       await tapIt(t, find.text('Keep order'));
-      expect(find.text('Cancel this order?'), findsNothing);
+      expect(find.text('CANCEL THIS ORDER?'), findsNothing);
       expect(_sent('PUT', AppEndpoints.cancelOrder('o1')), isEmpty);
       await closeOrderSocket(t);
     });
@@ -684,7 +684,7 @@ void main() {
       await tapIt(t, find.text('Cancel order').last);
       await settle(t);
       expect(_sent('PUT', AppEndpoints.cancelOrder('o1')), hasLength(1));
-      expect(find.text('Cancel this order?'), findsNothing);
+      expect(find.text('CANCEL THIS ORDER?'), findsNothing);
       expect(find.text('Order cancelled. Your payment will be refunded.'), findsOneWidget);
       expect(_sent('GET', AppEndpoints.orderById('o1')).length, greaterThan(before));
       await closeOrderSocket(t);
@@ -700,7 +700,7 @@ void main() {
       await openCancel(t);
       await tapIt(t, find.text('Cancel order').last);
       expect(find.textContaining('rider has already been booked'), findsOneWidget);
-      expect(find.text('Cancel this order?'), findsOneWidget);
+      expect(find.text('CANCEL THIS ORDER?'), findsOneWidget);
       await closeOrderSocket(t);
     });
   });
@@ -726,7 +726,7 @@ void main() {
       _serve(orderJson());
       await openTracking(t, id: 'o1');
       expect(find.text('Receipt Details'), findsWidgets);
-      expect(find.text('Track order'), findsNothing);
+      expect(find.text('TRACK ORDER'), findsNothing);
       await closeOrderSocket(t);
     });
 
@@ -737,7 +737,7 @@ void main() {
       ));
       await openTracking(t);
 
-      expect(find.text('Track order'), findsOneWidget);
+      expect(find.text('TRACK ORDER'), findsOneWidget);
       expect(find.text('#ORD-20261122-EF56AB78'), findsOneWidget);
       expect(find.text('ON THE WAY'), findsOneWidget);
       expect(find.text('Meze Fresh Kigali to KG 11 Ave, House 24, Kimironko, Kigali'), findsOneWidget);
@@ -1027,7 +1027,7 @@ void main() {
       expect(find.text('ORDER CONTEXT'), findsOneWidget);
       expect(find.text('Order #ORD-20261122-AB12CD34'), findsOneWidget);
       expect(find.text('Completed'), findsOneWidget);
-      expect(find.text('Report a problem'), findsOneWidget);
+      expect(find.text('REPORT A PROBLEM'), findsOneWidget);
       for (final r in [
         'Food was not as described',
         'Order not received',
@@ -1281,7 +1281,7 @@ void main() {
       await pumpOrderScreen(
           t, DisputeSubmittedScreen(receipt: receipt, clock: () => kNow), _nav);
       await settle(t);
-      expect(find.text('Report received'), findsOneWidget);
+      expect(find.text('REPORT RECEIVED'), findsOneWidget);
       expect(
         find.textContaining(
             'We have received your report regarding Order #ORD-20261122-AB12CD34. Our team is investigating'),
@@ -1323,7 +1323,7 @@ void main() {
       await pumpOrderScreen(
           t, DisputeSubmittedScreen(receipt: null, clock: () => kNow), _nav);
       await settle(t);
-      expect(find.text('Report received'), findsOneWidget);
+      expect(find.text('REPORT RECEIVED'), findsOneWidget);
       expect(find.text('Case Details'), findsNothing);
       expect(find.textContaining('We have received your report.'), findsOneWidget);
       await closeOrderSocket(t);

@@ -136,7 +136,7 @@ class _CancelOrderSheetState extends ConsumerState<CancelOrderSheet> {
                       ),
                     ),
                     Text(
-                      'Cancel this order?',
+                      'CANCEL THIS ORDER?',
                       style: CnText.displayMd.copyWith(color: CnColors.primary),
                     ),
                   ],

@@ -324,7 +324,7 @@ void main() {
         (tester) async {
       await _pump(tester);
       await _type(tester, 'zzzz');
-      expect(find.text('No matches yet'), findsOneWidget);
+      expect(find.text('NO MATCHES YET'), findsOneWidget);
       expect(find.text('Browse popular surplus categories in Kigali'), findsOneWidget);
       await _tap(tester, find.text('Clear all filters'));
       expect(find.text('Popular categories'), findsOneWidget);
@@ -358,7 +358,7 @@ void main() {
         (tester) async {
       await _pump(tester);
       await _tap(tester, find.byIcon(Symbols.tune).first);
-      expect(find.text('Filters'), findsOneWidget);
+      expect(find.text('FILTERS'), findsOneWidget);
       expect(find.text('Sort by'), findsOneWidget);
       expect(find.text('Category'), findsOneWidget);
       expect(find.text('Dietary preferences'), findsOneWidget);
@@ -384,7 +384,7 @@ void main() {
       expect(find.text('Show 0 results'), findsOneWidget);
       await _tap(tester, find.text('Gluten-free'));
       await _tap(tester, find.text('Show 1 result'));
-      expect(find.text('Filters'), findsNothing);
+      expect(find.text('FILTERS'), findsNothing);
       expect(find.text('Butter Croissants'), findsOneWidget);
       expect(find.text('French Sourdough Bread'), findsNothing);
       // The choices are chips that can be removed.
@@ -424,7 +424,7 @@ void main() {
 
     testSearch('openFilters opens it straight away', (tester) async {
       await _pump(tester, openFilters: true);
-      expect(find.text('Filters'), findsOneWidget);
+      expect(find.text('FILTERS'), findsOneWidget);
     });
 
     testSearch('choices update the live count and Apply keeps them',
@@ -436,7 +436,7 @@ void main() {
       expect(find.text('Show 2 results'), findsOneWidget);
 
       await _tap(tester, find.text('Show 2 results'));
-      expect(find.text('Filters'), findsNothing);
+      expect(find.text('FILTERS'), findsNothing);
       expect(find.text('2 results'), findsOneWidget);
       expect(find.text('Bakery & Breads'), findsWidgets);
       expect(find.text('No Gluten'), findsOneWidget);
@@ -464,7 +464,7 @@ void main() {
       await _pump(tester, openFilters: true);
       await _tap(tester, find.text('Gluten'));
       await _tap(tester, find.byIcon(Symbols.close).first);
-      expect(find.text('Filters'), findsNothing);
+      expect(find.text('FILTERS'), findsNothing);
       expect(find.text('Popular categories'), findsOneWidget);
     });
   });

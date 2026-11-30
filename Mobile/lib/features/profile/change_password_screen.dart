@@ -153,7 +153,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
     final pw = _new.text;
     final score = PasswordRules.strength(pw);
     return [
-      Text('Change Password',
+      Text('CHANGE PASSWORD',
           style: CnText.displayMd.copyWith(color: CnColors.primary, height: 1.2)),
       const SizedBox(height: CnSpace.sm),
       Text(
@@ -274,7 +274,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
 
   List<Widget> _codeBody() {
     return [
-      Text('Check your email',
+      Text('CHECK YOUR EMAIL',
           style: CnText.displayMd.copyWith(color: CnColors.primary, height: 1.2)),
       const SizedBox(height: CnSpace.sm),
       Text.rich(

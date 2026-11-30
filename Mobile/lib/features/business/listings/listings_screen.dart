@@ -545,7 +545,7 @@ class _EmptyState extends ConsumerWidget {
             child: const Icon(Symbols.inventory_2, size: 44, color: CnColors.primaryContainer),
           ),
           const SizedBox(height: CnSpace.md),
-          Text('No listings yet', style: CnText.headlineLg.copyWith(color: CnColors.primary)),
+          Text('NO LISTINGS YET', style: CnText.headlineLg.copyWith(color: CnColors.primary)),
           const SizedBox(height: 8),
           Text(
             'Turn your daily unsold food into revenue and keep good meals out of Kigali landfills. Creating a surplus batch takes under 2 minutes.',

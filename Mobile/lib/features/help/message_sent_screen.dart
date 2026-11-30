@@ -74,7 +74,7 @@ class MessageSentScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: CnSpace.lg),
-            Text('Thanks, your message has been sent!',
+            Text('THANKS, YOUR MESSAGE HAS BEEN SENT!',
                 textAlign: TextAlign.center,
                 style: CnText.headlineLg.copyWith(color: CnColors.primary)),
             const SizedBox(height: 8),

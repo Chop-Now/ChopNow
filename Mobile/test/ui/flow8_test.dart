@@ -225,7 +225,7 @@ void main() {
       await open(t, const NotificationsScreen());
       await settle(t);
 
-      expect(find.text('No notifications to display'), findsOneWidget);
+      expect(find.text('NO NOTIFICATIONS TO DISPLAY'), findsOneWidget);
       expect(find.text('Notification Preferences'), findsOneWidget);
       await tapIt(t, find.text('Explore surplus food'));
       expect(_nav.last, '/home');
@@ -344,7 +344,7 @@ void main() {
     testWidgets('shows the person, the counts, and every way out', (t) async {
       await openProfile(t);
 
-      expect(find.text('Settings'), findsOneWidget);
+      expect(find.text('SETTINGS'), findsOneWidget);
       expect(find.text('Ama K'), findsOneWidget);
       expect(find.text('a@b.rw'), findsOneWidget);
       expect(find.text('AK'), findsOneWidget);
@@ -498,7 +498,7 @@ void main() {
       await fillForm(t);
       await tapIt(t, find.text('Update password'));
       expect(find.text('Current password is incorrect'), findsOneWidget);
-      expect(find.text('Check your email'), findsNothing);
+      expect(find.text('CHECK YOUR EMAIL'), findsNothing);
       await closeOrderSocket(t);
     });
 
@@ -517,7 +517,7 @@ void main() {
       await tapIt(t, find.text('Update password'));
 
       expect((_sent('POST', AppEndpoints.passwordRequestOtp).single.data as Map)['currentPassword'], 'OldPass123');
-      expect(find.text('Check your email'), findsOneWidget);
+      expect(find.text('CHECK YOUR EMAIL'), findsOneWidget);
       expect(find.textContaining('a@b.rw'), findsOneWidget);
 
       await t.enterText(find.byType(TextField), '123456');
@@ -585,7 +585,7 @@ void main() {
       final c = await openSettings(t);
       await tapIt(t, find.text('Delete account').last);
 
-      expect(find.text('Delete your account?'), findsOneWidget);
+      expect(find.text('DELETE YOUR ACCOUNT?'), findsOneWidget);
       expect(find.textContaining('Past orders and payment records stay'), findsOneWidget);
       expect(find.textContaining('no order is in progress'), findsOneWidget);
       expect(find.textContaining('permanently erased'), findsNothing);
@@ -607,11 +607,11 @@ void main() {
       await tapIt(t, find.text('Delete my account'));
 
       expect(find.textContaining('has an order in progress'), findsOneWidget);
-      expect(find.text('Delete your account?'), findsOneWidget);
+      expect(find.text('DELETE YOUR ACCOUNT?'), findsOneWidget);
       expect(c.read(authProvider), isA<AuthAuthenticated>());
 
       await tapIt(t, find.text('Keep my account'));
-      expect(find.text('Delete your account?'), findsNothing);
+      expect(find.text('DELETE YOUR ACCOUNT?'), findsNothing);
       await closeOrderSocket(t);
     });
   });
@@ -622,7 +622,7 @@ void main() {
       await open(t, const HelpScreen(), signedIn: false);
       await settle(t);
 
-      expect(find.text('Frequently Asked Questions'), findsOneWidget);
+      expect(find.text('FREQUENTLY ASKED QUESTIONS'), findsOneWidget);
       expect(find.textContaining('verified businesses'), findsNothing);
       await tapIt(t, find.text('Is the food on ChopNow safe to eat?'));
       expect(find.textContaining('verified businesses'), findsOneWidget);
@@ -736,7 +736,7 @@ void main() {
       );
       await settle(t);
 
-      expect(find.text('Thanks, your message has been sent!'), findsOneWidget);
+      expect(find.text('THANKS, YOUR MESSAGE HAS BEEN SENT!'), findsOneWidget);
       expect(find.textContaining('a@b.rw'), findsOneWidget);
       expect(find.text('#MSG-1A2B3C4D'), findsOneWidget);
       expect(find.text('Today at 4:15 pm'), findsOneWidget);
@@ -748,7 +748,7 @@ void main() {
     testWidgets('opened without a receipt it still reads well', (t) async {
       await open(t, const MessageSentScreen(), signedIn: false);
       await settle(t);
-      expect(find.text('Thanks, your message has been sent!'), findsOneWidget);
+      expect(find.text('THANKS, YOUR MESSAGE HAS BEEN SENT!'), findsOneWidget);
       expect(find.textContaining('Reference'), findsNothing);
     });
   });
@@ -785,7 +785,7 @@ void main() {
     testWidgets('a visitor starts vendor sign-up, or logs in', (t) async {
       await open(t, const SellSurplusScreen(), signedIn: false);
       await settle(t);
-      expect(find.text('Sell your surplus food'), findsOneWidget);
+      expect(find.text('SELL YOUR SURPLUS FOOD'), findsOneWidget);
       expect(find.text('MTN MoMo'), findsOneWidget);
       expect(find.text('Bakeries'), findsOneWidget);
 

@@ -101,7 +101,7 @@ class _RequestSheetState extends ConsumerState<_RequestSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Request a payout', style: CnText.headlineLg.copyWith(color: CnColors.primary)),
+            Text('REQUEST A PAYOUT', style: CnText.headlineLg.copyWith(color: CnColors.primary)),
             const SizedBox(height: 4),
             Text('Available now: ${rwf(s.available)}', style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
             const SizedBox(height: CnSpace.md),
@@ -314,7 +314,7 @@ class _MethodSheetState extends ConsumerState<_MethodSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Payout method', style: CnText.headlineLg.copyWith(color: CnColors.primary)),
+            Text('PAYOUT METHOD', style: CnText.headlineLg.copyWith(color: CnColors.primary)),
             const SizedBox(height: 4),
             Text('Where ChopNow sends your money. To keep it safe, changes need a code we email to you.',
                 style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),

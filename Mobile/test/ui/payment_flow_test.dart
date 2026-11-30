@@ -361,7 +361,7 @@ void main() {
     testWidgets('Cancel payment leads to the failure screen', (tester) async {
       await pumpWaiting(tester);
       await _tap(tester, find.text('Cancel payment'));
-      expect(find.text('Payment not completed'), findsOneWidget);
+      expect(find.text('PAYMENT NOT COMPLETED'), findsOneWidget);
       expect(find.text('You cancelled the request.'), findsOneWidget);
       expect(find.text('Your ChopNow order is saved'), findsOneWidget);
       expect(find.text('No amount was charged to your account.'), findsOneWidget);
@@ -374,7 +374,7 @@ void main() {
       await pumpWaiting(tester);
       await tester.pump(const Duration(minutes: 2, seconds: 5));
       await _settle(tester);
-      expect(find.text('Payment not completed'), findsOneWidget);
+      expect(find.text('PAYMENT NOT COMPLETED'), findsOneWidget);
       expect(find.text('The request timed out.'), findsOneWidget);
       expect(find.textContaining('will update on its own'), findsOneWidget);
       expect(find.text('No amount was charged to your account.'), findsNothing);
@@ -396,7 +396,7 @@ void main() {
       await _tap(tester, find.text('Choose another method'));
       expect(find.text('Choose how to pay'), findsOneWidget);
       await _tap(tester, find.text('Airtel Money'));
-      expect(find.text('Enter your Mobile Money number'), findsOneWidget);
+      expect(find.text('ENTER YOUR MOBILE MONEY NUMBER'), findsOneWidget);
       await tester.enterText(find.byType(TextField).last, '0733 123 456');
       await _tap(tester, find.text('Pay RWF 5,200').last);
       await tester.pump(const Duration(seconds: 1));
@@ -568,7 +568,7 @@ void main() {
     testWidgets('a receipt that cannot load still says the order is placed',
         (tester) async {
       await pump(tester, fail: true);
-      expect(find.text('Your order is placed'), findsOneWidget);
+      expect(find.text('YOUR ORDER IS PLACED'), findsOneWidget);
       await _tap(tester, find.text('View my orders'));
       expect(find.text('ROUTE:/orders'), findsOneWidget);
     });

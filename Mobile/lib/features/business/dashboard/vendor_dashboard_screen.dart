@@ -813,7 +813,7 @@ class _NoShop extends StatelessWidget {
           const SizedBox(height: 100),
           const Icon(Symbols.storefront, size: 56, color: CnColors.primaryContainer),
           const SizedBox(height: 16),
-          Text('Add your shop to start selling',
+          Text('ADD YOUR SHOP TO START SELLING',
               textAlign: TextAlign.center,
               style: CnText.headlineLg.copyWith(color: CnColors.primary)),
           const SizedBox(height: 24),

@@ -180,7 +180,7 @@ class _NumberSheetState extends ConsumerState<_NumberSheet> {
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        'Enter your Mobile Money number',
+                        'ENTER YOUR MOBILE MONEY NUMBER',
                         style: CnText.headlineLg.copyWith(color: CnColors.primary),
                       ),
                       const SizedBox(height: 8),
@@ -622,7 +622,7 @@ class _PaymentWaitingScreenState extends ConsumerState<PaymentWaitingScreen>
                     ),
                     const SizedBox(height: CnSpace.lg),
                     Text(
-                      'Payment not completed',
+                      'PAYMENT NOT COMPLETED',
                       textAlign: TextAlign.center,
                       style: CnText.displayMd.copyWith(color: CnColors.primary),
                     ),

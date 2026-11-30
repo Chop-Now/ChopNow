@@ -100,7 +100,7 @@ class _VerifyDocumentsScreenState extends ConsumerState<VerifyDocumentsScreen> {
               children: [
                 const StepHeader(step: 2, label: 'Documents'),
                 const SizedBox(height: CnSpace.lg),
-                Text('Document Upload',
+                Text('DOCUMENT UPLOAD',
                     style: CnText.displayMd.copyWith(color: CnColors.primary, height: 1.2)),
                 const SizedBox(height: 4),
                 Text('Business license, Tax registration certificate or Trading license',
