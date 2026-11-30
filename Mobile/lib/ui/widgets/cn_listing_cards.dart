@@ -341,12 +341,19 @@ class CnNearbyCard extends StatelessWidget {
     required this.onTap,
     required this.onAdd,
     this.now,
+    this.favourite = false,
+    this.onFavourite,
   });
 
   final Listing listing;
   final VoidCallback onTap;
   final VoidCallback onAdd;
   final DateTime? now;
+
+  /// When [onFavourite] is set (the Favourites list) a small heart sits on the
+  /// photo so a saved deal can be removed from where it is listed.
+  final bool favourite;
+  final VoidCallback? onFavourite;
 
   @override
   Widget build(BuildContext context) {
@@ -378,6 +385,16 @@ class CnNearbyCard extends StatelessWidget {
                       top: 6,
                       child: CnDiscountBadge(listing: listing),
                     ),
+                    if (onFavourite != null)
+                      Positioned(
+                        right: -6,
+                        bottom: -6,
+                        child: CnHeartButton(
+                          active: favourite,
+                          onTap: onFavourite!,
+                          size: 28,
+                        ),
+                      ),
                   ],
                 ),
               ),

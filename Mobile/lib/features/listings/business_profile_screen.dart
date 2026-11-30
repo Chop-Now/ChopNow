@@ -7,12 +7,16 @@ import '../../core/api/api_client.dart';
 import '../../core/api/api_endpoints.dart';
 import '../../core/models/business_model.dart';
 import '../../core/models/listing_model.dart';
+import 'package:share_plus/share_plus.dart';
+
 import '../../core/utils/app_links.dart';
 import '../../core/utils/delivery_spot.dart';
 import '../../core/utils/listing_display.dart';
 import '../../ui/cn_tokens.dart';
 import '../../ui/widgets/cn_button.dart';
 import '../../ui/widgets/cn_image.dart';
+import '../../ui/widgets/cn_listing_cards.dart';
+import '../../ui/widgets/cn_logo.dart';
 import '../home/discovery_header.dart';
 import '../home/listing_actions.dart';
 
@@ -110,7 +114,6 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
               .toList();
           return Column(
             children: [
-              DiscoveryHeader(title: biz.name, back: true, showSearch: true),
               Expanded(
                 child: RefreshIndicator(
                   color: CnColors.primary,
@@ -120,12 +123,12 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
                   },
                   child: ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.only(bottom: 32),
+                    padding: EdgeInsets.zero,
                     children: [
                       _Hero(biz: biz, raw: raw, listings: listings, now: now),
                       const SizedBox(height: CnSpace.md),
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: CnSpace.margin),
+                        padding: const EdgeInsets.symmetric(horizontal: CnSpace.margin - 4),
                         child: _Tabs(
                           index: _tab,
                           count: listings.length,
@@ -134,7 +137,7 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
                       ),
                       const SizedBox(height: CnSpace.md),
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: CnSpace.margin),
+                        padding: const EdgeInsets.fromLTRB(CnSpace.margin - 4, 0, CnSpace.margin - 4, 32),
                         child: _tab == 0
                             ? _Offers(
                                 loading: listingsAsync.isLoading,
@@ -236,127 +239,241 @@ class _Hero extends StatelessWidget {
       'cafe' => 'Cafe',
       _ => 'Local shop',
     };
-    final initial = biz.name.trim().isEmpty ? '?' : biz.name.trim()[0].toUpperCase();
+
+    final insetTop = MediaQuery.of(context).padding.top;
+    final canPop = Navigator.of(context).canPop();
 
     return Stack(
       children: [
         SizedBox(
-          height: 256,
+          height: 236 + insetTop,
           width: double.infinity,
           child: Stack(
             fit: StackFit.expand,
             children: [
-              CnImage(cover, icon: Symbols.storefront, iconSize: 48),
+              ColoredBox(
+                color: CnColors.forest,
+                child: CnImage(cover, icon: Symbols.storefront, iconSize: 48),
+              ),
               const DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    begin: Alignment.bottomCenter,
-                    end: Alignment.topCenter,
-                    colors: [Color(0x9900281C), Color(0x00000000)],
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x66000000), Color(0x00000000)],
+                    stops: [0, 0.45],
                   ),
                 ),
               ),
             ],
           ),
         ),
+        // Back, logo and share sit on the photo.
+        Positioned(
+          top: insetTop + (insetTop > 0 ? 6 : 14),
+          left: 20,
+          right: 20,
+          child: SizedBox(
+            height: 44,
+            child: Row(
+              children: [
+                Semantics(
+                  button: true,
+                  label: 'Go back',
+                  excludeSemantics: true,
+                  onTap: () => canPop
+                      ? Navigator.of(context).maybePop()
+                      : context.go('/browse'),
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => canPop
+                        ? context.pop()
+                        : context.go('/browse'),
+                    child: Container(
+                      width: 44,
+                      height: 44,
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Symbols.chevron_left,
+                        size: 26,
+                        color: CnColors.primaryContainer,
+                      ),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Center(
+                    child: Container(
+                      height: 44,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      decoration: BoxDecoration(
+                        color: CnColors.forest,
+                        borderRadius: BorderRadius.circular(CnRadius.full),
+                      ),
+                      child: const Center(
+                        widthFactor: 1,
+                        child: CnLogoLockup(
+                          fontSize: 20,
+                          textColor: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Semantics(
+                  button: true,
+                  label: 'Share ${biz.name}',
+                  excludeSemantics: true,
+                  onTap: _share,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: _share,
+                    child: Container(
+                      width: 44,
+                      height: 44,
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Symbols.share,
+                        size: 22,
+                        color: CnColors.primaryContainer,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
         Padding(
-          padding: const EdgeInsets.only(top: 224),
+          padding: EdgeInsets.only(top: 168 + insetTop),
           child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: CnSpace.margin),
-            padding: const EdgeInsets.all(CnSpace.lg),
+            margin: const EdgeInsets.symmetric(horizontal: CnSpace.margin - 4),
+            padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
               color: CnColors.surfaceContainerLowest,
               borderRadius: BorderRadius.circular(CnRadius.lg),
-              boxShadow: CnShadow.md,
+              border: Border.all(color: CnColors.outlineVariant),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Container(
                       width: 56,
                       height: 56,
                       alignment: Alignment.center,
                       decoration: const BoxDecoration(
-                        color: CnColors.primary,
+                        color: CnColors.secondaryContainer,
                         shape: BoxShape.circle,
                       ),
                       child: Text(
-                        initial,
-                        style: CnText.headlineLg.copyWith(
-                          color: CnColors.secondaryContainer,
+                        _initials(biz.name),
+                        style: CnText.antonCustom(
+                          size: 22,
+                          line: 24,
+                          color: CnColors.primaryContainer,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 16),
+                    const SizedBox(width: 14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          if (verified)
-                            Row(
-                              children: [
-                                Container(
-                                  width: 8,
-                                  height: 8,
-                                  decoration: const BoxDecoration(
-                                    color: CnColors.primaryFixedDim,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Flexible(
-                                  child: Text(
-                                    'VERIFIED ${typeLabel.split(' ').first.toUpperCase()}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: CnText.labelSm.copyWith(
-                                      color: CnColors.onSurfaceVariant,
-                                      letterSpacing: 0.05 * 11,
-                                    ),
-                                  ),
-                                ),
-                              ],
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 4,
                             ),
+                            decoration: BoxDecoration(
+                              color: CnColors.secondaryContainer,
+                              borderRadius:
+                                  BorderRadius.circular(CnRadius.full),
+                            ),
+                            child: Text(
+                              verified ? typeLabel : 'Local shop',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: CnText.custom(
+                                size: 13,
+                                line: 16,
+                                weight: FontWeight.w600,
+                                color: CnColors.primaryContainer,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
                           Text(
-                            biz.name,
-                            style: CnText.headlineLg.copyWith(color: CnColors.primary),
+                            biz.name.toUpperCase(),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: CnText.antonCustom(
+                              size: 26,
+                              line: 26,
+                              color: CnColors.primaryContainer,
+                            ),
                           ),
                         ],
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
                 Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                  spacing: 14,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    _Pill(child: Text(typeLabel, style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant))),
                     if (biz.rating != null && biz.rating! > 0)
-                      _Pill(
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Symbols.star, size: 16, fill: 1, color: CnColors.secondary),
-                            const SizedBox(width: 4),
-                            Text(biz.rating!.toStringAsFixed(1), style: CnText.bodySemibold.copyWith(color: CnColors.onSurface)),
-                            if (biz.reviewCount != null && biz.reviewCount! > 0)
-                              Text(' (${biz.reviewCount})', style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
-                          ],
-                        ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Symbols.star,
+                            size: 18,
+                            fill: 1,
+                            color: CnColors.secondaryContainer,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            biz.rating!.toStringAsFixed(1),
+                            style: CnText.bodySemibold
+                                .copyWith(color: CnColors.primaryContainer),
+                          ),
+                          if (biz.reviewCount != null && biz.reviewCount! > 0)
+                            Text(
+                              ' (${biz.reviewCount} reviews)',
+                              style: CnText.bodyMd.copyWith(
+                                color: CnColors.onSurfaceVariant,
+                              ),
+                            ),
+                        ],
                       ),
                     if (_nearest != null)
-                      _Pill(
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Symbols.near_me, size: 16, color: CnColors.onSurfaceVariant),
-                            const SizedBox(width: 4),
-                            Text(_nearest!, style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant)),
-                          ],
-                        ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Symbols.near_me,
+                            size: 16,
+                            color: CnColors.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            _nearest!,
+                            style: CnText.bodyMd.copyWith(
+                              color: CnColors.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
                       ),
                   ],
                 ),
@@ -364,19 +481,28 @@ class _Hero extends StatelessWidget {
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      const Icon(Symbols.location_on, size: 20, color: CnColors.tertiaryContainer),
+                      const Icon(
+                        Symbols.location_on,
+                        size: 20,
+                        color: CnColors.tertiaryContainer,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           biz.address!,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
+                          style: CnText.bodyMd.copyWith(
+                            color: CnColors.onSurfaceVariant,
+                          ),
                         ),
                       ),
                       CnInlineLink(
                         label: 'Get Directions',
-                        style: CnText.labelMd,
+                        style: CnText.labelMd.copyWith(
+                          fontWeight: FontWeight.w700,
+                          decoration: TextDecoration.underline,
+                        ),
                         onTap: _directions,
                       ),
                     ],
@@ -385,38 +511,56 @@ class _Hero extends StatelessWidget {
                 if (window != null) ...[
                   const SizedBox(height: 12),
                   Container(
-                    padding: const EdgeInsets.all(CnSpace.md),
+                    padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: CnColors.surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(CnRadius.base),
+                      borderRadius: BorderRadius.circular(CnRadius.md),
                     ),
                     child: Row(
                       children: [
-                        Container(
-                          width: 36,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            color: CnColors.primary.withValues(alpha: 0.1),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(Symbols.schedule, size: 20, color: CnColors.primary),
+                        const Icon(
+                          Symbols.schedule,
+                          size: 24,
+                          color: CnColors.primaryContainer,
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text("Today's Pickup Window", style: CnText.labelSm.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w500)),
-                              Text(window, style: CnText.bodySemibold.copyWith(color: CnColors.primary)),
+                              Text(
+                                "TODAY'S PICKUP WINDOW",
+                                style: CnText.monoCustom(
+                                  size: 10,
+                                  line: 14,
+                                  tracking: 0.14,
+                                  color: CnColors.onSurfaceVariant,
+                                ),
+                              ),
+                              Text(
+                                window,
+                                style: CnText.titleSm.copyWith(
+                                  color: CnColors.primaryContainer,
+                                ),
+                              ),
                               if (endsIn != null) ...[
                                 const SizedBox(height: 6),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: CnColors.tertiaryContainer,
-                                    borderRadius: BorderRadius.circular(CnRadius.full),
+                                    borderRadius:
+                                        BorderRadius.circular(CnRadius.full),
                                   ),
-                                  child: Text(endsIn, style: CnText.labelSm.copyWith(color: CnColors.tertiaryFixed)),
+                                  child: Text(
+                                    endsIn,
+                                    style: CnText.labelMd.copyWith(
+                                      color: Colors.white,
+                                    ),
+                                  ),
                                 ),
                               ],
                             ],
@@ -433,22 +577,19 @@ class _Hero extends StatelessWidget {
       ],
     );
   }
-}
 
-class _Pill extends StatelessWidget {
-  const _Pill({required this.child});
+  /// First letters of the first two words ("Kimihurura Bakehouse" -> "KB").
+  static String _initials(String name) {
+    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
+    final letters = parts.take(2).map((p) => p[0]).join();
+    return letters.isEmpty ? '?' : letters.toUpperCase();
+  }
 
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-        decoration: BoxDecoration(
-          color: CnColors.surfaceContainer,
-          borderRadius: BorderRadius.circular(CnRadius.full),
-        ),
-        child: child,
-      );
+  void _share() {
+    Share.share(
+      '${biz.name} is rescuing surplus food on ChopNow. ${AppLinks.website}',
+    );
+  }
 }
 
 // ── Tabs, offers, about ───────────────────────────────────────────────────────
@@ -481,6 +622,7 @@ class _Tabs extends StatelessWidget {
                   label,
                   style: CnText.titleSm.copyWith(
                     color: on ? CnColors.primary : CnColors.onSurfaceVariant,
+                    fontWeight: on ? FontWeight.w700 : FontWeight.w500,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -501,7 +643,7 @@ class _Tabs extends StatelessWidget {
 
     return Row(
       children: [
-        tab(0, 'Available now ($count)'),
+        tab(0, 'Offers ($count)'),
         const SizedBox(width: 24),
         tab(1, 'About'),
       ],
@@ -531,7 +673,7 @@ class _Offers extends ConsumerWidget {
           children: [
             const Icon(Symbols.shopping_basket, size: 48, color: CnColors.outline),
             const SizedBox(height: 12),
-            Text('Nothing on offer right now', style: CnText.headlineMd.copyWith(color: CnColors.primary)),
+            Text('NOTHING ON OFFER RIGHT NOW', textAlign: TextAlign.center, style: CnText.antonCustom(size: 24, line: 26, color: CnColors.primaryContainer)),
             const SizedBox(height: 4),
             Text(
               'This shop posts new surplus food most days. Check back soon.',
@@ -545,7 +687,7 @@ class _Offers extends ConsumerWidget {
     return Column(
       children: [
         for (final l in listings) ...[
-          _OfferRow(
+          CnNearbyCard(
             listing: l,
             now: now,
             onTap: () => context.push('/listings/${l.id}'),
@@ -554,155 +696,6 @@ class _Offers extends ConsumerWidget {
           const SizedBox(height: 12),
         ],
       ],
-    );
-  }
-}
-
-class _OfferRow extends StatelessWidget {
-  const _OfferRow({required this.listing, required this.now, required this.onTap, required this.onAdd});
-
-  final Listing listing;
-  final DateTime now;
-  final VoidCallback onTap;
-  final VoidCallback onAdd;
-
-  @override
-  Widget build(BuildContext context) {
-    final off = listing.discountPercent;
-    final ends = listing.endsInLabel(now);
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(CnSpace.md),
-        decoration: BoxDecoration(
-          color: CnColors.surfaceContainerLowest,
-          borderRadius: BorderRadius.circular(CnRadius.lg),
-          boxShadow: CnShadow.sm,
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(CnRadius.base),
-              child: SizedBox(
-                width: 96,
-                height: 96,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    CnImage(listing.firstPhoto),
-                    if (off > 0)
-                      Positioned(
-                        top: 6,
-                        left: 6,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: CnColors.tertiaryContainer,
-                            borderRadius: BorderRadius.circular(CnRadius.full),
-                          ),
-                          child: Text('-$off%', style: CnText.labelSm.copyWith(color: CnColors.tertiaryFixed, fontSize: 10)),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Wrap(
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 6,
-                    children: [
-                      if (listing.isLowStock)
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: CnColors.tertiary,
-                            borderRadius: BorderRadius.circular(CnRadius.full),
-                          ),
-                          child: Text('${listing.quantity} left', style: CnText.labelSm.copyWith(color: CnColors.onPrimary)),
-                        ),
-                      if (ends != null)
-                        Text(
-                          listing.isLowStock ? '• $ends' : ends,
-                          style: CnText.labelSm.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w500),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    listing.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: CnText.titleSm.copyWith(color: CnColors.primary),
-                  ),
-                  if (listing.description.isNotEmpty)
-                    Text(
-                      listing.description,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
-                    ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Wrap(
-                          crossAxisAlignment: WrapCrossAlignment.end,
-                          spacing: 8,
-                          children: [
-                            Text(formatRwf(listing.offerPrice), style: CnText.priceDisplay.copyWith(color: CnColors.primary)),
-                            if (listing.price > listing.offerPrice)
-                              Text(
-                                formatRwf(listing.price),
-                                style: CnText.labelMd.copyWith(
-                                  color: CnColors.onSurfaceVariant.withValues(alpha: 0.7),
-                                  fontWeight: FontWeight.w400,
-                                  decoration: TextDecoration.lineThrough,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                      Semantics(
-                        button: true,
-                        label: 'Add to cart',
-                        excludeSemantics: true,
-                        onTap: onAdd,
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: onAdd,
-                          child: SizedBox(
-                            width: 44,
-                            height: 44,
-                            child: Center(
-                              child: Container(
-                                width: 40,
-                                height: 40,
-                                decoration: const BoxDecoration(
-                                  color: CnColors.secondaryContainer,
-                                  shape: BoxShape.circle,
-                                  boxShadow: CnShadow.sm,
-                                ),
-                                child: const Icon(Symbols.add, size: 22, color: CnColors.onSecondaryContainer),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

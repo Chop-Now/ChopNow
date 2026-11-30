@@ -19,6 +19,7 @@ import '../../ui/widgets/cn_button.dart';
 import '../../ui/widgets/cn_guest_sheet.dart';
 import '../../ui/widgets/cn_image.dart';
 import '../../ui/widgets/cn_listing_cards.dart';
+import '../../ui/widgets/cn_logo.dart';
 import '../home/discovery_providers.dart';
 import '../home/listing_actions.dart';
 import 'added_to_cart_sheet.dart';
@@ -108,6 +109,7 @@ class _Failure extends StatelessWidget {
 }
 
 /// Back, share and heart floating over the top (and used alone on loading).
+/// The controls on the product photo: back, logo pill, share and heart.
 class _TopButtons extends StatelessWidget {
   const _TopButtons({
     required this.favourite,
@@ -123,7 +125,7 @@ class _TopButtons extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget circle(IconData icon, String label, VoidCallback? tap,
-            {Color color = CnColors.primary, bool fill = false}) =>
+            {Color background = Colors.white, bool fill = false, Color? color}) =>
         Semantics(
           button: true,
           label: label,
@@ -132,20 +134,18 @@ class _TopButtons extends StatelessWidget {
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: tap,
-            child: SizedBox(
-              width: 48,
-              height: 48,
-              child: Center(
-                child: Container(
-                  width: 44,
-                  height: 44,
-                  decoration: const BoxDecoration(
-                    color: Color(0xE6FFFFFF),
-                    shape: BoxShape.circle,
-                    boxShadow: CnShadow.md,
-                  ),
-                  child: Icon(icon, size: 24, fill: fill ? 1 : 0, color: color),
-                ),
+            child: Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: background,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                icon,
+                size: 22,
+                fill: fill ? 1 : 0,
+                color: color ?? CnColors.primaryContainer,
               ),
             ),
           ),
@@ -154,23 +154,45 @@ class _TopButtons extends StatelessWidget {
     return SafeArea(
       bottom: false,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-        child: Row(
-          children: [
-            circle(Symbols.arrow_back, 'Go back', () {
-              context.canPop() ? context.pop() : context.go('/home');
-            }),
-            const Spacer(),
-            if (onShare != null) circle(Symbols.share, 'Share this deal', onShare),
-            if (favourite != null)
-              circle(
-                Symbols.favorite,
-                favourite! ? 'Remove from favourites' : 'Save to favourites',
-                onFavourite,
-                color: favourite! ? CnColors.error : CnColors.primary,
-                fill: favourite!,
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
+        child: SizedBox(
+          height: 44,
+          child: Row(
+            children: [
+              circle(Symbols.chevron_left, 'Go back', () {
+                context.canPop() ? context.pop() : context.go('/home');
+              }),
+              Expanded(
+                child: Center(
+                  child: Container(
+                    height: 44,
+                    margin: const EdgeInsets.symmetric(horizontal: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: BoxDecoration(
+                      color: CnColors.forest,
+                      borderRadius: BorderRadius.circular(CnRadius.full),
+                    ),
+                    child: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: CnLogoLockup(fontSize: 20, textColor: Colors.white),
+                    ),
+                  ),
+                ),
               ),
-          ],
+              if (onShare != null)
+                circle(Symbols.share, 'Share this deal', onShare),
+              if (favourite != null) ...[
+                const SizedBox(width: 8),
+                circle(
+                  Symbols.favorite,
+                  favourite! ? 'Remove from favourites' : 'Save to favourites',
+                  onFavourite,
+                  background: CnColors.secondaryContainer,
+                  fill: favourite!,
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );
@@ -231,6 +253,7 @@ class _ListingViewState extends ConsumerState<_ListingView> {
     final favourite = ref.watch(favouriteIdsProvider).contains(l.id);
     final unavailable = _unavailable;
     final photos = l.photos;
+    final insetTop = MediaQuery.of(context).padding.top;
 
     return Column(
       children: [
@@ -239,20 +262,32 @@ class _ListingViewState extends ConsumerState<_ListingView> {
             padding: EdgeInsets.zero,
             children: [
               SizedBox(
-                height: 320,
+                height: 296 + insetTop,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    if (photos.length > 1)
-                      PageView.builder(
-                        controller: _pages,
-                        itemCount: photos.length,
-                        onPageChanged: (i) => setState(() => _page = i),
-                        itemBuilder: (_, i) => CnImage(photos[i]),
-                      )
-                    else
-                      CnImage(l.firstPhoto),
-                    if (unavailable) const ColoredBox(color: Color(0x8000281C)),
+                    ColoredBox(
+                      color: CnColors.forest,
+                      child: photos.length > 1
+                          ? PageView.builder(
+                              controller: _pages,
+                              itemCount: photos.length,
+                              onPageChanged: (i) => setState(() => _page = i),
+                              itemBuilder: (_, i) => CnImage(photos[i]),
+                            )
+                          : CnImage(l.firstPhoto),
+                    ),
+                    const DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Color(0x59000000), Color(0x00000000)],
+                          stops: [0, 0.4],
+                        ),
+                      ),
+                    ),
+                    if (unavailable) const ColoredBox(color: Color(0x990B3B2C)),
                     if (unavailable)
                       Center(
                         child: Column(
@@ -262,9 +297,11 @@ class _ListingViewState extends ConsumerState<_ListingView> {
                             const SizedBox(height: 4),
                             Text(
                               l.isSoldOut ? 'SOLD OUT TODAY' : 'NO LONGER AVAILABLE',
-                              style: CnText.titleSm.copyWith(
+                              style: CnText.monoCustom(
+                                size: 13,
+                                line: 18,
+                                tracking: 0.2,
                                 color: CnColors.cream,
-                                letterSpacing: 0.05 * 16,
                               ),
                             ),
                           ],
@@ -297,22 +334,22 @@ class _ListingViewState extends ConsumerState<_ListingView> {
                           ],
                         ),
                       ),
-                    Positioned(
-                      left: CnSpace.margin,
-                      bottom: 44,
-                      child: _CategoryTag(label: l.categoryLabel),
-                    ),
+                    if (l.discountPercent > 0 && !unavailable)
+                      Positioned(
+                        left: 20,
+                        bottom: 36,
+                        child: CnDiscountBadge(listing: l),
+                      ),
                   ],
                 ),
               ),
               Transform.translate(
-                offset: const Offset(0, -32),
+                offset: const Offset(0, -28),
                 child: Container(
-                  padding: const EdgeInsets.fromLTRB(CnSpace.margin, 24, CnSpace.margin, 16),
+                  padding: const EdgeInsets.fromLTRB(20, 22, 20, 16),
                   decoration: const BoxDecoration(
-                    color: CnColors.surface,
+                    color: CnColors.surfaceContainerLowest,
                     borderRadius: BorderRadius.vertical(top: Radius.circular(CnRadius.xl)),
-                    boxShadow: CnShadow.sm,
                   ),
                   child: unavailable ? _Unavailable(listing: l, now: widget.now) : _Details(
                     listing: l,
@@ -332,36 +369,7 @@ class _ListingViewState extends ConsumerState<_ListingView> {
   }
 }
 
-class _CategoryTag extends StatelessWidget {
-  const _CategoryTag({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-        decoration: BoxDecoration(
-          color: CnColors.primary.withValues(alpha: 0.85),
-          borderRadius: BorderRadius.circular(CnRadius.full),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Symbols.restaurant, size: 14, color: CnColors.secondaryContainer),
-            const SizedBox(width: 6),
-            Text(
-              label.toUpperCase(),
-              style: CnText.labelSm.copyWith(
-                color: CnColors.onPrimary,
-                letterSpacing: 0.05 * 11,
-              ),
-            ),
-          ],
-        ),
-      );
-}
-
-/// The shop line: initial, name (verified tick), area, rating.
+/// The shop card: initials, name (verified tick), rating, chevron.
 class _ShopRow extends StatelessWidget {
   const _ShopRow({required this.listing});
 
@@ -380,6 +388,12 @@ class _ShopRow extends StatelessWidget {
     return listing.reviewCount;
   }
 
+  static String _initials(String name) {
+    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
+    final letters = parts.take(2).map((p) => p[0]).join();
+    return letters.isEmpty ? '?' : letters.toUpperCase();
+  }
+
   @override
   Widget build(BuildContext context) {
     final name = listing.businessName;
@@ -388,80 +402,97 @@ class _ShopRow extends StatelessWidget {
         listing.business?['isVerified'] == true;
     final rating = _rating;
     final count = _count;
-    final where = listing.areaLabel;
     final id = listing.businessId;
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: id.isEmpty ? null : () => context.push('/business/$id/profile'),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              color: CnColors.primaryContainer,
-              shape: BoxShape.circle,
-            ),
-            child: Text(
-              name.isEmpty ? '?' : name[0].toUpperCase(),
-              style: CnText.titleSm.copyWith(color: CnColors.secondaryContainer),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: CnText.labelLg.copyWith(color: CnColors.primary),
-                      ),
-                    ),
-                    if (verified) ...[
-                      const SizedBox(width: 4),
-                      const Icon(Symbols.verified, size: 16, fill: 1, color: CnColors.primaryContainer),
-                    ],
-                  ],
-                ),
-                if (where != null)
-                  Text(
-                    where,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: CnText.labelSm.copyWith(
-                      color: CnColors.onSurfaceVariant,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          if (rating != null && rating > 0)
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: CnColors.surfaceContainerLowest,
+          borderRadius: BorderRadius.circular(CnRadius.lg),
+          border: Border.all(color: CnColors.outlineVariant),
+        ),
+        child: Row(
+          children: [
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: CnColors.surfaceContainer,
-                borderRadius: BorderRadius.circular(CnRadius.full),
+              width: 56,
+              height: 56,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(
+                color: CnColors.secondaryContainer,
+                shape: BoxShape.circle,
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
+              child: Text(
+                _initials(name),
+                style: CnText.antonCustom(
+                  size: 22,
+                  line: 24,
+                  color: CnColors.primaryContainer,
+                ),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Symbols.star, size: 16, fill: 1, color: CnColors.secondary),
-                  const SizedBox(width: 4),
-                  Text(rating.toStringAsFixed(1), style: CnText.labelSm.copyWith(color: CnColors.onSurface)),
-                  if (count != null && count > 0)
-                    Text(' ($count)', style: CnText.labelSm.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: CnText.headlineMd
+                              .copyWith(color: CnColors.primaryContainer),
+                        ),
+                      ),
+                      if (verified) ...[
+                        const SizedBox(width: 4),
+                        const Icon(
+                          Symbols.verified,
+                          size: 18,
+                          fill: 1,
+                          color: CnColors.primaryContainer,
+                        ),
+                      ],
+                    ],
+                  ),
+                  if (rating != null && rating > 0)
+                    Row(
+                      children: [
+                        const Icon(
+                          Symbols.star,
+                          size: 16,
+                          fill: 1,
+                          color: CnColors.secondaryContainer,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          rating.toStringAsFixed(1),
+                          style: CnText.bodyMd
+                              .copyWith(color: CnColors.primaryContainer),
+                        ),
+                        if (count != null && count > 0)
+                          Text(
+                            ' ($count)',
+                            style: CnText.bodyMd
+                                .copyWith(color: CnColors.onSurfaceVariant),
+                          ),
+                      ],
+                    ),
                 ],
               ),
             ),
-        ],
+            const Icon(
+              Symbols.chevron_right,
+              size: 24,
+              color: CnColors.primaryContainer,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -483,226 +514,234 @@ class _Details extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = listing;
-    final ends = l.endsInLabel(now);
-    final until = l.endsAt?.toLocal();
-    String t(DateTime d) {
-      final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
-      final m = d.minute.toString().padLeft(2, '0');
-      return '$h:$m ${d.hour < 12 ? 'am' : 'pm'}';
-    }
-
     final hasDiscount = l.price > l.offerPrice;
-    final window = l.pickupLabel?.replaceFirst('Pickup ', '');
+    final sentence = l.pickupSentence(now)?.replaceFirst('Pickup ', '').replaceFirst(',', '');
+    final window = sentence == null
+        ? null
+        : sentence[0].toUpperCase() + sentence.substring(1);
     final km = l.distanceLabel;
     final allergens = l.allergens ?? const [];
     final co2 = l.co2Saved;
 
     Widget tile(IconData icon, String label, String value) => Expanded(
           child: Container(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: CnColors.surfaceContainer,
-              borderRadius: BorderRadius.circular(CnRadius.base),
+              color: CnColors.surfaceContainerLowest,
+              borderRadius: BorderRadius.circular(CnRadius.lg),
+              border: Border.all(color: CnColors.outlineVariant),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(icon, size: 22, color: CnColors.primary),
-                const SizedBox(height: 6),
-                Text(label, style: CnText.labelSm.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w500)),
-                Text(value, style: CnText.labelMd.copyWith(color: CnColors.onSurface)),
+                Icon(icon, size: 24, color: CnColors.primaryContainer),
+                const SizedBox(height: 8),
+                Text(
+                  label.toUpperCase(),
+                  style: CnText.monoCustom(
+                    size: 10,
+                    line: 14,
+                    tracking: 0.16,
+                    color: CnColors.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  style: CnText.titleSm.copyWith(color: CnColors.primaryContainer),
+                ),
               ],
             ),
           ),
         );
 
+    Widget pill(String text, {Color? fill, bool outlined = false, IconData? icon}) =>
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: outlined ? CnColors.surfaceContainerLowest : fill,
+            borderRadius: BorderRadius.circular(CnRadius.full),
+            border: outlined ? Border.all(color: CnColors.outlineVariant) : null,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 16, color: CnColors.primaryContainer),
+                const SizedBox(width: 4),
+              ],
+              Text(
+                text,
+                style: CnText.custom(
+                  size: 14,
+                  line: 18,
+                  weight: FontWeight.w600,
+                  color: CnColors.primaryContainer,
+                ),
+              ),
+            ],
+          ),
+        );
+
     final tiles = <Widget>[
-      if (window != null) tile(Symbols.shopping_bag, 'Pickup Window', window),
-      tile(Symbols.near_me, 'Distance', km == null ? 'Location is off' : '$km away'),
-      if (co2 != null && co2 > 0) tile(Symbols.eco, 'Impact', '$co2 kg CO2e'),
+      if (window != null) tile(Symbols.schedule, 'Pickup window', window),
+      tile(Symbols.location_on, 'Distance', km ?? 'Location is off'),
     ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _ShopRow(listing: l),
-        const SizedBox(height: 20),
-        Text(l.title, style: CnText.displayMd.copyWith(color: CnColors.primary)),
-        if (until != null) ...[
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: CnColors.tertiaryContainer.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(CnRadius.full),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Symbols.schedule, size: 18, color: CnColors.tertiary),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    ends == null
-                        ? 'Available until ${t(until)}'
-                        : 'Available until ${t(until)} • $ends',
-                    style: CnText.labelMd.copyWith(color: CnColors.tertiary),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-        const SizedBox(height: 20),
         Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 12,
-          runSpacing: 4,
+          spacing: 8,
+          runSpacing: 8,
           children: [
-            Text(formatRwf(l.offerPrice), style: CnText.displayMd.copyWith(color: CnColors.primary)),
-            if (hasDiscount)
-              Text(
-                formatRwf(l.price),
-                style: CnText.bodyLg.copyWith(
-                  color: CnColors.onSurfaceVariant.withValues(alpha: 0.7),
-                  decoration: TextDecoration.lineThrough,
-                ),
-              ),
-            if (l.discountPercent > 0)
+            pill(l.categoryLabel == 'Bakery' ? 'Bakery & Breads' : l.categoryLabel,
+                fill: CnColors.surfaceContainerLow),
+            if (l.quantity > 0 && l.quantity <= 5)
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 decoration: BoxDecoration(
-                  color: CnColors.tertiary,
+                  color: CnColors.tertiaryContainer,
                   borderRadius: BorderRadius.circular(CnRadius.full),
                 ),
-                child: Text('-${l.discountPercent}% OFF', style: CnText.labelSm.copyWith(color: CnColors.onPrimary)),
+                child: Text(
+                  'Only ${l.quantity} left',
+                  style: CnText.custom(
+                    size: 14,
+                    line: 18,
+                    weight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                ),
               ),
           ],
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 14),
+        Text(
+          l.title.toUpperCase(),
+          style: CnText.antonCustom(
+            size: 38,
+            line: 36,
+            color: CnColors.primaryContainer,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.end,
+          spacing: 12,
+          runSpacing: 4,
+          children: [
+            Text(
+              formatRwf(l.offerPrice),
+              style: CnText.antonCustom(
+                size: 36,
+                line: 38,
+                color: CnColors.primaryContainer,
+              ),
+            ),
+            if (hasDiscount)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text(
+                  formatRwf(l.price),
+                  style: CnText.custom(
+                    size: 15,
+                    line: 20,
+                    color: CnColors.onSurfaceVariant,
+                  ).copyWith(decoration: TextDecoration.lineThrough),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        _ShopRow(listing: l),
+        const SizedBox(height: 14),
         IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (var i = 0; i < tiles.length; i++) ...[
-                if (i > 0) const SizedBox(width: 10),
+                if (i > 0) const SizedBox(width: 12),
                 tiles[i],
               ],
             ],
           ),
         ),
-        if (l.quantity > 0 && l.quantity <= 5) ...[
-          const SizedBox(height: 16),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: CnColors.surfaceContainer,
-                borderRadius: BorderRadius.circular(CnRadius.full),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Symbols.local_fire_department, size: 18, color: CnColors.tertiary),
-                  const SizedBox(width: 6),
-                  Text('Only ${l.quantity} left', style: CnText.labelMd.copyWith(color: CnColors.tertiary)),
-                ],
-              ),
-            ),
-          ),
-        ],
         if (l.description.trim().isNotEmpty) ...[
           const SizedBox(height: 20),
-          Text('About this rescue', style: CnText.headlineMd.copyWith(color: CnColors.primary)),
-          const SizedBox(height: 8),
+          Text(
+            'ABOUT THIS RESCUE',
+            style: CnText.antonCustom(
+              size: 26,
+              line: 28,
+              color: CnColors.primaryContainer,
+            ),
+          ),
+          const SizedBox(height: 6),
           Text(
             l.description,
-            style: CnText.bodyMd.copyWith(color: CnColors.onSurface, fontWeight: FontWeight.w400, height: 1.6),
-          ),
-        ],
-        if (l.dietary.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final d in l.dietary)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: CnColors.surfaceContainer,
-                    borderRadius: BorderRadius.circular(CnRadius.full),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Symbols.check_circle, size: 18, fill: 1, color: CnColors.primary),
-                      const SizedBox(width: 4),
-                      Text(dietaryLabel(d), style: CnText.labelMd.copyWith(color: CnColors.primary)),
-                    ],
-                  ),
-                ),
-            ],
+            style: CnText.bodyLg.copyWith(color: CnColors.onSurfaceVariant),
           ),
         ],
         if (l.ingredients != null) ...[
-          const SizedBox(height: 16),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(CnSpace.md),
-            decoration: BoxDecoration(
-              color: CnColors.surfaceContainer,
-              borderRadius: BorderRadius.circular(CnRadius.base),
+          const SizedBox(height: 18),
+          Text(
+            'INGREDIENTS',
+            style: CnText.antonCustom(
+              size: 26,
+              line: 28,
+              color: CnColors.primaryContainer,
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Icon(Symbols.grocery, size: 20, color: CnColors.primary),
-                    const SizedBox(width: 6),
-                    Text('Ingredients', style: CnText.headlineMd.copyWith(color: CnColors.primary)),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  l.ingredients!,
-                  style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
-                ),
-              ],
-            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            l.ingredients!,
+            style: CnText.bodyLg.copyWith(color: CnColors.onSurfaceVariant),
           ),
         ],
         if (allergens.isNotEmpty) ...[
-          const SizedBox(height: 20),
+          const SizedBox(height: 18),
           Container(
-            padding: const EdgeInsets.all(CnSpace.md),
+            padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: CnColors.errorContainer,
-              borderRadius: BorderRadius.circular(CnRadius.base),
+              color: CnColors.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(CnRadius.md),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Symbols.warning, size: 24, fill: 1, color: CnColors.onErrorContainer),
+                const Icon(
+                  Symbols.help,
+                  size: 24,
+                  weight: 500,
+                  color: CnColors.primaryContainer,
+                ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Allergen Notice', style: CnText.labelLg.copyWith(color: CnColors.onErrorContainer)),
-                      Text(
-                        'Contains ${allergens.join(', ')}. Ask the shop if you are unsure.',
-                        style: CnText.bodyMd.copyWith(color: CnColors.onErrorContainer, fontWeight: FontWeight.w400),
-                      ),
-                    ],
+                  child: Text(
+                    'Allergen notice: contains ${allergens.join(', ')}. '
+                    'Ask the shop if you are unsure.',
+                    style: CnText.bodyLg
+                        .copyWith(color: CnColors.primaryContainer),
                   ),
                 ),
               ],
             ),
           ),
         ],
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final d in l.dietary) pill(dietaryLabel(d), outlined: true),
+            if (l.limitPerCustomer != null && l.limitPerCustomer! <= l.quantity)
+              pill('Limit ${l.limitPerCustomer} per customer',
+                  fill: CnColors.surfaceContainerLow),
+            if (co2 != null && co2 > 0)
+              pill('Saves $co2 kg CO2e', fill: CnColors.secondaryContainer),
+          ],
+        ),
         const SizedBox(height: 20),
         _QuantityBox(
           quantity: quantity,
@@ -743,72 +782,61 @@ class _QuantityBox extends StatelessWidget {
             behavior: HitTestBehavior.opaque,
             onTap: enabled ? tap : null,
             child: SizedBox(
-              width: 44,
-              height: 44,
-              child: Center(
-                child: Opacity(
-                  opacity: enabled ? 1 : 0.4,
-                  child: Container(
-                    width: 36,
-                    height: 36,
-                    decoration: const BoxDecoration(
-                      color: CnColors.surfaceContainer,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(icon, size: 20, color: CnColors.primary),
-                  ),
-                ),
+              width: 48,
+              height: 48,
+              child: Opacity(
+                opacity: enabled ? 1 : 0.35,
+                child: Icon(icon, size: 24, color: CnColors.primaryContainer),
               ),
             ),
           ),
         );
 
-    return Container(
-      padding: const EdgeInsets.all(CnSpace.md),
-      decoration: BoxDecoration(
-        color: CnColors.surfaceContainer,
-        borderRadius: BorderRadius.circular(CnRadius.base),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Rescue Quantity', style: CnText.labelLg.copyWith(color: CnColors.primary)),
-                Text(
-                  limit != null && max == limit
-                      ? 'Limit $limit per customer'
-                      : (max == 1 ? 'Only 1 available' : '$max available'),
-                  style: CnText.labelSm.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w500),
-                ),
-              ],
-            ),
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Rescue Quantity',
+                style: CnText.headlineMd.copyWith(color: CnColors.primaryContainer),
+              ),
+              Text(
+                limit != null && max == limit
+                    ? 'Limit $limit per customer'
+                    : (max == 1 ? 'Only 1 available' : '$max available'),
+                style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
+              ),
+            ],
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            decoration: BoxDecoration(
-              color: CnColors.surfaceContainerLowest,
-              borderRadius: BorderRadius.circular(CnRadius.full),
-              boxShadow: CnShadow.sm,
-            ),
-            child: Row(
-              children: [
-                step(Symbols.remove, 'Decrease quantity', quantity > 1, () => onChanged(quantity - 1)),
-                SizedBox(
-                  width: 28,
-                  child: Text(
-                    '$quantity',
-                    textAlign: TextAlign.center,
-                    style: CnText.priceDisplay.copyWith(color: CnColors.primary),
+        ),
+        Container(
+          decoration: BoxDecoration(
+            color: CnColors.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(CnRadius.base),
+            border: Border.all(color: CnColors.outlineVariant),
+          ),
+          child: Row(
+            children: [
+              step(Symbols.remove, 'Decrease quantity', quantity > 1, () => onChanged(quantity - 1)),
+              SizedBox(
+                width: 36,
+                child: Text(
+                  '$quantity',
+                  textAlign: TextAlign.center,
+                  style: CnText.antonCustom(
+                    size: 30,
+                    line: 34,
+                    color: CnColors.primaryContainer,
                   ),
                 ),
-                step(Symbols.add, 'Increase quantity', quantity < max, () => onChanged(quantity + 1)),
-              ],
-            ),
+              ),
+              step(Symbols.add, 'Increase quantity', quantity < max, () => onChanged(quantity + 1)),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -823,36 +851,45 @@ class _BottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final total = listing.offerPrice * quantity;
-    final saved = (listing.price - listing.offerPrice) * quantity;
     return DecoratedBox(
-      decoration: BoxDecoration(
-        color: CnColors.surface.withValues(alpha: 0.97),
-        boxShadow: const [
-          BoxShadow(color: Color(0x1A161410), offset: Offset(0, -8), blurRadius: 24),
-        ],
+      decoration: const BoxDecoration(
+        color: CnColors.surfaceContainerLowest,
+        border: Border(top: BorderSide(color: CnColors.outlineVariant)),
       ),
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(CnSpace.margin, 12, CnSpace.margin, 12),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
           child: Row(
             children: [
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('Total Price', style: CnText.labelSm.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w500)),
-                  Text(formatRwf(total), style: CnText.priceDisplay.copyWith(color: CnColors.primary)),
-                  if (saved > 0)
-                    Text('Save ${formatRwf(saved)}', style: CnText.labelSm.copyWith(color: CnColors.secondary)),
+                  Text(
+                    'TOTAL PRICE',
+                    style: CnText.monoCustom(
+                      size: 10,
+                      line: 14,
+                      tracking: 0.2,
+                      color: CnColors.onSurfaceVariant,
+                    ),
+                  ),
+                  Text(
+                    formatRwf(total),
+                    style: CnText.antonCustom(
+                      size: 28,
+                      line: 30,
+                      color: CnColors.primaryContainer,
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(width: 16),
               Expanded(
                 child: CnButton.cta(
                   label: 'Add to cart',
-                  leading: Symbols.shopping_bag,
-                  shadow: CnShadow.md,
+                  trailing: Symbols.arrow_forward,
                   onPressed: onAdd,
                 ),
               ),

@@ -123,7 +123,7 @@ extension ListingDisplay on Listing {
         ? 'today'
         : diff == 1
             ? 'tomorrow'
-            : DateFormat('EEE d MMM', 'en').format(until);
+            : '${const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][until.weekday - 1]} ${until.day} ${const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][until.month - 1]}';
     if (from == null) {
       final h = until.hour % 12 == 0 ? 12 : until.hour % 12;
       final m = until.minute == 0 ? '' : ':${until.minute.toString().padLeft(2, '0')}';

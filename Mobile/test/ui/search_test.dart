@@ -249,8 +249,8 @@ void main() {
       await _type(tester, 'sourdough');
       expect(find.text('Ends in 45m'), findsOneWidget);
       expect(find.text('RWF 1,800'), findsOneWidget);
-      expect(find.text('RWF 4,500'), findsOneWidget);
-      expect(find.text('1.2 km'), findsOneWidget);
+      expect(find.text('4,500'), findsOneWidget);
+      expect(find.textContaining('1.2 KM'), findsWidgets);
     });
 
     testSearch('the clear button empties the box and returns to suggestions',

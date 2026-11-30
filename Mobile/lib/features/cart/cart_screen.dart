@@ -13,6 +13,7 @@ import '../../core/utils/listing_display.dart';
 import '../../ui/cn_tokens.dart';
 import '../../ui/widgets/cn_button.dart';
 import '../../ui/widgets/cn_image.dart';
+import '../../ui/widgets/cn_top_bar.dart';
 import '../home/discovery_header.dart';
 
 /// Cart (Stitch: "Cart - Pickup" and "Cart - Delivery"): your items grouped by
@@ -94,49 +95,54 @@ class _CartScreenState extends ConsumerState<CartScreen> {
       backgroundColor: CnColors.surface,
       body: Column(
         children: [
-          const DiscoveryHeader(title: 'Cart', back: true, minimal: true),
+          DiscoveryHeader(
+            title: 'Your cart',
+            back: true,
+            fallbackRoute: '/home',
+            trailing: items.isEmpty
+                ? null
+                : CnTopBarLink(label: 'Clear cart', onTap: _confirmClear),
+          ),
           Expanded(
             child: items.isEmpty
                 ? const _Empty()
                 : ListView(
-                    padding: const EdgeInsets.fromLTRB(CnSpace.margin, 16, CnSpace.margin, 24),
+                    padding: const EdgeInsets.fromLTRB(CnSpace.margin - 4, 20, CnSpace.margin - 4, 24),
                     children: [
                       Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           Expanded(
-                            child: Wrap(
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              spacing: 12,
-                              runSpacing: 4,
-                              children: [
-                                Text('Your cart', style: CnText.headlineLg.copyWith(color: CnColors.primary)),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: CnColors.surfaceContainerHigh,
-                                    borderRadius: BorderRadius.circular(CnRadius.full),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Icon(Symbols.shopping_bag, size: 16, color: CnColors.secondary),
-                                      const SizedBox(width: 6),
-                                      Text(
-                                        count == 1 ? '1 item' : '$count items',
-                                        style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
+                            child: Text(
+                              'YOUR CART',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: CnText.antonCustom(
+                                size: 44,
+                                line: 44,
+                                color: CnColors.primaryContainer,
+                              ),
                             ),
                           ),
-                          CnInlineLink(
-                            label: 'Clear',
-                            color: CnColors.error,
-                            style: CnText.labelMd,
-                            onTap: _confirmClear,
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: CnColors.secondaryContainer,
+                              borderRadius:
+                                  BorderRadius.circular(CnRadius.full),
+                            ),
+                            child: Text(
+                              count == 1 ? '1 item' : '$count items',
+                              style: CnText.custom(
+                                size: 14,
+                                line: 18,
+                                weight: FontWeight.w700,
+                                color: CnColors.primaryContainer,
+                              ),
+                            ),
                           ),
                         ],
                       ),

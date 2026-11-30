@@ -135,49 +135,56 @@ class _Saved extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.only(top: CnSpace.md, bottom: 32),
+      padding: const EdgeInsets.only(top: CnSpace.lg, bottom: 32),
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: CnSpace.margin),
+          padding: const EdgeInsets.symmetric(horizontal: CnSpace.margin - 4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 12,
-                runSpacing: 4,
+              Text(
+                'SAVED DROPS',
+                style: CnText.monoCustom(
+                  size: 11,
+                  line: 14,
+                  tracking: 0.2,
+                  color: CnColors.tertiaryContainer,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Text(
-                    'Favourites',
-                    style: CnText.displayMd.copyWith(color: CnColors.primary),
+                  Expanded(
+                    child: Text(
+                      'FAVOURITES',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: CnText.antonCustom(
+                        size: 44,
+                        line: 44,
+                        color: CnColors.primaryContainer,
+                      ),
+                    ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
                       color: CnColors.secondaryContainer,
                       borderRadius: BorderRadius.circular(CnRadius.full),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Symbols.eco, size: 14, color: CnColors.onSecondaryContainer),
-                        const SizedBox(width: 4),
-                        Text(
-                          'Saved Drops',
-                          style: CnText.labelSm.copyWith(color: CnColors.onSecondaryContainer),
-                        ),
-                      ],
+                    child: Text(
+                      '$total ${total == 1 ? 'item' : 'items'}',
+                      style: CnText.custom(
+                        size: 14,
+                        line: 18,
+                        weight: FontWeight.w700,
+                        color: CnColors.primaryContainer,
+                      ),
                     ),
                   ),
                 ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Saved surplus items ready for rescue',
-                style: CnText.bodyMd.copyWith(
-                  color: CnColors.onSurfaceVariant,
-                  fontWeight: FontWeight.w400,
-                ),
               ),
             ],
           ),
@@ -186,7 +193,7 @@ class _Saved extends ConsumerWidget {
           const SizedBox(height: 12),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: CnSpace.margin),
+            padding: const EdgeInsets.symmetric(horizontal: CnSpace.margin - 4),
             child: Row(
               children: [
                 for (final c in ['All', ...categories]) ...[
@@ -199,34 +206,19 @@ class _Saved extends ConsumerWidget {
         ],
         const SizedBox(height: 12),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: CnSpace.margin),
+          padding: const EdgeInsets.symmetric(horizontal: CnSpace.margin - 4),
           child: Column(
             children: [
-              for (var i = 0; i < saved.length; i += 2) ...[
-                if (i > 0) const SizedBox(height: 12),
-                IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (var j = i; j < i + 2; j++) ...[
-                        if (j > i) const SizedBox(width: 12),
-                        Expanded(
-                          child: j < saved.length
-                              ? CnResultCard(
-                                  listing: saved[j],
-                                  now: now,
-                                  favourite: true,
-                                  onTap: () => context.push('/listings/${saved[j].id}'),
-                                  onFavourite: () =>
-                                      toggleListingFavourite(context, ref, saved[j]),
-                                  onAdd: () => addListingToCart(context, ref, saved[j]),
-                                )
-                              : const SizedBox.shrink(),
-                        ),
-                      ],
-                    ],
-                  ),
+              for (final l in saved) ...[
+                CnNearbyCard(
+                  listing: l,
+                  now: now,
+                  favourite: true,
+                  onFavourite: () => toggleListingFavourite(context, ref, l),
+                  onTap: () => context.push('/listings/${l.id}'),
+                  onAdd: () => addListingToCart(context, ref, l),
                 ),
+                const SizedBox(height: 12),
               ],
             ],
           ),
@@ -256,17 +248,24 @@ class _Chip extends StatelessWidget {
         onTap: onTap,
         child: Container(
           height: 44,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 18),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: selected ? CnColors.primary : CnColors.surfaceContainer,
+            color: selected
+                ? CnColors.primaryContainer
+                : CnColors.surfaceContainerLowest,
             borderRadius: BorderRadius.circular(CnRadius.full),
-            boxShadow: selected ? CnShadow.sm : const [],
+            border: Border.all(
+              color: selected
+                  ? CnColors.primaryContainer
+                  : CnColors.outlineVariant,
+            ),
           ),
           child: Text(
             label,
-            style: CnText.labelMd.copyWith(
-              color: selected ? CnColors.secondaryContainer : CnColors.onSurface,
+            style: CnText.labelLg.copyWith(
+              fontWeight: FontWeight.w600,
+              color: selected ? Colors.white : CnColors.primaryContainer,
             ),
           ),
         ),

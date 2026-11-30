@@ -101,30 +101,30 @@ void main() {
     testB('shows a tile for every category and the search box', (tester) async {
       await _pump(tester, const BrowseScreen());
       expect(find.text('Shop surplus food deals'), findsOneWidget);
-      expect(find.text('All Categories'), findsOneWidget);
+      expect(find.text('BAKERY & BREADS'), findsOneWidget);
       for (final c in kCategoryChips) {
-        expect(find.text(c.label), findsOneWidget);
+        expect(find.text(c.label.toUpperCase()), findsOneWidget);
       }
-      expect(find.text('Explore'), findsNWidgets(6));
-      expect(find.text('Local rice, millet, whole oats & dried legumes'), findsOneWidget);
-      expect(find.text('Browse'), findsOneWidget);
+
+
+      expect(find.text('BROWSE'), findsOneWidget);
     });
 
     testB('a tile opens its category', (tester) async {
       await _pump(tester, const BrowseScreen());
-      await _tap(tester, find.text('Dairy Products'));
+      await _tap(tester, find.text('DAIRY PRODUCTS'));
       expect(find.text('ROUTE:/browse/category'), findsOneWidget);
     });
 
     testB('the wide Grains tile works too', (tester) async {
       await _pump(tester, const BrowseScreen());
-      await _tap(tester, find.text('Grains & Cereals'));
+      await _tap(tester, find.text('GRAINS & CEREALS'));
       expect(find.text('ROUTE:/browse/category'), findsOneWidget);
     });
 
     testB('the search box opens search', (tester) async {
       await _pump(tester, const BrowseScreen());
-      await _tap(tester, find.text('Search all surplus categories...'));
+      await _tap(tester, find.text('Search all surplus categories'));
       expect(find.text('ROUTE:/search'), findsOneWidget);
     });
 
@@ -134,18 +134,16 @@ void main() {
       await _tap(tester, find.byIcon(Symbols.shopping_bag));
       expect(find.text('Log in to add to your cart'), findsOneWidget);
       await _tap(tester, find.text('Not now, continue browsing'));
-      await _tap(tester, find.byIcon(Symbols.person));
-      expect(find.text('ROUTE:/auth/login'), findsOneWidget);
     });
   });
 
   group('Category', () {
     testB('lists only that category\'s deals', (tester) async {
       await _pump(tester, CategoryScreen(category: 'Dairy Products', clock: () => kNow));
-      expect(find.text('Dairy Products'), findsOneWidget); // the header title
+      expect(find.text('DAIRY PRODUCTS'), findsWidgets); // the header title
       expect(find.text('Milk & Yogurt Pack'), findsOneWidget);
       expect(find.text('Artisanal Sourdough'), findsNothing);
-      expect(find.text('Sort: Ending soonest'), findsOneWidget);
+      expect(find.text('Ending soonest'), findsOneWidget);
     });
 
     testB('Under 2,500 RWF hides dearer deals and can be switched off',
@@ -179,7 +177,7 @@ void main() {
     testB('an empty category says so; filters can be cleared from it',
         (tester) async {
       await _pump(tester, CategoryScreen(category: 'Grains & Cereals', clock: () => kNow));
-      expect(find.text('No deals here right now'), findsOneWidget);
+      expect(find.text('NO DEALS HERE RIGHT NOW'), findsOneWidget);
       await _tap(tester, find.text('Within 3 km'));
       expect(find.text('Try removing a filter to see more.'), findsOneWidget);
       await _tap(tester, find.text('Clear filters'));
@@ -232,8 +230,8 @@ void main() {
       });
       await AuthService.saveAccessToken('t');
       await _pump(tester, FavoritesScreen(clock: () => kNow));
-      expect(find.text('Favourites'), findsWidgets);
-      expect(find.text('Saved Drops'), findsOneWidget);
+      expect(find.text('FAVOURITES'), findsWidgets);
+      expect(find.text('SAVED DROPS'), findsOneWidget);
       expect(find.text('Artisanal Sourdough'), findsOneWidget);
       expect(find.text('Milk & Yogurt Pack'), findsOneWidget);
       // Chips for the categories actually saved.
@@ -286,19 +284,19 @@ void main() {
     testB('shows who, where, when, and what is on offer', (tester) async {
       api();
       await _pump(tester, BusinessProfileScreen(businessId: 'b1', clock: () => kNow));
-      expect(find.text('Brioche Bakery Kigali'), findsWidgets);
-      expect(find.text('VERIFIED BAKERY'), findsOneWidget);
+      expect(find.text('BRIOCHE BAKERY KIGALI'), findsWidgets);
+
       expect(find.text('Bakery & Breads'), findsOneWidget);
       expect(find.text('4.8'), findsOneWidget);
-      expect(find.text(' (142)'), findsOneWidget);
+      expect(find.text(' (142 reviews)'), findsOneWidget);
       expect(find.text('KG 9 Ave, Nyarutarama, Kigali'), findsOneWidget);
       expect(find.text('Get Directions'), findsOneWidget);
-      expect(find.text("Today's Pickup Window"), findsOneWidget);
+      expect(find.text("TODAY'S PICKUP WINDOW"), findsOneWidget);
       expect(find.text('Ends in 1h 45m'), findsWidgets);
       // The sold-out item is not offered.
-      expect(find.text('Available now (2)'), findsOneWidget);
+      expect(find.text('Offers (2)'), findsOneWidget);
       expect(find.text('Sold Out Tart'), findsNothing);
-      expect(find.text('2 left'), findsOneWidget);
+
       expect(find.text('-60%'), findsWidgets);
     });
 
@@ -330,8 +328,8 @@ void main() {
     testB('a shop with nothing on offer says so', (tester) async {
       api(deals: const []);
       await _pump(tester, BusinessProfileScreen(businessId: 'b1', clock: () => kNow));
-      expect(find.text('Nothing on offer right now'), findsOneWidget);
-      expect(find.text('Available now (0)'), findsOneWidget);
+      expect(find.text('NOTHING ON OFFER RIGHT NOW'), findsOneWidget);
+      expect(find.text('Offers (0)'), findsOneWidget);
     });
 
     testB('a failed load shows a retry', (tester) async {

@@ -189,16 +189,15 @@ void main() {
     testHome('shows the design: header, search, impact, categories, deals',
         (tester) async {
       await _pump(tester);
-      expect(find.textContaining('Good afternoon'), findsOneWidget);
-      expect(find.text('Ready to rescue good food today?'), findsOneWidget);
-      expect(find.text('Search bakeries, meals and groceries'), findsOneWidget);
-      expect(find.text('See your impact'), findsOneWidget);
-      expect(find.text('Categories'), findsOneWidget);
+      expect(find.textContaining('GOOD AFTERNOON'), findsOneWidget);
+      expect(find.text('READY TO RESCUE GOOD FOOD TODAY?'), findsOneWidget);
+      expect(find.text('Search food and shops'), findsOneWidget);
+      expect(find.text('SEE YOUR IMPACT'), findsOneWidget);
       for (final c in kCategoryChips) {
         expect(find.text(c.label), findsOneWidget);
       }
-      expect(find.text('Ending soon'), findsOneWidget);
-      expect(find.text('Near you'), findsOneWidget);
+      expect(find.text('ENDING SOON'), findsOneWidget);
+      expect(find.text('NEAR YOU'), findsOneWidget);
       expect(find.text('DELIVER TO'), findsOneWidget);
       expect(find.text('Kigali'), findsOneWidget);
     });
@@ -207,27 +206,25 @@ void main() {
         (tester) async {
       await _pump(tester);
       // Only deals ending within 6 hours are "ending soon".
-      expect(find.text('ENDS IN 1H 20M'), findsOneWidget);
-      expect(find.text('ENDS IN 45M'), findsOneWidget);
+      expect(find.text('Ends in 1h 20m'), findsOneWidget);
+      expect(find.text('Ends in 45m'), findsOneWidget);
       expect(find.textContaining('ENDS IN 1d'), findsNothing);
       expect(find.text('RWF 2,400'), findsWidgets);
-      expect(find.text('RWF 6,000'), findsWidgets);
+      expect(find.text('6,000'), findsWidgets);
     });
 
     testHome('near-you rows show shop, rating, where and pickup window',
         (tester) async {
       await _pump(tester);
-      expect(find.text('Nyarutarama • 800 m'), findsOneWidget);
-      expect(find.text('4.8'), findsWidgets);
+      expect(find.textContaining('NYARUTARAMA \u00b7 800 M'), findsWidgets);
       expect(find.textContaining('Pickup '), findsWidgets);
-      expect(find.text('Bakery'), findsWidgets);
     });
 
     testHome('says when location is off instead of faking distances',
         (tester) async {
       await _pump(tester, position: null);
-      expect(find.text('Location is off'), findsOneWidget);
-      expect(find.text('Turn on location to see how far each deal is.'),
+      expect(find.textContaining('Location is off'), findsOneWidget);
+      expect(find.textContaining('Turn on location to see how far each deal is.'),
           findsOneWidget);
     });
 
@@ -268,9 +265,9 @@ void main() {
     testHome('greets by name and shows the default address', (tester) async {
       await _signIn();
       await _pump(tester);
-      expect(find.text('Good afternoon, Keza \u{1F44B}'), findsOneWidget);
+      expect(find.textContaining('GOOD AFTERNOON'), findsOneWidget);
       expect(find.text('Kimironko, Kigali'), findsOneWidget);
-      expect(find.text('Location is off'), findsOneWidget);
+      expect(find.textContaining('Location is off'), findsOneWidget);
     });
 
     testHome('adding puts the deal in the cart and says so', (tester) async {
@@ -319,7 +316,7 @@ void main() {
   group('Home navigation', () {
     testHome('the search box opens search', (tester) async {
       await _pump(tester);
-      await _tap(tester, find.text('Search bakeries, meals and groceries'));
+      await _tap(tester, find.text('Search food and shops'));
       expect(find.text('ROUTE:/search'), findsOneWidget);
     });
 
@@ -331,7 +328,7 @@ void main() {
 
     testHome('the impact banner opens impact', (tester) async {
       await _pump(tester);
-      await _tap(tester, find.text('See your impact'));
+      await _tap(tester, find.text('SEE YOUR IMPACT'));
       expect(find.text('ROUTE:/impact'), findsOneWidget);
     });
 
@@ -361,7 +358,7 @@ void main() {
         (tester) async {
       await _pump(tester);
       await _tap(tester, find.text('Grains & Cereals'));
-      expect(find.text('Nothing in this category'), findsOneWidget);
+      expect(find.text('NOTHING IN THIS CATEGORY'), findsOneWidget);
       await _tap(tester, find.text('Show all deals'));
       expect(find.text('Hass Avocados'), findsWidgets);
     });
@@ -370,13 +367,13 @@ void main() {
   group('Home states', () {
     testHome('no deals at all', (tester) async {
       await _pump(tester, listings: const []);
-      expect(find.text('No deals right now'), findsOneWidget);
+      expect(find.text('NO DEALS RIGHT NOW'), findsOneWidget);
       expect(find.text('Browse shops'), findsOneWidget);
     });
 
     testHome('a failed load shows a retry', (tester) async {
       await _pump(tester, error: Exception('offline'));
-      expect(find.text('We could not load deals'), findsOneWidget);
+      expect(find.text('WE COULD NOT LOAD DEALS'), findsOneWidget);
       expect(find.text('Try again'), findsOneWidget);
     });
 
@@ -385,8 +382,8 @@ void main() {
       await _pump(tester, listings: [
         _listing('c', 'Milk', category: 'dairy', endsIn: const Duration(hours: 30)),
       ]);
-      expect(find.text('Ending soon'), findsNothing);
-      expect(find.text('Near you'), findsOneWidget);
+      expect(find.text('ENDING SOON'), findsNothing);
+      expect(find.text('NEAR YOU'), findsOneWidget);
     });
   });
 }

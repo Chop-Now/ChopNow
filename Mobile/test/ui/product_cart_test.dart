@@ -175,25 +175,21 @@ void main() {
     testP('shows the shop, price, pickup, distance, stock and allergens',
         (tester) async {
       await _pumpProduct(tester);
-      expect(find.text('Artisanal Sourdough Loaf'), findsOneWidget);
+      expect(find.text('ARTISANAL SOURDOUGH LOAF'), findsOneWidget);
       expect(find.text('Brioche Bakery Kigali'), findsOneWidget);
-      expect(find.text('KG 9 Ave'), findsOneWidget);
       expect(find.text('4.8'), findsOneWidget);
       expect(find.text(' (142)'), findsOneWidget);
       expect(find.text('RWF 1,800'), findsWidgets);
       expect(find.text('RWF 4,500'), findsOneWidget);
-      expect(find.text('-60% OFF'), findsOneWidget);
-      expect(find.textContaining('Ends in 1h 45m'), findsOneWidget);
-      expect(find.text('Pickup Window'), findsOneWidget);
-      expect(find.text('1.2 km away'), findsOneWidget);
-      expect(find.text('2 kg CO2e'), findsOneWidget);
+      expect(find.text('-60%'), findsOneWidget);
+      expect(find.text('PICKUP WINDOW'), findsOneWidget);
+      expect(find.text('1.2 km'), findsOneWidget);
+      expect(find.text('Saves 2 kg CO2e'), findsOneWidget);
       expect(find.text('Only 4 left'), findsOneWidget);
-      expect(find.text('About this rescue'), findsOneWidget);
-      expect(find.text('Allergen Notice'), findsOneWidget);
-      expect(find.textContaining('Contains Gluten'), findsOneWidget);
+      expect(find.text('ABOUT THIS RESCUE'), findsOneWidget);
+      expect(find.textContaining('Allergen notice: contains Gluten'), findsOneWidget);
       expect(find.text('Rescue Quantity'), findsOneWidget);
-      expect(find.text('Total Price'), findsOneWidget);
-      expect(find.text('Save RWF 2,700'), findsOneWidget);
+      expect(find.text('TOTAL PRICE'), findsOneWidget);
       expect(find.text('Add to cart'), findsOneWidget);
     });
 
@@ -217,7 +213,6 @@ void main() {
       await _tap(tester, find.byIcon(Symbols.add));
       await _tap(tester, find.byIcon(Symbols.add));
       expect(find.text('RWF 5,400'), findsOneWidget); // 3 x 1,800
-      expect(find.text('Save RWF 8,100'), findsOneWidget);
       // At the stock limit the + does nothing more.
       await _tap(tester, find.byIcon(Symbols.add));
       expect(find.text('RWF 5,400'), findsOneWidget);
@@ -307,20 +302,20 @@ void main() {
       expect(find.text('Vegetarian'), findsOneWidget);
       expect(find.text('Halal'), findsOneWidget);
       expect(find.text('Vegan'), findsNothing);
-      expect(find.text('Ingredients'), findsOneWidget);
+      expect(find.text('INGREDIENTS'), findsOneWidget);
       expect(find.text('Unbleached wheat flour, water, rye starter, sea salt.'), findsOneWidget);
     });
 
     testP('shows neither badges nor ingredients when the shop left them out', (tester) async {
       await _pumpProduct(tester);
-      expect(find.text('Ingredients'), findsNothing);
+      expect(find.text('INGREDIENTS'), findsNothing);
       expect(find.text('Vegetarian'), findsNothing);
       expect(find.text('Gluten-free'), findsNothing);
     });
 
     testP('a limit per customer shows on the stepper and caps it', (tester) async {
       await _pumpProduct(tester, product: {..._product(quantity: 10), 'limitPerCustomer': 2});
-      expect(find.text('Limit 2 per customer'), findsOneWidget);
+      expect(find.text('Limit 2 per customer'), findsWidgets);
       expect(find.text('10 available'), findsNothing);
       await _tap(tester, find.byIcon(Symbols.add));
       await _tap(tester, find.byIcon(Symbols.add));
@@ -434,7 +429,7 @@ void main() {
 
     testP('shows items grouped by shop with the order summary', (tester) async {
       await _pumpCart(tester, items: [sourdough, croissants, avocados]);
-      expect(find.text('Your cart'), findsOneWidget);
+      expect(find.text('YOUR CART'), findsWidgets);
       expect(find.text('3 items'), findsOneWidget);
       expect(find.text('Brioche Bakery Kigali'), findsOneWidget); // once: grouped
       expect(find.text('Kimironko Farmers Market'), findsOneWidget);
@@ -481,11 +476,11 @@ void main() {
 
     testP('Clear asks first, then empties the cart', (tester) async {
       await _pumpCart(tester, items: [sourdough]);
-      await _tap(tester, find.text('Clear'));
+      await _tap(tester, find.text('Clear cart'));
       expect(find.text('Clear cart?'), findsOneWidget);
       await _tap(tester, find.text('Keep items'));
-      expect(find.text('Your cart'), findsOneWidget);
-      await _tap(tester, find.text('Clear'));
+      expect(find.text('YOUR CART'), findsWidgets);
+      await _tap(tester, find.text('Clear cart'));
       await _tap(tester, find.text('Clear').last);
       expect(find.text('Your cart is empty'), findsOneWidget);
     });

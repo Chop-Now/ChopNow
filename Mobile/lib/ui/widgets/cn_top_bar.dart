@@ -81,34 +81,37 @@ class CnTopBar extends StatelessWidget {
                         ),
                 ),
                 Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      if (showLogo)
-                        const FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: CnLogoLockup(
-                            fontSize: 20,
-                            textColor: Colors.white,
-                          ),
-                        ),
-                      if (caption != null && caption!.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 3),
-                          child: Text(
-                            caption!.toUpperCase(),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: CnText.monoCustom(
-                              size: 10,
-                              line: 12,
-                              tracking: 0.2,
-                              color: CnColors.sunnyYellow,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (showLogo)
+                          const FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: CnLogoLockup(
+                              fontSize: 20,
+                              textColor: Colors.white,
                             ),
                           ),
-                        ),
-                    ],
+                        if (caption != null && caption!.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 3),
+                            child: Text(
+                              caption!.toUpperCase(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: CnText.monoCustom(
+                                size: 10,
+                                line: 12,
+                                tracking: 0.2,
+                                color: CnColors.sunnyYellow,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
                 SizedBox(
