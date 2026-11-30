@@ -7,11 +7,12 @@ import '../../core/providers/auth_provider.dart';
 import '../../core/services/auth_service.dart';
 import '../../ui/cn_tokens.dart';
 import '../../ui/widgets/cn_logo.dart';
+import '../../ui/widgets/cn_rings.dart';
 
 /// Splash screen (Stitch: "Splash Screen").
 ///
-/// Forest-green ground, centred logo lockup, one tagline and a thin yellow
-/// progress bar. While it plays the app resolves the saved sign-in, then goes
+/// Moringa ground with two thin concentric rings, the centred logo lockup,
+/// one mono tagline and three loading dots that light up in turn. While it plays the app resolves the saved sign-in, then goes
 /// to the right place: home for a signed-in person, onboarding for a first
 /// launch, the welcome screen otherwise.
 class SplashScreen extends ConsumerStatefulWidget {
@@ -92,76 +93,103 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       ),
       child: Scaffold(
         backgroundColor: CnColors.forest,
-        body: SafeArea(
-          child: Column(
-            children: [
-              Expanded(
-                child: Padding(
-                  // The design nudges the lockup 16px above true centre.
-                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
-                  child: Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const CnLogoLockup(fontSize: 29),
-                        const SizedBox(height: 20),
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 280),
-                          child: Text(
-                            'Rescue Delicious Food\nat Great Prices',
-                            textAlign: TextAlign.center,
-                            style: CnText.custom(
-                              size: 16,
-                              line: 26,
-                              weight: FontWeight.w500,
-                              color: CnColors.cream,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+        body: Stack(
+          children: [
+            const Positioned.fill(
+              child: CnRings(
+                centerY: 0.5,
+                rings: [(210.5, 0.2), (150.5, 0.28)],
               ),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 32),
-                child: Semantics(
-                  label: 'Loading',
-                  child: SizedBox(
-                    width: 150,
-                    height: 3,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(CnRadius.full),
-                      child: AnimatedBuilder(
-                        animation: _progress,
-                        builder: (_, __) => Stack(
-                          children: [
-                            const Positioned.fill(
-                              child: ColoredBox(color: CnColors.forestLight),
-                            ),
-                            FractionallySizedBox(
-                              widthFactor: 0.32 +
-                                  0.68 *
-                                      Curves.easeOut.transform(_progress.value),
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  color: CnColors.sunnyYellow,
-                                  borderRadius:
-                                      BorderRadius.circular(CnRadius.full),
-                                ),
-                                child: const SizedBox.expand(),
+            ),
+            SafeArea(
+              child: Stack(
+                children: [
+                  Center(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const CnLogoLockup(
+                            fontSize: 36,
+                            textColor: Colors.white,
+                          ),
+                          const SizedBox(height: 22),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              'RESCUE DELICIOUS FOOD AT GREAT PRICES',
+                              maxLines: 1,
+                              textAlign: TextAlign.center,
+                              style: CnText.monoCustom(
+                                size: 11.5,
+                                line: 16,
+                                weight: FontWeight.w400,
+                                tracking: 0.2,
+                                color: CnColors.sunnyYellow,
                               ),
                             ),
-                          ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 90,
+                    child: Semantics(
+                      label: 'Loading',
+                      child: Center(
+                        child: AnimatedBuilder(
+                          animation: _progress,
+                          builder: (_, __) => _LoadingDots(t: _progress.value),
                         ),
                       ),
                     ),
                   ),
-                ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
+      ),
+    );
+  }
+}
+
+/// Three 9px dots: the first is always Now Yellow, the next two light up as
+/// the minimum splash time passes (a finite animation, no endless loop).
+class _LoadingDots extends StatelessWidget {
+  const _LoadingDots({required this.t});
+
+  final double t;
+
+  @override
+  Widget build(BuildContext context) {
+    double alpha(int i) {
+      if (i == 0) return 1;
+      final start = i * 0.28;
+      final k = ((t - start) / 0.2).clamp(0.0, 1.0);
+      return 0.28 + (i == 1 ? 0.45 : 0.3) * k;
+    }
+
+    return ExcludeSemantics(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < 3; i++) ...[
+            if (i > 0) const SizedBox(width: 8),
+            Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: CnColors.sunnyYellow.withValues(alpha: alpha(i)),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

@@ -3,11 +3,11 @@ import 'package:flutter/services.dart';
 
 import '../cn_tokens.dart';
 
-/// Pill button used everywhere in the app (always fully rounded).
+/// The app's button (16px radius, 54px tall, like the design).
 ///
 /// Variants:
 ///  - [CnButton.filled]   yellow call-to-action with forest-green text
-///  - [CnButton.outlined] transparent with a 2px forest-green outline
+///  - [CnButton.outlined] transparent with a 1.5px Moringa outline
 ///  - [CnButton.text]     plain text action
 ///
 /// Pressing scales the button to 98% like the design. Disabled and loading
@@ -78,7 +78,7 @@ class CnButton extends StatefulWidget {
         key: key,
         label: label,
         onPressed: onPressed,
-        height: 56,
+        height: 54,
         background: CnColors.sunnyYellow,
         foreground: CnColors.forest,
         shadow: shadow,
@@ -96,6 +96,7 @@ class CnButton extends StatefulWidget {
     required VoidCallback? onPressed,
     double height = 54,
     Color color = CnColors.primaryContainer,
+    Color? borderColor,
     TextStyle? textStyle,
     IconData? leading,
     IconData? trailing,
@@ -109,7 +110,7 @@ class CnButton extends StatefulWidget {
         height: height,
         background: Colors.transparent,
         foreground: color,
-        border: Border.all(color: color, width: 2),
+        border: Border.all(color: borderColor ?? color, width: 1.5),
         shadow: const [],
         textStyle: textStyle,
         leading: leading,
@@ -225,7 +226,7 @@ class _CnButtonState extends State<CnButton> {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: widget.background,
-            borderRadius: BorderRadius.circular(CnRadius.full),
+            borderRadius: BorderRadius.circular(CnRadius.base),
             border: widget.border,
             boxShadow: widget.shadow,
           ),

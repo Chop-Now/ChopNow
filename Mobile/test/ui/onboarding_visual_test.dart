@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_secure_storage.dart';
 import '../helpers/load_fonts.dart';
+import '../helpers/precache.dart';
 import '../helpers/screen_harness.dart';
 
 /// Visual snapshots of the onboarding flow at the Stitch frame size (390x844)
@@ -20,18 +21,7 @@ void main() {
   setUp(FakeSecureStorage.install);
   tearDown(FakeSecureStorage.uninstall);
 
-  Future<void> precache(WidgetTester tester) async {
-    await tester.runAsync(() async {
-      final context = tester.element(find.byType(Scaffold).first);
-      for (final path in [
-        'assets/images/onboarding_market.jpg',
-        'assets/images/onboarding_courier.jpg',
-      ]) {
-        await precacheImage(AssetImage(path), context);
-      }
-    });
-    await tester.pumpAndSettle();
-  }
+  Future<void> precache(WidgetTester tester) => precacheBrandImages(tester);
 
   for (final size in ['stitch_390x844', 'iphone_se_320x568', 'android_small_360x640', 'iphone_8_375x667']) {
     testWidgets('onboarding slides $size', (tester) async {
@@ -74,6 +64,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await precache(tester);
       await expectLater(
         find.byType(MaterialApp),
         matchesGoldenFile('goldens/welcome_$size.png'),

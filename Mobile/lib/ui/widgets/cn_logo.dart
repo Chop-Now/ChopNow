@@ -30,7 +30,7 @@ class CnLogoMark extends StatelessWidget {
   }
 }
 
-/// Mark + "ChopNow" wordmark in Poppins ExtraBold, built from live text so it
+/// Mark + "ChopNow" wordmark in Poppins Bold, built from live text so it
 /// scales crisply at any size and respects the brand colours.
 class CnLogoLockup extends StatelessWidget {
   const CnLogoLockup({
@@ -59,10 +59,10 @@ class CnLogoLockup extends StatelessWidget {
               'ChopNow',
               maxLines: 1,
               style: TextStyle(
-                fontFamily: CnText.family,
+                fontFamily: 'Poppins',
                 fontSize: fontSize,
                 height: 1.1,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 letterSpacing: -fontSize * 0.01,
                 color: textColor,
               ),

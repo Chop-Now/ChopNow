@@ -33,9 +33,9 @@ void main() {
 
       expect(find.text('ChopNow'), findsOneWidget);
       expect(find.text('Skip'), findsOneWidget);
-      expect(find.text('Good Food, Not Waste'), findsOneWidget);
+      expect(find.text('GOOD FOOD,\nNOT WASTE.'), findsOneWidget);
       expect(
-        find.textContaining('Rescue delicious surplus food'),
+        find.textContaining('Rescue surplus food from local'),
         findsOneWidget,
       );
       expect(find.text('Next'), findsOneWidget);
@@ -51,14 +51,14 @@ void main() {
 
       await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
-      expect(find.text('Pickup or Delivery'), findsOneWidget);
+      expect(find.text('PICKUP OR\nDELIVERY.'), findsOneWidget);
       expect(find.text('Pickup'), findsOneWidget);
       expect(find.text('Delivery'), findsOneWidget);
       expect(find.text('Next'), findsOneWidget);
 
       await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
-      expect(find.text('Pay with Mobile Money'), findsOneWidget);
+      expect(find.text('PAY WITH\nMOBILE MONEY.'), findsOneWidget);
       expect(find.text('MTN Mobile Money'), findsOneWidget);
       expect(find.text('Airtel Money'), findsOneWidget);
       expect(find.text('Pay in person'), findsOneWidget);
@@ -74,7 +74,7 @@ void main() {
 
       await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
       await tester.pumpAndSettle();
-      expect(find.text('Pickup or Delivery'), findsOneWidget);
+      expect(find.text('PICKUP OR\nDELIVERY.'), findsOneWidget);
     });
 
     testWidgets('Get started saves onboarding as seen and opens Welcome',
@@ -161,8 +161,8 @@ void main() {
 
     testWidgets('shows all content', (tester) async {
       await pumpWelcome(tester, phoneSizes['stitch_390x844']!);
-      expect(find.text('Good Food, Not Waste'), findsOneWidget);
-      expect(find.textContaining('Buy surplus fresh food'), findsOneWidget);
+      expect(find.text('GOOD FOOD,\nNOT WASTE.'), findsOneWidget);
+      expect(find.textContaining('Surplus food from Kigali shops'), findsOneWidget);
       expect(find.text('Create account'), findsOneWidget);
       expect(find.text('Log in'), findsOneWidget);
       expect(find.text('Continue as guest'), findsOneWidget);

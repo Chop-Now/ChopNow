@@ -2,14 +2,18 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/utils/app_links.dart';
 import '../../ui/cn_tokens.dart';
 import '../../ui/widgets/cn_button.dart';
+import '../../ui/widgets/cn_hero_photo.dart';
 import '../../ui/widgets/cn_logo.dart';
+import '../../ui/widgets/cn_rings.dart';
 
-/// Welcome screen (Stitch: "Welcome", shown after onboarding and for anyone
-/// who is signed out): create an account, log in, or browse as a guest.
+/// Welcome (design A3): Moringa ground with a pastry + grocery photo collage,
+/// the "Good food, not waste." promise, and the three ways in: create an
+/// account, log in, or carry on as a guest.
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
 
@@ -42,167 +46,220 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     final legal = CnText.custom(
       size: 12,
       line: 18,
-      color: CnColors.onSurfaceVariant.withValues(alpha: 0.75),
+      color: CnColors.inverseOnSurface.withValues(alpha: 0.8),
     );
     final legalLink = legal.copyWith(
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w500,
       decoration: TextDecoration.underline,
-      decorationColor: CnColors.onSurfaceVariant.withValues(alpha: 0.75),
+      decorationColor: CnColors.inverseOnSurface.withValues(alpha: 0.8),
     );
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-        statusBarBrightness: Brightness.light,
-        systemNavigationBarColor: CnColors.surface,
-        systemNavigationBarIconBrightness: Brightness.dark,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+        systemNavigationBarColor: CnColors.forest,
+        systemNavigationBarIconBrightness: Brightness.light,
       ),
       child: Scaffold(
-        backgroundColor: CnColors.surface,
-        body: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, constraints) => SingleChildScrollView(
-              physics: const ClampingScrollPhysics(),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    CnSpace.margin,
-                    CnSpace.sm,
-                    CnSpace.margin,
-                    CnSpace.lg,
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // Brand card
-                      Container(
-                        padding: const EdgeInsets.all(CnSpace.xl),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: CnColors.forest,
-                          borderRadius: BorderRadius.circular(CnRadius.base),
-                          boxShadow: CnShadow.sm,
-                        ),
-                        child: const FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: CnLogoLockup(fontSize: 34),
-                        ),
+        backgroundColor: CnColors.forest,
+        body: Stack(
+          children: [
+            const Positioned.fill(
+              child: CnRings(
+                centerX: 0.846,
+                centerY: 0.3436,
+                rings: [(180, 0.2)],
+              ),
+            ),
+            SafeArea(
+              child: CustomScrollView(
+                physics: const ClampingScrollPhysics(),
+                slivers: [
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        CnSpace.margin,
+                        CnSpace.sm + 2,
+                        CnSpace.margin,
+                        CnSpace.lg + 8,
                       ),
-                      const SizedBox(height: 20),
-                      // Value statement
-                      Container(
-                        padding: const EdgeInsets.all(CnSpace.lg),
-                        decoration: BoxDecoration(
-                          color: CnColors.surfaceContainerLowest,
-                          borderRadius: BorderRadius.circular(CnRadius.base),
-                          boxShadow: CnShadow.sm,
-                        ),
-                        child: Column(
-                          children: [
-                            Text(
-                              'Good Food, Not Waste',
-                              textAlign: TextAlign.center,
-                              style: CnText.custom(
-                                size: 26,
-                                line: 32,
-                                weight: FontWeight.w800,
-                                tracking: -0.025,
-                                color: CnColors.forest,
-                              ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const Align(
+                            alignment: Alignment.centerLeft,
+                            child: CnLogoLockup(
+                              fontSize: 28,
+                              textColor: Colors.white,
                             ),
-                            const SizedBox(height: 10),
-                            Padding(
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 4),
-                              child: Text(
-                                'Buy surplus fresh food from local bakeries, '
-                                'restaurants and markets across Kigali at '
-                                'discounted prices.',
-                                textAlign: TextAlign.center,
-                                style: CnText.custom(
-                                  size: 14,
-                                  line: 22,
-                                  color: CnColors.onSurfaceVariant,
+                          ),
+                          const SizedBox(height: 50),
+                          const _Collage(),
+                          const SizedBox(height: 28),
+                          Text(
+                            'GOOD FOOD,\nNOT WASTE.',
+                            style: CnText.antonCustom(
+                              size: 58,
+                              line: 54,
+                              color: CnColors.inverseOnSurface,
+                            ),
+                          ),
+                          const SizedBox(height: 18),
+                          Text(
+                            'Surplus food from Kigali shops at great prices. '
+                            'Pick it up or get it delivered.',
+                            style: CnText.custom(
+                              size: 17,
+                              line: 24,
+                              color: CnColors.inverseOnSurface
+                                  .withValues(alpha: 0.88),
+                            ),
+                          ),
+                          const Spacer(),
+                          const SizedBox(height: 24),
+                          CnButton.cta(
+                            label: 'Create account',
+                            trailing: Symbols.arrow_forward,
+                            onPressed: () => context.push('/auth/register'),
+                          ),
+                          const SizedBox(height: 12),
+                          CnButton.outlined(
+                            label: 'Log in',
+                            color: CnColors.inverseOnSurface,
+                            borderColor: CnColors.inverseOnSurface
+                                .withValues(alpha: 0.4),
+                            textStyle: CnText.labelLg
+                                .copyWith(fontWeight: FontWeight.w700),
+                            onPressed: () => context.push('/auth/login'),
+                          ),
+                          Semantics(
+                            button: true,
+                            label: 'Continue as guest',
+                            excludeSemantics: true,
+                            onTap: () => context.go('/home'),
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => context.go('/home'),
+                              child: SizedBox(
+                                height: 48,
+                                child: Center(
+                                  child: Text(
+                                    'Continue as guest',
+                                    style: CnText.labelLg.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: CnColors.sunnyYellow,
+                                      decoration: TextDecoration.underline,
+                                      decorationColor: CnColors.sunnyYellow,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      CnButton.filled(
-                        label: 'Create account',
-                        height: 56,
-                        background: CnColors.sunnyYellow,
-                        foreground: CnColors.forest,
-                        textStyle: CnText.custom(
-                          size: 16,
-                          line: 24,
-                          weight: FontWeight.w700,
-                          tracking: 0.025,
-                        ),
-                        onPressed: () => context.push('/auth/register'),
-                      ),
-                      const SizedBox(height: CnSpace.sm + 4),
-                      CnButton.outlined(
-                        label: 'Log in',
-                        height: 56,
-                        color: CnColors.forest,
-                        textStyle: CnText.custom(
-                          size: 16,
-                          line: 24,
-                          weight: FontWeight.w700,
-                        ),
-                        onPressed: () => context.push('/auth/login'),
-                      ),
-                      const SizedBox(height: CnSpace.sm + 4),
-                      CnButton.text(
-                        label: 'Continue as guest',
-                        color: CnColors.forest,
-                        onPressed: () => context.go('/home'),
-                      ),
-                      const SizedBox(height: CnSpace.md),
-                      Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 320),
-                          child: Padding(
-                            padding:
-                                const EdgeInsets.symmetric(horizontal: 16),
-                            child: Text.rich(
-                              TextSpan(
-                                style: legal,
-                                children: [
-                                  const TextSpan(
-                                    text: 'By continuing you agree to the ',
-                                  ),
-                                  TextSpan(
-                                    text: 'Terms of Service',
-                                    style: legalLink,
-                                    recognizer: _terms,
-                                  ),
-                                  const TextSpan(text: ' and '),
-                                  TextSpan(
-                                    text: 'Privacy Policy',
-                                    style: legalLink,
-                                    recognizer: _privacy,
-                                  ),
-                                  const TextSpan(text: '.'),
-                                ],
+                          ),
+                          const SizedBox(height: 2),
+                          Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 320),
+                              child: Text.rich(
+                                TextSpan(
+                                  style: legal,
+                                  children: [
+                                    const TextSpan(
+                                      text: 'By continuing you agree to the ',
+                                    ),
+                                    TextSpan(
+                                      text: 'Terms of Service',
+                                      style: legalLink,
+                                      recognizer: _terms,
+                                    ),
+                                    const TextSpan(text: ' and '),
+                                    TextSpan(
+                                      text: 'Privacy Policy',
+                                      style: legalLink,
+                                      recognizer: _privacy,
+                                    ),
+                                  ],
+                                ),
+                                textAlign: TextAlign.center,
                               ),
-                              textAlign: TextAlign.center,
                             ),
                           ),
-                        ),
+                        ],
                       ),
-                    ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Pastry + grocery-bag collage with the "Up to 70% off" tag. Drawn on a
+/// 342x262 canvas (the design width inside the 24px margins) and scaled down
+/// on narrower phones.
+class _Collage extends StatelessWidget {
+  const _Collage();
+
+  @override
+  Widget build(BuildContext context) {
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: SizedBox(
+        width: 342,
+        height: 262,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            const CnHeroPhoto(
+              asset: 'assets/images/hero_pastry.jpg',
+              cx: 111.8,
+              cy: 80,
+              width: 202,
+              height: 157,
+              degrees: -2.3,
+              semanticLabel: 'A tray of fresh pastries',
+            ),
+            const CnHeroPhoto(
+              asset: 'assets/images/hero_bag.jpg',
+              cx: 252.7,
+              cy: 160,
+              width: 180,
+              height: 198,
+              degrees: 3.5,
+              outline: 3,
+              semanticLabel: 'A paper bag of tomatoes and bananas',
+            ),
+            Positioned(
+              left: 20,
+              top: 237,
+              child: Container(
+                height: 24,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: CnColors.tertiaryContainer,
+                  borderRadius: BorderRadius.circular(CnRadius.sm),
+                ),
+                child: Text(
+                  'UP TO 70% OFF',
+                  style: CnText.monoCustom(
+                    size: 11.5,
+                    line: 16,
+                    weight: FontWeight.w700,
+                    tracking: 0.02,
+                    color: Colors.white,
                   ),
                 ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     );

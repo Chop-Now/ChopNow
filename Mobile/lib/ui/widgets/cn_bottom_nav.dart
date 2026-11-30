@@ -11,12 +11,11 @@ class CnNavItem {
   final String path;
 }
 
-/// The consumer bottom bar (Stitch): five tabs on a forest-green bar with a
-/// rounded top; the selected tab is Now Yellow with a filled icon. Sits at the
-/// bottom of the screen, not floating.
-///
-/// Stitch drew this bar light on a few screens and dark on others; the app
-/// uses the dark one everywhere so the bar never changes between screens.
+/// The bottom bar (design): a white bar with a hairline top border and five
+/// tabs. The selected tab is Moringa and bold with a short Now Yellow
+/// underline; the others are grey-green. Sits at the bottom of the screen
+/// (inside the safe area), not floating. Same bar for customer, vendor and
+/// rider so it never changes between screens.
 class CnBottomNav extends StatelessWidget {
   const CnBottomNav({
     super.key,
@@ -29,23 +28,16 @@ class CnBottomNav extends StatelessWidget {
   final int current;
   final ValueChanged<int> onSelected;
 
-  static const double barHeight = 64;
+  static const double barHeight = 68;
 
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: BoxDecoration(
-        color: CnColors.primary.withValues(alpha: 0.97),
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(CnRadius.lg),
+      decoration: const BoxDecoration(
+        color: CnColors.surfaceContainerLowest,
+        border: Border(
+          top: BorderSide(color: CnColors.outlineVariant, width: 1),
         ),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x2600281C),
-            offset: Offset(0, -4),
-            blurRadius: 20,
-          ),
-        ],
       ),
       child: SafeArea(
         top: false,
@@ -81,9 +73,8 @@ class _Tab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected
-        ? CnColors.secondaryContainer
-        : CnColors.inverseOnSurface.withValues(alpha: 0.7);
+    final color =
+        selected ? CnColors.primaryContainer : CnColors.onSurfaceVariant;
     return Semantics(
       button: true,
       selected: selected,
@@ -96,15 +87,32 @@ class _Tab extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(item.icon, size: 22, fill: selected ? 1 : 0, color: color),
-            const SizedBox(height: 2),
+            Icon(
+              item.icon,
+              size: 26,
+              weight: selected ? 600 : 400,
+              color: color,
+            ),
+            const SizedBox(height: 3),
             Text(
               item.label,
               maxLines: 1,
-              style: CnText.labelSm.copyWith(
+              style: CnText.custom(
+                size: 12,
+                line: 16,
+                weight: selected ? FontWeight.w700 : FontWeight.w500,
                 color: color,
-                fontSize: 11,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+            const SizedBox(height: 4),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              curve: Curves.easeOut,
+              width: selected ? 22 : 0,
+              height: 3,
+              decoration: BoxDecoration(
+                color: CnColors.secondaryContainer,
+                borderRadius: BorderRadius.circular(CnRadius.full),
               ),
             ),
           ],
