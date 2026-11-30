@@ -19,6 +19,7 @@ import '../../core/providers/orders_provider.dart';
 import '../../core/utils/delivery_spot.dart';
 import '../../core/utils/listing_display.dart';
 import '../../ui/cn_tokens.dart';
+import '../../ui/widgets/cn_top_bar.dart';
 import '../../ui/widgets/cn_banner.dart';
 import '../../ui/widgets/cn_button.dart';
 import '../../ui/widgets/cn_phone_input.dart';
@@ -357,9 +358,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           _Header(onBack: () => context.canPop() ? context.pop() : context.go('/cart')),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(CnSpace.margin, 8, CnSpace.margin, 24),
+              padding: const EdgeInsets.fromLTRB(CnSpace.margin - 4, 20, CnSpace.margin - 4, 24),
               children: [
-                Text('Payment', style: CnText.displayMd.copyWith(color: CnColors.primary)),
+                Text('PAYMENT', style: CnText.antonCustom(size: 44, line: 44, color: CnColors.primaryContainer)),
                 const SizedBox(height: CnSpace.md),
                 if (delivery) ...[
                   _DeliveryCard(
@@ -388,7 +389,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                   onRetry: () => _refreshQuote(cartItems),
                 ),
                 const SizedBox(height: CnSpace.lg),
-                Text('Choose how to pay', style: CnText.labelLg.copyWith(color: CnColors.onSurface)),
+                Text('PAYMENT METHOD', style: CnText.antonCustom(size: 24, line: 26, color: CnColors.primaryContainer)),
                 const SizedBox(height: 12),
                 for (final m in methods) ...[
                   _MethodCard(
@@ -454,35 +455,8 @@ class _Header extends StatelessWidget {
   final VoidCallback onBack;
 
   @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      bottom: false,
-      child: SizedBox(
-        height: 56,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Semantics(
-              button: true,
-              label: 'Back',
-              excludeSemantics: true,
-              onTap: onBack,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: onBack,
-                child: const SizedBox(
-                  width: 48,
-                  height: 48,
-                  child: Icon(Symbols.arrow_back, size: 24, color: CnColors.onSurface),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      CnTopBar(caption: 'Payment', onBack: onBack);
 }
 
 class _Card extends StatelessWidget {
@@ -492,11 +466,11 @@ class _Card extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: CnColors.surfaceContainerLowest,
-          borderRadius: BorderRadius.circular(CnRadius.base),
-          boxShadow: CnShadow.sm,
+          borderRadius: BorderRadius.circular(CnRadius.lg),
+          border: Border.all(color: CnColors.outlineVariant),
         ),
         child: child,
       );
@@ -555,7 +529,7 @@ class _SummaryCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(child: Text('Order Summary', style: CnText.titleSm.copyWith(color: CnColors.onSurface))),
+              Expanded(child: Text('ORDER SUMMARY', style: CnText.antonCustom(size: 24, line: 26, color: CnColors.primaryContainer))),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                 decoration: BoxDecoration(
@@ -728,7 +702,7 @@ class _DeliveryCard extends StatelessWidget {
             children: [
               const Icon(Symbols.location_on, size: 22, color: CnColors.secondary),
               const SizedBox(width: 8),
-              Expanded(child: Text('Delivery details', style: CnText.titleSm.copyWith(color: CnColors.onSurface))),
+              Expanded(child: Text('DELIVERY DETAILS', style: CnText.antonCustom(size: 24, line: 26, color: CnColors.primaryContainer))),
               CnInlineLink(
                 label: addresses.isEmpty ? 'Add address' : 'Add another',
                 color: CnColors.secondary,
@@ -844,14 +818,15 @@ class _MethodCard extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: CnColors.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(CnRadius.base),
-            boxShadow: CnShadow.sm,
-            // Always a 2px border (clear when not selected) so choosing a
-            // card does not nudge its contents.
+            color: selected
+                ? CnColors.surfaceContainerLow
+                : CnColors.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(CnRadius.lg),
+            // Always a 2px border so choosing a card does not nudge its
+            // contents.
             border: Border.all(
-              color: selected ? CnColors.primary : Colors.transparent,
-              width: 2,
+              color: selected ? CnColors.primaryContainer : CnColors.outlineVariant,
+              width: selected ? 2 : 1,
             ),
           ),
           child: Row(
@@ -861,14 +836,16 @@ class _MethodCard extends StatelessWidget {
                 height: 48,
                 decoration: BoxDecoration(
                   color: selected
-                      ? CnColors.primaryFixed.withValues(alpha: 0.5)
-                      : CnColors.surfaceContainer,
-                  borderRadius: BorderRadius.circular(12),
+                      ? CnColors.primaryContainer
+                      : CnColors.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(CnRadius.md - 2),
                 ),
                 child: Icon(
                   method.icon,
                   size: 24,
-                  color: selected ? CnColors.primary : CnColors.onSurfaceVariant,
+                  color: selected
+                      ? CnColors.secondaryContainer
+                      : CnColors.primaryContainer,
                 ),
               ),
               const SizedBox(width: 14),
@@ -876,29 +853,32 @@ class _MethodCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(method.title, style: CnText.titleSm.copyWith(color: CnColors.onSurface)),
+                    Text(method.title, style: CnText.titleSm.copyWith(color: CnColors.primaryContainer)),
                     Text(
                       method.subtitle,
-                      style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
+                      style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 8),
               Container(
-                width: 24,
-                height: 24,
+                width: 26,
+                height: 26,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: selected ? CnColors.primary : CnColors.surfaceContainerHigh,
                   shape: BoxShape.circle,
+                  border: Border.all(
+                    color: selected ? CnColors.primaryContainer : CnColors.outlineVariant,
+                    width: 2,
+                  ),
                 ),
                 child: selected
                     ? Container(
-                        width: 10,
-                        height: 10,
+                        width: 12,
+                        height: 12,
                         decoration: const BoxDecoration(
-                          color: CnColors.surfaceContainerLowest,
+                          color: CnColors.primaryContainer,
                           shape: BoxShape.circle,
                         ),
                       )
@@ -930,9 +910,9 @@ class _PayBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: BoxDecoration(
-        color: CnColors.surfaceContainerLowest.withValues(alpha: 0.97),
-        boxShadow: const [BoxShadow(color: Color(0x14000000), offset: Offset(0, -4), blurRadius: 16)],
+      decoration: const BoxDecoration(
+        color: CnColors.surfaceContainerLowest,
+        border: Border(top: BorderSide(color: CnColors.outlineVariant)),
       ),
       child: SafeArea(
         top: false,
@@ -947,11 +927,12 @@ class _PayBar extends StatelessWidget {
                   child: Text(
                     blocker!,
                     textAlign: TextAlign.center,
-                    style: CnText.labelMd.copyWith(color: CnColors.tertiary),
+                    style: CnText.labelMd.copyWith(color: CnColors.tertiaryContainer),
                   ),
                 ),
               CnButton.cta(
                 label: label,
+                trailing: Symbols.arrow_forward,
                 loading: loading,
                 onPressed: enabled ? onPressed : null,
               ),

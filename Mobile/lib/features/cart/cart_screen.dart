@@ -217,19 +217,17 @@ class _Toggle extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: 44),
               padding: const EdgeInsets.symmetric(vertical: 10),
               decoration: BoxDecoration(
-                color: on ? CnColors.primary : Colors.transparent,
-                borderRadius: BorderRadius.circular(CnRadius.full),
-                boxShadow: on ? CnShadow.sm : const [],
+                color: on ? CnColors.primaryContainer : Colors.transparent,
+                borderRadius: BorderRadius.circular(CnRadius.md),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(icon, size: 20, color: on ? CnColors.secondaryContainer : CnColors.onSurfaceVariant),
-                  const SizedBox(width: 6),
                   Text(
                     label,
                     style: CnText.labelLg.copyWith(
-                      color: on ? CnColors.secondaryContainer : CnColors.onSurfaceVariant,
+                      fontWeight: FontWeight.w700,
+                      color: on ? Colors.white : CnColors.primaryContainer,
                     ),
                   ),
                 ],
@@ -243,8 +241,9 @@ class _Toggle extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: CnColors.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(CnRadius.full),
+        color: CnColors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(CnRadius.base),
+        border: Border.all(color: CnColors.outlineVariant),
       ),
       child: Row(
         children: [
@@ -265,8 +264,7 @@ class _CourierBanner extends StatelessWidget {
       padding: const EdgeInsets.all(CnSpace.md),
       decoration: BoxDecoration(
         color: CnColors.primaryContainer,
-        borderRadius: BorderRadius.circular(CnRadius.base),
-        boxShadow: CnShadow.sm,
+        borderRadius: BorderRadius.circular(CnRadius.lg),
       ),
       child: Row(
         children: [
@@ -276,7 +274,6 @@ class _CourierBanner extends StatelessWidget {
             decoration: const BoxDecoration(
               color: CnColors.secondaryContainer,
               shape: BoxShape.circle,
-              boxShadow: CnShadow.sm,
             ),
             child: const Icon(Symbols.electric_moped, size: 26, color: CnColors.primary),
           ),
@@ -819,8 +816,9 @@ class _Summary extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(delivery ? 'Order breakdown' : 'Order Summary',
-              style: CnText.titleSm.copyWith(color: CnColors.onSurface)),
+          Text(delivery ? 'ORDER BREAKDOWN' : 'ORDER SUMMARY',
+              style: CnText.antonCustom(
+                  size: 24, line: 26, color: CnColors.primaryContainer)),
           const SizedBox(height: 12),
           line(count == 1 ? 'Subtotal (1 item)' : 'Subtotal ($count items)', v(formatRwf(subtotal))),
           if (saved > 0)

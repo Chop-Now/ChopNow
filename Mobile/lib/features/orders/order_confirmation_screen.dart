@@ -10,6 +10,7 @@ import '../../core/utils/listing_display.dart';
 import '../../core/utils/order_display.dart';
 import '../../core/utils/rwanda_phone.dart';
 import '../../ui/cn_tokens.dart';
+import '../../ui/widgets/cn_logo.dart';
 import '../../ui/widgets/cn_button.dart';
 
 /// What the customer sees right after ordering. One screen, three looks:
@@ -39,6 +40,7 @@ class OrderConfirmationScreen extends ConsumerWidget {
       child: Scaffold(
         backgroundColor: CnColors.surface,
         body: SafeArea(
+          top: false,
           child: async.when(
             loading: () => const Center(
               child: CircularProgressIndicator(color: CnColors.primary),
@@ -219,94 +221,110 @@ class _ReceiptState extends State<_Receipt> with SingleTickerProviderStateMixin 
   Widget build(BuildContext context) {
     final cash = o.paymentMethod == 'cash';
     final delivery = o.isDelivery;
-    final title = cash
-        ? 'Order placed'
-        : (delivery ? 'Order confirmed' : 'Payment received');
     final code = delivery ? null : _pickupCode;
+    final eyebrow = cash
+        ? 'Order placed · pay in person'
+        : 'Paid · ${delivery ? 'delivery' : 'pickup'} order';
+    final insetTop = MediaQuery.of(context).padding.top;
 
     return Column(
       children: [
         Expanded(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(CnSpace.margin, 32, CnSpace.margin, 16),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ScaleTransition(
-                  scale: CurvedAnimation(parent: _pop, curve: Curves.elasticOut),
-                  child: ExcludeSemantics(
-                    child: Container(
-                      width: 112,
-                      height: 112,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: CnColors.primaryFixed.withValues(alpha: 0.4),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Container(
-                        width: 80,
-                        height: 80,
-                        decoration: const BoxDecoration(
-                          color: CnColors.primary,
-                          shape: BoxShape.circle,
-                          boxShadow: CnShadow.md,
-                        ),
-                        child: const Icon(Symbols.check, size: 44, weight: 700, color: CnColors.secondaryContainer),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: CnSpace.lg),
-                Text(title, textAlign: TextAlign.center, style: CnText.displayMd.copyWith(color: CnColors.primary)),
-                const SizedBox(height: 8),
-                if (cash)
-                  Text.rich(
-                    TextSpan(
-                      style: CnText.bodyLg.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
-                      children: [
-                        const TextSpan(text: 'Please pay '),
-                        TextSpan(
-                          text: formatRwf(o.total),
-                          style: CnText.bodyLg.copyWith(color: CnColors.primary, fontWeight: FontWeight.w700),
-                        ),
-                        TextSpan(text: ' in cash when you ${delivery ? 'receive' : 'collect'} your order.'),
-                      ],
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                const SizedBox(height: 12),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: CnColors.surfaceContainer,
-                    borderRadius: BorderRadius.circular(CnRadius.full),
+                  color: CnColors.secondaryContainer,
+                  padding: EdgeInsets.fromLTRB(
+                    22,
+                    insetTop + (insetTop > 0 ? 8 : 18),
+                    22,
+                    26,
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
+                  child: Column(
                     children: [
-                      const Icon(Symbols.receipt_long, size: 16, color: CnColors.primary),
-                      const SizedBox(width: 6),
-                      Flexible(child: Text(_number, style: CnText.labelMd.copyWith(color: CnColors.primary))),
+                      const CnLogoLockup(
+                        fontSize: 22,
+                        markColor: CnColors.primaryContainer,
+                        textColor: CnColors.primaryContainer,
+                      ),
+                      const SizedBox(height: 18),
+                      ScaleTransition(
+                        scale: CurvedAnimation(
+                            parent: _pop, curve: Curves.elasticOut),
+                        child: ExcludeSemantics(
+                          child: Container(
+                            width: 76,
+                            height: 76,
+                            decoration: const BoxDecoration(
+                              color: CnColors.primaryContainer,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Symbols.check,
+                              size: 44,
+                              weight: 700,
+                              color: CnColors.secondaryContainer,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        eyebrow.toUpperCase(),
+                        textAlign: TextAlign.center,
+                        style: CnText.monoCustom(
+                          size: 11,
+                          line: 16,
+                          tracking: 0.2,
+                          color: CnColors.primaryContainer,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'YOUR ORDER\nIS PLACED.',
+                        textAlign: TextAlign.center,
+                        style: CnText.antonCustom(
+                          size: 46,
+                          line: 44,
+                          color: CnColors.primaryContainer,
+                        ),
+                      ),
+                      if (cash) ...[
+                        const SizedBox(height: 10),
+                        Text.rich(
+                          TextSpan(
+                            style: CnText.bodyLg
+                                .copyWith(color: CnColors.primaryContainer),
+                            children: [
+                              const TextSpan(text: 'Please pay '),
+                              TextSpan(
+                                text: formatRwf(o.total),
+                                style: CnText.bodyLg.copyWith(
+                                  color: CnColors.primaryContainer,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              TextSpan(
+                                text:
+                                    ' in cash when you ${delivery ? 'receive' : 'collect'} your order.',
+                              ),
+                            ],
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
                     ],
                   ),
                 ),
-                if (code != null) ...[
-                  const SizedBox(height: CnSpace.lg),
-                  Text(
-                    'PICKUP CODE',
-                    style: CnText.labelSm.copyWith(color: CnColors.onSurfaceVariant, letterSpacing: 0.05 * 11),
-                  ),
-                  const SizedBox(height: 8),
-                  Semantics(
-                    button: true,
-                    label: 'Pickup code $code. Tap to copy',
-                    excludeSemantics: true,
-                    onTap: () => _copy(code),
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => _copy(code),
-                      child: Container(
-                        constraints: const BoxConstraints(minHeight: 56),
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+                  child: Column(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 6),
                         decoration: BoxDecoration(
                           color: CnColors.surfaceContainerLow,
                           borderRadius: BorderRadius.circular(CnRadius.full),
@@ -314,60 +332,147 @@ class _ReceiptState extends State<_Receipt> with SingleTickerProviderStateMixin 
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(
-                              code,
-                              style: CnText.displayMd.copyWith(color: CnColors.primary, letterSpacing: 0.12 * 28),
+                            const Icon(Symbols.receipt_long,
+                                size: 16, color: CnColors.primaryContainer),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                _number,
+                                style: CnText.labelMd.copyWith(
+                                    color: CnColors.primaryContainer),
+                              ),
                             ),
-                            const SizedBox(width: 12),
-                            const Icon(Symbols.content_copy, size: 20, color: CnColors.onSurfaceVariant),
                           ],
                         ),
                       ),
-                    ),
+                      if (code != null) ...[
+                        const SizedBox(height: 16),
+                        Semantics(
+                          button: true,
+                          label: 'Pickup code $code. Tap to copy',
+                          excludeSemantics: true,
+                          onTap: () => _copy(code),
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => _copy(code),
+                            child: Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: CnColors.surfaceContainerLowest,
+                                borderRadius:
+                                    BorderRadius.circular(CnRadius.lg),
+                                border:
+                                    Border.all(color: CnColors.outlineVariant),
+                              ),
+                              child: Column(
+                                children: [
+                                  Text(
+                                    'PICKUP CODE',
+                                    style: CnText.monoCustom(
+                                      size: 11,
+                                      line: 14,
+                                      tracking: 0.2,
+                                      color: CnColors.tertiaryContainer,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Wrap(
+                                    alignment: WrapAlignment.center,
+                                    spacing: 6,
+                                    runSpacing: 6,
+                                    children: [
+                                      for (final ch in code.split(''))
+                                        Container(
+                                          width: 40,
+                                          height: 46,
+                                          alignment: Alignment.center,
+                                          decoration: BoxDecoration(
+                                            color: CnColors.surfaceContainerLow,
+                                            borderRadius: BorderRadius.circular(
+                                                CnRadius.md - 4),
+                                          ),
+                                          child: Text(
+                                            ch,
+                                            style: CnText.antonCustom(
+                                              size: 26,
+                                              line: 30,
+                                              color: CnColors.primaryContainer,
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+                                  AnimatedSwitcher(
+                                    duration: const Duration(milliseconds: 150),
+                                    child: Text(
+                                      _copied
+                                          ? 'Copied to clipboard'
+                                          : 'Tap to copy',
+                                      key: ValueKey(_copied),
+                                      style: CnText.labelMd.copyWith(
+                                        color: CnColors.onSurfaceVariant,
+                                        fontWeight: FontWeight.w400,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: CnSpace.md),
+                      if (delivery) ..._deliveryRows() else ..._pickupRows(cash),
+                    ],
                   ),
-                  SizedBox(
-                    height: 24,
-                    child: Center(
-                      child: AnimatedOpacity(
-                        duration: const Duration(milliseconds: 150),
-                        opacity: _copied ? 1 : 0,
-                        child: Text('Copied to clipboard', style: CnText.labelSm.copyWith(color: CnColors.secondary)),
-                      ),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: CnSpace.md),
-                if (delivery) ..._deliveryRows() else ..._pickupRows(cash),
+                ),
               ],
             ),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(CnSpace.margin, 8, CnSpace.margin, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (delivery && !cash)
-                CnButton.cta(
-                  label: 'Track order',
-                  leading: Symbols.delivery_dining,
-                  onPressed: () => context.go('/orders/${o.id}/tracking'),
-                )
-              else
-                CnButton.cta(
-                  label: 'View order',
-                  trailing: cash ? Symbols.arrow_forward : null,
-                  onPressed: () => context.go('/orders/${o.id}'),
-                ),
-              const SizedBox(height: 12),
-              CnButton.filled(
-                label: 'Back to home',
-                height: 56,
-                background: CnColors.surfaceContainerLowest,
-                foreground: CnColors.primary,
-                onPressed: () => context.go('/home'),
+        DecoratedBox(
+          decoration: const BoxDecoration(
+            color: CnColors.surface,
+            border: Border(top: BorderSide(color: CnColors.outlineVariant)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (delivery && !cash)
+                    CnButton.dark(
+                      label: 'Track order',
+                      onPressed: () => context.go('/orders/${o.id}/tracking'),
+                    )
+                  else
+                    CnButton.dark(
+                      label: 'View order',
+                      onPressed: () => context.go('/orders/${o.id}'),
+                    ),
+                  const SizedBox(height: 10),
+                  if (delivery && !cash)
+                    CnButton.filled(
+                      label: 'View order',
+                      background: CnColors.surfaceContainerLow,
+                      foreground: CnColors.primaryContainer,
+                      shadow: const [],
+                      onPressed: () => context.go('/orders/${o.id}'),
+                    ),
+                  CnInlineLink(
+                    label: 'Back to home',
+                    style: CnText.bodySemibold.copyWith(
+                      decoration: TextDecoration.underline,
+                    ),
+                    onTap: () => context.go('/home'),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ],

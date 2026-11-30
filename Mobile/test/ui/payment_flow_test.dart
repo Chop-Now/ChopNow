@@ -347,8 +347,8 @@ void main() {
     testWidgets('shows the prompt, the amount and a live countdown',
         (tester) async {
       await pumpWaiting(tester);
-      expect(find.text('Check your phone'), findsOneWidget);
-      expect(find.text('Enter your Mobile Money PIN to approve'), findsOneWidget);
+      expect(find.text('CHECK YOUR\nPHONE.'), findsOneWidget);
+      expect(find.textContaining('Mobile Money PIN'), findsOneWidget);
       expect(find.text('RWF 5,200'), findsOneWidget);
       expect(find.textContaining('remaining'), findsOneWidget);
       final before = tester.widget<Text>(find.textContaining('remaining')).data;
@@ -385,7 +385,7 @@ void main() {
       await _tap(tester, find.text('Cancel payment'));
       await _tap(tester, find.text('Try again'));
       expect(_to(AppEndpoints.paymentDeposit), hasLength(2));
-      expect(find.text('Check your phone'), findsOneWidget);
+      expect(find.text('CHECK YOUR\nPHONE.'), findsOneWidget);
       await tester.pump(const Duration(minutes: 3));
     });
 
@@ -404,7 +404,7 @@ void main() {
       final deposit = _to(AppEndpoints.paymentDeposit).last.data as Map;
       expect(deposit['correspondent'], 'AIRTEL_RWA');
       expect(deposit['phoneNumber'], '250733123456');
-      expect(find.text('Check your phone'), findsOneWidget);
+      expect(find.text('CHECK YOUR\nPHONE.'), findsOneWidget);
       await tester.pump(const Duration(minutes: 3));
     });
 
@@ -499,10 +499,11 @@ void main() {
     testWidgets('paid pickup: payment received, code, vendor, address, window',
         (tester) async {
       await pump(tester);
-      expect(find.text('Payment received'), findsOneWidget);
+      expect(find.text('PAID \u00b7 PICKUP ORDER'), findsOneWidget);
       expect(find.text('Order #CN-8492'), findsOneWidget);
       expect(find.text('PICKUP CODE'), findsOneWidget);
-      expect(find.text('KGL482'), findsOneWidget);
+      expect(find.text('K'), findsOneWidget);
+      expect(find.text('G'), findsOneWidget);
       expect(find.text('Brioche Bakery Kigali'), findsOneWidget);
       expect(find.text('KG 9 Ave, Nyarutarama, Kigali'), findsOneWidget);
       expect(find.textContaining('Today, '), findsOneWidget);
@@ -524,9 +525,10 @@ void main() {
       addTearDown(() => tester.binding.defaultBinaryMessenger
           .setMockMethodCallHandler(SystemChannels.platform, null));
       await pump(tester);
-      expect(tester.widget<AnimatedOpacity>(find.ancestor(of: find.text('Copied to clipboard'), matching: find.byType(AnimatedOpacity)).first).opacity, 0);
-      await _tap(tester, find.text('KGL482'));
-      expect(tester.widget<AnimatedOpacity>(find.ancestor(of: find.text('Copied to clipboard'), matching: find.byType(AnimatedOpacity)).first).opacity, 1);
+      expect(find.text('Tap to copy'), findsOneWidget);
+      expect(find.text('Copied to clipboard'), findsNothing);
+      await _tap(tester, find.text('Tap to copy'));
+      expect(find.text('Copied to clipboard'), findsOneWidget);
       expect(copied, ['KGL482']);
       await tester.pump(const Duration(seconds: 3));
     });
@@ -534,7 +536,7 @@ void main() {
     testWidgets('paid delivery: order confirmed, address, time, rider call, '
         'Track order', (tester) async {
       await pump(tester, json: order(fulfillment: 'delivery'));
-      expect(find.text('Order confirmed'), findsOneWidget);
+      expect(find.text('PAID \u00b7 DELIVERY ORDER'), findsOneWidget);
       expect(find.text('Delivery address'.toUpperCase()), findsOneWidget);
       expect(find.text('KG 11 Ave, House 24, Kimironko, Kigali'), findsOneWidget);
       expect(find.textContaining('Around '), findsOneWidget);
@@ -548,10 +550,11 @@ void main() {
     testWidgets('pay in person: order placed with the amount to bring',
         (tester) async {
       await pump(tester, json: order(method: 'cash'));
-      expect(find.text('Order placed'), findsOneWidget);
+      expect(find.text('ORDER PLACED \u00b7 PAY IN PERSON'), findsOneWidget);
       expect(find.textContaining('Please pay RWF 4,200 in cash when you collect your order.'), findsOneWidget);
       expect(find.text('PICKUP LOCATION'), findsOneWidget);
-      expect(find.text('KGL482'), findsOneWidget);
+      expect(find.text('K'), findsOneWidget);
+      expect(find.text('G'), findsOneWidget);
       await _tap(tester, find.text('View order'));
       expect(find.text('ROUTE:/orders/o1'), findsOneWidget);
     });
@@ -578,7 +581,7 @@ void main() {
       await pump(tester, json: bare);
       expect(find.text('PICKUP CODE'), findsNothing);
       expect(find.text('PICKUP WINDOW'), findsNothing);
-      expect(find.text('Payment received'), findsOneWidget);
+      expect(find.text('PAID \u00b7 PICKUP ORDER'), findsOneWidget);
     });
   });
 }

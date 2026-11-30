@@ -433,7 +433,7 @@ void main() {
       expect(find.text('3 items'), findsOneWidget);
       expect(find.text('Brioche Bakery Kigali'), findsOneWidget); // once: grouped
       expect(find.text('Kimironko Farmers Market'), findsOneWidget);
-      expect(find.text('Order Summary'), findsOneWidget);
+      expect(find.text('ORDER SUMMARY'), findsOneWidget);
       // 6,000 + 5,000 + 4,500 originals; 2,400 + 2,200 + 1,800 to pay.
       expect(find.text('Subtotal (3 items)'), findsOneWidget);
       expect(find.text('RWF 15,500'), findsOneWidget);
@@ -495,7 +495,7 @@ void main() {
       expect(find.text('CHOPNOW COURIER'), findsOneWidget);
       expect(find.text('Delivery address'), findsOneWidget);
       expect(find.text('KG 674 St, Kimironko'), findsOneWidget);
-      expect(find.text('Order breakdown'), findsOneWidget);
+      expect(find.text('ORDER BREAKDOWN'), findsOneWidget);
       expect(find.text('Delivery fee'), findsOneWidget);
       expect(find.text('Confirmed at checkout'), findsOneWidget);
       expect(find.text('Items total'), findsWidgets);

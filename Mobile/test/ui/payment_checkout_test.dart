@@ -224,8 +224,8 @@ void main() {
         (tester) async {
       _answer();
       await _pump(tester);
-      expect(find.text('Payment'), findsOneWidget);
-      expect(find.text('Order Summary'), findsOneWidget);
+      expect(find.text('PAYMENT'), findsWidgets);
+      expect(find.text('ORDER SUMMARY'), findsOneWidget);
       expect(find.text('1 item'), findsOneWidget);
       expect(find.text('Subtotal'), findsOneWidget);
       expect(find.text('Total'), findsOneWidget);
@@ -265,7 +265,7 @@ void main() {
         (tester) async {
       _answer();
       await _pump(tester);
-      expect(find.text('Choose how to pay'), findsOneWidget);
+      expect(find.text('PAYMENT METHOD'), findsOneWidget);
       expect(find.text('MTN Mobile Money'), findsOneWidget);
       expect(find.text('Pay securely with MoMo'), findsOneWidget);
       expect(find.text('Airtel Money'), findsOneWidget);
@@ -451,7 +451,7 @@ void main() {
       expect(q['fulfillmentType'], 'delivery');
       final dd = q['deliveryDetails'] as Map;
       expect(dd['location'], {'lat': -1.95, 'lng': 30.126});
-      expect(find.text('Delivery details'), findsOneWidget);
+      expect(find.text('DELIVERY DETAILS'), findsOneWidget);
       expect(find.text('Delivery fee'), findsOneWidget);
       expect(find.text('RWF 1,370'), findsOneWidget);
       expect(find.text('About 4.2 km · around 18 min'), findsOneWidget);

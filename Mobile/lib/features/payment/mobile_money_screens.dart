@@ -10,6 +10,8 @@ import '../../core/utils/app_links.dart';
 import '../../core/utils/listing_display.dart';
 import '../../core/utils/rwanda_phone.dart';
 import '../../ui/cn_tokens.dart';
+import '../../ui/widgets/cn_logo.dart';
+import '../../ui/widgets/cn_rings.dart';
 import '../../ui/widgets/cn_banner.dart';
 import '../../ui/widgets/cn_button.dart';
 import '../../ui/widgets/cn_phone_input.dart';
@@ -408,14 +410,14 @@ class _PaymentWaitingScreenState extends ConsumerState<PaymentWaitingScreen>
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: const SystemUiOverlayStyle(
           statusBarColor: Colors.transparent,
-          statusBarIconBrightness: Brightness.dark,
-          statusBarBrightness: Brightness.light,
+          statusBarIconBrightness: Brightness.light,
+          statusBarBrightness: Brightness.dark,
         ),
         child: Scaffold(
           backgroundColor: CnColors.surface,
-          body: SafeArea(
-            child: failed ? _failed(context) : _waiting(context),
-          ),
+          body: failed
+              ? SafeArea(child: _failed(context))
+              : _waiting(context),
         ),
       ),
     );
@@ -423,119 +425,131 @@ class _PaymentWaitingScreenState extends ConsumerState<PaymentWaitingScreen>
 
   Widget _waiting(BuildContext context) {
     final starting = s.phase == MomoPhase.starting;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: CnSpace.margin),
-      child: Column(
-        children: [
-          Expanded(
-            child: Center(
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    ExcludeSemantics(
-                      child: SizedBox(
-                        width: 168,
-                        height: 168,
-                        child: AnimatedBuilder(
-                          animation: _pulse,
-                          builder: (_, __) {
-                            Widget ring(double phase) {
-                              final t = (_pulse.value + phase) % 1;
-                              return Opacity(
-                                opacity: (1 - t) * 0.5,
-                                child: Container(
-                                  width: 96 + 72 * t,
-                                  height: 96 + 72 * t,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: CnColors.secondaryContainer.withValues(alpha: 0.5),
-                                  ),
-                                ),
-                              );
-                            }
-
-                            return Stack(
-                              alignment: Alignment.center,
-                              children: [
-                                ring(0),
-                                ring(0.5),
-                                Container(
-                                  width: 96,
-                                  height: 96,
-                                  decoration: const BoxDecoration(
-                                    color: CnColors.primary,
-                                    shape: BoxShape.circle,
-                                    boxShadow: CnShadow.md,
-                                  ),
-                                  child: const Icon(Symbols.smartphone, size: 44, fill: 1, color: CnColors.secondaryContainer),
-                                ),
-                              ],
-                            );
-                          },
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: CnSpace.lg),
-                    Text(
-                      starting ? 'Sending the request' : 'Check your phone',
-                      textAlign: TextAlign.center,
-                      style: CnText.displayMd.copyWith(color: CnColors.primary),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      starting
-                          ? 'One moment, we are asking ${s.provider.label}.'
-                          : 'Enter your Mobile Money PIN to approve',
-                      textAlign: TextAlign.center,
-                      style: CnText.bodyLg.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
-                    ),
-                    const SizedBox(height: CnSpace.lg),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-                      decoration: BoxDecoration(
-                        color: CnColors.surfaceContainerLowest,
-                        borderRadius: BorderRadius.circular(CnRadius.base),
-                        boxShadow: CnShadow.sm,
-                      ),
-                      // A Wrap so the amount and the countdown share a line on
-                      // a normal phone and stack on a narrow one.
-                      child: Wrap(
-                        alignment: WrapAlignment.center,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 20,
-                        runSpacing: 8,
-                        children: [
-                          Text(formatRwf(s.total), style: CnText.priceDisplay.copyWith(color: CnColors.primary)),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Symbols.timer, size: 18, color: CnColors.secondary),
-                              const SizedBox(width: 6),
-                              Text(
-                                '${formatCountdown(s.remaining)} remaining',
-                                style: CnText.labelMd.copyWith(color: CnColors.onSurface),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+    final insetTop = MediaQuery.of(context).padding.top;
+    return Column(
+      children: [
+        Expanded(
+          flex: 11,
+          child: ColoredBox(
+            color: CnColors.forest,
+            child: Stack(
+              children: [
+                const Positioned.fill(
+                  child: CnRings(
+                    centerX: 0.5,
+                    centerY: 0.36,
+                    rings: [(150, 0.22), (112, 0.2), (76, 0.18)],
+                  ),
                 ),
-              ),
+                SingleChildScrollView(
+                  physics: const ClampingScrollPhysics(),
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(22, insetTop + 14, 22, 20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Align(
+                          alignment: Alignment.centerRight,
+                          child: CnLogoLockup(fontSize: 22, textColor: Colors.white),
+                        ),
+                        const SizedBox(height: 18),
+                        Center(
+                          child: ExcludeSemantics(
+                            child: AnimatedBuilder(
+                              animation: _pulse,
+                              builder: (_, __) => Transform.scale(
+                                scale: 1 + 0.015 * _pulse.value,
+                                child: _PhoneArt(amount: formatRwf(s.total)),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 22),
+                        Text(
+                          starting
+                              ? 'SENDING THE REQUEST'
+                              : 'SENDING THE REQUEST · ${formatCountdown(s.remaining)} LEFT',
+                          textAlign: TextAlign.center,
+                          style: CnText.monoCustom(
+                            size: 11,
+                            line: 16,
+                            tracking: 0.2,
+                            color: CnColors.secondaryContainer,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          starting ? 'ONE MOMENT.' : 'CHECK YOUR\nPHONE.',
+                          textAlign: TextAlign.center,
+                          style: CnText.antonCustom(
+                            size: 52,
+                            line: 50,
+                            color: CnColors.inverseOnSurface,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: CnInlineLink(
-              label: 'Cancel payment',
-              style: CnText.labelLg,
-              onTap: starting ? null : s.cancel,
+        ),
+        Expanded(
+          flex: 8,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 22, 20, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  starting
+                      ? 'One moment, we are asking ${s.provider.label}.'
+                      : 'Approve the payment of ${formatRwf(s.total)} with your Mobile Money PIN.',
+                  textAlign: TextAlign.center,
+                  style: CnText.bodyLg.copyWith(color: CnColors.primaryContainer),
+                ),
+                const SizedBox(height: 14),
+                Center(
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: CnColors.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(CnRadius.full),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Symbols.timer,
+                            size: 18, color: CnColors.primaryContainer),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            '${formatCountdown(s.remaining)} remaining',
+                            style: CnText.labelLg
+                                .copyWith(color: CnColors.primaryContainer),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Center(
+                  child: CnInlineLink(
+                    label: 'Cancel payment',
+                    style: CnText.bodySemibold.copyWith(
+                      decoration: TextDecoration.underline,
+                    ),
+                    onTap: starting ? null : s.cancel,
+                  ),
+                ),
+              ],
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -685,6 +699,68 @@ class _PaymentWaitingScreenState extends ConsumerState<PaymentWaitingScreen>
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+
+/// The drawn phone with the amount on its screen.
+class _PhoneArt extends StatelessWidget {
+  const _PhoneArt({required this.amount});
+
+  final String amount;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 124,
+      height: 158,
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        color: CnColors.secondaryContainer,
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: Container(
+        decoration: BoxDecoration(
+          color: CnColors.inverseOnSurface,
+          borderRadius: BorderRadius.circular(17),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              'MoMo',
+              style: CnText.custom(
+                size: 11,
+                line: 14,
+                weight: FontWeight.w700,
+                color: CnColors.primaryContainer,
+              ),
+            ),
+            const SizedBox(height: 4),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                amount,
+                style: CnText.antonCustom(
+                  size: 22,
+                  line: 24,
+                  color: CnColors.primaryContainer,
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Container(
+              width: 34,
+              height: 12,
+              decoration: BoxDecoration(
+                color: CnColors.secondaryContainer,
+                borderRadius: BorderRadius.circular(CnRadius.full),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
