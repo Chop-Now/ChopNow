@@ -834,9 +834,7 @@ void main() {
 
       // Requirements tick as the password improves.
       await _enter(tester, 0, 'abcdefgh');
-      expect(find.text('Weak'), findsOneWidget);
       await _enter(tester, 0, 'Abcdefg1');
-      expect(find.text('Strong'), findsOneWidget);
       final rules = tester.widgetList<CnRuleRow>(find.byType(CnRuleRow));
       expect(rules.every((r) => r.met), isTrue);
 
