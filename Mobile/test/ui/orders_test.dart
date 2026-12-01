@@ -872,7 +872,7 @@ void main() {
       _serve(orderJson(
           status: 'completed', pickedUp: {'pickedUpAt': _iso(_at(15, 41))}));
       await openReview(t);
-      expect(find.text('Order picked up successfully'), findsOneWidget);
+      expect(find.text('ORDER PICKED UP SUCCESSFULLY'), findsOneWidget);
       expect(find.text('You collected your order from Brioche Bakery Kigali at 3:41 pm.'),
           findsOneWidget);
       expect(find.text('How was your order?'), findsOneWidget);
@@ -888,7 +888,7 @@ void main() {
       json['deliveryDetails'] = {'deliveredAt': _iso(_at(16, 38))};
       _serve(json);
       await openReview(t, id: 'o2');
-      expect(find.text('Order delivered successfully'), findsOneWidget);
+      expect(find.text('ORDER DELIVERED SUCCESSFULLY'), findsOneWidget);
       expect(find.text('Your order from Meze Fresh Kigali arrived at 4:38 pm.'), findsOneWidget);
       await closeOrderSocket(t);
     });
@@ -1281,7 +1281,7 @@ void main() {
       await pumpOrderScreen(
           t, DisputeSubmittedScreen(receipt: receipt, clock: () => kNow), _nav);
       await settle(t);
-      expect(find.text('REPORT RECEIVED'), findsOneWidget);
+      expect(find.text('REPORT RECEIVED.'), findsOneWidget);
       expect(
         find.textContaining(
             'We have received your report regarding Order #ORD-20261122-AB12CD34. Our team is investigating'),
@@ -1323,7 +1323,7 @@ void main() {
       await pumpOrderScreen(
           t, DisputeSubmittedScreen(receipt: null, clock: () => kNow), _nav);
       await settle(t);
-      expect(find.text('REPORT RECEIVED'), findsOneWidget);
+      expect(find.text('REPORT RECEIVED.'), findsOneWidget);
       expect(find.text('Case Details'), findsNothing);
       expect(find.textContaining('We have received your report.'), findsOneWidget);
       await closeOrderSocket(t);

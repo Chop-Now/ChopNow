@@ -11,6 +11,7 @@ import '../../core/models/order_model.dart';
 import '../../core/providers/orders_provider.dart';
 import '../../core/utils/order_display.dart';
 import '../../ui/cn_tokens.dart';
+import '../../ui/widgets/cn_result_panel.dart';
 import '../../ui/widgets/cn_banner.dart';
 import '../../ui/widgets/cn_button.dart';
 import 'widgets/order_kit.dart';
@@ -130,7 +131,6 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       backgroundColor: CnColors.surface,
       body: Column(
         children: [
-          OrderTopBar(orderId: widget.orderId, onBack: _leave),
           Expanded(
             child: async.isLoading && order == null
                 ? const Center(
@@ -166,22 +166,21 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
 
     return SingleChildScrollView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: EdgeInsets.fromLTRB(
-          CnSpace.margin, 16, CnSpace.margin, CnSpace.xl + keyboard),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SizedBox(height: 8),
-          const _Celebration(),
-          const SizedBox(height: 16),
-          Text(title,
-              textAlign: TextAlign.center,
-              style: CnText.headlineLg.copyWith(color: CnColors.primary)),
-          const SizedBox(height: 8),
-          Text(sub,
-              textAlign: TextAlign.center,
-              style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
-          const SizedBox(height: 24),
+          CnResultPanel(
+            onBack: _leave,
+            eyebrow: title,
+            headline: 'How was it?',
+            subtitle: sub,
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+                CnSpace.margin - 4, 20, CnSpace.margin - 4, CnSpace.xl + keyboard),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
           OrderCard(
             radius: CnRadius.lg,
             padding: const EdgeInsets.all(20),
@@ -294,6 +293,9 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
             color: CnColors.onSurfaceVariant,
             onPressed: _busy ? null : _leave,
           ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -301,66 +303,6 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
 }
 
 /// A few confetti dots around a green check, as drawn in Stitch.
-class _Celebration extends StatelessWidget {
-  const _Celebration();
-
-  @override
-  Widget build(BuildContext context) {
-    Widget dot(double size, Color color, {double? l, double? t, double? r, double? b}) =>
-        Positioned(
-          left: l,
-          top: t,
-          right: r,
-          bottom: b,
-          child: Container(
-            width: size,
-            height: size,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          ),
-        );
-
-    return Center(
-      child: ExcludeSemantics(
-        child: SizedBox(
-          width: 96,
-          height: 88,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              dot(12, CnColors.secondaryContainer, l: 4, t: 10),
-              dot(10, CnColors.tertiaryContainer.withValues(alpha: 0.8), r: 6, t: 4),
-              dot(8, CnColors.primaryFixed, l: 14, b: 8),
-              dot(12, CnColors.secondaryContainer, r: 2, b: 14),
-              const Positioned(
-                right: 0,
-                top: 20,
-                child: Icon(Symbols.auto_awesome,
-                    size: 18, fill: 1, color: CnColors.secondary),
-              ),
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  color: CnColors.primary,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: CnColors.primary.withValues(alpha: 0.2),
-                      blurRadius: 12,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
-                ),
-                child: const Icon(Symbols.check_circle,
-                    size: 40, fill: 1, color: CnColors.primaryFixed),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 class _Stars extends StatelessWidget {
   const _Stars({required this.rating, required this.onRate});

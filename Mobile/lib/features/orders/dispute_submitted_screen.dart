@@ -7,6 +7,7 @@ import '../../core/providers/platform_settings_provider.dart';
 import '../../core/utils/app_links.dart';
 import '../../core/utils/order_display.dart';
 import '../../ui/cn_tokens.dart';
+import '../../ui/widgets/cn_result_panel.dart';
 import '../../ui/widgets/cn_button.dart';
 import 'dispute_screen.dart' show DisputeReceipt;
 import 'widgets/delivery_info_card.dart' show telUri;
@@ -38,7 +39,14 @@ class DisputeSubmittedScreen extends ConsumerWidget {
       backgroundColor: CnColors.surface,
       body: Column(
         children: [
-          OrderTopBar(onBack: () => context.go('/orders')),
+          CnResultPanel(
+            yellow: false,
+            onBack: () => context.go('/orders'),
+            eyebrow: 'Case opened',
+            headline: 'Report received.',
+            subtitle:
+                '$about Our team is investigating and will follow up with you by email shortly.',
+          ),
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(
@@ -46,19 +54,7 @@ class DisputeSubmittedScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const _Burst(),
-                  const SizedBox(height: 24),
-                  Text('REPORT RECEIVED',
-                      textAlign: TextAlign.center,
-                      style: CnText.displayMd.copyWith(color: CnColors.primary)),
-                  const SizedBox(height: 8),
-                  Text(
-                    '$about Our team is investigating and will follow up with you by email shortly.',
-                    textAlign: TextAlign.center,
-                    style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
-                  ),
                   if (r != null) ...[
-                    const SizedBox(height: 24),
                     OrderCard(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -220,54 +216,3 @@ class _Link extends StatelessWidget {
       );
 }
 
-/// A green check with scattered confetti, as in Stitch.
-class _Burst extends StatelessWidget {
-  const _Burst();
-
-  @override
-  Widget build(BuildContext context) {
-    Widget dot(double size, Color color, {double? l, double? t, double? r, double? b}) =>
-        Positioned(
-          left: l,
-          top: t,
-          right: r,
-          bottom: b,
-          child: Container(
-            width: size,
-            height: size,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          ),
-        );
-
-    return Center(
-      child: ExcludeSemantics(
-        child: SizedBox(
-          width: 112,
-          height: 112,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              dot(14, CnColors.secondaryContainer, l: 4, t: 8),
-              dot(10, CnColors.tertiaryContainer.withValues(alpha: 0.8), r: 8, t: 2),
-              dot(12, CnColors.primaryFixedDim, l: 10, b: 6),
-              dot(10, CnColors.secondaryContainer, r: 2, b: 12),
-              dot(8, CnColors.secondary, l: 0, t: 52),
-              dot(8, CnColors.primary, r: 0, t: 48),
-              Container(
-                width: 80,
-                height: 80,
-                decoration: const BoxDecoration(
-                  color: CnColors.primary,
-                  shape: BoxShape.circle,
-                  boxShadow: CnShadow.md,
-                ),
-                child: const Icon(Symbols.check,
-                    size: 44, fill: 1, color: CnColors.primaryFixed),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
