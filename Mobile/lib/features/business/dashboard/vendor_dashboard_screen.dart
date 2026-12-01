@@ -10,6 +10,7 @@ import '../../../core/providers/vendor_provider.dart';
 import '../../../core/utils/vendor_dashboard.dart';
 import '../../../core/utils/vendor_verification.dart';
 import '../../../ui/cn_tokens.dart';
+import '../../../ui/widgets/cn_header_panel.dart';
 import '../../../ui/widgets/cn_button.dart';
 import '../../profile/account_kit.dart';
 import '../verification/verification_kit.dart';
@@ -121,7 +122,7 @@ class _Home extends ConsumerWidget {
             onRefresh: onRefresh,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(CnSpace.margin, CnSpace.md, CnSpace.margin, CnSpace.xl),
+              padding: const EdgeInsets.fromLTRB(CnSpace.margin - 4, 20, CnSpace.margin - 4, CnSpace.xl),
               children: [
                 _StoreStatus(state: store, onTap: () => showStoreHoursSheet(context, shop)),
                 const SizedBox(height: CnSpace.md),
@@ -281,119 +282,23 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: CnColors.surface.withValues(alpha: 0.95),
-        boxShadow: const [BoxShadow(color: Color(0x0A000000), offset: Offset(0, 1), blurRadius: 8)],
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(CnSpace.margin, 8, CnSpace.margin - 8, 8),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(shop.name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: CnText.headlineMd.copyWith(color: CnColors.primary)),
-                    if (area != null && area!.isNotEmpty)
-                      Row(
-                        children: [
-                          const Icon(Symbols.location_on, size: 14, color: CnColors.onSurfaceVariant),
-                          const SizedBox(width: 2),
-                          Flexible(
-                            child: Text('$area, Kigali',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: CnText.labelMd.copyWith(
-                                    color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
-                          ),
-                        ],
-                      ),
-                  ],
-                ),
-              ),
-              _HeaderIcon(
-                icon: Symbols.notifications,
-                label: 'Notifications',
-                dot: unread > 0,
-                onTap: () => context.push('/notifications'),
-              ),
-              Semantics(
-                button: true,
-                label: 'More',
-                excludeSemantics: true,
-                onTap: () => context.go('/business/more'),
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => context.go('/business/more'),
-                  child: const SizedBox(
-                    width: 48,
-                    height: 48,
-                    child: Center(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(color: CnColors.primary, shape: BoxShape.circle),
-                        child: SizedBox(
-                          width: 34,
-                          height: 34,
-                          child: Icon(Symbols.person, size: 18, color: CnColors.onPrimary),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
+    return CnHeaderPanel(
+      logoLeading: true,
+      rings: false,
+      trailing: [
+        CnHeaderCircle(
+          icon: Symbols.notifications,
+          label: 'Notifications',
+          badge: unread,
+          onTap: () => context.push('/notifications'),
         ),
-      ),
+      ],
+      headline: shop.name,
+      headlineSize: 34,
+      subtitle: (area != null && area!.isNotEmpty) ? '$area, Kigali' : null,
+      bottomPadding: 20,
     );
   }
-}
-
-class _HeaderIcon extends StatelessWidget {
-  const _HeaderIcon({required this.icon, required this.label, required this.onTap, this.dot = false});
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final bool dot;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-        button: true,
-        label: label,
-        excludeSemantics: true,
-        onTap: onTap,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          child: SizedBox(
-            width: 48,
-            height: 48,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Icon(icon, size: 26, color: CnColors.primary),
-                if (dot)
-                  Positioned(
-                    top: 11,
-                    right: 12,
-                    child: Container(
-                      width: 9,
-                      height: 9,
-                      decoration: const BoxDecoration(color: CnColors.orange, shape: BoxShape.circle),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      );
 }
 
 class _StoreStatus extends StatelessWidget {
@@ -502,13 +407,13 @@ class _SalesCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final max = numbers.bars.fold<num>(0, (a, b) => b.amount > a ? b.amount : a);
     return AccountCard(
-      color: CnColors.forest,
+      color: CnColors.secondaryContainer,
       radius: CnRadius.lg,
       padding: const EdgeInsets.all(CnSpace.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text("TODAY'S SALES", style: CnText.labelSm.copyWith(color: CnColors.sunnyYellow)),
+          Text("SALES TODAY", style: CnText.labelSm.copyWith(color: CnColors.primaryContainer)),
           const SizedBox(height: 4),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
@@ -517,19 +422,19 @@ class _SalesCard extends StatelessWidget {
                 child: Text(loading ? '...' : groupedNumber(numbers.salesToday),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: CnText.displayLg.copyWith(color: CnColors.onPrimary)),
+                    style: CnText.displayLg.copyWith(color: CnColors.primaryContainer)),
               ),
               const SizedBox(width: 8),
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
-                child: Text('RWF', style: CnText.labelLg.copyWith(color: CnColors.onPrimaryContainer)),
+                child: Text('RWF', style: CnText.antonCustom(size: 22, line: 26, color: CnColors.primaryContainer)),
               ),
             ],
           ),
           const SizedBox(height: CnSpace.md),
           if (numbers.bars.isEmpty)
             Text('No sales yet today. Your first order will show here.',
-                style: CnText.bodyMd.copyWith(color: CnColors.onPrimaryContainer))
+                style: CnText.bodyMd.copyWith(color: CnColors.primaryContainer))
           else
             SizedBox(
               height: 84,
@@ -550,7 +455,7 @@ class _SalesCard extends StatelessWidget {
                               builder: (context, v, _) => Container(
                                 height: 4 + 46 * v,
                                 decoration: BoxDecoration(
-                                  color: b.amount == max ? CnColors.sunnyYellow : CnColors.onPrimaryContainer,
+                                  color: b.amount == max ? CnColors.primaryContainer : CnColors.primaryContainer.withValues(alpha: 0.3),
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                               ),
