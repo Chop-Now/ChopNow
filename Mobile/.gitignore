@@ -59,3 +59,4 @@ app.*.map.json
 *.properties
 !gradle.properties
 docs/redesign/cmp/
+test/ui/goldens/snap/
