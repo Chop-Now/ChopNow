@@ -618,7 +618,7 @@ void main() {
       await open(t, const HelpScreen(), signedIn: false);
       await settle(t);
 
-      expect(find.text('FREQUENTLY ASKED QUESTIONS'), findsOneWidget);
+      expect(find.text('HELP & FAQ'), findsNWidgets(2)); // top bar + title
       expect(find.textContaining('verified businesses'), findsNothing);
       await tapIt(t, find.text('Is the food on ChopNow safe to eat?'));
       expect(find.textContaining('verified businesses'), findsOneWidget);

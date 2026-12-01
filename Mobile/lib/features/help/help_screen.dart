@@ -50,16 +50,13 @@ class _HelpScreenState extends ConsumerState<HelpScreen> {
             child: ListView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.fromLTRB(
-                  CnSpace.margin, CnSpace.lg, CnSpace.margin, CnSpace.xl),
+                  CnSpace.margin - 4, 18, CnSpace.margin - 4, CnSpace.xl),
               children: [
-                Text('FREQUENTLY ASKED QUESTIONS',
-                    style: CnText.displayMd
-                        .copyWith(color: CnColors.primary, height: 1.2)),
-                const SizedBox(height: CnSpace.sm),
-                Text(
-                  'Find quick answers to common questions about rescuing food '
-                  'in Kigali.',
-                  style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
+                Semantics(
+                  header: true,
+                  child: Text('HELP & FAQ',
+                      style: CnText.antonCustom(
+                          size: 50, line: 52, color: CnColors.primaryContainer)),
                 ),
                 const SizedBox(height: CnSpace.md),
                 _SearchField(
@@ -148,8 +145,9 @@ class _SearchField extends StatelessWidget {
       height: 56,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
-        color: CnColors.surfaceContainer,
-        borderRadius: BorderRadius.circular(CnRadius.full),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(CnRadius.md),
+        border: Border.all(color: CnColors.hairline),
       ),
       child: Row(
         children: [
@@ -224,22 +222,16 @@ class _CategoryChip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: selected ? CnColors.forest : CnColors.surfaceContainerLow,
+            color: selected ? CnColors.primaryContainer : Colors.white,
             borderRadius: BorderRadius.circular(CnRadius.full),
-            border: selected ? null : Border.all(color: const Color(0xFFDFD9CE)),
+            border: selected ? null : Border.all(color: CnColors.hairline, width: 1.5),
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (selected) ...[
-                const Icon(Symbols.done, size: 16, color: CnColors.sunnyYellow),
-                const SizedBox(width: 4),
-              ],
-              Text(label,
-                  style: CnText.labelMd.copyWith(
-                      color: selected ? CnColors.onPrimary : CnColors.primary)),
-            ],
-          ),
+          child: Text(label,
+              style: CnText.labelLg.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: selected
+                      ? CnColors.inverseOnSurface
+                      : CnColors.primaryContainer)),
         ),
       ),
     );
@@ -259,8 +251,12 @@ class _FaqTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AccountCard(
-      padding: EdgeInsets.zero,
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(CnRadius.lg),
+        border: Border.all(color: CnColors.hairline),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -282,16 +278,12 @@ class _FaqTile extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(item.question,
-                            style: CnText.bodySemibold.copyWith(
-                                color: CnColors.primary, fontSize: 15)),
+                            style: CnText.titleSm.copyWith(
+                                color: CnColors.primaryContainer)),
                       ),
                       const SizedBox(width: 8),
-                      AnimatedRotation(
-                        turns: open ? 0.5 : 0,
-                        duration: const Duration(milliseconds: 180),
-                        child: const Icon(Symbols.keyboard_arrow_down,
-                            size: 24, color: CnColors.onSurfaceVariant),
-                      ),
+                      Icon(open ? Symbols.remove : Symbols.keyboard_arrow_down,
+                          size: 24, color: CnColors.primaryContainer),
                     ],
                   ),
                 ),
@@ -326,46 +318,29 @@ class _StillNeedHelp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AccountCard(
-      color: CnColors.forest,
-      padding: const EdgeInsets.all(CnSpace.md),
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: CnColors.primaryContainer,
+        borderRadius: BorderRadius.circular(CnRadius.xl),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: CnColors.onPrimary.withValues(alpha: 0.12),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(Symbols.chat,
-                    size: 20, color: CnColors.sunnyYellow),
-              ),
-              const SizedBox(width: CnSpace.md - 4),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Still need help?',
-                        style:
-                            CnText.titleSm.copyWith(color: CnColors.onPrimary)),
-                    Text('We will reply by email',
-                        style: CnText.labelMd.copyWith(
-                            color: CnColors.onPrimaryContainer,
-                            fontWeight: FontWeight.w400)),
-                  ],
-                ),
-              ),
-            ],
+          Semantics(
+            header: true,
+            child: Text('STILL NEED HELP?',
+                style: CnText.antonCustom(
+                    size: 32, line: 34, color: CnColors.inverseOnSurface)),
           ),
+          const SizedBox(height: 4),
+          Text('We will reply by email',
+              style: CnText.bodyMd.copyWith(color: CnColors.inverseOnSurface)),
           const SizedBox(height: CnSpace.md - 4),
-          CnButton.filled(
+          CnButton.cta(
             label: 'Send us a message',
             trailing: Symbols.arrow_forward,
-            height: 48,
             onPressed: () => context.push('/contact'),
           ),
           if (email != null) ...[
