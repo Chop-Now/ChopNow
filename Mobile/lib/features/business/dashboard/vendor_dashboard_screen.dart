@@ -111,11 +111,15 @@ class _Home extends ConsumerWidget {
       for (final o in orders.valueOrNull ?? const <Map<String, dynamic>>[])
         if (_needsAttention(o)) o,
     ].take(3).toList();
-    final area = shop.address?.split(',').first.trim();
 
     return Column(
       children: [
-        _Header(shop: shop, area: area, unread: unread),
+        _Header(
+          shop: shop,
+          unread: unread,
+          store: store,
+          onStore: () => showStoreHoursSheet(context, shop),
+        ),
         Expanded(
           child: RefreshIndicator(
             color: CnColors.primaryContainer,
@@ -124,8 +128,6 @@ class _Home extends ConsumerWidget {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(CnSpace.margin - 4, 20, CnSpace.margin - 4, CnSpace.xl),
               children: [
-                _StoreStatus(state: store, onTap: () => showStoreHoursSheet(context, shop)),
-                const SizedBox(height: CnSpace.md),
                 _SalesCard(numbers: n, loading: orders.isLoading && !orders.hasValue),
                 const SizedBox(height: CnSpace.md),
                 IntrinsicHeight(
@@ -140,7 +142,14 @@ class _Home extends ConsumerWidget {
                     ],
                   ),
                 ),
-                const AccountSectionLabel('Quick Actions'),
+                const SizedBox(height: 18),
+                Semantics(
+                  header: true,
+                  child: Text('QUICK ACTIONS',
+                      style: CnText.antonCustom(
+                          size: 28, line: 30, color: CnColors.primaryContainer)),
+                ),
+                const SizedBox(height: 10),
                 IntrinsicHeight(
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -195,8 +204,12 @@ class _Home extends ConsumerWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: Text('Orders Needing Attention',
-                          style: CnText.headlineMd.copyWith(color: CnColors.primary)),
+                      child: Semantics(
+                        header: true,
+                        child: Text('ORDERS NEEDING ATTENTION',
+                            style: CnText.antonCustom(
+                                size: 28, line: 30, color: CnColors.primaryContainer)),
+                      ),
                     ),
                     if (n.pendingOrders > 0)
                       Container(
@@ -216,8 +229,10 @@ class _Home extends ConsumerWidget {
                         constraints: const BoxConstraints(minHeight: 44),
                         child: Row(
                           children: [
-                            Text('View all', style: CnText.labelMd.copyWith(color: CnColors.secondary)),
-                            const Icon(Symbols.arrow_forward, size: 16, color: CnColors.secondary),
+                            Text('View all',
+                                style: CnText.bodySemibold.copyWith(
+                                    color: CnColors.primaryContainer,
+                                    decoration: TextDecoration.underline)),
                           ],
                         ),
                       ),
@@ -274,11 +289,17 @@ class _Home extends ConsumerWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.shop, required this.area, required this.unread});
+  const _Header({
+    required this.shop,
+    required this.unread,
+    required this.store,
+    required this.onStore,
+  });
 
   final Business shop;
-  final String? area;
   final int unread;
+  final StoreState store;
+  final VoidCallback onStore;
 
   @override
   Widget build(BuildContext context) {
@@ -295,104 +316,48 @@ class _Header extends StatelessWidget {
       ],
       headline: shop.name,
       headlineSize: 34,
-      subtitle: (area != null && area!.isNotEmpty) ? '$area, Kigali' : null,
-      bottomPadding: 20,
-    );
-  }
-}
-
-class _StoreStatus extends StatelessWidget {
-  const _StoreStatus({required this.state, required this.onTap});
-
-  final StoreState state;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final open = state.open;
-    return Semantics(
-      button: true,
-      label: 'Store ${open ? 'open' : 'closed'}. Change hours',
-      excludeSemantics: true,
-      onTap: onTap,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: AccountCard(
-          color: open ? CnColors.primaryFixed.withValues(alpha: 0.55) : CnColors.surfaceContainer,
-          shadow: const [],
-          padding: const EdgeInsets.symmetric(horizontal: CnSpace.md, vertical: 12),
-          child: Row(
-            children: [
-              _PulseDot(on: open),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(open ? 'Store Open • Accepting Orders' : 'Store Closed',
-                    style: CnText.bodySemibold.copyWith(color: CnColors.primary)),
-              ),
-              if (state.detail != null) ...[
-                const Icon(Symbols.schedule, size: 16, color: CnColors.onSurfaceVariant),
-                const SizedBox(width: 4),
-                Flexible(
-                  child: Text(state.detail!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant)),
+      bottom: Semantics(
+        button: true,
+        label: 'Store ${store.open ? 'open' : 'closed'}. Change hours',
+        excludeSemantics: true,
+        onTap: onStore,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onStore,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Row(
+              children: [
+                Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    color: store.open ? CnColors.secondaryContainer : CnColors.outline,
+                    shape: BoxShape.circle,
+                  ),
                 ),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Text(
+                    store.open ? 'Store Open • Accepting Orders' : 'Store Closed',
+                    style: CnText.bodySemibold.copyWith(color: CnColors.secondaryContainer),
+                  ),
+                ),
+                if (store.detail != null) ...[
+                  const SizedBox(width: 10),
+                  Flexible(
+                    child: Text(store.detail!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: CnText.labelMd.copyWith(color: CnColors.inverseOnSurface)),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
-    );
-  }
-}
-
-/// A small dot that gently pulses while the store is open.
-class _PulseDot extends StatefulWidget {
-  const _PulseDot({required this.on});
-
-  final bool on;
-
-  @override
-  State<_PulseDot> createState() => _PulseDotState();
-}
-
-class _PulseDotState extends State<_PulseDot> with SingleTickerProviderStateMixin {
-  late final AnimationController _c =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))..repeat(reverse: true);
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final reduce = MediaQuery.of(context).disableAnimations;
-    return AnimatedBuilder(
-      animation: _c,
-      builder: (context, _) {
-        final t = (widget.on && !reduce) ? _c.value : 0.0;
-        return Container(
-          width: 20,
-          height: 20,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: (widget.on ? CnColors.primaryContainer : CnColors.outline).withValues(alpha: 0.15 + 0.2 * t),
-            shape: BoxShape.circle,
-          ),
-          child: Container(
-            width: 10,
-            height: 10,
-            decoration: BoxDecoration(
-              color: widget.on ? CnColors.primaryContainer : CnColors.outline,
-              shape: BoxShape.circle,
-            ),
-          ),
-        );
-      },
+      bottomPadding: 12,
     );
   }
 }
@@ -405,73 +370,49 @@ class _SalesCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final max = numbers.bars.fold<num>(0, (a, b) => b.amount > a ? b.amount : a);
-    return AccountCard(
-      color: CnColors.secondaryContainer,
-      radius: CnRadius.lg,
-      padding: const EdgeInsets.all(CnSpace.md),
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(22, 18, 22, 18),
+      decoration: BoxDecoration(
+        color: CnColors.secondaryContainer,
+        borderRadius: BorderRadius.circular(CnRadius.xl),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text("SALES TODAY", style: CnText.labelSm.copyWith(color: CnColors.primaryContainer)),
-          const SizedBox(height: 4),
+          Text('SALES TODAY',
+              style: CnText.monoCustom(
+                  size: 11, line: 16, tracking: 0.2, color: CnColors.primaryContainer)),
+          const SizedBox(height: 2),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Flexible(
-                child: Text(loading ? '...' : groupedNumber(numbers.salesToday),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: CnText.displayLg.copyWith(color: CnColors.primaryContainer)),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(loading ? '...' : groupedNumber(numbers.salesToday),
+                      maxLines: 1,
+                      style: CnText.antonCustom(
+                          size: 54, line: 58, color: CnColors.primaryContainer)),
+                ),
               ),
               const SizedBox(width: 8),
               Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Text('RWF', style: CnText.antonCustom(size: 22, line: 26, color: CnColors.primaryContainer)),
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text('RWF',
+                    style: CnText.antonCustom(
+                        size: 24, line: 28, color: CnColors.primaryContainer)),
               ),
             ],
           ),
-          const SizedBox(height: CnSpace.md),
-          if (numbers.bars.isEmpty)
-            Text('No sales yet today. Your first order will show here.',
-                style: CnText.bodyMd.copyWith(color: CnColors.primaryContainer))
-          else
-            SizedBox(
-              height: 84,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  for (final b in numbers.bars)
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            TweenAnimationBuilder<double>(
-                              tween: Tween(begin: 0, end: max == 0 ? 0 : (b.amount / max).toDouble()),
-                              duration: const Duration(milliseconds: 600),
-                              curve: Curves.easeOutCubic,
-                              builder: (context, v, _) => Container(
-                                height: 4 + 46 * v,
-                                decoration: BoxDecoration(
-                                  color: b.amount == max ? CnColors.primaryContainer : CnColors.primaryContainer.withValues(alpha: 0.3),
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(b.label,
-                                maxLines: 1,
-                                style: CnText.labelSm.copyWith(
-                                    color: CnColors.onPrimaryContainer, fontWeight: FontWeight.w500)),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
+          const SizedBox(height: 2),
+          Text(
+            numbers.bars.isEmpty
+                ? 'No sales yet today. Your first order will show here.'
+                : 'Kigali time',
+            style: CnText.bodyMd.copyWith(color: CnColors.primaryContainer),
+          ),
         ],
       ),
     );
@@ -486,21 +427,29 @@ class _Stat extends StatelessWidget {
   final bool hot;
 
   @override
-  Widget build(BuildContext context) => AccountCard(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-        color: hot ? CnColors.secondaryFixed.withValues(alpha: 0.6) : CnColors.surfaceContainerLowest,
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(CnRadius.lg),
+          border: Border.all(color: CnColors.hairline),
+        ),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             TweenAnimationBuilder<double>(
               tween: Tween(begin: 0, end: value.toDouble()),
               duration: const Duration(milliseconds: 500),
-              builder: (context, v, _) => Text('${v.round()}',
-                  style: CnText.displayMd.copyWith(color: CnColors.primary)),
+              builder: (context, v, _) => FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text('${v.round()}',
+                    style: CnText.antonCustom(
+                        size: 36, line: 38, color: CnColors.primaryContainer)),
+              ),
             ),
             const SizedBox(height: 2),
-            Text(label,
-                textAlign: TextAlign.center,
-                style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w500)),
+            Text(label, style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
           ],
         ),
       );
@@ -530,9 +479,13 @@ class _QuickAction extends StatelessWidget {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onTap,
-          child: AccountCard(
-            color: dark ? CnColors.forest : CnColors.surfaceContainerLowest,
-            padding: const EdgeInsets.all(14),
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(CnRadius.lg),
+              border: Border.all(color: CnColors.hairline),
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
@@ -540,11 +493,11 @@ class _QuickAction extends StatelessWidget {
                 Container(
                   width: 40,
                   height: 40,
-                  decoration: BoxDecoration(
-                    color: dark ? CnColors.sunnyYellow : CnColors.primaryFixed,
+                  decoration: const BoxDecoration(
+                    color: CnColors.secondaryContainer,
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(icon, size: 22, color: dark ? CnColors.primary : CnColors.primaryContainer),
+                  child: Icon(icon, size: 22, color: CnColors.primaryContainer),
                 ),
                 const SizedBox(height: 12),
                 Column(
@@ -553,13 +506,12 @@ class _QuickAction extends StatelessWidget {
                     Text(title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: CnText.titleSm.copyWith(color: dark ? CnColors.onPrimary : CnColors.primary)),
+                        style: CnText.titleSm.copyWith(color: CnColors.primaryContainer)),
                     Text(sub,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: CnText.labelMd.copyWith(
-                            color: dark ? CnColors.onPrimaryContainer : CnColors.onSurfaceVariant,
-                            fontWeight: FontWeight.w400)),
+                            color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
                   ],
                 ),
               ],
@@ -578,92 +530,33 @@ class _Impact extends StatelessWidget {
   String _kg(num v) => v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1);
 
   @override
-  Widget build(BuildContext context) => AccountCard(
-        color: CnColors.surfaceContainerLow,
-        padding: const EdgeInsets.all(CnSpace.md),
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: CnColors.primaryContainer,
+          borderRadius: BorderRadius.circular(CnRadius.xl),
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                const Icon(Symbols.eco, size: 20, color: CnColors.primaryContainer),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text('Shop Sustainability Impact',
-                      style: CnText.titleSm.copyWith(color: CnColors.primary)),
-                ),
-                Text('This Month', style: CnText.labelMd.copyWith(color: CnColors.secondary)),
-              ],
+            Text('SHOP SUSTAINABILITY IMPACT · THIS MONTH',
+                style: CnText.monoCustom(
+                    size: 11, line: 16, tracking: 0.2, color: CnColors.secondaryContainer)),
+            const SizedBox(height: 4),
+            Semantics(
+              label: 'Meals Rescued ${groupedNumber(numbers.mealsMonth)}',
+              child: Text('${groupedNumber(numbers.mealsMonth)} MEALS RESCUED',
+                  style: CnText.antonCustom(
+                      size: 34, line: 36, color: CnColors.inverseOnSurface)),
             ),
-            const SizedBox(height: 12),
-            _ImpactRow(
-              icon: Symbols.compost,
-              value: groupedNumber(numbers.mealsMonth),
-              label: 'Meals Rescued',
-              note: 'Prevented waste from $shopName',
-            ),
-            const Divider(height: 24),
-            _ImpactRow(
-              icon: Symbols.scale,
-              value: '${_kg(numbers.kgMonth)} kg',
-              label: 'Food saved',
-              note: 'Diverted from Kigali landfills',
-            ),
-            const Divider(height: 24),
-            _ImpactRow(
-              icon: Symbols.cloud_off,
-              value: '${_kg(numbers.co2eMonth)} kg',
-              label: 'CO2e avoided',
-              note: 'CO2e emissions avoided',
+            const SizedBox(height: 6),
+            Text(
+              '${_kg(numbers.kgMonth)} kg food saved · ${_kg(numbers.co2eMonth)} kg CO2e avoided',
+              style: CnText.bodyMd.copyWith(color: CnColors.inverseOnSurface),
             ),
           ],
         ),
-      );
-}
-
-class _ImpactRow extends StatelessWidget {
-  const _ImpactRow({required this.icon, required this.value, required this.label, required this.note});
-
-  final IconData icon;
-  final String value;
-  final String label;
-  final String note;
-
-  @override
-  Widget build(BuildContext context) => Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: const BoxDecoration(color: CnColors.primaryFixed, shape: BoxShape.circle),
-            child: Icon(icon, size: 20, color: CnColors.primaryContainer),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Flexible(
-                      child: Text(value, style: CnText.headlineMd.copyWith(color: CnColors.primary)),
-                    ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(label,
-                          style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant)),
-                    ),
-                  ],
-                ),
-                Text(note,
-                    style: CnText.labelSm.copyWith(
-                        color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
-              ],
-            ),
-          ),
-        ],
       );
 }
 

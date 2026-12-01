@@ -7,7 +7,6 @@ import '../../../core/utils/vendor_order_display.dart';
 import '../../../core/utils/vendor_order_view.dart';
 import '../../../ui/cn_tokens.dart';
 import '../../../ui/widgets/cn_button.dart';
-import '../../profile/account_kit.dart';
 
 /// One order on the dashboard or in the order list (Stitch flow 9): number and
 /// status, who and when, what they pay, what they ordered, and the next step.
@@ -43,8 +42,13 @@ class VendorOrderCard extends StatelessWidget {
     final created = DateTime.tryParse('${order['createdAt']}');
     final isNew = word == 'Pending';
 
-    return AccountCard(
+    return Container(
       padding: const EdgeInsets.all(CnSpace.md),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(CnRadius.xl),
+        border: Border.all(color: CnColors.hairline),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -59,14 +63,15 @@ class VendorOrderCard extends StatelessWidget {
                     Text(orderNumberOf(order),
                         style: CnText.titleSm.copyWith(color: CnColors.primary)),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                       decoration: BoxDecoration(
-                        color: isNew ? CnColors.secondaryFixed : CnColors.primaryFixed,
+                        color: isNew ? CnColors.secondaryContainer : Colors.transparent,
                         borderRadius: BorderRadius.circular(CnRadius.full),
+                        border: isNew ? null : Border.all(color: CnColors.hairline, width: 1.5),
                       ),
                       child: Text(word,
-                          style: CnText.labelSm.copyWith(
-                              color: isNew ? CnColors.onSecondaryContainer : CnColors.onPrimaryFixedVariant)),
+                          style: CnText.labelMd.copyWith(
+                              fontWeight: FontWeight.w700, color: CnColors.primaryContainer)),
                     ),
                   ],
                 ),
