@@ -6,7 +6,7 @@ import '../../core/api/api_exception.dart';
 import '../../core/providers/auth_provider.dart';
 import '../../ui/cn_tokens.dart';
 import '../../ui/widgets/cn_banner.dart';
-import '../../ui/widgets/cn_button.dart';
+import '../../ui/widgets/cn_sheet.dart';
 
 /// Stitch flow 8A: "Delete your account?".
 ///
@@ -23,6 +23,7 @@ Future<void> showDeleteAccountDialog(BuildContext context) {
     context: context,
     useRootNavigator: false,
     barrierDismissible: false,
+    barrierColor: kCnScrim,
     builder: (_) => const _DeleteAccountDialog(),
   );
 }
@@ -65,117 +66,63 @@ class _DeleteAccountDialogState extends ConsumerState<_DeleteAccountDialog> {
     final isVendor =
         auth is AuthAuthenticated && auth.user.roles.contains('business_owner');
 
-    final consequences = <({IconData icon, String text})>[
-      (
-        icon: Symbols.remove_circle_outline,
-        text: 'Your profile, saved favourites, cart and notifications are '
-            'permanently deleted.',
-      ),
-      (
-        icon: Symbols.eco,
-        text: 'Your impact totals and badges go with the account.',
-      ),
-      (
-        icon: Symbols.receipt_long,
-        text: 'Past orders and payment records stay with the shops and payment '
-            "partners for their records, but you won't be able to see them.",
-      ),
+    final message = [
+      'Your profile, saved favourites, cart and notifications are permanently deleted.',
+      'Your impact totals and badges go with the account.',
+      'Past orders and payment records stay with the shops and payment '
+          "partners for their records, but you won't be able to see them.",
       if (isVendor)
-        (
-          icon: Symbols.storefront,
-          text: 'Your shop stops showing to customers. You must request any '
-              'balance owed to you as a payout first.',
-        ),
-      (
-        icon: Symbols.account_balance_wallet,
-        text: 'You can only delete the account when no order is in progress. '
-            "If you're waiting on a refund, contact support first.",
-      ),
-    ];
+        'Your shop stops showing to customers. You must request any balance '
+            'owed to you as a payout first.',
+    ].join(' ');
 
-    return Dialog(
-      backgroundColor: CnColors.surface,
-      insetPadding: const EdgeInsets.all(CnSpace.margin),
-      shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(CnRadius.lg)),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.9,
-        ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(CnSpace.lg - 4),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 56,
-                  height: 56,
-                  decoration: const BoxDecoration(
-                    color: CnColors.errorContainer,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(Symbols.report,
-                      size: 30, color: CnColors.error, fill: 1),
-                ),
-              ),
-              const SizedBox(height: CnSpace.md),
-              Center(
-                child: Text('DELETE YOUR ACCOUNT?',
-                    textAlign: TextAlign.center,
-                    style: CnText.headlineLg.copyWith(color: CnColors.primary)),
-              ),
-              const SizedBox(height: 4),
-              Center(
-                child: Text('This action is permanent and cannot be undone.',
-                    textAlign: TextAlign.center,
+    return CnDialog(
+      title: 'Delete your account?',
+      message: message,
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: CnColors.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(CnRadius.base),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Symbols.help,
+                    size: 22, color: CnColors.primaryContainer),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'You can only delete the account when no order is in progress. '
+                    "If you're waiting on a refund, contact support first.",
                     style: CnText.bodyMd
-                        .copyWith(color: CnColors.onSurfaceVariant)),
-              ),
-              const SizedBox(height: CnSpace.md),
-              Text('If you delete your ChopNow account:',
-                  style: CnText.bodySemibold.copyWith(color: CnColors.primary)),
-              const SizedBox(height: CnSpace.sm),
-              for (final c in consequences)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: CnSpace.sm + 2),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(c.icon, size: 20, color: CnColors.onSurfaceVariant),
-                      const SizedBox(width: CnSpace.sm + 4),
-                      Expanded(
-                        child: Text(c.text,
-                            style: CnText.bodyMd
-                                .copyWith(color: CnColors.onSurface)),
-                      ),
-                    ],
+                        .copyWith(color: CnColors.primaryContainer),
                   ),
                 ),
-              if (_problem != null) ...[
-                const SizedBox(height: CnSpace.sm),
-                CnBanner.error(_problem!),
               ],
-              const SizedBox(height: CnSpace.md),
-              CnButton.filled(
-                label: 'Delete my account',
-                leading: Symbols.delete_forever,
-                background: CnColors.error,
-                foreground: CnColors.onError,
-                shadow: const [],
-                loading: _busy,
-                onPressed: _busy ? null : _delete,
-              ),
-              const SizedBox(height: CnSpace.sm),
-              CnButton.outlined(
-                label: 'Keep my account',
-                onPressed: _busy ? null : () => Navigator.of(context).pop(),
-              ),
-            ],
+            ),
           ),
-        ),
+          if (_problem != null) ...[
+            const SizedBox(height: 12),
+            CnBanner.error(_problem!),
+          ],
+        ],
       ),
+      actions: [
+        CnDialogButton(
+          label: 'Keep my account',
+          onTap: _busy ? null : () => Navigator.of(context).pop(),
+        ),
+        CnDialogButton(
+          label: 'Delete my account',
+          kind: CnDialogKind.danger,
+          busy: _busy,
+          onTap: _busy ? null : _delete,
+        ),
+      ],
     );
   }
 }

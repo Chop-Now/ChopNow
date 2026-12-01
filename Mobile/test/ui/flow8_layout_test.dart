@@ -8,6 +8,7 @@ import 'package:chopnow/features/help/message_sent_screen.dart';
 import 'package:chopnow/features/help/sell_surplus_screen.dart';
 import 'package:chopnow/features/notifications/notification_detail_screen.dart';
 import 'package:chopnow/features/notifications/notifications_screen.dart';
+import 'package:chopnow/features/profile/addresses_screen.dart';
 import 'package:chopnow/features/profile/change_password_screen.dart';
 import 'package:chopnow/features/profile/edit_profile_screen.dart';
 import 'package:chopnow/features/profile/profile_screen.dart';
@@ -190,6 +191,57 @@ final _cases = <_Case>[
           email: 'maximiliano.bartholomew.ndayisaba.uwimana@a-very-long-company-domain.co.rw',
           roles: const ['consumer', 'business_owner', 'rider'],
         ),
+      )),
+
+  _Case('addresses empty', (t, s, z) => _show(t, const AddressesScreen(), s, z)),
+  _Case('addresses with long text', (t, s, z) => _show(
+        t,
+        const AddressesScreen(),
+        s,
+        z,
+        user: AppUser(
+          id: 'u1',
+          firstName: 'Aline',
+          lastName: 'Mugisha',
+          email: 'a@b.rw',
+          phone: '0788123456',
+          roles: const ['consumer'],
+          activeRole: 'consumer',
+          addresses: const [
+            UserAddress(
+                id: 'a1',
+                label: 'Home sweet home with a very long label',
+                street: 'KG 11 Avenue, House number 24, Kimironko sector, near the roundabout',
+                city: 'Kigali',
+                isDefault: true,
+                coordinates: [30.1, -1.95]),
+            UserAddress(id: 'a2', label: 'Mum', street: 'Gikondo, near the market'),
+          ],
+        ),
+      )),
+  _Case('address sheet', (t, s, z) => _show(t, const AddressesScreen(), s, z, act: () async {
+        await t.tap(find.text('Add Address'));
+      })),
+  _Case('address delete dialog', (t, s, z) => _show(
+        t,
+        const AddressesScreen(),
+        s,
+        z,
+        user: AppUser(
+          id: 'u1',
+          firstName: 'Aline',
+          lastName: 'Mugisha',
+          email: 'a@b.rw',
+          phone: '0788123456',
+          roles: const ['consumer'],
+          activeRole: 'consumer',
+          addresses: const [
+            UserAddress(id: 'a1', label: 'Home', street: 'KG 11 Ave, Kimironko', city: 'Kigali', coordinates: [30.1, -1.95]),
+          ],
+        ),
+        act: () async {
+          await t.tap(find.text('Delete'));
+        },
       )),
 
   _Case('edit profile', (t, s, z) => _show(t, const EditProfileScreen(), s, z)),

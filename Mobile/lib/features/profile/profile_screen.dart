@@ -14,6 +14,7 @@ import '../../ui/cn_tokens.dart';
 import '../../ui/widgets/cn_button.dart';
 import '../../ui/widgets/cn_header_panel.dart';
 import 'account_kit.dart';
+import '../../ui/widgets/cn_sheet.dart';
 
 /// Stitch flow 8A: Profile & settings hub (a consumer tab).
 ///
@@ -219,33 +220,15 @@ class ProfileScreen extends ConsumerWidget {
 
   Future<void> _confirmLogout(BuildContext context, WidgetRef ref) async {
     HapticFeedback.mediumImpact();
-    final yes = await showDialog<bool>(
-      context: context,
-      useRootNavigator: false,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: CnColors.surface,
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(CnRadius.lg)),
-        title: Text('LOG OUT?',
-            style: CnText.antonCustom(
-                size: 26, line: 28, color: CnColors.primaryContainer)),
-        content: Text('You can log back in any time.',
-            style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Stay signed in',
-                style: CnText.labelLg.copyWith(color: CnColors.primary)),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text('Log out',
-                style: CnText.labelLg.copyWith(color: CnColors.error)),
-          ),
-        ],
-      ),
+    final yes = await showCnConfirm(
+      context,
+      title: 'Log out?',
+      message: 'You can log back in any time.',
+      cancelLabel: 'Stay signed in',
+      confirmLabel: 'Log out',
+      destructive: true,
     );
-    if (yes == true) ref.read(authProvider.notifier).logout();
+    if (yes) ref.read(authProvider.notifier).logout();
   }
 
   void _showRoleSwitcher(BuildContext context, WidgetRef ref, AppUser user) {
@@ -254,46 +237,24 @@ class ProfileScreen extends ConsumerWidget {
           'rider' => 'Rider',
           _ => 'Customer',
         };
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: CnColors.surfaceContainerLowest,
-      showDragHandle: true,
-      shape: const RoundedRectangleBorder(
-          borderRadius:
-              BorderRadius.vertical(top: Radius.circular(CnRadius.lg))),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-              CnSpace.margin, 0, CnSpace.margin, CnSpace.md),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Switch role',
-                  style: CnText.headlineMd.copyWith(color: CnColors.primary)),
-              const SizedBox(height: 8),
-              for (final r in user.roles.where((r) => r != 'admin'))
-                SettingsRow(
-                  icon: r == user.activeRole
-                      ? Symbols.radio_button_checked
-                      : Symbols.radio_button_unchecked,
-                  label: label(r),
-                  chevron: false,
-                  onTap: () async {
-                    await ref.read(authProvider.notifier).switchRole(r);
-                    if (!ctx.mounted) return;
-                    Navigator.pop(ctx);
-                    if (!context.mounted) return;
-                    context.go(switch (r) {
-                      'business_owner' => '/business/dashboard',
-                      'rider' => '/rider/dashboard',
-                      _ => '/home',
-                    });
-                  },
-                ),
-            ],
-          ),
-        ),
+    showCnSheet<void>(
+      context,
+      title: 'Switch role',
+      builder: (ctx) => _RoleChoices(
+        roles: [for (final r in user.roles.where((r) => r != 'admin')) r],
+        active: user.activeRole,
+        label: label,
+        onSwitch: (r) async {
+          await ref.read(authProvider.notifier).switchRole(r);
+          if (!ctx.mounted) return;
+          Navigator.pop(ctx);
+          if (!context.mounted) return;
+          context.go(switch (r) {
+            'business_owner' => '/business/dashboard',
+            'rider' => '/rider/dashboard',
+            _ => '/home',
+          });
+        },
       ),
     );
   }
@@ -514,6 +475,65 @@ class _PromoCard extends StatelessWidget {
                 ),
         ],
       ),
+    );
+  }
+}
+
+/// The role list in the "Switch role" sheet: pick one, then Switch.
+class _RoleChoices extends StatefulWidget {
+  const _RoleChoices({
+    required this.roles,
+    required this.active,
+    required this.label,
+    required this.onSwitch,
+  });
+
+  final List<String> roles;
+  final String active;
+  final String Function(String) label;
+  final Future<void> Function(String) onSwitch;
+
+  @override
+  State<_RoleChoices> createState() => _RoleChoicesState();
+}
+
+class _RoleChoicesState extends State<_RoleChoices> {
+  late String _picked = widget.active;
+  bool _busy = false;
+
+  String _hint(String r) => switch (r) {
+        'business_owner' => 'Run your shop',
+        'rider' => 'Deliver orders',
+        _ => 'Buy surplus food',
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final r in widget.roles) ...[
+          CnOptionTile(
+            label: widget.label(r),
+            subtitle: _hint(r),
+            selected: r == _picked,
+            onTap: () => setState(() => _picked = r),
+          ),
+          const SizedBox(height: 10),
+        ],
+        const SizedBox(height: 4),
+        CnButton.dark(
+          label: 'Switch',
+          loading: _busy,
+          onPressed: _busy
+              ? null
+              : () async {
+                  setState(() => _busy = true);
+                  await widget.onSwitch(_picked);
+                  if (mounted) setState(() => _busy = false);
+                },
+        ),
+      ],
     );
   }
 }

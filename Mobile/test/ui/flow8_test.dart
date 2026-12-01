@@ -10,6 +10,7 @@ import 'package:chopnow/features/help/message_sent_screen.dart';
 import 'package:chopnow/features/help/sell_surplus_screen.dart';
 import 'package:chopnow/features/notifications/notification_detail_screen.dart';
 import 'package:chopnow/features/notifications/notifications_screen.dart';
+import 'package:chopnow/features/profile/addresses_screen.dart';
 import 'package:chopnow/features/profile/change_password_screen.dart';
 import 'package:chopnow/features/profile/edit_profile_screen.dart';
 import 'package:chopnow/features/profile/profile_screen.dart';
@@ -819,6 +820,98 @@ void main() {
       await tapIt(t, find.text('Not now'));
       expect(_sent('POST', AppEndpoints.addRole), isEmpty);
       expect(_nav.visited, isEmpty);
+      await closeOrderSocket(t);
+    });
+  });
+
+  // ───────────────────────── My addresses ─────────────────────────
+  group('My addresses', () {
+    Future<ProviderContainer> openWith(WidgetTester t, List<UserAddress> list) async {
+      final c = await open(t, const AddressesScreen());
+      // ignore: invalid_use_of_protected_member
+      c.read(authProvider.notifier).state = AuthAuthenticated(
+        token: 't',
+        user: AppUser(
+          id: 'u1',
+          firstName: 'Ama',
+          lastName: 'K',
+          email: 'a@b.rw',
+          phone: '0788000000',
+          roles: const ['consumer'],
+          activeRole: 'consumer',
+          addresses: list,
+        ),
+      );
+      await settle(t);
+      return c;
+    }
+
+    testWidgets('no addresses yet: says so and offers Add Address', (t) async {
+      await openWith(t, const []);
+      expect(find.text('MY ADDRESSES'), findsNWidgets(2)); // top bar + title
+      expect(find.text('NO ADDRESSES YET'), findsOneWidget);
+      expect(find.text('Add a delivery address to make checkout faster'), findsOneWidget);
+      expect(find.text('Add Address'), findsOneWidget);
+      await closeOrderSocket(t);
+    });
+
+    testWidgets('lists them with Default, Edit and Delete, and flags one not on the map', (t) async {
+      await openWith(t, const [
+        UserAddress(
+            id: 'a1',
+            label: 'Home',
+            street: 'KG 11 Ave, Kimironko',
+            city: 'Kigali',
+            isDefault: true,
+            coordinates: [30.1, -1.95]),
+        UserAddress(id: 'a2', label: 'Mum', street: 'Gikondo, near the market', city: 'Kigali'),
+      ]);
+      expect(find.text('Home'), findsOneWidget);
+      expect(find.text('Default'), findsOneWidget);
+      expect(find.text('KG 11 Ave, Kimironko, Kigali'), findsOneWidget);
+      expect(find.text('Edit'), findsNWidgets(2));
+      expect(find.text('Delete'), findsNWidgets(2));
+      expect(find.textContaining('Not located on the map'), findsOneWidget);
+      expect(find.text('NO ADDRESSES YET'), findsNothing);
+      await closeOrderSocket(t);
+    });
+
+    testWidgets('Delete asks first; Cancel keeps it, Delete tells the server', (t) async {
+      _override = (o) => o.method == 'DELETE' && o.path == AppEndpoints.address('a1')
+          ? const FakeResponse(200, {
+              'user': {
+                '_id': 'u1',
+                'firstName': 'Ama',
+                'lastName': 'K',
+                'email': 'a@b.rw',
+                'roles': ['consumer'],
+                'activeRole': 'consumer',
+                'addresses': [],
+              }
+            })
+          : null;
+      await openWith(t, const [
+        UserAddress(id: 'a1', label: 'Home', street: 'KG 11 Ave', city: 'Kigali', coordinates: [30.1, -1.95]),
+      ]);
+      await tapIt(t, find.text('Delete'));
+      expect(find.text('REMOVE THIS ADDRESS?'), findsOneWidget);
+      expect(find.textContaining('KG 11 Ave, Kigali will be removed'), findsOneWidget);
+      await tapIt(t, find.text('Cancel'));
+      expect(_sent('DELETE', AppEndpoints.address('a1')), isEmpty);
+
+      await tapIt(t, find.text('Delete'));
+      await tapIt(t, find.text('Delete').last);
+      expect(_sent('DELETE', AppEndpoints.address('a1')), hasLength(1));
+      await closeOrderSocket(t);
+    });
+
+    testWidgets('Add Address opens the sheet with its fields', (t) async {
+      await openWith(t, const []);
+      await tapIt(t, find.text('Add Address'));
+      expect(find.text('ADD ADDRESS'), findsOneWidget);
+      expect(find.text('Autofill GPS'), findsOneWidget);
+      expect(find.text('Street Address'), findsOneWidget);
+      expect(find.text('City'), findsOneWidget);
       await closeOrderSocket(t);
     });
   });

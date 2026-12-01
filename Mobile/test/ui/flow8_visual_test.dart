@@ -11,6 +11,7 @@ import 'package:chopnow/features/help/message_sent_screen.dart';
 import 'package:chopnow/features/help/sell_surplus_screen.dart';
 import 'package:chopnow/features/notifications/notification_detail_screen.dart';
 import 'package:chopnow/features/notifications/notifications_screen.dart';
+import 'package:chopnow/features/profile/addresses_screen.dart';
 import 'package:chopnow/features/profile/change_password_screen.dart';
 import 'package:chopnow/features/profile/edit_profile_screen.dart';
 import 'package:chopnow/features/profile/profile_screen.dart';
@@ -114,6 +115,7 @@ void main() {
     Size size,
     Widget Function() screen, {
     bool signedIn = true,
+    AppUser? user,
     void Function()? setup,
     Future<void> Function(WidgetTester t)? act,
   }) {
@@ -127,7 +129,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 50));
         // ignore: invalid_use_of_protected_member
         c.read(authProvider.notifier).state =
-            AuthAuthenticated(token: 't', user: _aline());
+            AuthAuthenticated(token: 't', user: user ?? _aline());
         await tester.pump();
       }
       await settle(tester);
@@ -202,4 +204,32 @@ void main() {
   snap('12_privacy_policy', const Size(390, 1600), () => LegalScreen.privacy(), signedIn: false);
   snap('13_terms_of_service', const Size(390, 1600), () => LegalScreen.terms(), signedIn: false);
   snap('14_sell_surplus', const Size(390, 2000), () => const SellSurplusScreen(), signedIn: false);
+
+  final withAddresses = AppUser(
+    id: 'u1',
+    firstName: 'Aline',
+    lastName: 'Mugisha',
+    email: 'aline.mugisha@gmail.com',
+    phone: '0788123456',
+    roles: const ['consumer'],
+    activeRole: 'consumer',
+    addresses: const [
+      UserAddress(
+          id: 'a1',
+          label: 'Home',
+          street: 'KG 11 Ave, Kimironko',
+          city: 'Kigali',
+          isDefault: true,
+          coordinates: [30.1, -1.95]),
+      UserAddress(id: 'a2', label: 'Mum', street: 'Gikondo, near the market', city: 'Kigali'),
+    ],
+  );
+  snap('15_addresses', const Size(390, 900), () => const AddressesScreen(), user: withAddresses);
+  snap('16_addresses_empty', const Size(390, 900), () => const AddressesScreen());
+  snap('17_address_sheet', const Size(390, 900), () => const AddressesScreen(), user: withAddresses, act: (t) async {
+    await t.tap(find.text('Add Address'));
+  });
+  snap('18_address_delete', const Size(390, 900), () => const AddressesScreen(), user: withAddresses, act: (t) async {
+    await t.tap(find.text('Delete').first);
+  });
 }

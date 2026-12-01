@@ -15,6 +15,7 @@ import '../../ui/widgets/cn_button.dart';
 import '../../ui/widgets/cn_image.dart';
 import '../../ui/widgets/cn_top_bar.dart';
 import '../home/discovery_header.dart';
+import '../../ui/widgets/cn_sheet.dart';
 
 /// Cart (Stitch: "Cart - Pickup" and "Cart - Delivery"): your items grouped by
 /// shop, a Pickup / Delivery switch, where and when to collect or where it
@@ -46,30 +47,15 @@ class _CartScreenState extends ConsumerState<CartScreen> {
 
   Future<void> _confirmClear() async {
     HapticFeedback.mediumImpact();
-    final yes = await showDialog<bool>(
-      context: context,
-      useRootNavigator: false,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: CnColors.surfaceContainerLowest,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CnRadius.lg)),
-        title: Text('CLEAR CART?', style: CnText.antonCustom(size: 26, line: 28, color: CnColors.primaryContainer)),
-        content: Text(
-          'Remove all items from your cart?',
-          style: CnText.bodyMd.copyWith(color: CnColors.onSurface, fontWeight: FontWeight.w400),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text('Keep items', style: CnText.labelLg.copyWith(color: CnColors.primary)),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text('Clear', style: CnText.labelLg.copyWith(color: CnColors.error)),
-          ),
-        ],
-      ),
+    final yes = await showCnConfirm(
+      context,
+      title: 'Clear cart?',
+      message: 'Remove all items from your cart?',
+      cancelLabel: 'Keep items',
+      confirmLabel: 'Clear',
+      destructive: true,
     );
-    if (yes == true) ref.read(cartProvider.notifier).clear();
+    if (yes) ref.read(cartProvider.notifier).clear();
   }
 
   @override
@@ -86,7 +72,8 @@ class _CartScreenState extends ConsumerState<CartScreen> {
       shops.putIfAbsent(i.listing.businessId, () => []).add(i);
     }
 
-    final subtotal = items.fold<double>(0, (s, i) => s + i.listing.price * i.quantity);
+    final subtotal =
+        items.fold<double>(0, (s, i) => s + i.listing.price * i.quantity);
     final total = items.fold<double>(0, (s, i) => s + i.subtotal);
     final saved = (subtotal - total).clamp(0, double.infinity).toDouble();
     final delivery = fulfillment == 'delivery';
@@ -107,7 +94,8 @@ class _CartScreenState extends ConsumerState<CartScreen> {
             child: items.isEmpty
                 ? const _Empty()
                 : ListView(
-                    padding: const EdgeInsets.fromLTRB(CnSpace.margin - 4, 20, CnSpace.margin - 4, 24),
+                    padding: const EdgeInsets.fromLTRB(
+                        CnSpace.margin - 4, 20, CnSpace.margin - 4, 24),
                     children: [
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.center,
@@ -183,7 +171,8 @@ class _CartScreenState extends ConsumerState<CartScreen> {
             _CheckoutBar(
               total: total,
               delivery: delivery,
-              needsAddress: delivery && (user == null || user.addresses.isEmpty),
+              needsAddress:
+                  delivery && (user == null || user.addresses.isEmpty),
             ),
         ],
       ),
@@ -275,7 +264,8 @@ class _CourierBanner extends StatelessWidget {
               color: CnColors.secondaryContainer,
               shape: BoxShape.circle,
             ),
-            child: const Icon(Symbols.electric_moped, size: 26, color: CnColors.primary),
+            child: const Icon(Symbols.electric_moped,
+                size: 26, color: CnColors.primary),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -289,10 +279,14 @@ class _CourierBanner extends StatelessWidget {
                     letterSpacing: 0.05 * 11,
                   ),
                 ),
-                Text('Delivered to your door', style: CnText.headlineMd.copyWith(color: CnColors.onPrimary)),
+                Text('Delivered to your door',
+                    style:
+                        CnText.headlineMd.copyWith(color: CnColors.onPrimary)),
                 Text(
                   'The delivery price and arrival time are confirmed at checkout.',
-                  style: CnText.bodyMd.copyWith(color: CnColors.primaryFixedDim, fontWeight: FontWeight.w400),
+                  style: CnText.bodyMd.copyWith(
+                      color: CnColors.primaryFixedDim,
+                      fontWeight: FontWeight.w400),
                 ),
               ],
             ),
@@ -330,10 +324,12 @@ class _AddressCard extends ConsumerWidget {
         children: [
           Row(
             children: [
-              const Icon(Symbols.location_on, size: 22, color: CnColors.secondary),
+              const Icon(Symbols.location_on,
+                  size: 22, color: CnColors.secondary),
               const SizedBox(width: 8),
               Expanded(
-                child: Text('Delivery address', style: CnText.titleSm.copyWith(color: CnColors.onSurface)),
+                child: Text('Delivery address',
+                    style: CnText.titleSm.copyWith(color: CnColors.onSurface)),
               ),
               CnInlineLink(
                 label: a == null ? 'Add address' : 'Edit address',
@@ -355,15 +351,18 @@ class _AddressCard extends ConsumerWidget {
                 Container(
                   width: 32,
                   height: 32,
-                  decoration: const BoxDecoration(color: CnColors.surfaceContainer, shape: BoxShape.circle),
-                  child: Icon(a == null ? Symbols.add_location : Symbols.home, size: 18, color: CnColors.onSurface),
+                  decoration: const BoxDecoration(
+                      color: CnColors.surfaceContainer, shape: BoxShape.circle),
+                  child: Icon(a == null ? Symbols.add_location : Symbols.home,
+                      size: 18, color: CnColors.onSurface),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: a == null
                       ? Text(
                           'Add where we should deliver',
-                          style: CnText.bodySemibold.copyWith(color: CnColors.onSurface),
+                          style: CnText.bodySemibold
+                              .copyWith(color: CnColors.onSurface),
                         )
                       : Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -372,13 +371,16 @@ class _AddressCard extends ConsumerWidget {
                               a.street,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: CnText.bodySemibold.copyWith(color: CnColors.onSurface),
+                              style: CnText.bodySemibold
+                                  .copyWith(color: CnColors.onSurface),
                             ),
                             Text(
                               a.city ?? 'Kigali',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
+                              style: CnText.bodyMd.copyWith(
+                                  color: CnColors.onSurfaceVariant,
+                                  fontWeight: FontWeight.w400),
                             ),
                           ],
                         ),
@@ -387,7 +389,8 @@ class _AddressCard extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 12),
-          Text('Delivery notes for courier', style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant)),
+          Text('Delivery notes for courier',
+              style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant)),
           const SizedBox(height: 6),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -404,9 +407,11 @@ class _AddressCard extends ConsumerWidget {
                     maxLines: 2,
                     minLines: 1,
                     textInputAction: TextInputAction.done,
-                    onChanged: (v) => ref.read(deliveryNotesProvider.notifier).state = v,
+                    onChanged: (v) =>
+                        ref.read(deliveryNotesProvider.notifier).state = v,
                     cursorColor: CnColors.primary,
-                    style: CnText.bodyMd.copyWith(color: CnColors.onSurface, fontWeight: FontWeight.w400),
+                    style: CnText.bodyMd.copyWith(
+                        color: CnColors.onSurface, fontWeight: FontWeight.w400),
                     decoration: InputDecoration(
                       isCollapsed: true,
                       filled: false,
@@ -423,7 +428,8 @@ class _AddressCard extends ConsumerWidget {
                     ),
                   ),
                 ),
-                const Icon(Symbols.edit_note, size: 22, color: CnColors.outline),
+                const Icon(Symbols.edit_note,
+                    size: 22, color: CnColors.outline),
               ],
             ),
           ),
@@ -434,7 +440,8 @@ class _AddressCard extends ConsumerWidget {
 }
 
 class _ShopCard extends ConsumerWidget {
-  const _ShopCard({required this.items, required this.now, required this.pickup});
+  const _ShopCard(
+      {required this.items, required this.now, required this.pickup});
 
   final List<CartItem> items;
   final DateTime now;
@@ -443,22 +450,41 @@ class _ShopCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final first = items.first.listing;
-    final distance = items.map((i) => i.listing.distance).whereType<double>().fold<double?>(null, (a, b) => a == null || b < a ? b : a);
+    final distance = items
+        .map((i) => i.listing.distance)
+        .whereType<double>()
+        .fold<double?>(null, (a, b) => a == null || b < a ? b : a);
     final area = first.areaLabel;
-    final km = distance == null ? null : (distance < 1 ? '${(distance * 1000).round()} m away' : '${distance.toStringAsFixed(1)} km away');
+    final km = distance == null
+        ? null
+        : (distance < 1
+            ? '${(distance * 1000).round()} m away'
+            : '${distance.toStringAsFixed(1)} km away');
     final where = [km, area].whereType<String>().join(' • ');
 
     // The pickup window that fits every item: latest start, earliest end.
-    final ends = items.map((i) => i.listing.endsAt).whereType<DateTime>().toList()..sort();
-    final starts = items.map((i) => i.listing.availableFrom).whereType<DateTime>().toList()..sort();
+    final ends = items
+        .map((i) => i.listing.endsAt)
+        .whereType<DateTime>()
+        .toList()
+      ..sort();
+    final starts = items
+        .map((i) => i.listing.availableFrom)
+        .whereType<DateTime>()
+        .toList()
+      ..sort();
     final windowListing = ends.isEmpty
         ? null
         : first.copyWithWindow(starts.isEmpty ? null : starts.last, ends.first);
     final window = windowListing?.pickupLabel?.replaceFirst('Pickup ', '');
-    final closes = windowListing?.endsInLabel(now)?.replaceFirst('Ends in ', 'Closes in ');
+    final closes =
+        windowListing?.endsInLabel(now)?.replaceFirst('Ends in ', 'Closes in ');
     final address = first.business?['address'];
     final addressText = address is Map
-        ? [address['street'], address['city']].whereType<String>().where((s) => s.isNotEmpty).join(', ')
+        ? [address['street'], address['city']]
+            .whereType<String>()
+            .where((s) => s.isNotEmpty)
+            .join(', ')
         : (address is String ? address : null);
 
     return Container(
@@ -476,8 +502,10 @@ class _ShopCard extends ConsumerWidget {
               Container(
                 width: 40,
                 height: 40,
-                decoration: const BoxDecoration(color: CnColors.secondaryFixed, shape: BoxShape.circle),
-                child: const Icon(Symbols.storefront, size: 22, color: CnColors.primary),
+                decoration: const BoxDecoration(
+                    color: CnColors.secondaryFixed, shape: BoxShape.circle),
+                child: const Icon(Symbols.storefront,
+                    size: 22, color: CnColors.primary),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -495,7 +523,9 @@ class _ShopCard extends ConsumerWidget {
                         where,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: CnText.labelSm.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w500),
+                        style: CnText.labelSm.copyWith(
+                            color: CnColors.onSurfaceVariant,
+                            fontWeight: FontWeight.w500),
                       ),
                   ],
                 ),
@@ -522,13 +552,15 @@ class _ShopCard extends ConsumerWidget {
                     children: [
                       const Padding(
                         padding: EdgeInsets.only(top: 2),
-                        child: Icon(Symbols.location_on, size: 18, color: CnColors.primary),
+                        child: Icon(Symbols.location_on,
+                            size: 18, color: CnColors.primary),
                       ),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
                           '${first.businessName} Pickup Counter',
-                          style: CnText.labelMd.copyWith(color: CnColors.primary),
+                          style:
+                              CnText.labelMd.copyWith(color: CnColors.primary),
                         ),
                       ),
                     ],
@@ -536,7 +568,8 @@ class _ShopCard extends ConsumerWidget {
                   if (closes != null) ...[
                     const SizedBox(height: 6),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 2),
                       decoration: BoxDecoration(
                         color: CnColors.tertiary,
                         borderRadius: BorderRadius.circular(CnRadius.full),
@@ -544,9 +577,12 @@ class _ShopCard extends ConsumerWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Symbols.schedule, size: 14, color: CnColors.onPrimary),
+                          const Icon(Symbols.schedule,
+                              size: 14, color: CnColors.onPrimary),
                           const SizedBox(width: 4),
-                          Text(closes, style: CnText.labelSm.copyWith(color: CnColors.onPrimary)),
+                          Text(closes,
+                              style: CnText.labelSm
+                                  .copyWith(color: CnColors.onPrimary)),
                         ],
                       ),
                     ),
@@ -555,19 +591,24 @@ class _ShopCard extends ConsumerWidget {
                     const SizedBox(height: 6),
                     Text(
                       addressText,
-                      style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
+                      style: CnText.bodyMd.copyWith(
+                          color: CnColors.onSurfaceVariant,
+                          fontWeight: FontWeight.w400),
                     ),
                   ],
                   if (window != null) ...[
                     const SizedBox(height: 8),
                     Row(
                       children: [
-                        const Icon(Symbols.timer, size: 16, color: CnColors.secondary),
+                        const Icon(Symbols.timer,
+                            size: 16, color: CnColors.secondary),
                         const SizedBox(width: 4),
                         Flexible(
                           child: Text(
                             'Today, $window',
-                            style: CnText.labelSm.copyWith(color: CnColors.onSurface, fontWeight: FontWeight.w500),
+                            style: CnText.labelSm.copyWith(
+                                color: CnColors.onSurface,
+                                fontWeight: FontWeight.w500),
                           ),
                         ),
                       ],
@@ -625,12 +666,15 @@ class _ItemRow extends ConsumerWidget {
                       top: 4,
                       left: 4,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 4, vertical: 1),
                         decoration: BoxDecoration(
                           color: CnColors.tertiaryContainer,
                           borderRadius: BorderRadius.circular(CnRadius.full),
                         ),
-                        child: Text('-$off%', style: CnText.labelSm.copyWith(fontSize: 9, color: CnColors.onPrimary)),
+                        child: Text('-$off%',
+                            style: CnText.labelSm.copyWith(
+                                fontSize: 9, color: CnColors.onPrimary)),
                       ),
                     ),
                 ],
@@ -646,18 +690,22 @@ class _ItemRow extends ConsumerWidget {
                   l.title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: CnText.bodySemibold.copyWith(color: CnColors.onSurface),
+                  style:
+                      CnText.bodySemibold.copyWith(color: CnColors.onSurface),
                 ),
                 Wrap(
                   crossAxisAlignment: WrapCrossAlignment.end,
                   spacing: 6,
                   children: [
-                    Text(formatRwf(l.offerPrice), style: CnText.priceDisplay.copyWith(color: CnColors.primary, fontSize: 16)),
+                    Text(formatRwf(l.offerPrice),
+                        style: CnText.priceDisplay
+                            .copyWith(color: CnColors.primary, fontSize: 16)),
                     if (l.price > l.offerPrice)
                       Text(
                         formatRwf(l.price),
                         style: CnText.labelSm.copyWith(
-                          color: CnColors.onSurfaceVariant.withValues(alpha: 0.7),
+                          color:
+                              CnColors.onSurfaceVariant.withValues(alpha: 0.7),
                           fontWeight: FontWeight.w400,
                           decoration: TextDecoration.lineThrough,
                         ),
@@ -667,7 +715,8 @@ class _ItemRow extends ConsumerWidget {
                 if (atMax)
                   Text(
                     'That is all they have',
-                    style: CnText.labelSm.copyWith(color: CnColors.tertiary, fontWeight: FontWeight.w500),
+                    style: CnText.labelSm.copyWith(
+                        color: CnColors.tertiary, fontWeight: FontWeight.w500),
                   ),
                 const SizedBox(height: 6),
                 Container(
@@ -680,8 +729,12 @@ class _ItemRow extends ConsumerWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       _RoundBtn(
-                        icon: item.quantity <= 1 ? Symbols.delete : Symbols.remove,
-                        label: item.quantity <= 1 ? 'Remove item' : 'Decrease quantity',
+                        icon: item.quantity <= 1
+                            ? Symbols.delete
+                            : Symbols.remove,
+                        label: item.quantity <= 1
+                            ? 'Remove item'
+                            : 'Decrease quantity',
                         danger: item.quantity <= 1,
                         onTap: () {
                           HapticFeedback.selectionClick();
@@ -693,7 +746,8 @@ class _ItemRow extends ConsumerWidget {
                         child: Text(
                           '${item.quantity}',
                           textAlign: TextAlign.center,
-                          style: CnText.labelLg.copyWith(color: CnColors.onSurface),
+                          style: CnText.labelLg
+                              .copyWith(color: CnColors.onSurface),
                         ),
                       ),
                       _RoundBtn(
@@ -797,7 +851,10 @@ class _Summary extends StatelessWidget {
           child: Row(
             children: [
               Expanded(
-                child: Text(label, style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
+                child: Text(label,
+                    style: CnText.bodyMd.copyWith(
+                        color: CnColors.onSurfaceVariant,
+                        fontWeight: FontWeight.w400)),
               ),
               value,
             ],
@@ -820,11 +877,14 @@ class _Summary extends StatelessWidget {
               style: CnText.antonCustom(
                   size: 24, line: 26, color: CnColors.primaryContainer)),
           const SizedBox(height: 12),
-          line(count == 1 ? 'Subtotal (1 item)' : 'Subtotal ($count items)', v(formatRwf(subtotal))),
+          line(count == 1 ? 'Subtotal (1 item)' : 'Subtotal ($count items)',
+              v(formatRwf(subtotal))),
           if (saved > 0)
-            line('Discount (Saved)', v('-${formatRwf(saved)}', color: CnColors.secondary)),
+            line('Discount (Saved)',
+                v('-${formatRwf(saved)}', color: CnColors.secondary)),
           if (delivery)
-            line('Delivery fee', v('Confirmed at checkout', color: CnColors.primary))
+            line('Delivery fee',
+                v('Confirmed at checkout', color: CnColors.primary))
           else
             line('Pickup Fee', v('Free', color: CnColors.primary)),
           Container(height: 1, color: CnColors.surfaceContainerHigh),
@@ -832,9 +892,11 @@ class _Summary extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(delivery ? 'Items total' : 'Total', style: CnText.headlineMd.copyWith(color: CnColors.primary)),
+                child: Text(delivery ? 'Items total' : 'Total',
+                    style: CnText.headlineMd.copyWith(color: CnColors.primary)),
               ),
-              Text(formatRwf(total), style: CnText.headlineMd.copyWith(color: CnColors.primary)),
+              Text(formatRwf(total),
+                  style: CnText.headlineMd.copyWith(color: CnColors.primary)),
             ],
           ),
         ],
@@ -844,7 +906,10 @@ class _Summary extends StatelessWidget {
 }
 
 class _CheckoutBar extends StatelessWidget {
-  const _CheckoutBar({required this.total, required this.delivery, required this.needsAddress});
+  const _CheckoutBar(
+      {required this.total,
+      required this.delivery,
+      required this.needsAddress});
 
   final double total;
   final bool delivery;
@@ -855,12 +920,16 @@ class _CheckoutBar extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: CnColors.surface.withValues(alpha: 0.97),
-        boxShadow: const [BoxShadow(color: Color(0x1A161410), offset: Offset(0, -8), blurRadius: 24)],
+        boxShadow: const [
+          BoxShadow(
+              color: Color(0x1A161410), offset: Offset(0, -8), blurRadius: 24)
+        ],
       ),
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(CnSpace.margin, 12, CnSpace.margin, 12),
+          padding:
+              const EdgeInsets.fromLTRB(CnSpace.margin, 12, CnSpace.margin, 12),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -880,9 +949,13 @@ class _CheckoutBar extends StatelessWidget {
                     children: [
                       Text(
                         delivery ? 'Items total' : 'Total',
-                        style: CnText.labelSm.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w500),
+                        style: CnText.labelSm.copyWith(
+                            color: CnColors.onSurfaceVariant,
+                            fontWeight: FontWeight.w500),
                       ),
-                      Text(formatRwf(total), style: CnText.priceDisplay.copyWith(color: CnColors.primary)),
+                      Text(formatRwf(total),
+                          style: CnText.priceDisplay
+                              .copyWith(color: CnColors.primary)),
                     ],
                   ),
                   const SizedBox(width: 16),
@@ -924,16 +997,19 @@ class _Empty extends StatelessWidget {
                 color: CnColors.secondaryContainer.withValues(alpha: 0.4),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Symbols.shopping_bag, size: 64, fill: 1, color: CnColors.primary),
+              child: const Icon(Symbols.shopping_bag,
+                  size: 64, fill: 1, color: CnColors.primary),
             ),
           ),
           const SizedBox(height: 20),
-          Text('YOUR CART IS EMPTY', style: CnText.headlineLg.copyWith(color: CnColors.primary)),
+          Text('YOUR CART IS EMPTY',
+              style: CnText.headlineLg.copyWith(color: CnColors.primary)),
           const SizedBox(height: 8),
           Text(
             'Find discounted meals near you and rescue them from waste.',
             textAlign: TextAlign.center,
-            style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
+            style: CnText.bodyMd.copyWith(
+                color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
           ),
           const SizedBox(height: 24),
           CnButton.cta(

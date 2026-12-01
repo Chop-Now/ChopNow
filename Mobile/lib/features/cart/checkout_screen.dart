@@ -117,8 +117,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     final signature = _signature(items);
     setState(() => _quoteLoading = true);
     try {
-      final details =
-          _deliveryType == 'delivery' ? _deliveryDetails(withPhone: false) : null;
+      final details = _deliveryType == 'delivery'
+          ? _deliveryDetails(withPhone: false)
+          : null;
       final response = await ApiClient.instance.post(
         AppEndpoints.ordersQuote,
         data: {
@@ -144,7 +145,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         _quoteError = _errorText(e);
       });
     } finally {
-      if (mounted && signature == _quotedFor) setState(() => _quoteLoading = false);
+      if (mounted && signature == _quotedFor) {
+        setState(() => _quoteLoading = false);
+      }
     }
   }
 
@@ -157,7 +160,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     Map<String, dynamic>? deliveryDetails;
     if (_deliveryType == 'delivery') {
       final addr = _selectedAddress();
-      if (addr == null) throw Exception('Please add or select a delivery address.');
+      if (addr == null) {
+        throw Exception('Please add or select a delivery address.');
+      }
       // A real map spot and a number the rider can call: the courier prices and
       // books for exactly this, so neither may be guessed.
       final spotIssue = deliverySpotProblem(addr.coordinates);
@@ -166,7 +171,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       if (phoneIssue != null) throw Exception(phoneIssue);
       deliveryDetails = _deliveryDetails(withPhone: true);
       if (deliveryDetails == null) {
-        throw Exception('Please choose a delivery address with a map location.');
+        throw Exception(
+            'Please choose a delivery address with a map location.');
       }
     }
 
@@ -280,8 +286,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     final user = ref.watch(currentUserProvider);
     final addresses = user?.addresses ?? const <UserAddress>[];
     if (_selectedAddressId == null && addresses.isNotEmpty) {
-      _selectedAddressId =
-          addresses.firstWhere((a) => a.isDefault, orElse: () => addresses.first).id;
+      _selectedAddressId = addresses
+          .firstWhere((a) => a.isDefault, orElse: () => addresses.first)
+          .id;
     }
 
     final signature = _signature(cartItems);
@@ -327,7 +334,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       blocker = 'Your cart is empty.';
     } else if (delivery && selectedAddr == null) {
       blocker = 'Add a delivery address to continue.';
-    } else if (delivery && deliverySpotProblem(selectedAddr?.coordinates) != null) {
+    } else if (delivery &&
+        deliverySpotProblem(selectedAddr?.coordinates) != null) {
       blocker = 'Choose an address that has a map location.';
     } else if (delivery && phoneProblem != null) {
       blocker = 'Add a phone number the rider can call.';
@@ -336,8 +344,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     }
 
     final methods = <_Method>[
-      const _Method('momo', 'MTN Mobile Money', 'Pay securely with MoMo', Symbols.smartphone),
-      const _Method('airtel', 'Airtel Money', 'Pay securely with Airtel', Symbols.account_balance_wallet),
+      const _Method('momo', 'MTN Mobile Money', 'Pay securely with MoMo',
+          Symbols.smartphone),
+      const _Method('airtel', 'Airtel Money', 'Pay securely with Airtel',
+          Symbols.account_balance_wallet),
       if (cashEnabled)
         _Method(
           'cash',
@@ -355,12 +365,17 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       backgroundColor: CnColors.surface,
       body: Column(
         children: [
-          _Header(onBack: () => context.canPop() ? context.pop() : context.go('/cart')),
+          _Header(
+              onBack: () =>
+                  context.canPop() ? context.pop() : context.go('/cart')),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(CnSpace.margin - 4, 20, CnSpace.margin - 4, 24),
+              padding: const EdgeInsets.fromLTRB(
+                  CnSpace.margin - 4, 20, CnSpace.margin - 4, 24),
               children: [
-                Text('PAYMENT', style: CnText.antonCustom(size: 44, line: 44, color: CnColors.primaryContainer)),
+                Text('PAYMENT',
+                    style: CnText.antonCustom(
+                        size: 44, line: 44, color: CnColors.primaryContainer)),
                 const SizedBox(height: CnSpace.md),
                 if (delivery) ...[
                   _DeliveryCard(
@@ -382,14 +397,17 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                   vendors: vendors,
                   totals: totals,
                   options: options,
-                  loading: _quoteLoading || (_quote == null && _quoteError == null),
+                  loading:
+                      _quoteLoading || (_quote == null && _quoteError == null),
                   error: _quoteError,
                   delivery: delivery,
                   courierPricing: delivery && selectedAddr != null,
                   onRetry: () => _refreshQuote(cartItems),
                 ),
                 const SizedBox(height: CnSpace.lg),
-                Text('PAYMENT METHOD', style: CnText.antonCustom(size: 24, line: 26, color: CnColors.primaryContainer)),
+                Text('PAYMENT METHOD',
+                    style: CnText.antonCustom(
+                        size: 24, line: 26, color: CnColors.primaryContainer)),
                 const SizedBox(height: 12),
                 for (final m in methods) ...[
                   _MethodCard(
@@ -435,8 +453,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     final fee = (totals['deliveryFee'] as num?) ?? 0;
     return [
       SummaryLine('Subtotal', formatRwf((totals['subtotal'] as num?) ?? 0)),
-      if (delivery) SummaryLine('Delivery fee', fee == 0 ? 'Free' : formatRwf(fee)),
-      if (tax > 0) SummaryLine(options?['taxLabel']?.toString() ?? 'Tax', formatRwf(tax)),
+      if (delivery)
+        SummaryLine('Delivery fee', fee == 0 ? 'Free' : formatRwf(fee)),
+      if (tax > 0)
+        SummaryLine(options?['taxLabel']?.toString() ?? 'Tax', formatRwf(tax)),
     ];
   }
 }
@@ -506,7 +526,10 @@ class _SummaryCard extends StatelessWidget {
           children: [
             Expanded(
               flex: 2,
-              child: Text(label, style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
+              child: Text(label,
+                  style: CnText.bodyMd.copyWith(
+                      color: CnColors.onSurfaceVariant,
+                      fontWeight: FontWeight.w400)),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -514,7 +537,8 @@ class _SummaryCard extends StatelessWidget {
               child: Text(
                 value,
                 textAlign: TextAlign.end,
-                style: CnText.bodySemibold.copyWith(color: valueColor ?? CnColors.onSurface),
+                style: CnText.bodySemibold
+                    .copyWith(color: valueColor ?? CnColors.onSurface),
               ),
             ),
           ],
@@ -529,9 +553,15 @@ class _SummaryCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(child: Text('ORDER SUMMARY', style: CnText.antonCustom(size: 24, line: 26, color: CnColors.primaryContainer))),
+              Expanded(
+                  child: Text('ORDER SUMMARY',
+                      style: CnText.antonCustom(
+                          size: 24,
+                          line: 26,
+                          color: CnColors.primaryContainer))),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                 decoration: BoxDecoration(
                   color: CnColors.surfaceContainer,
                   borderRadius: BorderRadius.circular(CnRadius.full),
@@ -547,14 +577,16 @@ class _SummaryCard extends StatelessWidget {
           if (error != null) ...[
             CnBanner.error(error!),
             const SizedBox(height: 8),
-            CnInlineLink(label: 'Try again', style: CnText.labelLg, onTap: onRetry),
+            CnInlineLink(
+                label: 'Try again', style: CnText.labelLg, onTap: onRetry),
           ] else if (loading || totals == null)
             Row(
               children: [
                 const SizedBox(
                   width: 18,
                   height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: CnColors.primary),
+                  child: CircularProgressIndicator(
+                      strokeWidth: 2, color: CnColors.primary),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -562,7 +594,9 @@ class _SummaryCard extends StatelessWidget {
                     courierPricing
                         ? 'Getting your delivery price from our courier. This can take up to a minute...'
                         : 'Calculating your total...',
-                    style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
+                    style: CnText.bodyMd.copyWith(
+                        color: CnColors.onSurfaceVariant,
+                        fontWeight: FontWeight.w400),
                   ),
                 ),
               ],
@@ -587,7 +621,8 @@ class _SummaryCard extends StatelessWidget {
       final c = (raw as Map)['courier'];
       if (c is Map) {
         if (c['distanceKm'] is num) {
-          courier.add('About ${(c['distanceKm'] as num).toStringAsFixed(1)} km');
+          courier
+              .add('About ${(c['distanceKm'] as num).toStringAsFixed(1)} km');
         }
         if (c['estMinutes'] is num) {
           courier.add('around ${(c['estMinutes'] as num).round()} min');
@@ -601,7 +636,8 @@ class _SummaryCard extends StatelessWidget {
         for (final raw in vendors) ...[
           Builder(builder: (_) {
             final v = Map<String, dynamic>.from(raw as Map);
-            final name = ((v['business'] as Map?)?['name'] ?? 'Vendor').toString();
+            final name =
+                ((v['business'] as Map?)?['name'] ?? 'Vendor').toString();
             final items = (v['items'] as List?) ?? const [];
             return Padding(
               padding: const EdgeInsets.only(bottom: 10),
@@ -610,10 +646,13 @@ class _SummaryCard extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      const Icon(Symbols.storefront, size: 16, color: CnColors.primary),
+                      const Icon(Symbols.storefront,
+                          size: 16, color: CnColors.primary),
                       const SizedBox(width: 6),
                       Expanded(
-                        child: Text(name, style: CnText.labelMd.copyWith(color: CnColors.primary)),
+                        child: Text(name,
+                            style: CnText.labelMd
+                                .copyWith(color: CnColors.primary)),
                       ),
                     ],
                   ),
@@ -623,7 +662,9 @@ class _SummaryCard extends StatelessWidget {
                       padding: const EdgeInsets.only(left: 22, top: 2),
                       child: Text(
                         '${(item as Map)['title']} × ${item['quantity']}  •  ${formatRwf((item['subtotal'] as num?) ?? 0)}',
-                        style: CnText.labelSm.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
+                        style: CnText.labelSm.copyWith(
+                            color: CnColors.onSurfaceVariant,
+                            fontWeight: FontWeight.w400),
                       ),
                     ),
                 ],
@@ -634,15 +675,21 @@ class _SummaryCard extends StatelessWidget {
       _line('Subtotal', formatRwf((t['subtotal'] as num?) ?? 0)),
       if (delivery) ...[
         _line(
-          vendors.length > 1 ? 'Delivery fee (${vendors.length} vendors)' : 'Delivery fee',
-          needsLocation ? 'Choose your address' : (fee == 0 ? 'Free' : formatRwf(fee)),
+          vendors.length > 1
+              ? 'Delivery fee (${vendors.length} vendors)'
+              : 'Delivery fee',
+          needsLocation
+              ? 'Choose your address'
+              : (fee == 0 ? 'Free' : formatRwf(fee)),
         ),
         if (courier.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: Text(
               courier.join(' · '),
-              style: CnText.labelSm.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
+              style: CnText.labelSm.copyWith(
+                  color: CnColors.onSurfaceVariant,
+                  fontWeight: FontWeight.w400),
             ),
           ),
       ],
@@ -655,8 +702,11 @@ class _SummaryCard extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Expanded(child: Text('Total', style: CnText.titleSm.copyWith(color: CnColors.primary))),
-            Text(formatRwf((t['total'] as num?) ?? 0), style: CnText.priceDisplay.copyWith(color: CnColors.primary)),
+            Expanded(
+                child: Text('Total',
+                    style: CnText.titleSm.copyWith(color: CnColors.primary))),
+            Text(formatRwf((t['total'] as num?) ?? 0),
+                style: CnText.priceDisplay.copyWith(color: CnColors.primary)),
           ],
         ),
       ),
@@ -666,7 +716,8 @@ class _SummaryCard extends StatelessWidget {
           child: Text(
             'One payment covers all ${vendors.length} vendors. Each vendor '
             'prepares and hands over their part separately.',
-            style: CnText.labelSm.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
+            style: CnText.labelSm.copyWith(
+                color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
           ),
         ),
     ];
@@ -700,9 +751,15 @@ class _DeliveryCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Symbols.location_on, size: 22, color: CnColors.secondary),
+              const Icon(Symbols.location_on,
+                  size: 22, color: CnColors.secondary),
               const SizedBox(width: 8),
-              Expanded(child: Text('DELIVERY DETAILS', style: CnText.antonCustom(size: 24, line: 26, color: CnColors.primaryContainer))),
+              Expanded(
+                  child: Text('DELIVERY DETAILS',
+                      style: CnText.antonCustom(
+                          size: 24,
+                          line: 26,
+                          color: CnColors.primaryContainer))),
               CnInlineLink(
                 label: addresses.isEmpty ? 'Add address' : 'Add another',
                 color: CnColors.secondary,
@@ -715,7 +772,9 @@ class _DeliveryCard extends StatelessWidget {
           if (addresses.isEmpty)
             Text(
               'No addresses saved yet. Add a delivery address to continue.',
-              style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
+              style: CnText.bodyMd.copyWith(
+                  color: CnColors.onSurfaceVariant,
+                  fontWeight: FontWeight.w400),
             ),
           for (final a in addresses) ...[
             Builder(builder: (_) {
@@ -736,36 +795,54 @@ class _DeliveryCard extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: CnColors.surfaceContainerLow,
                       borderRadius: BorderRadius.circular(CnRadius.base),
-                      border: sel ? Border.all(color: CnColors.primary, width: 2) : null,
+                      border: sel
+                          ? Border.all(color: CnColors.primary, width: 2)
+                          : null,
                     ),
                     child: Row(
                       children: [
                         Container(
                           width: 32,
                           height: 32,
-                          decoration: const BoxDecoration(color: CnColors.surfaceContainer, shape: BoxShape.circle),
-                          child: Icon(a.label.toLowerCase() == 'work' ? Symbols.work : Symbols.home, size: 18, color: CnColors.onSurface),
+                          decoration: const BoxDecoration(
+                              color: CnColors.surfaceContainer,
+                              shape: BoxShape.circle),
+                          child: Icon(
+                              a.label.toLowerCase() == 'work'
+                                  ? Symbols.work
+                                  : Symbols.home,
+                              size: 18,
+                              color: CnColors.onSurface),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(a.label, style: CnText.bodySemibold.copyWith(color: CnColors.onSurface)),
+                              Text(a.label,
+                                  style: CnText.bodySemibold
+                                      .copyWith(color: CnColors.onSurface)),
                               Text(
-                                a.street + (a.city != null ? ', ${a.city}' : ''),
-                                style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
+                                a.street +
+                                    (a.city != null ? ', ${a.city}' : ''),
+                                style: CnText.bodyMd.copyWith(
+                                    color: CnColors.onSurfaceVariant,
+                                    fontWeight: FontWeight.w400),
                               ),
                               if (problem != null)
                                 Padding(
                                   padding: const EdgeInsets.only(top: 4),
-                                  child: Text(problem, style: CnText.labelSm.copyWith(color: CnColors.orange)),
+                                  child: Text(problem,
+                                      style: CnText.labelSm
+                                          .copyWith(color: CnColors.orange)),
                                 ),
                             ],
                           ),
                         ),
                         Icon(
-                          sel ? Symbols.check_circle : Symbols.radio_button_unchecked,
+                          sel
+                              ? Symbols.check_circle
+                              : Symbols.radio_button_unchecked,
                           size: 22,
                           fill: sel ? 1 : 0,
                           color: sel ? CnColors.primary : CnColors.outline,
@@ -778,7 +855,8 @@ class _DeliveryCard extends StatelessWidget {
             }),
           ],
           const SizedBox(height: 8),
-          Text('Phone the rider can call', style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant)),
+          Text('Phone the rider can call',
+              style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant)),
           const SizedBox(height: 6),
           CnPhoneInput(
             controller: phone,
@@ -789,7 +867,8 @@ class _DeliveryCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             'Our courier rider will call this number when they arrive.',
-            style: CnText.labelSm.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
+            style: CnText.labelSm.copyWith(
+                color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
           ),
         ],
       ),
@@ -798,7 +877,8 @@ class _DeliveryCard extends StatelessWidget {
 }
 
 class _MethodCard extends StatelessWidget {
-  const _MethodCard({required this.method, required this.selected, required this.onTap});
+  const _MethodCard(
+      {required this.method, required this.selected, required this.onTap});
 
   final _Method method;
   final bool selected;
@@ -825,7 +905,9 @@ class _MethodCard extends StatelessWidget {
             // Always a 2px border so choosing a card does not nudge its
             // contents.
             border: Border.all(
-              color: selected ? CnColors.primaryContainer : CnColors.outlineVariant,
+              color: selected
+                  ? CnColors.primaryContainer
+                  : CnColors.outlineVariant,
               width: selected ? 2 : 1,
             ),
           ),
@@ -853,10 +935,13 @@ class _MethodCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(method.title, style: CnText.titleSm.copyWith(color: CnColors.primaryContainer)),
+                    Text(method.title,
+                        style: CnText.titleSm
+                            .copyWith(color: CnColors.primaryContainer)),
                     Text(
                       method.subtitle,
-                      style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
+                      style: CnText.bodyMd
+                          .copyWith(color: CnColors.onSurfaceVariant),
                     ),
                   ],
                 ),
@@ -869,7 +954,9 @@ class _MethodCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: selected ? CnColors.primaryContainer : CnColors.outlineVariant,
+                    color: selected
+                        ? CnColors.primaryContainer
+                        : CnColors.outlineVariant,
                     width: 2,
                   ),
                 ),
@@ -917,7 +1004,8 @@ class _PayBar extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(CnSpace.margin, 16, CnSpace.margin, 16),
+          padding:
+              const EdgeInsets.fromLTRB(CnSpace.margin, 16, CnSpace.margin, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -927,7 +1015,8 @@ class _PayBar extends StatelessWidget {
                   child: Text(
                     blocker!,
                     textAlign: TextAlign.center,
-                    style: CnText.labelMd.copyWith(color: CnColors.tertiaryContainer),
+                    style: CnText.labelMd
+                        .copyWith(color: CnColors.tertiaryContainer),
                   ),
                 ),
               CnButton.cta(
