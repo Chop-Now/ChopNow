@@ -422,6 +422,9 @@ class _PickupPassCardState extends State<PickupPassCard> {
     final order = widget.order;
     final address = order.shopAddress;
     return OrderCard(
+      color: CnColors.primaryContainer,
+      radius: CnRadius.lg,
+      shadow: const [],
       padding: const EdgeInsets.all(CnSpace.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -429,20 +432,20 @@ class _PickupPassCardState extends State<PickupPassCard> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             decoration: BoxDecoration(
-              color: CnColors.surfaceContainerHigh,
+              color: CnColors.secondaryContainer,
               borderRadius: BorderRadius.circular(CnRadius.full),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Symbols.qr_code_scanner, size: 16, color: CnColors.primary),
+                const Icon(Symbols.qr_code_scanner, size: 16, color: CnColors.primaryContainer),
                 const SizedBox(width: 6),
                 Flexible(
                   child: Text(
                     'Verification Pass • Order ${order.reference}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: CnText.labelMd.copyWith(color: CnColors.primary),
+                    style: CnText.labelMd.copyWith(color: CnColors.primaryContainer),
                   ),
                 ),
               ],
@@ -450,10 +453,10 @@ class _PickupPassCardState extends State<PickupPassCard> {
           ),
           const SizedBox(height: 16),
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: CnColors.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(CnRadius.base),
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(CnRadius.md),
             ),
             child: Semantics(
               label: 'QR code for pickup code ${widget.code}',
@@ -479,7 +482,7 @@ class _PickupPassCardState extends State<PickupPassCard> {
           ),
           const SizedBox(height: 16),
           Text('PICKUP CODE',
-              style: CnText.labelSm.copyWith(color: CnColors.onSurfaceVariant)),
+              style: CnText.labelSm.copyWith(color: CnColors.secondaryContainer)),
           const SizedBox(height: 4),
           Semantics(
             button: true,
@@ -492,9 +495,8 @@ class _PickupPassCardState extends State<PickupPassCard> {
               child: Container(
                 constraints: const BoxConstraints(minHeight: 44),
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                decoration: BoxDecoration(
-                  color: CnColors.surfaceContainer,
-                  borderRadius: BorderRadius.circular(CnRadius.full),
+                decoration: const BoxDecoration(
+                  color: Colors.transparent,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -505,14 +507,14 @@ class _PickupPassCardState extends State<PickupPassCard> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: CnText.displayMd.copyWith(
-                          color: CnColors.primary,
+                          color: CnColors.secondaryContainer,
                           letterSpacing: 3,
                         ),
                       ),
                     ),
                     const SizedBox(width: 12),
                     const Icon(Symbols.content_copy,
-                        size: 20, color: CnColors.onSurfaceVariant),
+                        size: 20, color: CnColors.secondaryContainer),
                   ],
                 ),
               ),
@@ -526,14 +528,14 @@ class _PickupPassCardState extends State<PickupPassCard> {
               child: Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text('Code copied to clipboard!',
-                    style: CnText.labelSm.copyWith(color: CnColors.secondary)),
+                    style: CnText.labelSm.copyWith(color: CnColors.secondaryContainer)),
               ),
             ),
           ),
           const SizedBox(height: 12),
           Text.rich(
             TextSpan(
-              style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
+              style: CnText.bodyMd.copyWith(color: CnColors.inverseOnSurface),
               children: [
                 TextSpan(
                     text:
@@ -542,7 +544,7 @@ class _PickupPassCardState extends State<PickupPassCard> {
                   const TextSpan(text: '\n'),
                   TextSpan(
                     text: address,
-                    style: CnText.bodySemibold.copyWith(color: CnColors.onSurface),
+                    style: CnText.bodySemibold.copyWith(color: Colors.white),
                   ),
                 ],
               ],
