@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/api/api_exception.dart';
 import '../../core/providers/auth_provider.dart';
@@ -142,7 +141,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
             child: ListView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.fromLTRB(
-                  CnSpace.margin, CnSpace.lg, CnSpace.margin, CnSpace.xl),
+                  CnSpace.margin - 4, 18, CnSpace.margin - 4, CnSpace.xl),
               children: _codeStep ? _codeBody() : _formBody(),
             ),
           ),
@@ -155,16 +154,34 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
     final pw = _new.text;
     final score = PasswordRules.strength(pw);
     return [
-      Text('CHANGE PASSWORD',
-          style:
-              CnText.displayMd.copyWith(color: CnColors.primary, height: 1.2)),
-      const SizedBox(height: CnSpace.sm),
-      Text(
-        'Create a new strong password for your ChopNow account. For your '
-        'security, please enter your current password to confirm the change.',
-        style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
+      Semantics(
+        header: true,
+        child: Text('CHANGE PASSWORD',
+            style: CnText.antonCustom(
+                size: 50, line: 52, color: CnColors.primaryContainer)),
       ),
-      const SizedBox(height: CnSpace.lg),
+      const SizedBox(height: 14),
+      Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(CnRadius.xl),
+          border: Border.all(color: CnColors.hairline),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: _formFields(pw, score),
+        ),
+      ),
+    ];
+  }
+
+  List<Widget> _formFields(String pw, int score) {
+    return [
+      Text('STEP 1',
+          style: CnText.monoCustom(
+              size: 11, line: 16, tracking: 0.2, color: CnColors.onSurfaceVariant)),
+      const SizedBox(height: 6),
       CnTextField(
         label: 'Current password',
         controller: _current,
@@ -172,7 +189,6 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
         style: CnFieldStyle.pill,
         height: 56,
         horizontalPadding: 16,
-        leadingIcon: Symbols.lock,
         password: true,
         textInputAction: TextInputAction.next,
         autofillHints: const [AutofillHints.password],
@@ -186,7 +202,6 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
         style: CnFieldStyle.pill,
         height: 56,
         horizontalPadding: 16,
-        leadingIcon: Symbols.lock,
         password: true,
         textInputAction: TextInputAction.next,
         autofillHints: const [AutofillHints.newPassword],
@@ -233,7 +248,6 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
         style: CnFieldStyle.pill,
         height: 56,
         horizontalPadding: 16,
-        leadingIcon: Symbols.lock_reset,
         password: true,
         textInputAction: TextInputAction.done,
         autofillHints: const [AutofillHints.newPassword],
@@ -252,38 +266,27 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
         CnBanner.error(_problem!),
       ],
       const SizedBox(height: CnSpace.lg),
-      CnButton.cta(
+      CnButton.dark(
         label: 'Update password',
         loading: _busy,
         onPressed: (_busy || !_formReady) ? null : _sendCode,
-        textStyle: CnText.labelLg,
       ),
-      const SizedBox(height: CnSpace.md),
-      Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(Symbols.shield,
-              size: 16, color: CnColors.onSurfaceVariant),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(
-              "Next, we'll email you a 6-digit code to confirm it's you.",
-              textAlign: TextAlign.center,
-              style: CnText.labelMd.copyWith(
-                  color: CnColors.onSurfaceVariant,
-                  fontWeight: FontWeight.w400),
-            ),
-          ),
-        ],
+      const SizedBox(height: 10),
+      Text(
+        "Next, we'll email you a 6-digit code to confirm it's you.",
+        style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
       ),
     ];
   }
 
   List<Widget> _codeBody() {
     return [
-      Text('CHECK YOUR EMAIL',
-          style:
-              CnText.displayMd.copyWith(color: CnColors.primary, height: 1.2)),
+      Semantics(
+        header: true,
+        child: Text('CHECK YOUR EMAIL',
+            style: CnText.antonCustom(
+                size: 50, line: 52, color: CnColors.primaryContainer)),
+      ),
       const SizedBox(height: CnSpace.sm),
       Text.rich(
         TextSpan(
