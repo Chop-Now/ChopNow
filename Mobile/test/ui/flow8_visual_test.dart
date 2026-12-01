@@ -207,7 +207,7 @@ void main() {
   snap('13_terms_of_service', const Size(390, 1600), () => LegalScreen.terms(), signedIn: false);
   snap('14_sell_surplus', const Size(390, 2000), () => const SellSurplusScreen(), signedIn: false);
 
-  final withAddresses = AppUser(
+  const withAddresses = AppUser(
     id: 'u1',
     firstName: 'Aline',
     lastName: 'Mugisha',

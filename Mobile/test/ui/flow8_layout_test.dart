@@ -199,7 +199,7 @@ final _cases = <_Case>[
         const AddressesScreen(),
         s,
         z,
-        user: AppUser(
+        user: const AppUser(
           id: 'u1',
           firstName: 'Aline',
           lastName: 'Mugisha',
@@ -227,7 +227,7 @@ final _cases = <_Case>[
         const AddressesScreen(),
         s,
         z,
-        user: AppUser(
+        user: const AppUser(
           id: 'u1',
           firstName: 'Aline',
           lastName: 'Mugisha',
