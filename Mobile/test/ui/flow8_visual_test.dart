@@ -27,6 +27,7 @@ import '../helpers/impact_kit.dart';
 import '../helpers/load_fonts.dart';
 import '../helpers/orders_host.dart';
 import '../helpers/orders_kit.dart';
+import '../helpers/precache.dart';
 
 /// Pictures of the flow 8 screens (notifications, profile, account, help,
 /// legal, sell), to put next to the Stitch designs.
@@ -133,6 +134,7 @@ void main() {
         await tester.pump();
       }
       await settle(tester);
+      await precacheBrandImages(tester);
       await act?.call(tester);
       await settle(tester);
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/flow8_$name.png'));
