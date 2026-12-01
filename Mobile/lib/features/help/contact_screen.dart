@@ -173,18 +173,58 @@ class _ContactScreenState extends ConsumerState<ContactScreen> {
             child: ListView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.fromLTRB(
-                  CnSpace.margin, CnSpace.lg, CnSpace.margin, CnSpace.xl),
+                  CnSpace.margin - 4, 18, CnSpace.margin - 4, CnSpace.xl),
               children: [
-                Text('CONTACT US',
-                    style: CnText.displayMd
-                        .copyWith(color: CnColors.primary, height: 1.2)),
-                const SizedBox(height: CnSpace.sm),
-                Text(
-                  'Have a question, feedback, or need help with your order? '
-                  'Send us a message. We will reply by email.',
-                  style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
+                Text('WE READ EVERY MESSAGE',
+                    style: CnText.monoCustom(
+                        size: 11,
+                        line: 16,
+                        tracking: 0.2,
+                        color: CnColors.tertiaryContainer)),
+                const SizedBox(height: 6),
+                Semantics(
+                  header: true,
+                  child: Text('CONTACT US',
+                      style: CnText.antonCustom(
+                          size: 50, line: 52, color: CnColors.primaryContainer)),
                 ),
-                const SizedBox(height: CnSpace.lg),
+                const SizedBox(height: CnSpace.md),
+                Text('Subject / Topic',
+                    style: CnText.titleSm.copyWith(color: CnColors.primaryContainer)),
+                const SizedBox(height: 8),
+                Semantics(
+                  button: true,
+                  label: 'Subject, $_topic',
+                  excludeSemantics: true,
+                  onTap: _chooseTopic,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: _chooseTopic,
+                    child: Container(
+                      constraints: const BoxConstraints(minHeight: 56),
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(CnRadius.md),
+                        border: Border.all(color: CnColors.hairline),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(_topic,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: CnText.bodyMd
+                                    .copyWith(color: CnColors.primaryContainer)),
+                          ),
+                          const Icon(Symbols.expand_more,
+                              size: 24, color: CnColors.primaryContainer),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: CnSpace.md),
                 CnTextField(
                   label: 'Your name',
                   controller: _name,
@@ -192,7 +232,6 @@ class _ContactScreenState extends ConsumerState<ContactScreen> {
                   style: CnFieldStyle.pill,
                   height: 56,
                   horizontalPadding: 16,
-                  leadingIcon: Symbols.person,
                   textInputAction: TextInputAction.next,
                   capitalization: TextCapitalization.words,
                   autofillHints: const [AutofillHints.name],
@@ -207,7 +246,6 @@ class _ContactScreenState extends ConsumerState<ContactScreen> {
                   style: CnFieldStyle.pill,
                   height: 56,
                   horizontalPadding: 16,
-                  leadingIcon: Symbols.mail,
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.email],
@@ -229,48 +267,8 @@ class _ContactScreenState extends ConsumerState<ContactScreen> {
                   style: CnFieldStyle.pill,
                   height: 56,
                   horizontalPadding: 16,
-                  leadingIcon: Symbols.receipt_long,
                   textInputAction: TextInputAction.next,
                   maxLength: 30,
-                ),
-                const SizedBox(height: CnSpace.md),
-                Text('Subject / Topic',
-                    style: CnText.labelMd.copyWith(color: CnColors.primary)),
-                const SizedBox(height: 6),
-                Semantics(
-                  button: true,
-                  label: 'Subject, $_topic',
-                  excludeSemantics: true,
-                  onTap: _chooseTopic,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: _chooseTopic,
-                    child: Container(
-                      constraints: const BoxConstraints(minHeight: 56),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: CnColors.surfaceContainer,
-                        borderRadius: BorderRadius.circular(CnRadius.full),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Symbols.chat_bubble_outline,
-                              size: 20, color: CnColors.onSurfaceVariant),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(_topic,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: CnText.bodyMd
-                                    .copyWith(color: CnColors.onSurface)),
-                          ),
-                          const Icon(Symbols.expand_more,
-                              size: 22, color: CnColors.onSurfaceVariant),
-                        ],
-                      ),
-                    ),
-                  ),
                 ),
                 const SizedBox(height: CnSpace.md),
                 Row(
@@ -294,10 +292,10 @@ class _ContactScreenState extends ConsumerState<ContactScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: CnColors.surfaceContainer,
-                    borderRadius: BorderRadius.circular(CnRadius.base),
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(CnRadius.md),
                     border: errors.message == null
-                        ? null
+                        ? Border.all(color: CnColors.hairline)
                         : Border.all(color: CnColors.orange, width: 2),
                   ),
                   child: TextField(
@@ -355,9 +353,9 @@ class _ContactScreenState extends ConsumerState<ContactScreen> {
                 const SizedBox(height: CnSpace.lg),
                 CnButton.cta(
                   label: 'Send message',
+                  trailing: Symbols.arrow_forward,
                   loading: _busy,
                   onPressed: _busy ? null : _send,
-                  textStyle: CnText.labelLg,
                 ),
                 const SizedBox(height: CnSpace.lg),
                 _SupportCard(
@@ -381,58 +379,31 @@ class _SupportCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AccountCard(
-      color: CnColors.surfaceContainerLow,
+    if (email == null && phone == null) return const SizedBox.shrink();
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(CnRadius.lg),
+        border: Border.all(color: CnColors.hairline),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: const BoxDecoration(
-                  color: CnColors.primaryFixed,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(Symbols.support_agent,
-                    size: 22, color: CnColors.primaryContainer),
-              ),
-              const SizedBox(width: CnSpace.md - 4),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('ChopNow Support',
-                        style:
-                            CnText.titleSm.copyWith(color: CnColors.primary)),
-                    Text('We will reply by email',
-                        style: CnText.labelMd.copyWith(
-                            color: CnColors.onSurfaceVariant,
-                            fontWeight: FontWeight.w400)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          if (email != null) ...[
-            const SizedBox(height: CnSpace.sm),
+          if (email != null)
             _Line(
-              icon: Symbols.alternate_email,
               label: 'Support email',
               value: email!,
               onTap: () => AppLinks.open('mailto:$email'),
             ),
-          ],
-          if (phone != null) ...[
-            const SizedBox(height: 2),
+          if (email != null && phone != null) const SizedBox(height: 10),
+          if (phone != null)
             _Line(
-              icon: Symbols.phone_in_talk,
               label: 'Phone',
               value: phone!,
               onTap: () => AppLinks.open('tel:${phone!.replaceAll(' ', '')}'),
             ),
-          ],
         ],
       ),
     );
@@ -440,14 +411,8 @@ class _SupportCard extends StatelessWidget {
 }
 
 class _Line extends StatelessWidget {
-  const _Line({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.onTap,
-  });
+  const _Line({required this.label, required this.value, required this.onTap});
 
-  final IconData icon;
   final String label;
   final String value;
   final VoidCallback onTap;
@@ -464,22 +429,18 @@ class _Line extends StatelessWidget {
         onTap: onTap,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 44),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 20, color: CnColors.onSurfaceVariant),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(label,
-                        style: CnText.labelSm
-                            .copyWith(color: CnColors.onSurfaceVariant)),
-                    Text(value,
-                        style: CnText.labelMd.copyWith(color: CnColors.primary)),
-                  ],
-                ),
-              ),
+              Text(label.toUpperCase(),
+                  style: CnText.monoCustom(
+                      size: 11,
+                      line: 16,
+                      tracking: 0.2,
+                      color: CnColors.onSurfaceVariant)),
+              Text(value,
+                  style: CnText.titleSm.copyWith(color: CnColors.primaryContainer)),
             ],
           ),
         ),
