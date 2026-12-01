@@ -51,7 +51,8 @@ class _DeleteAccountDialogState extends ConsumerState<_DeleteAccountDialog> {
       if (mounted) setState(() => _problem = e.message);
     } catch (_) {
       if (mounted) {
-        setState(() => _problem = "We couldn't reach ChopNow. Please try again.");
+        setState(
+            () => _problem = "We couldn't reach ChopNow. Please try again.");
       }
     } finally {
       if (mounted) setState(() => _busy = false);

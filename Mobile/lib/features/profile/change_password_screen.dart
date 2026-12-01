@@ -79,7 +79,8 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
       if (mounted) setState(() => _problem = e.message);
     } catch (_) {
       if (mounted) {
-        setState(() => _problem = "We couldn't reach ChopNow. Please try again.");
+        setState(
+            () => _problem = "We couldn't reach ChopNow. Please try again.");
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -111,7 +112,8 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
     } catch (_) {
       ref.read(loginNoticeProvider.notifier).state = null;
       if (mounted) {
-        setState(() => _problem = "We couldn't reach ChopNow. Please try again.");
+        setState(
+            () => _problem = "We couldn't reach ChopNow. Please try again.");
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -154,7 +156,8 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
     final score = PasswordRules.strength(pw);
     return [
       Text('CHANGE PASSWORD',
-          style: CnText.displayMd.copyWith(color: CnColors.primary, height: 1.2)),
+          style:
+              CnText.displayMd.copyWith(color: CnColors.primary, height: 1.2)),
       const SizedBox(height: CnSpace.sm),
       Text(
         'Create a new strong password for your ChopNow account. For your '
@@ -209,13 +212,16 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
         ),
         child: Column(
           children: [
-            CnRuleRow(text: '8 or more characters', met: PasswordRules.hasLength(pw)),
+            CnRuleRow(
+                text: '8 or more characters', met: PasswordRules.hasLength(pw)),
             const SizedBox(height: CnSpace.sm),
             CnRuleRow(text: 'A number', met: PasswordRules.hasNumber(pw)),
             const SizedBox(height: CnSpace.sm),
-            CnRuleRow(text: 'An uppercase letter', met: PasswordRules.hasUpper(pw)),
+            CnRuleRow(
+                text: 'An uppercase letter', met: PasswordRules.hasUpper(pw)),
             const SizedBox(height: CnSpace.sm),
-            CnRuleRow(text: 'A lowercase letter', met: PasswordRules.hasLower(pw)),
+            CnRuleRow(
+                text: 'A lowercase letter', met: PasswordRules.hasLower(pw)),
           ],
         ),
       ),
@@ -256,7 +262,8 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
       Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Symbols.shield, size: 16, color: CnColors.onSurfaceVariant),
+          const Icon(Symbols.shield,
+              size: 16, color: CnColors.onSurfaceVariant),
           const SizedBox(width: 6),
           Flexible(
             child: Text(
@@ -275,7 +282,8 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
   List<Widget> _codeBody() {
     return [
       Text('CHECK YOUR EMAIL',
-          style: CnText.displayMd.copyWith(color: CnColors.primary, height: 1.2)),
+          style:
+              CnText.displayMd.copyWith(color: CnColors.primary, height: 1.2)),
       const SizedBox(height: CnSpace.sm),
       Text.rich(
         TextSpan(

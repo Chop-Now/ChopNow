@@ -39,7 +39,9 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
         backgroundColor: CnColors.primaryContainer,
         icon: const Icon(Icons.add_location_alt_rounded, color: Colors.white),
         label: const Text('Add Address',
-            style: TextStyle(color: CnColors.surfaceContainerLowest, fontWeight: FontWeight.w700)),
+            style: TextStyle(
+                color: CnColors.surfaceContainerLowest,
+                fontWeight: FontWeight.w700)),
       ),
       body: addresses.isEmpty
           ? Center(
@@ -48,12 +50,18 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.location_on_outlined, size: 48, color: CnColors.outline),
+                    const Icon(Icons.location_on_outlined,
+                        size: 48, color: CnColors.outline),
                     const SizedBox(height: 12),
-                    Text('No addresses yet', textAlign: TextAlign.center, style: CnText.headlineMd.copyWith(color: CnColors.primary)),
+                    Text('No addresses yet',
+                        textAlign: TextAlign.center,
+                        style: CnText.headlineMd
+                            .copyWith(color: CnColors.primary)),
                     const SizedBox(height: 6),
                     Text('Add a delivery address to make checkout faster',
-                        textAlign: TextAlign.center, style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
+                        textAlign: TextAlign.center,
+                        style: CnText.bodyMd
+                            .copyWith(color: CnColors.onSurfaceVariant)),
                   ],
                 ),
               ),
@@ -206,11 +214,26 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
                       ],
                     ),
                     const SizedBox(height: 16),
-                    CnTextField(label: 'Label', controller: labelCtrl, hint: 'Home, Work, Other…', style: CnFieldStyle.card, height: 56),
+                    CnTextField(
+                        label: 'Label',
+                        controller: labelCtrl,
+                        hint: 'Home, Work, Other…',
+                        style: CnFieldStyle.card,
+                        height: 56),
                     const SizedBox(height: 12),
-                    CnTextField(label: 'Street Address', controller: streetCtrl, hint: 'KN 5 Rd, Nyarugenge', style: CnFieldStyle.card, height: 56),
+                    CnTextField(
+                        label: 'Street Address',
+                        controller: streetCtrl,
+                        hint: 'KN 5 Rd, Nyarugenge',
+                        style: CnFieldStyle.card,
+                        height: 56),
                     const SizedBox(height: 12),
-                    CnTextField(label: 'City', controller: cityCtrl, hint: 'Kigali', style: CnFieldStyle.card, height: 56),
+                    CnTextField(
+                        label: 'City',
+                        controller: cityCtrl,
+                        hint: 'Kigali',
+                        style: CnFieldStyle.card,
+                        height: 56),
                     if (error != null) ...[
                       const SizedBox(height: 8),
                       Text(error!,
@@ -340,7 +363,9 @@ class _AddressCard extends StatelessWidget {
         color: CnColors.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-            color: address.isDefault ? CnColors.primaryContainer : CnColors.outlineVariant,
+            color: address.isDefault
+                ? CnColors.primaryContainer
+                : CnColors.outlineVariant,
             width: address.isDefault ? 1.5 : 1),
       ),
       child: Row(

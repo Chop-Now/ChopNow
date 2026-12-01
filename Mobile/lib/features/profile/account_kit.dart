@@ -292,10 +292,9 @@ class ProfileAvatar extends StatelessWidget {
       decoration: BoxDecoration(color: background, shape: BoxShape.circle),
       child: Text(
         initials,
-        style: CnText.custom(
-          size: size * 0.36,
-          line: size * 0.44,
-          weight: FontWeight.w700,
+        style: CnText.antonCustom(
+          size: size * 0.46,
+          line: size * 0.5,
           color: foreground,
         ),
       ),

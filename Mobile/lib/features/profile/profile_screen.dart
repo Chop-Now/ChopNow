@@ -227,7 +227,8 @@ class ProfileScreen extends ConsumerWidget {
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(CnRadius.lg)),
         title: Text('LOG OUT?',
-            style: CnText.antonCustom(size: 26, line: 28, color: CnColors.primaryContainer)),
+            style: CnText.antonCustom(
+                size: 26, line: 28, color: CnColors.primaryContainer)),
         content: Text('You can log back in any time.',
             style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
         actions: [
@@ -258,7 +259,8 @@ class ProfileScreen extends ConsumerWidget {
       backgroundColor: CnColors.surfaceContainerLowest,
       showDragHandle: true,
       shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(CnRadius.lg))),
+          borderRadius:
+              BorderRadius.vertical(top: Radius.circular(CnRadius.lg))),
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
@@ -397,7 +399,8 @@ class _ProfileHeader extends StatelessWidget {
                   background: CnColors.surfaceContainerLow,
                   foreground: CnColors.primaryContainer,
                   shadow: const [],
-                  textStyle: CnText.labelLg.copyWith(fontWeight: FontWeight.w700),
+                  textStyle:
+                      CnText.labelLg.copyWith(fontWeight: FontWeight.w700),
                   onPressed: () => context.push('/profile/edit'),
                 ),
               ],
@@ -431,9 +434,12 @@ class _PromoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fg = dark ? CnColors.onPrimary : CnColors.primary;
-    final muted = dark ? CnColors.onPrimaryContainer : CnColors.onSurfaceVariant;
+    final muted =
+        dark ? CnColors.onPrimaryContainer : CnColors.onSurfaceVariant;
     return AccountCard(
-      color: dark ? CnColors.forest : CnColors.secondaryFixed.withValues(alpha: 0.55),
+      color: dark
+          ? CnColors.forest
+          : CnColors.secondaryFixed.withValues(alpha: 0.55),
       padding: const EdgeInsets.all(CnSpace.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

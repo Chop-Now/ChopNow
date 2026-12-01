@@ -143,8 +143,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         label: 'Push notifications',
                         subtitle: 'Order updates, deals and reminders',
                         value: _push,
-                        onChanged: (v) =>
-                            _toggle('push', v, (x) => setState(() => _push = x)),
+                        onChanged: (v) => _toggle(
+                            'push', v, (x) => setState(() => _push = x)),
                       ),
                       const RowDivider(),
                       _SwitchRow(
@@ -216,8 +216,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text('Delete account',
-                                    style: CnText.titleSm
-                                        .copyWith(color: CnColors.onErrorContainer)),
+                                    style: CnText.titleSm.copyWith(
+                                        color: CnColors.onErrorContainer)),
                                 const SizedBox(height: 2),
                                 Text(
                                   'Permanently delete your ChopNow account and data',

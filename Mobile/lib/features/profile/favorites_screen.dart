@@ -56,7 +56,8 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
                 ? _SignedOut(onLogin: () => context.go('/auth/login'))
                 : RefreshIndicator(
                     color: CnColors.primary,
-                    onRefresh: () async => ref.refresh(favoritesProvider.future),
+                    onRefresh: () async =>
+                        ref.refresh(favoritesProvider.future),
                     child: async.when(
                       loading: () => ListView(
                         padding: const EdgeInsets.all(CnSpace.margin),
@@ -66,12 +67,14 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
                         padding: const EdgeInsets.all(CnSpace.margin),
                         children: [
                           const SizedBox(height: 32),
-                          const Icon(Symbols.cloud_off, size: 48, color: CnColors.outline),
+                          const Icon(Symbols.cloud_off,
+                              size: 48, color: CnColors.outline),
                           const SizedBox(height: 12),
                           Text(
                             'We could not load your favourites',
                             textAlign: TextAlign.center,
-                            style: CnText.headlineMd.copyWith(color: CnColors.primary),
+                            style: CnText.headlineMd
+                                .copyWith(color: CnColors.primary),
                           ),
                           const SizedBox(height: 20),
                           CnButton.cta(
@@ -197,7 +200,10 @@ class _Saved extends ConsumerWidget {
             child: Row(
               children: [
                 for (final c in ['All', ...categories]) ...[
-                  _Chip(label: c, selected: c == selected, onTap: () => onSelect(c)),
+                  _Chip(
+                      label: c,
+                      selected: c == selected,
+                      onTap: () => onSelect(c)),
                   const SizedBox(width: 8),
                 ],
               ],
@@ -229,7 +235,8 @@ class _Saved extends ConsumerWidget {
 }
 
 class _Chip extends StatelessWidget {
-  const _Chip({required this.label, required this.selected, required this.onTap});
+  const _Chip(
+      {required this.label, required this.selected, required this.onTap});
 
   final String label;
   final bool selected;
@@ -290,11 +297,13 @@ class _Empty extends ConsumerWidget {
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(CnSpace.margin, CnSpace.md, CnSpace.margin, 32),
+      padding: const EdgeInsets.fromLTRB(
+          CnSpace.margin, CnSpace.md, CnSpace.margin, 32),
       children: [
         Row(
           children: [
-            Text('FAVOURITES', style: CnText.headlineLg.copyWith(color: CnColors.primary)),
+            Text('FAVOURITES',
+                style: CnText.headlineLg.copyWith(color: CnColors.primary)),
             const SizedBox(width: 12),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -305,11 +314,13 @@ class _Empty extends ConsumerWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Symbols.favorite, size: 14, color: CnColors.tertiary),
+                  const Icon(Symbols.favorite,
+                      size: 14, color: CnColors.tertiary),
                   const SizedBox(width: 6),
                   Text(
                     '0 items',
-                    style: CnText.labelSm.copyWith(color: CnColors.onSurfaceVariant),
+                    style: CnText.labelSm
+                        .copyWith(color: CnColors.onSurfaceVariant),
                   ),
                 ],
               ),
@@ -371,7 +382,8 @@ class _Empty extends ConsumerWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Symbols.eco, size: 16, color: CnColors.onSurfaceVariant),
+                  const Icon(Symbols.eco,
+                      size: 16, color: CnColors.onSurfaceVariant),
                   const SizedBox(width: 6),
                   Flexible(
                     child: Text(
@@ -445,7 +457,8 @@ class _SignedOut extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Symbols.favorite, size: 56, color: CnColors.tertiaryContainer),
+          const Icon(Symbols.favorite,
+              size: 56, color: CnColors.tertiaryContainer),
           const SizedBox(height: 16),
           Text(
             'LOG IN TO SEE YOUR FAVOURITES',

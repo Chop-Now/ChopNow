@@ -79,10 +79,12 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     super.dispose();
   }
 
-  String? get _firstError =>
-      _submitted && _first.text.trim().isEmpty ? 'Please enter your first name.' : null;
-  String? get _lastError =>
-      _submitted && _last.text.trim().isEmpty ? 'Please enter your last name.' : null;
+  String? get _firstError => _submitted && _first.text.trim().isEmpty
+      ? 'Please enter your first name.'
+      : null;
+  String? get _lastError => _submitted && _last.text.trim().isEmpty
+      ? 'Please enter your last name.'
+      : null;
   String? get _phoneError {
     if (!_submitted) return null;
     final t = _phone.text.trim();
@@ -98,7 +100,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       _problem = null;
       _done = null;
     });
-    if (_firstError != null || _lastError != null || _phoneError != null) return;
+    if (_firstError != null || _lastError != null || _phoneError != null) {
+      return;
+    }
     setState(() => _busy = true);
     try {
       final raw = _phone.text.trim();
@@ -113,7 +117,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       if (mounted) setState(() => _problem = e.message);
     } catch (_) {
       if (mounted) {
-        setState(() => _problem = "We couldn't save your changes. Please try again.");
+        setState(() =>
+            _problem = "We couldn't save your changes. Please try again.");
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -126,7 +131,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       backgroundColor: CnColors.surfaceContainerLowest,
       showDragHandle: true,
       shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(CnRadius.lg))),
+          borderRadius:
+              BorderRadius.vertical(top: Radius.circular(CnRadius.lg))),
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
@@ -177,7 +183,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       if (mounted) setState(() => _problem = e.message);
     } catch (_) {
       if (mounted) {
-        setState(() => _problem = "We couldn't upload that photo. Please try again.");
+        setState(() =>
+            _problem = "We couldn't upload that photo. Please try again.");
       }
     } finally {
       if (mounted) setState(() => _photoBusy = false);
@@ -188,7 +195,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   Widget build(BuildContext context) {
     final user = ref.watch(currentUserProvider);
     return Scaffold(
-      backgroundColor: CnColors.surface,
+      backgroundColor: Colors.white,
       body: Column(
         children: [
           const AccountTopBar(title: 'Edit Profile'),
@@ -196,7 +203,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
             child: ListView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.fromLTRB(
-                  CnSpace.margin, CnSpace.lg, CnSpace.margin, CnSpace.xl),
+                  CnSpace.margin - 4, 22, CnSpace.margin - 4, CnSpace.xl),
               children: [
                 Center(
                   child: Stack(
@@ -206,6 +213,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                         initials: initialsOf(user?.firstName, user?.lastName),
                         url: user?.avatar,
                         size: 96,
+                        background: CnColors.secondaryContainer,
+                        foreground: CnColors.primaryContainer,
                       ),
                       if (_photoBusy)
                         const SizedBox(
@@ -217,44 +226,59 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 14),
                 Center(
-                  child: CnButton.text(
-                    label: 'Change photo',
-                    onPressed: _photoBusy ? null : _pickPhoto,
+                  child: IntrinsicWidth(
+                    child: CnButton.outlined(
+                      label: 'Change photo',
+                      leading: Symbols.photo_camera,
+                      height: 48,
+                      expand: false,
+                      onPressed: _photoBusy ? null : _pickPhoto,
+                    ),
                   ),
                 ),
-                const SizedBox(height: CnSpace.md),
-                CnTextField(
-                  label: 'First name',
-                  controller: _first,
-                  hint: 'First name',
-                  style: CnFieldStyle.pill,
-                  height: 56,
-                  horizontalPadding: 16,
-                  textInputAction: TextInputAction.next,
-                  capitalization: TextCapitalization.words,
-                  autofillHints: const [AutofillHints.givenName],
-                  errorText: _firstError,
-                  onChanged: (_) => setState(() {}),
+                const SizedBox(height: 22),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: CnTextField(
+                        label: 'First name',
+                        controller: _first,
+                        hint: 'First name',
+                        style: CnFieldStyle.pill,
+                        height: 56,
+                        horizontalPadding: 16,
+                        textInputAction: TextInputAction.next,
+                        capitalization: TextCapitalization.words,
+                        autofillHints: const [AutofillHints.givenName],
+                        errorText: _firstError,
+                        onChanged: (_) => setState(() {}),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: CnTextField(
+                        label: 'Last name',
+                        controller: _last,
+                        hint: 'Last name',
+                        style: CnFieldStyle.pill,
+                        height: 56,
+                        horizontalPadding: 16,
+                        textInputAction: TextInputAction.next,
+                        capitalization: TextCapitalization.words,
+                        autofillHints: const [AutofillHints.familyName],
+                        errorText: _lastError,
+                        onChanged: (_) => setState(() {}),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: CnSpace.md),
-                CnTextField(
-                  label: 'Last name',
-                  controller: _last,
-                  hint: 'Last name',
-                  style: CnFieldStyle.pill,
-                  height: 56,
-                  horizontalPadding: 16,
-                  textInputAction: TextInputAction.next,
-                  capitalization: TextCapitalization.words,
-                  autofillHints: const [AutofillHints.familyName],
-                  errorText: _lastError,
-                  onChanged: (_) => setState(() {}),
-                ),
-                const SizedBox(height: CnSpace.md),
-                Text('Mobile number (MTN / Airtel)',
-                    style: CnText.labelMd.copyWith(color: CnColors.primary)),
+                Text('Mobile number',
+                    style: CnText.titleSm
+                        .copyWith(color: CnColors.primaryContainer)),
                 const SizedBox(height: 6),
                 CnPhoneInput(
                   controller: _phone,
@@ -264,6 +288,12 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   onChanged: (_) => setState(() {}),
                   onSubmitted: (_) => _busy ? null : _save(),
                 ),
+                Padding(
+                  padding: const EdgeInsets.only(left: 4, top: 6),
+                  child: Text('MTN or Airtel',
+                      style: CnText.bodyMd
+                          .copyWith(color: CnColors.onSurfaceVariant)),
+                ),
                 const SizedBox(height: CnSpace.md),
                 CnTextField(
                   label: 'Email address',
@@ -272,6 +302,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   height: 56,
                   horizontalPadding: 16,
                   leadingIcon: Symbols.lock,
+                  fill: CnColors.surfaceContainerLow,
                   enabled: false,
                 ),
                 Padding(
@@ -294,16 +325,21 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 const SizedBox(height: CnSpace.lg),
                 CnButton.cta(
                   label: 'Save changes',
+                  trailing: Symbols.arrow_forward,
                   loading: _busy,
                   onPressed: (_busy || _photoBusy) ? null : _save,
-                  textStyle: CnText.labelLg,
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 12),
                 Center(
-                  child: CnButton.text(
+                  child: CnInlineLink(
                     label: 'Cancel changes',
-                    onPressed: () =>
-                        context.canPop() ? context.pop() : context.go('/profile'),
+                    style: CnText.bodySemibold.copyWith(
+                      color: CnColors.primaryContainer,
+                      decoration: TextDecoration.underline,
+                    ),
+                    onTap: () => context.canPop()
+                        ? context.pop()
+                        : context.go('/profile'),
                   ),
                 ),
               ],
