@@ -645,7 +645,7 @@ void main() {
 
     testWidgets('asks why, with no reason chosen for the person', (t) async {
       await openCancel(t);
-      expect(find.text('Reason for cancellation'), findsOneWidget);
+      expect(find.text('REASON (OPTIONAL)'), findsOneWidget);
       for (final r in kCancelReasons) {
         expect(find.text(r), findsOneWidget, reason: r);
       }

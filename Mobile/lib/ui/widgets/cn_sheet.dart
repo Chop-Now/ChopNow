@@ -23,6 +23,7 @@ Future<T?> showCnSheet<T>(
   required WidgetBuilder builder,
   bool showClose = true,
   bool dismissible = true,
+  String? eyebrow,
 }) {
   return showModalBottomSheet<T>(
     context: context,
@@ -32,7 +33,12 @@ Future<T?> showCnSheet<T>(
     enableDrag: dismissible,
     backgroundColor: Colors.transparent,
     barrierColor: kCnScrim,
-    builder: (ctx) => CnSheet(title: title, showClose: showClose, child: Builder(builder: builder)),
+    builder: (ctx) => CnSheet(
+      title: title,
+      eyebrow: eyebrow,
+      showClose: showClose,
+      child: Builder(builder: builder),
+    ),
   );
 }
 
@@ -44,8 +50,11 @@ class CnSheet extends StatelessWidget {
     required this.child,
     this.showClose = true,
     this.onClose,
+    this.eyebrow,
   });
 
+  /// Small mono line above the title ("ORDER ACTION").
+  final String? eyebrow;
   final String title;
   final Widget child;
   final bool showClose;
@@ -87,6 +96,18 @@ class CnSheet extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 16),
+                  if (eyebrow != null) ...[
+                    Text(
+                      eyebrow!.toUpperCase(),
+                      style: CnText.monoCustom(
+                        size: 11,
+                        line: 16,
+                        tracking: 0.2,
+                        color: CnColors.tertiaryContainer,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                  ],
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
