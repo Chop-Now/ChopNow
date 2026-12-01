@@ -90,7 +90,11 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       await ApiClient.instance.post(AppEndpoints.reviews, data: {
         'order': widget.orderId,
         'rating': _rating,
-        if (_tags.isNotEmpty) 'tags': kReviewTags.where((t) => _tags.contains(t.id)).map((t) => t.id).toList(),
+        if (_tags.isNotEmpty)
+          'tags': kReviewTags
+              .where((t) => _tags.contains(t.id))
+              .map((t) => t.id)
+              .toList(),
         if (text.isNotEmpty) 'comment': text,
       });
       HapticFeedback.mediumImpact();
@@ -150,7 +154,9 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     final kg = order?.rescuedKg;
     final keyboard = MediaQuery.of(context).viewInsets.bottom;
 
-    final title = delivery ? 'Order delivered successfully' : 'Order picked up successfully';
+    final title = delivery
+        ? 'Order delivered successfully'
+        : 'Order picked up successfully';
     final String sub;
     if (shop == null) {
       sub = 'Thanks for rescuing food with ChopNow.';
@@ -176,123 +182,135 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
             subtitle: sub,
           ),
           Padding(
-            padding: EdgeInsets.fromLTRB(
-                CnSpace.margin - 4, 20, CnSpace.margin - 4, CnSpace.xl + keyboard),
+            padding: EdgeInsets.fromLTRB(CnSpace.margin - 4, 20,
+                CnSpace.margin - 4, CnSpace.xl + keyboard),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-          OrderCard(
-            radius: CnRadius.lg,
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text('How was your order?',
-                    textAlign: TextAlign.center,
-                    style: CnText.headlineMd.copyWith(color: CnColors.primary)),
-                const SizedBox(height: 4),
-                Text('Rate your food quality and rescue experience.',
-                    textAlign: TextAlign.center,
-                    style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
-                const SizedBox(height: 16),
-                _Stars(rating: _rating, onRate: (r) => setState(() => _rating = r)),
-                const SizedBox(height: 8),
-                SizedBox(
-                  height: 20,
-                  child: Text(
-                    _rating == 0
-                        ? 'Tap a star to rate'
-                        : '${_words[_rating - 1]} ($_rating of 5 stars)',
-                    textAlign: TextAlign.center,
-                    style: CnText.labelMd.copyWith(color: CnColors.primary),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Text('HIGHLIGHT WHAT STOOD OUT',
-                    style: CnText.labelSm.copyWith(color: CnColors.onSurfaceVariant)),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final t in kReviewTags)
-                      if (!t.deliveryOnly || delivery)
-                        _TagChip(
-                          label: t.label,
-                          selected: _tags.contains(t.id),
-                          onTap: () => setState(() {
-                            _tags.contains(t.id) ? _tags.remove(t.id) : _tags.add(t.id);
-                          }),
+                OrderCard(
+                  radius: CnRadius.lg,
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text('How was your order?',
+                          textAlign: TextAlign.center,
+                          style: CnText.headlineMd
+                              .copyWith(color: CnColors.primary)),
+                      const SizedBox(height: 4),
+                      Text('Rate your food quality and rescue experience.',
+                          textAlign: TextAlign.center,
+                          style: CnText.bodyMd
+                              .copyWith(color: CnColors.onSurfaceVariant)),
+                      const SizedBox(height: 16),
+                      _Stars(
+                          rating: _rating,
+                          onRate: (r) => setState(() => _rating = r)),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        height: 20,
+                        child: Text(
+                          _rating == 0
+                              ? 'Tap a star to rate'
+                              : '${_words[_rating - 1]} ($_rating of 5 stars)',
+                          textAlign: TextAlign.center,
+                          style:
+                              CnText.labelMd.copyWith(color: CnColors.primary),
                         ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                Text('Tell others about the food and the vendor (optional)',
-                    style: CnText.labelMd.copyWith(color: CnColors.primary)),
-                const SizedBox(height: 8),
-                _CommentBox(
-                  controller: _comment,
-                  hint:
-                      'Share details about taste, temperature, portion size, and ${delivery ? 'delivery' : 'pickup'}...',
-                  onChanged: () => setState(() {}),
-                ),
-              ],
-            ),
-          ),
-          if (kg != null) ...[
-            const SizedBox(height: 16),
-            OrderCard(
-              color: CnColors.primary,
-              child: Row(
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: const BoxDecoration(
-                      color: CnColors.primaryContainer,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(Symbols.eco,
-                        size: 22, fill: 1, color: CnColors.secondaryContainer),
+                      ),
+                      const SizedBox(height: 20),
+                      Text('HIGHLIGHT WHAT STOOD OUT',
+                          style: CnText.labelSm
+                              .copyWith(color: CnColors.onSurfaceVariant)),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final t in kReviewTags)
+                            if (!t.deliveryOnly || delivery)
+                              _TagChip(
+                                label: t.label,
+                                selected: _tags.contains(t.id),
+                                onTap: () => setState(() {
+                                  _tags.contains(t.id)
+                                      ? _tags.remove(t.id)
+                                      : _tags.add(t.id);
+                                }),
+                              ),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+                      Text(
+                          'Tell others about the food and the vendor (optional)',
+                          style:
+                              CnText.labelMd.copyWith(color: CnColors.primary)),
+                      const SizedBox(height: 8),
+                      _CommentBox(
+                        controller: _comment,
+                        hint:
+                            'Share details about taste, temperature, portion size, and ${delivery ? 'delivery' : 'pickup'}...',
+                        onChanged: () => setState(() {}),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                ),
+                if (kg != null) ...[
+                  const SizedBox(height: 16),
+                  OrderCard(
+                    color: CnColors.primary,
+                    child: Row(
                       children: [
-                        Text('RESCUE IMPACT',
-                            style: CnText.labelSm
-                                .copyWith(color: CnColors.primaryFixed)),
-                        Text(
-                          'You rescued ${kgLabel(kg)} of food from waste today!',
-                          style: CnText.bodySemibold
-                              .copyWith(color: CnColors.onPrimary),
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: const BoxDecoration(
+                            color: CnColors.primaryContainer,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Symbols.eco,
+                              size: 22,
+                              fill: 1,
+                              color: CnColors.secondaryContainer),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('RESCUE IMPACT',
+                                  style: CnText.labelSm
+                                      .copyWith(color: CnColors.primaryFixed)),
+                              Text(
+                                'You rescued ${kgLabel(kg)} of food from waste today!',
+                                style: CnText.bodySemibold
+                                    .copyWith(color: CnColors.onPrimary),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
                   ),
                 ],
-              ),
-            ),
-          ],
-          if (_error != null) ...[
-            const SizedBox(height: 16),
-            CnBanner.error(_error!),
-          ],
-          const SizedBox(height: 24),
-          CnButton.filled(
-            label: 'Submit review',
-            height: 56,
-            loading: _busy,
-            shadow: CnShadow.md,
-            onPressed: _rating == 0 || _busy ? null : _submit,
-          ),
-          const SizedBox(height: 8),
-          CnButton.text(
-            label: 'Skip for now',
-            color: CnColors.onSurfaceVariant,
-            onPressed: _busy ? null : _leave,
-          ),
+                if (_error != null) ...[
+                  const SizedBox(height: 16),
+                  CnBanner.error(_error!),
+                ],
+                const SizedBox(height: 24),
+                CnButton.filled(
+                  label: 'Submit review',
+                  height: 56,
+                  loading: _busy,
+                  shadow: CnShadow.md,
+                  onPressed: _rating == 0 || _busy ? null : _submit,
+                ),
+                const SizedBox(height: 8),
+                CnButton.text(
+                  label: 'Skip for now',
+                  color: CnColors.onSurfaceVariant,
+                  onPressed: _busy ? null : _leave,
+                ),
               ],
             ),
           ),
@@ -315,37 +333,37 @@ class _Stars extends StatelessWidget {
     return FittedBox(
       fit: BoxFit.scaleDown,
       child: Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        for (var i = 1; i <= 5; i++)
-          Semantics(
-            button: true,
-            selected: i == rating,
-            label: i == 1 ? '1 star' : '$i stars',
-            excludeSemantics: true,
-            onTap: () => onRate(i),
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () {
-                HapticFeedback.selectionClick();
-                onRate(i);
-              },
-              child: SizedBox(
-                width: 48,
-                height: 48,
-                child: Icon(
-                  Symbols.star,
-                  size: 38,
-                  fill: i <= rating ? 1 : 0,
-                  color: i <= rating
-                      ? CnColors.secondaryContainer
-                      : CnColors.outlineVariant,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          for (var i = 1; i <= 5; i++)
+            Semantics(
+              button: true,
+              selected: i == rating,
+              label: i == 1 ? '1 star' : '$i stars',
+              excludeSemantics: true,
+              onTap: () => onRate(i),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  onRate(i);
+                },
+                child: SizedBox(
+                  width: 48,
+                  height: 48,
+                  child: Icon(
+                    Symbols.star,
+                    size: 38,
+                    fill: i <= rating ? 1 : 0,
+                    color: i <= rating
+                        ? CnColors.secondaryContainer
+                        : CnColors.outlineVariant,
+                  ),
                 ),
               ),
             ),
-          ),
-      ],
-    ),
+        ],
+      ),
     );
   }
 }
@@ -393,14 +411,15 @@ class _CommentBox extends StatelessWidget {
               focusedErrorBorder: InputBorder.none,
               filled: false,
               hintText: hint,
-              hintStyle: CnText.bodyMd
-                  .copyWith(color: CnColors.onSurfaceVariant.withValues(alpha: 0.7)),
+              hintStyle: CnText.bodyMd.copyWith(
+                  color: CnColors.onSurfaceVariant.withValues(alpha: 0.7)),
             ),
           ),
           Align(
             alignment: Alignment.centerRight,
             child: Text('${controller.text.characters.length}/500',
-                style: CnText.labelSm.copyWith(color: CnColors.onSurfaceVariant)),
+                style:
+                    CnText.labelSm.copyWith(color: CnColors.onSurfaceVariant)),
           ),
         ],
       ),
@@ -409,7 +428,8 @@ class _CommentBox extends StatelessWidget {
 }
 
 class _TagChip extends StatelessWidget {
-  const _TagChip({required this.label, required this.selected, required this.onTap});
+  const _TagChip(
+      {required this.label, required this.selected, required this.onTap});
 
   final String label;
   final bool selected;
@@ -425,20 +445,26 @@ class _TagChip extends StatelessWidget {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onTap,
-          child: Container(
+          child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 44),
-            alignment: Alignment.center,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 150),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              decoration: BoxDecoration(
-                color: selected ? CnColors.primary : CnColors.surfaceContainer,
-                borderRadius: BorderRadius.circular(CnRadius.full),
-              ),
-              child: Text(
-                label,
-                style: CnText.labelMd.copyWith(
-                  color: selected ? CnColors.secondaryContainer : CnColors.onSurfaceVariant,
+            child: Center(
+              widthFactor: 1,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(
+                  color:
+                      selected ? CnColors.primary : CnColors.surfaceContainer,
+                  borderRadius: BorderRadius.circular(CnRadius.full),
+                ),
+                child: Text(
+                  label,
+                  style: CnText.labelMd.copyWith(
+                    color: selected
+                        ? CnColors.secondaryContainer
+                        : CnColors.onSurfaceVariant,
+                  ),
                 ),
               ),
             ),
