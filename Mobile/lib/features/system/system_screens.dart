@@ -4,19 +4,36 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../ui/cn_tokens.dart';
 import '../../ui/widgets/cn_banner.dart';
 import '../../ui/widgets/cn_button.dart';
+import '../../ui/widgets/cn_logo.dart';
+import '../../ui/widgets/cn_rings.dart';
 import '../../ui/widgets/cn_text_field.dart';
 
-/// The calm full-screen states of Stitch flow 11: offline, not found, an
-/// error, maintenance, update, session ended, and the location and
+/// The calm full-screen states of flow 11 (design K1-K8, B9): offline, not
+/// found, an error, maintenance, update, session ended, and the location and
 /// notification primers. Each is a plain widget that takes its actions, so
 /// the same screen serves the app gate, a route, or a test.
 
-/// The common layout: art on top, a title and a line, then the buttons.
+/// Which colour a system page is drawn in (read by [SystemArt] and buttons).
+class _SystemTone extends InheritedWidget {
+  const _SystemTone({required this.light, required super.child});
+
+  final bool light;
+
+  static bool lightOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_SystemTone>()?.light ?? false;
+
+  @override
+  bool updateShouldNotify(_SystemTone old) => old.light != light;
+}
+
+/// The common layout: the logo, a ringed icon, a mono eyebrow, an Anton
+/// headline and a line of text, then the buttons at the bottom.
 class SystemPage extends StatelessWidget {
   const SystemPage({
     super.key,
     required this.art,
     required this.title,
+    this.eyebrow,
     this.body,
     this.primary,
     this.secondary,
@@ -24,10 +41,14 @@ class SystemPage extends StatelessWidget {
     this.extra,
     this.onClose,
     this.onBack,
+    this.light = false,
   });
 
   final Widget art;
   final String title;
+
+  /// Small mono line above the headline ("BACK SHORTLY").
+  final String? eyebrow;
   final String? body;
   final Widget? primary;
   final Widget? secondary;
@@ -38,68 +59,152 @@ class SystemPage extends StatelessWidget {
   final VoidCallback? onClose;
   final VoidCallback? onBack;
 
+  /// Cream ground with Moringa text instead of the Moringa ground.
+  final bool light;
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: CnColors.surface,
-      body: SafeArea(
-        child: Column(
+    final ink = light ? CnColors.primaryContainer : CnColors.inverseOnSurface;
+    final soft = light
+        ? CnColors.onSurfaceVariant
+        : CnColors.inverseOnSurface.withValues(alpha: 0.9);
+    return _SystemTone(
+      light: light,
+      child: Scaffold(
+        backgroundColor: light ? CnColors.surface : CnColors.forest,
+        body: Stack(
           children: [
-            SizedBox(
-              height: 48,
-              child: Row(
-                children: [
-                  if (onBack != null) _TopIcon(icon: Symbols.arrow_back, label: 'Go back', onTap: onBack!),
-                  const Spacer(),
-                  if (onClose != null) _TopIcon(icon: Symbols.close, label: 'Close', onTap: onClose!),
-                ],
+            Positioned.fill(
+              child: CnRings(
+                centerY: 0.3,
+                color: light ? CnColors.primaryContainer : CnColors.secondaryContainer,
+                rings: [(205, light ? 0.14 : 0.2)],
               ),
             ),
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, c) => SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: CnSpace.margin),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: c.maxHeight),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
+            SafeArea(
+              child: Column(
+                children: [
+                  SizedBox(
+                    height: 56,
+                    child: Row(
                       children: [
-                        const SizedBox(height: CnSpace.md),
-                        art,
-                        const SizedBox(height: CnSpace.lg),
-                        Text(title,
-                            textAlign: TextAlign.center,
-                            style: CnText.displayMd.copyWith(color: CnColors.primary, height: 1.2)),
-                        if (body != null) ...[
-                          const SizedBox(height: 10),
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 320),
-                            child: Text(body!,
-                                textAlign: TextAlign.center,
-                                style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant, height: 1.5)),
+                        SizedBox(
+                          width: 56,
+                          child: onBack == null
+                              ? null
+                              : _TopIcon(
+                                  icon: Symbols.arrow_back,
+                                  label: 'Go back',
+                                  onTap: onBack!,
+                                  light: light,
+                                ),
+                        ),
+                        Expanded(
+                          child: Center(
+                            child: CnLogoLockup(
+                              fontSize: 22,
+                              markColor: light ? CnColors.primaryContainer : CnColors.sunnyYellow,
+                              textColor: light ? CnColors.primaryContainer : Colors.white,
+                            ),
                           ),
-                        ],
-                        if (extra != null) ...[
-                          const SizedBox(height: CnSpace.md),
-                          ConstrainedBox(constraints: const BoxConstraints(maxWidth: 400), child: extra!),
-                        ],
-                        const SizedBox(height: CnSpace.lg),
-                        if (primary != null) ConstrainedBox(constraints: const BoxConstraints(maxWidth: 400), child: primary!),
-                        if (secondary != null) ...[
-                          const SizedBox(height: 12),
-                          ConstrainedBox(constraints: const BoxConstraints(maxWidth: 400), child: secondary!),
-                        ],
-                        if (footnote != null) ...[
-                          const SizedBox(height: 12),
-                          Text(footnote!,
-                              textAlign: TextAlign.center,
-                              style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
-                        ],
-                        const SizedBox(height: CnSpace.md),
+                        ),
+                        SizedBox(
+                          width: 56,
+                          child: onClose == null
+                              ? null
+                              : _TopIcon(
+                                  icon: Symbols.close,
+                                  label: 'Close',
+                                  onTap: onClose!,
+                                  light: light,
+                                ),
+                        ),
                       ],
                     ),
                   ),
-                ),
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, c) => SingleChildScrollView(
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(minHeight: c.maxHeight),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const SizedBox(height: CnSpace.md),
+                              art,
+                              const SizedBox(height: 22),
+                              if (eyebrow != null) ...[
+                                Text(
+                                  eyebrow!.toUpperCase(),
+                                  textAlign: TextAlign.center,
+                                  style: CnText.monoCustom(
+                                    size: 11,
+                                    line: 16,
+                                    tracking: 0.2,
+                                    color: light
+                                        ? CnColors.tertiaryContainer
+                                        : CnColors.secondaryContainer,
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                              ],
+                              Text(
+                                title.toUpperCase(),
+                                textAlign: TextAlign.center,
+                                style: CnText.antonCustom(
+                                  size: 46,
+                                  line: 44,
+                                  color: ink,
+                                ),
+                              ),
+                              if (body != null) ...[
+                                const SizedBox(height: 12),
+                                ConstrainedBox(
+                                  constraints: const BoxConstraints(maxWidth: 320),
+                                  child: Text(
+                                    body!,
+                                    textAlign: TextAlign.center,
+                                    style: CnText.bodyMd.copyWith(color: soft, height: 1.5),
+                                  ),
+                                ),
+                              ],
+                              if (extra != null) ...[
+                                const SizedBox(height: CnSpace.md),
+                                ConstrainedBox(
+                                  constraints: const BoxConstraints(maxWidth: 400),
+                                  child: extra!,
+                                ),
+                              ],
+                              const SizedBox(height: CnSpace.lg),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (primary != null) primary!,
+                        if (secondary != null) ...[
+                          const SizedBox(height: 10),
+                          secondary!,
+                        ],
+                        if (footnote != null) ...[
+                          const SizedBox(height: 10),
+                          Text(
+                            footnote!,
+                            textAlign: TextAlign.center,
+                            style: CnText.labelMd.copyWith(color: soft, fontWeight: FontWeight.w400),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -110,11 +215,17 @@ class SystemPage extends StatelessWidget {
 }
 
 class _TopIcon extends StatelessWidget {
-  const _TopIcon({required this.icon, required this.label, required this.onTap});
+  const _TopIcon({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    required this.light,
+  });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
+  final bool light;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -125,97 +236,94 @@ class _TopIcon extends StatelessWidget {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onTap,
-          child: SizedBox(width: 56, height: 48, child: Icon(icon, size: 24, color: CnColors.primary)),
+          child: SizedBox(
+            width: 56,
+            height: 48,
+            child: Icon(
+              icon,
+              size: 24,
+              color: light ? CnColors.primaryContainer : CnColors.inverseOnSurface,
+            ),
+          ),
         ),
       );
 }
 
-/// A big round badge with an icon, softly pulsing (still when the phone asks
-/// for reduced motion).
-class SystemArt extends StatefulWidget {
-  const SystemArt({super.key, required this.icon, this.size = 176, this.badge});
+/// The round icon of a system page: Now Yellow with a Moringa icon on the
+/// Moringa ground, Moringa with a yellow icon on the cream one. [size] is the
+/// diameter of the (decorative) ring the icon sits in.
+class SystemArt extends StatelessWidget {
+  const SystemArt({super.key, required this.icon, this.badge, this.size = 150});
 
   final IconData icon;
-  final double size;
-
-  /// A small icon on the corner (a slash for "off", a spark for "ok").
   final IconData? badge;
-
-  @override
-  State<SystemArt> createState() => _SystemArtState();
-}
-
-class _SystemArtState extends State<SystemArt> with SingleTickerProviderStateMixin {
-  late final AnimationController _c =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 2200))..repeat(reverse: true);
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
+  final double size;
 
   @override
   Widget build(BuildContext context) {
-    final still = MediaQuery.of(context).disableAnimations;
+    final light = _SystemTone.lightOf(context);
     return ExcludeSemantics(
       child: SizedBox(
-        width: widget.size,
-        height: widget.size,
-        child: AnimatedBuilder(
-          animation: _c,
-          builder: (context, _) {
-            final t = still ? 0.0 : Curves.easeInOut.transform(_c.value);
-            return Stack(
-              alignment: Alignment.center,
-              children: [
-                Container(
-                  width: widget.size * (0.92 + 0.08 * t),
-                  height: widget.size * (0.92 + 0.08 * t),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: CnColors.secondaryContainer.withValues(alpha: 0.18 + 0.12 * (1 - t)),
-                  ),
-                ),
-                Container(
-                  width: widget.size * 0.72,
-                  height: widget.size * 0.72,
+        width: 96,
+        height: 96,
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.center,
+          children: [
+            Container(
+              width: 78,
+              height: 78,
+              decoration: BoxDecoration(
+                color: light ? CnColors.primaryContainer : CnColors.secondaryContainer,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                icon,
+                size: 38,
+                weight: 500,
+                color: light ? CnColors.secondaryContainer : CnColors.primaryContainer,
+              ),
+            ),
+            if (badge != null)
+              Positioned(
+                top: 2,
+                right: 2,
+                child: Container(
+                  width: 24,
+                  height: 24,
                   decoration: const BoxDecoration(
+                    color: CnColors.tertiaryContainer,
                     shape: BoxShape.circle,
-                    color: CnColors.surfaceContainerLowest,
-                    boxShadow: CnShadow.md,
                   ),
-                  child: Icon(widget.icon, size: widget.size * 0.34, color: CnColors.primaryContainer),
+                  child: Icon(badge, size: 14, color: Colors.white),
                 ),
-                if (widget.badge != null)
-                  Positioned(
-                    right: widget.size * 0.14,
-                    bottom: widget.size * 0.14,
-                    child: Container(
-                      width: widget.size * 0.26,
-                      height: widget.size * 0.26,
-                      decoration: BoxDecoration(
-                        color: CnColors.secondaryContainer,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: CnColors.surface, width: 3),
-                      ),
-                      child: Icon(widget.badge, size: widget.size * 0.14, color: CnColors.primary),
-                    ),
-                  ),
-              ],
-            );
-          },
+              ),
+          ],
         ),
       ),
     );
   }
 }
 
-Widget _yellow(String label, VoidCallback? onTap, {IconData? icon, bool busy = false}) =>
-    CnButton.cta(label: label, leading: icon, loading: busy, onPressed: busy ? null : onTap);
+Widget _yellow(String label, VoidCallback? onTap, {bool busy = false, bool light = false}) =>
+    light
+        ? CnButton.dark(label: label, loading: busy, onPressed: busy ? null : onTap)
+        : CnButton.cta(label: label, trailing: Symbols.arrow_forward, loading: busy, onPressed: busy ? null : onTap);
 
-Widget _outline(String label, VoidCallback? onTap, {IconData? icon}) =>
-    CnButton.outlined(label: label, leading: icon, height: 52, onPressed: onTap);
+Widget _outline(String label, VoidCallback? onTap, {bool light = false}) => light
+    ? CnButton.filled(
+        label: label,
+        background: CnColors.surfaceContainerLow,
+        foreground: CnColors.primaryContainer,
+        shadow: const [],
+        onPressed: onTap,
+      )
+    : CnInlineLink(
+        label: label,
+        color: CnColors.inverseOnSurface,
+        style: CnText.bodySemibold.copyWith(decoration: TextDecoration.underline),
+        onTap: onTap,
+      );
 
 /// "You are offline".
 class OfflineScreen extends StatelessWidget {
@@ -226,10 +334,11 @@ class OfflineScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SystemPage(
-        art: const SystemArt(icon: Symbols.wifi_off),
+        art: const SystemArt(icon: Symbols.close),
+        eyebrow: 'Checking signal...',
         title: 'You are offline',
         body: 'Check your connection and try again.',
-        primary: _yellow(busy ? 'Checking signal...' : 'Try again', onRetry, icon: Symbols.sync, busy: busy),
+        primary: _yellow(busy ? 'Checking signal...' : 'Try again', onRetry, busy: busy),
         footnote: 'Saved items are still available to view.',
       );
 }
@@ -242,10 +351,12 @@ class NotFoundScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SystemPage(
-        art: const SystemArt(icon: Symbols.search, badge: Symbols.question_mark),
+        light: true,
+        art: const SystemArt(icon: Symbols.map),
+        eyebrow: '404',
         title: 'We could not find that page',
         body: 'The page may have moved or no longer exists.',
-        primary: _yellow('Back to home', onHome, icon: Symbols.home),
+        primary: _yellow('Back to home', onHome, light: true),
       );
 }
 
@@ -258,11 +369,17 @@ class SomethingWentWrongScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SystemPage(
-        art: const SystemArt(icon: Symbols.refresh, badge: Symbols.build),
+        light: true,
+        art: const SystemArt(icon: Symbols.question_mark),
+        eyebrow: 'It is on our side',
         title: 'Something went wrong',
-        body: 'It is on our side. Please try again in a moment.',
-        primary: _yellow('Try again', onRetry, icon: Symbols.refresh),
-        secondary: _outline('Contact support', onContact, icon: Symbols.chat_bubble_outline),
+        body: 'Please try again in a moment.',
+        primary: _yellow('Try again', onRetry, light: true),
+        secondary: CnInlineLink(
+          label: 'Contact support',
+          style: CnText.bodySemibold.copyWith(decoration: TextDecoration.underline),
+          onTap: onContact,
+        ),
       );
 }
 
@@ -275,10 +392,11 @@ class MaintenanceScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SystemPage(
-        art: const SystemArt(icon: Symbols.construction),
+        art: const SystemArt(icon: Symbols.light_mode),
+        eyebrow: 'Back shortly',
         title: 'We are making ChopNow better',
         body: 'We will be back shortly.',
-        primary: _yellow(busy ? 'Checking...' : 'Check again', onCheck, icon: Symbols.refresh, busy: busy),
+        primary: _yellow(busy ? 'Checking...' : 'Check again', onCheck, busy: busy),
       );
 }
 
@@ -290,10 +408,11 @@ class UpdateRequiredScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SystemPage(
-        art: const SystemArt(icon: Symbols.system_update),
+        art: const SystemArt(icon: Symbols.trending_up),
+        eyebrow: 'New version',
         title: 'Update ChopNow',
         body: 'A new version is needed to keep ordering.',
-        primary: _yellow('Update now', onUpdate, icon: Symbols.system_update),
+        primary: _yellow('Update now', onUpdate),
       );
 }
 
@@ -306,6 +425,7 @@ class SessionExpiredScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SystemPage(
         art: const SystemArt(icon: Symbols.lock),
+        eyebrow: 'For your security',
         title: 'Please log in again',
         body: 'For your security you were signed out.',
         primary: _yellow('Log in', onLogin),
@@ -323,12 +443,14 @@ class LocationAllowScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SystemPage(
-        art: const SystemArt(icon: Symbols.location_on, size: 232),
+        light: true,
+        art: const SystemArt(icon: Symbols.location_on),
+        eyebrow: 'Location',
         title: 'Find surplus food near you',
         body: 'ChopNow uses your location to show nearby vendors and for delivery.',
         extra: problem == null ? null : CnBanner.error(problem!),
-        primary: _yellow('Allow location', onAllow, busy: busy),
-        secondary: _outline('Enter address manually', busy ? null : onManual),
+        primary: _yellow('Allow location', onAllow, busy: busy, light: true),
+        secondary: _outline('Enter address manually', busy ? null : onManual, light: true),
       );
 }
 
@@ -354,18 +476,25 @@ class LocationOffScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SystemPage(
+        light: true,
         onBack: onBack,
-        art: const SystemArt(icon: Symbols.location_off, size: 168),
+        art: const SystemArt(icon: Symbols.location_off),
         title: 'Location is off',
         body: 'Turn on location in your phone settings to see nearby vendors.',
         extra: Column(
           children: [
+            _yellow('Open settings', onSettings, light: true),
+            const SizedBox(height: 16),
+            Text(
+              'Or search for an address',
+              style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
+            ),
+            const SizedBox(height: 12),
             CnTextField(
               label: 'Or search for an address',
+              hideLabel: true,
               controller: controller,
               hint: 'Search for an address',
-              style: CnFieldStyle.card,
-              height: 56,
               leadingIcon: Symbols.search,
               textInputAction: TextInputAction.search,
               onSubmitted: (_) => onSearch(),
@@ -378,7 +507,6 @@ class LocationOffScreen extends StatelessWidget {
             ),
           ],
         ),
-        primary: _outline('Open settings', onSettings, icon: Symbols.settings),
       );
 }
 
@@ -392,11 +520,16 @@ class NotificationPrimerScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SystemPage(
-        onClose: onNotNow,
-        art: const SystemArt(icon: Symbols.notifications_active, badge: Symbols.eco),
+        art: const SystemArt(icon: Symbols.notifications, badge: Symbols.eco),
+        eyebrow: 'Never miss a pickup',
         title: 'Stay in the loop',
         body: 'Get updates on your orders and pickups.',
-        primary: _yellow('Turn on notifications', onTurnOn, icon: Symbols.notifications_active, busy: busy),
-        secondary: CnButton.text(label: 'Not now', onPressed: busy ? null : onNotNow),
+        primary: _yellow('Turn on notifications', onTurnOn, busy: busy),
+        secondary: CnInlineLink(
+          label: 'Not now',
+          color: CnColors.inverseOnSurface,
+          style: CnText.bodySemibold.copyWith(decoration: TextDecoration.underline),
+          onTap: busy ? null : onNotNow,
+        ),
       );
 }
