@@ -11,6 +11,7 @@ import '../../core/utils/order_display.dart' show dayLabel;
 import '../../ui/cn_tokens.dart';
 import '../../ui/widgets/cn_top_bar.dart';
 import '../../ui/widgets/cn_button.dart';
+import '../../ui/widgets/cn_sheet.dart';
 
 /// Pieces shared by the Impact screens (Stitch flow 7).
 
@@ -421,15 +422,10 @@ class _BadgeTile extends StatelessWidget {
 /// The badge detail sheet (Stitch: "Badge detail").
 Future<void> showBadgeSheet(
     BuildContext context, BadgeProgress progress, Impact impact) {
-  return showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: CnColors.surfaceContainerLowest,
-    isScrollControlled: true,
-    useSafeArea: true,
-    barrierColor: CnColors.primary.withValues(alpha: 0.6),
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-    ),
+  return showCnSheet<void>(
+    context,
+    title: progress.badge.name,
+    showTitle: false,
     builder: (_) => _BadgeSheet(progress: progress, impact: impact),
   );
 }
@@ -450,272 +446,129 @@ class _BadgeSheet extends StatelessWidget {
         : oneDecimal(progress.value);
     final target = progress.badge.target.round();
 
-    return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-        24,
-        12,
-        24,
-        24 + MediaQuery.of(context).viewPadding.bottom,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            height: 48,
-            child: Stack(
-              children: [
-                Align(
-                  alignment: Alignment.topCenter,
-                  child: Container(
-                    width: 48,
-                    height: 6,
-                    decoration: BoxDecoration(
-                      color: CnColors.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(CnRadius.full),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  right: 0,
-                  top: 0,
-                  child: Semantics(
-                    button: true,
-                    label: 'Close badge',
-                    excludeSemantics: true,
-                    onTap: () => Navigator.of(context).pop(),
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => Navigator.of(context).pop(),
-                      child: const SizedBox(
-                        width: 48,
-                        height: 48,
-                        child: Center(
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: CnColors.surfaceContainerLow,
-                              shape: BoxShape.circle,
-                            ),
-                            child: SizedBox(
-                              width: 40,
-                              height: 40,
-                              child: Icon(Symbols.close,
-                                  size: 20, color: CnColors.onSurface),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+    TextStyle eyebrow() => CnText.monoCustom(
+          size: 11,
+          line: 16,
+          tracking: 0.2,
+          color: CnColors.onSurfaceVariant,
+        );
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Center(
+          child: Container(
+            width: 104,
+            height: 104,
+            decoration: BoxDecoration(
+              color: earned ? CnColors.secondaryContainer : CnColors.surfaceContainerLow,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              earned ? badgeIcon(b) : Symbols.lock,
+              size: 52,
+              fill: 1,
+              color: CnColors.primaryContainer,
             ),
           ),
-          const SizedBox(height: 8),
-          Center(
-            child: SizedBox(
-              width: 120,
-              height: 120,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  if (earned)
-                    Container(
-                      width: 116,
-                      height: 116,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                            color: CnColors.secondaryContainer, width: 2),
-                      ),
-                    ),
-                  Container(
-                    width: 96,
-                    height: 96,
-                    decoration: BoxDecoration(
-                      color: earned
-                          ? CnColors.primary
-                          : CnColors.surfaceContainerHigh,
-                      shape: BoxShape.circle,
-                      boxShadow: earned
-                          ? [
-                              BoxShadow(
-                                color: CnColors.primary.withValues(alpha: 0.2),
-                                blurRadius: 14,
-                                offset: const Offset(0, 6),
-                              ),
-                            ]
-                          : null,
-                    ),
-                    child: Icon(
-                      badgeIcon(b),
-                      size: 46,
-                      fill: 1,
-                      color: earned
-                          ? CnColors.secondaryContainer
-                          : CnColors.onSurfaceVariant,
-                    ),
-                  ),
-                  Positioned(
-                    right: 8,
-                    bottom: 8,
-                    child: Container(
-                      width: 28,
-                      height: 28,
-                      decoration: BoxDecoration(
-                        color: earned
-                            ? CnColors.secondaryContainer
-                            : CnColors.surfaceContainerHighest,
-                        shape: BoxShape.circle,
-                        boxShadow: CnShadow.md,
-                      ),
-                      child: Icon(earned ? Symbols.check : Symbols.lock,
-                          size: 16, color: CnColors.primary),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(b.name,
+        ),
+        const SizedBox(height: 14),
+        Semantics(
+          header: true,
+          child: Text(b.name.toUpperCase(),
               textAlign: TextAlign.center,
-              style: CnText.displayMd.copyWith(color: CnColors.onSurface)),
-          const SizedBox(height: 8),
-          Center(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              decoration: BoxDecoration(
-                color: CnColors.surfaceContainerHigh,
-                borderRadius: BorderRadius.circular(CnRadius.full),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Symbols.workspace_premium,
-                      size: 16, color: CnColors.secondary),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      earned
-                          ? 'Milestone Achieved • Earned'
-                          : 'In progress • ${progress.percent}% there',
-                      style: CnText.labelSm.copyWith(color: CnColors.primary),
-                    ),
-                  ),
-                ],
-              ),
+              style: CnText.antonCustom(
+                  size: 40, line: 42, color: CnColors.primaryContainer)),
+        ),
+        const SizedBox(height: 10),
+        Center(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            decoration: BoxDecoration(
+              color: earned ? CnColors.secondaryContainer : CnColors.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(CnRadius.full),
             ),
-          ),
-          const SizedBox(height: 12),
-          Text(b.about,
+            child: Text(
+              earned ? 'Milestone Achieved • Earned' : 'In progress • ${progress.percent}% there',
               textAlign: TextAlign.center,
-              style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
-          const SizedBox(height: 20),
-          ImpactCard(
-            color: CnColors.surfaceContainerLow,
-            radius: CnRadius.lg,
-            shadow: const [],
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('PROGRESS',
-                          style: CnText.labelSm
-                              .copyWith(color: CnColors.onSurfaceVariant)),
-                      Text('$shown $unit',
-                          style: CnText.headlineMd
-                              .copyWith(color: CnColors.primary)),
-                      Text('Target: $target${progress.isMeals ? '' : ' kg'}',
-                          style: CnText.bodyMd.copyWith(
-                              color: CnColors.onSurfaceVariant
-                                  .withValues(alpha: 0.8))),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('STATUS',
-                          style: CnText.labelSm
-                              .copyWith(color: CnColors.onSurfaceVariant)),
-                      Text(earned ? 'Earned' : 'To go',
-                          style: CnText.headlineMd
-                              .copyWith(color: CnColors.onSurface)),
-                      Text(
-                        earned
-                            ? (progress.earnedAt == null
-                                ? 'Goal reached'
-                                : dayLabel(progress.earnedAt!, DateTime.now()))
-                            : progress.leftText,
-                        style: CnText.bodyMd.copyWith(
-                            color: CnColors.primary,
-                            fontWeight: FontWeight.w600),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+              style: CnText.labelMd.copyWith(
+                  color: CnColors.primaryContainer, fontWeight: FontWeight.w700),
             ),
           ),
-          const SizedBox(height: 16),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  spacing: 12,
-                  runSpacing: 2,
-                  children: [
-                    Text(
-                        'Milestone Goal ($target ${progress.isMeals ? 'Meals' : 'kg CO2e'})',
-                        style: CnText.labelSm.copyWith(
-                            color: CnColors.onSurfaceVariant,
-                            fontWeight: FontWeight.w600)),
-                    Text(
-                      earned
-                          ? '100% Complete'
-                          : '${progress.percent}% Complete',
-                      style: CnText.labelSm.copyWith(color: CnColors.primary),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                ImpactProgressBar(
-                  fraction: progress.fraction,
-                  height: 10,
-                  track: CnColors.surfaceContainerHigh,
-                  fill: CnColors.secondaryContainer,
-                ),
-              ],
+        ),
+        const SizedBox(height: 12),
+        Text(b.about,
+            textAlign: TextAlign.center,
+            style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
+        const SizedBox(height: 18),
+        Text('PROGRESS', style: eyebrow()),
+        const SizedBox(height: 6),
+        ImpactProgressBar(
+          fraction: progress.fraction,
+          height: 12,
+          track: CnColors.surfaceContainerLow,
+          fill: CnColors.primaryContainer,
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Text('STATUS', style: eyebrow()),
+            const Spacer(),
+            Flexible(
+              child: Text(
+                earned
+                    ? (progress.earnedAt == null
+                        ? 'Goal reached'
+                        : dayLabel(progress.earnedAt!, DateTime.now()))
+                    : progress.leftText,
+                textAlign: TextAlign.right,
+                style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
+              ),
             ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Row(
+          children: [
+            Expanded(
+              child: Text('$shown $unit',
+                  style: CnText.titleSm.copyWith(color: CnColors.primaryContainer)),
+            ),
+            Text(
+              'Target: $target${progress.isMeals ? '' : ' kg'}',
+              style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant),
+            ),
+          ],
+        ),
+        Align(
+          alignment: Alignment.centerRight,
+          child: Text(
+            earned ? '100% Complete' : '${progress.percent}% Complete',
+            style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant),
           ),
-          const SizedBox(height: 24),
-          CnButton.filled(
-            label: 'Share my impact',
-            height: 56,
-            trailing: Symbols.north_east,
-            shadow: CnShadow.md,
-            onPressed: () {
-              HapticFeedback.selectionClick();
-              Share.share(shareText(impact));
-            },
-          ),
-          const SizedBox(height: 8),
-          CnButton.text(
+        ),
+        const SizedBox(height: 18),
+        CnButton.cta(
+          label: 'Share my impact',
+          trailing: Symbols.arrow_forward,
+          onPressed: () {
+            HapticFeedback.selectionClick();
+            Share.share(shareText(impact));
+          },
+        ),
+        const SizedBox(height: 10),
+        Center(
+          child: CnInlineLink(
             label: 'Keep exploring badges',
-            height: 48,
-            onPressed: () => Navigator.of(context).pop(),
+            style: CnText.bodySemibold.copyWith(
+              color: CnColors.primaryContainer,
+              decoration: TextDecoration.underline,
+            ),
+            onTap: () => Navigator.of(context).pop(),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

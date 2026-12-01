@@ -24,6 +24,8 @@ Future<T?> showCnSheet<T>(
   bool showClose = true,
   bool dismissible = true,
   String? eyebrow,
+  Widget? leading,
+  bool showTitle = true,
 }) {
   return showModalBottomSheet<T>(
     context: context,
@@ -36,6 +38,8 @@ Future<T?> showCnSheet<T>(
     builder: (ctx) => CnSheet(
       title: title,
       eyebrow: eyebrow,
+      leading: leading,
+      showTitle: showTitle,
       showClose: showClose,
       child: Builder(builder: builder),
     ),
@@ -51,7 +55,15 @@ class CnSheet extends StatelessWidget {
     this.showClose = true,
     this.onClose,
     this.eyebrow,
+    this.leading,
+    this.showTitle = true,
   });
+
+  /// False when the body draws its own header (the close button stays).
+  final bool showTitle;
+
+  /// A widget before the title (a round tick, an icon).
+  final Widget? leading;
 
   /// Small mono line above the title ("ORDER ACTION").
   final String? eyebrow;
@@ -111,6 +123,9 @@ class CnSheet extends StatelessWidget {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (leading != null) ...[leading!, const SizedBox(width: 14)],
+                      if (!showTitle) const Spacer(),
+                      if (showTitle)
                       Expanded(
                         child: Semantics(
                           header: true,

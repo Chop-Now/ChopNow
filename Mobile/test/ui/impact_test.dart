@@ -444,8 +444,7 @@ void main() {
       expect(find.text('46.0 kg CO2e'), findsOneWidget);
       expect(find.text('Target: 50 kg'), findsOneWidget);
       expect(find.text('STATUS'), findsOneWidget);
-      expect(find.text('To go'), findsOneWidget);
-      expect(find.text('Milestone Goal (50 kg CO2e)'), findsOneWidget);
+      expect(find.text('4 kg to unlock!'), findsOneWidget);
       expect(find.text('92% Complete'), findsOneWidget);
       expect(find.byIcon(Symbols.lock), findsWidgets);
 
