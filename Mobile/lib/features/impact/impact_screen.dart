@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../core/api/api_exception.dart';
 import '../../core/models/impact_model.dart';
@@ -24,12 +26,16 @@ class ImpactScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final signedIn = ref.watch(authProvider) is AuthAuthenticated;
+    final impact = signedIn ? ref.watch(impactProvider).valueOrNull : null;
 
     return Scaffold(
       backgroundColor: CnColors.surface,
       body: Column(
         children: [
-          const CnHeaderPanel(
+          CnHeaderPanel(
+            trailing: [
+              if (impact != null) _ShareCircle(impact: impact),
+            ],
             logoLeading: true,
             eyebrow: 'Your impact summary',
             headline: 'Your rescue\nso far.',
@@ -107,7 +113,6 @@ class ImpactSummary extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final badges =
         ref.watch(impactBadgesProvider).valueOrNull ?? badgeProgress(impact);
-    final featured = featuredBadges(badges);
     final series = monthSeries(impact);
 
     return ListView(
@@ -140,53 +145,77 @@ class ImpactSummary extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 12),
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var i = 0; i < featured.length; i++) ...[
-                if (i > 0) const SizedBox(width: 12),
-                Expanded(
-                  child: _MiniBadge(
-                    progress: featured[i],
-                    onTap: () => context.push('/impact/badges'),
-                  ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (var i = 0; i < badges.length; i++)
+              Expanded(
+                child: _MiniBadge(
+                  progress: badges[i],
+                  tint: i,
+                  onTap: () => context.push('/impact/badges'),
                 ),
-              ],
-            ],
-          ),
+              ),
+          ],
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 22),
         _OverTimeCard(
             series: series, onTap: () => context.push('/impact/over-time')),
-        const SizedBox(height: 16),
-        _MethodLink(onTap: () => context.push('/impact/how-it-works')),
-        const SizedBox(height: 24),
+        const SizedBox(height: 22),
         Center(
-          child: Column(
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Symbols.recycling,
-                      size: 20, color: CnColors.secondary),
-                  const SizedBox(width: 8),
-                  Text('ChopNow Rwanda',
-                      style: CnText.bodySemibold
-                          .copyWith(color: CnColors.primary)),
-                ],
-              ),
-              const SizedBox(height: 2),
-              Text('Good Food, Not Waste',
-                  style: CnText.labelSm.copyWith(
-                      color: CnColors.onSurfaceVariant,
-                      fontWeight: FontWeight.w500)),
-            ],
+          child: CnInlineLink(
+            label: 'How we calculate impact',
+            style: CnText.bodySemibold.copyWith(
+              color: CnColors.primaryContainer,
+              decoration: TextDecoration.underline,
+            ),
+            onTap: () => context.push('/impact/how-it-works'),
           ),
+        ),
+        const SizedBox(height: 18),
+        CnButton.cta(
+          label: 'Share my impact',
+          trailing: Symbols.arrow_forward,
+          onPressed: () {
+            HapticFeedback.selectionClick();
+            Share.share(shareText(impact));
+          },
         ),
       ],
     );
   }
+}
+
+/// The yellow round share button in the header.
+class _ShareCircle extends StatelessWidget {
+  const _ShareCircle({required this.impact});
+
+  final Impact impact;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: 'Share my impact',
+        excludeSemantics: true,
+        onTap: () => Share.share(shareText(impact)),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            HapticFeedback.selectionClick();
+            Share.share(shareText(impact));
+          },
+          child: Container(
+            width: 48,
+            height: 48,
+            decoration: const BoxDecoration(
+              color: CnColors.secondaryContainer,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Symbols.share,
+                size: 24, color: CnColors.primaryContainer),
+          ),
+        ),
+      );
 }
 
 class _StatsCard extends StatelessWidget {
@@ -225,7 +254,7 @@ class _StatsCard extends StatelessWidget {
                       TextSpan(
                         text: ' ${unit.toUpperCase()}',
                         style: CnText.antonCustom(
-                          size: 22,
+                          size: 34,
                           line: 36,
                           color: CnColors.primaryContainer,
                         ),
@@ -317,16 +346,35 @@ class _FirstRescue extends StatelessWidget {
       );
 }
 
+/// A round badge with its name under it; yellow when earned, a soft tint when
+/// still to earn.
 class _MiniBadge extends StatelessWidget {
-  const _MiniBadge({required this.progress, required this.onTap});
+  const _MiniBadge({
+    required this.progress,
+    required this.tint,
+    required this.onTap,
+  });
 
   final BadgeProgress progress;
+
+  /// Which of the soft tints a locked badge takes (purely decorative).
+  final int tint;
   final VoidCallback onTap;
+
+  static const _locked = [
+    Color(0xFFDAA08A),
+    Color(0xFF91A397),
+    Color(0xFFF2EAD6),
+    Color(0xFFDAA08A),
+  ];
 
   @override
   Widget build(BuildContext context) {
     final b = progress.badge;
     final earned = progress.earned;
+    final bg =
+        earned ? CnColors.secondaryContainer : _locked[tint % _locked.length];
+    final pale = !earned && bg == const Color(0xFFF2EAD6);
     return Semantics(
       button: true,
       label: '${b.name}, ${earned ? 'earned' : '${progress.percent} percent'}',
@@ -335,80 +383,33 @@ class _MiniBadge extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: ImpactCard(
-          color: earned
-              ? CnColors.surfaceContainerLow
-              : CnColors.surfaceContainerHigh.withValues(alpha: 0.6),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: earned
-                      ? CnColors.secondaryFixed
-                      : CnColors.surfaceContainerHighest,
-                  shape: BoxShape.circle,
-                  boxShadow: earned ? CnShadow.sm : null,
-                ),
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
                 child: Icon(
-                  earned ? badgeIcon(b) : Symbols.lock,
-                  size: 20,
-                  fill: earned ? 1 : 0,
-                  color: earned ? CnColors.primary : CnColors.onSurfaceVariant,
+                  badgeIcon(b),
+                  size: 30,
+                  color: earned
+                      ? CnColors.primaryContainer
+                      : (pale ? const Color(0xFF7E9488) : Colors.white),
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               Text(
                 b.name,
-                style: CnText.bodySemibold.copyWith(
-                    color: earned
-                        ? CnColors.onSurface
-                        : CnColors.onSurfaceVariant),
-              ),
-              Text(b.goal,
-                  style: CnText.labelSm.copyWith(
-                      color: CnColors.onSurfaceVariant,
-                      fontWeight: FontWeight.w500)),
-              const Spacer(),
-              const SizedBox(height: 8),
-              if (earned)
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: CnColors.secondaryFixed.withValues(alpha: 0.5),
-                    borderRadius: BorderRadius.circular(CnRadius.full),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Symbols.check_circle,
-                          size: 14, fill: 1, color: CnColors.primary),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: Text('Earned',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: CnText.labelSm
-                                .copyWith(color: CnColors.primary)),
-                      ),
-                    ],
-                  ),
-                )
-              else
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ImpactProgressBar(fraction: progress.fraction),
-                    const SizedBox(height: 4),
-                    Text(progress.progressText,
-                        style: CnText.labelSm.copyWith(
-                            color: CnColors.onSurfaceVariant,
-                            fontWeight: FontWeight.w500)),
-                  ],
+                textAlign: TextAlign.center,
+                style: CnText.labelMd.copyWith(
+                  color: earned
+                      ? CnColors.primaryContainer
+                      : CnColors.primaryContainer.withValues(alpha: 0.5),
+                  fontWeight: earned ? FontWeight.w700 : FontWeight.w500,
                 ),
+              ),
             ],
           ),
         ),
@@ -433,100 +434,40 @@ class _OverTimeCard extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: ImpactCard(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(22, 20, 18, 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(CnRadius.xl),
+            border: Border.all(color: CnColors.hairline),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 12,
-                runSpacing: 6,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text('Meals Rescued Over Time',
-                          style: CnText.bodySemibold
-                              .copyWith(color: CnColors.primary)),
-                      Text('Last 12 months',
-                          style: CnText.labelSm.copyWith(
-                              color: CnColors.onSurfaceVariant,
-                              fontWeight: FontWeight.w500)),
-                    ],
+                  Expanded(
+                    child: Text('MEALS RESCUED OVER TIME',
+                        style: CnText.antonCustom(
+                            size: 26,
+                            line: 28,
+                            color: CnColors.primaryContainer)),
                   ),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: CnColors.secondaryFixed.withValues(alpha: 0.5),
-                      borderRadius: BorderRadius.circular(CnRadius.full),
-                    ),
-                    child: Text('${series.meals} Total',
-                        style:
-                            CnText.labelMd.copyWith(color: CnColors.primary)),
+                  const SizedBox(width: 8),
+                  const Padding(
+                    padding: EdgeInsets.only(top: 2),
+                    child: Icon(Symbols.chevron_right,
+                        size: 26, color: CnColors.primaryContainer),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              ImpactBars(bars: series.bars, height: 144),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MethodLink extends StatelessWidget {
-  const _MethodLink({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: 'How we calculate impact',
-      excludeSemantics: true,
-      onTap: onTap,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: ImpactCard(
-          color: CnColors.surfaceContainer,
-          child: Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: const BoxDecoration(
-                  color: CnColors.surfaceContainerHighest,
-                  shape: BoxShape.circle,
-                ),
-                child:
-                    const Icon(Symbols.info, size: 20, color: CnColors.primary),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('How we calculate impact',
-                        style: CnText.bodySemibold
-                            .copyWith(color: CnColors.primary)),
-                    Text(
-                      'Learn how Kigali surplus meals translate into kilograms and carbon savings.',
-                      style: CnText.labelSm.copyWith(
-                          color: CnColors.onSurfaceVariant,
-                          fontWeight: FontWeight.w500),
-                    ),
-                  ],
-                ),
-              ),
-              const Icon(Symbols.chevron_right,
-                  size: 22, color: CnColors.onSurfaceVariant),
+              const SizedBox(height: 6),
+              Text('Last 12 months',
+                  style:
+                      CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
+              const SizedBox(height: 18),
+              ImpactBars(bars: series.bars, height: 190, labelled: true),
             ],
           ),
         ),

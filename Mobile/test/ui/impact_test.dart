@@ -98,15 +98,14 @@ void main() {
       expect(find.text('MILESTONES'), findsOneWidget);
       expect(find.text('All Badges'), findsOneWidget);
       expect(find.text('Food Waste Warrior'), findsOneWidget);
-      expect(find.text('Earned'), findsOneWidget);
       expect(find.text('Carbon Crusader'), findsOneWidget);
-      expect(find.text('46 / 50 kg CO2e'), findsOneWidget);
+      expect(find.text('First Rescue'), findsOneWidget);
+      expect(find.text('Kigali Legend'), findsOneWidget);
 
-      expect(find.text('Meals Rescued Over Time'), findsOneWidget);
+      expect(find.text('MEALS RESCUED OVER TIME'), findsOneWidget);
       expect(find.text('Last 12 months'), findsOneWidget);
-      expect(find.text('24 Total'), findsOneWidget);
       expect(find.text('How we calculate impact'), findsOneWidget);
-      expect(find.text('Good Food, Not Waste'), findsOneWidget);
+      expect(find.text('Share my impact'), findsOneWidget);
       // Something was rescued, so no first-rescue prompt.
       expect(find.text('Your impact starts with your first rescue'), findsNothing);
       await closeOrderSocket(t);
@@ -128,7 +127,7 @@ void main() {
 
     testWidgets('the chart opens Impact over time', (t) async {
       await _pump(t, const ImpactScreen());
-      await tapIt(t, find.text('Meals Rescued Over Time'));
+      await tapIt(t, find.text('MEALS RESCUED OVER TIME'));
       expect(_nav.last, '/impact/over-time');
       await closeOrderSocket(t);
     });
@@ -146,8 +145,6 @@ void main() {
           perMonth: List.filled(12, 0));
       await _pump(t, const ImpactScreen());
       expect(find.text('Your impact starts with your first rescue'), findsOneWidget);
-      expect(find.text('0 Total'), findsOneWidget);
-      expect(find.text('Earned'), findsNothing);
       expect(find.text('First Rescue'), findsOneWidget);
       await tapIt(t, find.text('Find a deal'));
       expect(_nav.last, '/home');
