@@ -16,6 +16,7 @@ import '../../core/utils/order_display.dart';
 import '../../ui/cn_tokens.dart';
 import '../../ui/widgets/cn_banner.dart';
 import '../../ui/widgets/cn_button.dart';
+import '../../ui/widgets/cn_top_bar.dart';
 import 'widgets/order_kit.dart';
 
 /// What went wrong, as the person picks it, and the type the server files it
@@ -29,7 +30,8 @@ class DisputeReason {
 }
 
 const List<DisputeReason> kDisputeReasons = [
-  DisputeReason('Food was not as described', 'poor_quality', Symbols.restaurant),
+  DisputeReason(
+      'Food was not as described', 'poor_quality', Symbols.restaurant),
   DisputeReason('Order not received', 'delivery_issue', Symbols.cancel),
   DisputeReason('Wrong item', 'other', Symbols.swap_horiz),
   DisputeReason('Payment issue', 'refund', Symbols.payments),
@@ -55,12 +57,21 @@ typedef EvidencePicker = Future<List<EvidencePhoto>> Function(int max);
 const int kMaxEvidencePhotos = 3;
 
 Future<List<EvidencePhoto>> pickEvidencePhotos(int max) async {
-  final picked = await ImagePicker().pickMultiImage(imageQuality: 80, limit: max);
+  final picked =
+      await ImagePicker().pickMultiImage(imageQuality: 80, limit: max);
   final out = <EvidencePhoto>[];
   for (final f in picked.take(max)) {
     out.add(EvidencePhoto(f.name, await f.readAsBytes()));
   }
   return out;
+}
+
+/// Takes one photo with the camera.
+Future<List<EvidencePhoto>> takeEvidencePhoto(int max) async {
+  final f = await ImagePicker()
+      .pickImage(source: ImageSource.camera, imageQuality: 80);
+  if (f == null) return const [];
+  return [EvidencePhoto(f.name, await f.readAsBytes())];
 }
 
 /// What the "Report received" screen shows about the case.
@@ -90,6 +101,7 @@ class DisputeScreen extends ConsumerStatefulWidget {
     required this.orderId,
     this.clock = DateTime.now,
     this.pickPhotos = pickEvidencePhotos,
+    this.takePhoto = takeEvidencePhoto,
   });
 
   final String orderId;
@@ -97,6 +109,9 @@ class DisputeScreen extends ConsumerStatefulWidget {
 
   /// How photos are chosen (replaced in tests).
   final EvidencePicker pickPhotos;
+
+  /// How a photo is taken with the camera (replaced in tests).
+  final EvidencePicker takePhoto;
 
   @override
   ConsumerState<DisputeScreen> createState() => _DisputeScreenState();
@@ -115,15 +130,22 @@ class _DisputeScreenState extends ConsumerState<DisputeScreen> {
     super.dispose();
   }
 
-  Future<void> _addPhotos() async {
+  Future<void> _addPhotos() => _add(widget.pickPhotos);
+
+  Future<void> _takePhoto() => _add(widget.takePhoto);
+
+  Future<void> _add(EvidencePicker picker) async {
     final room = kMaxEvidencePhotos - _photos.length;
     if (room <= 0 || _busy) return;
     try {
-      final more = await widget.pickPhotos(room);
+      final more = await picker(room);
       if (!mounted) return;
       setState(() => _photos.addAll(more.take(room)));
     } catch (_) {
-      if (mounted) setState(() => _error = 'We could not open your photos. Check that ChopNow may use them.');
+      if (mounted) {
+        setState(() => _error =
+            'We could not open your photos. Check that ChopNow may use them.');
+      }
     }
   }
 
@@ -143,10 +165,12 @@ class _DisputeScreenState extends ConsumerState<DisputeScreen> {
       if (_photos.isNotEmpty) {
         final form = FormData.fromMap({
           'photos': [
-            for (final p in _photos) MultipartFile.fromBytes(p.bytes, filename: p.name),
+            for (final p in _photos)
+              MultipartFile.fromBytes(p.bytes, filename: p.name),
           ],
         });
-        final up = await ApiClient.instance.post(AppEndpoints.disputeEvidence, data: form);
+        final up = await ApiClient.instance
+            .post(AppEndpoints.disputeEvidence, data: form);
         final urls = up.data is Map ? (up.data as Map)['urls'] : null;
         evidence = urls is List ? urls.map((e) => '$e').toList() : const [];
       }
@@ -160,17 +184,21 @@ class _DisputeScreenState extends ConsumerState<DisputeScreen> {
       HapticFeedback.mediumImpact();
       final data = res.data;
       final id = data is Map ? (data['_id'] ?? data['id'])?.toString() : null;
-      final created = data is Map ? DateTime.tryParse('${data['createdAt']}') : null;
+      final created =
+          data is Map ? DateTime.tryParse('${data['createdAt']}') : null;
       final ticket = data is Map ? data['ticketNumber']?.toString() : null;
       if (!mounted) return;
       final receipt = DisputeReceipt(
-        reference: (ticket != null && ticket.isNotEmpty) ? '#$ticket' : _referenceFrom(id),
+        reference: (ticket != null && ticket.isNotEmpty)
+            ? '#$ticket'
+            : _referenceFrom(id),
         orderRef: order?.reference ?? '',
         shopName: order?.shopName ?? '',
         issue: reason.label,
         submittedAt: created ?? widget.clock(),
       );
-      context.pushReplacement('/orders/${widget.orderId}/dispute/submitted', extra: receipt);
+      context.pushReplacement('/orders/${widget.orderId}/dispute/submitted',
+          extra: receipt);
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -189,6 +217,7 @@ class _DisputeScreenState extends ConsumerState<DisputeScreen> {
     final email = settings?.supportEmail;
     final keyboard = MediaQuery.of(context).viewInsets.bottom;
     final left = _description.text.characters.length;
+    const side = CnSpace.margin - 4;
 
     final contact = [
       if (phone != null) phone,
@@ -199,33 +228,47 @@ class _DisputeScreenState extends ConsumerState<DisputeScreen> {
       backgroundColor: CnColors.surface,
       body: Column(
         children: [
-          OrderTopBar(orderId: widget.orderId),
+          CnTopBar(
+            caption: 'Report a problem',
+            onBack: () =>
+                context.canPop() ? context.pop() : context.go('/orders'),
+          ),
           Expanded(
             child: SingleChildScrollView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: EdgeInsets.fromLTRB(
-                  CnSpace.margin, 16, CnSpace.margin, CnSpace.xl + keyboard),
+              padding:
+                  EdgeInsets.fromLTRB(side, 18, side, CnSpace.xl + keyboard),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (order != null) ...[
-                    _ContextCard(order: order),
-                    const SizedBox(height: 24),
-                  ],
-                  Text('REPORT A PROBLEM',
-                      style: CnText.displayMd.copyWith(color: CnColors.primary)),
+                  Semantics(
+                    header: true,
+                    child: Text('REPORT A PROBLEM',
+                        style: CnText.antonCustom(
+                            size: 44,
+                            line: 46,
+                            color: CnColors.primaryContainer)),
+                  ),
                   const SizedBox(height: 4),
                   Text(
                     'We’re here to make things right. Tell us what happened with your order.',
-                    style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
+                    style: CnText.bodyMd
+                        .copyWith(color: CnColors.onSurfaceVariant),
                   ),
-                  const SizedBox(height: 32),
+                  if (order != null) ...[
+                    const SizedBox(height: 18),
+                    _ContextCard(order: order),
+                  ],
+                  const SizedBox(height: 24),
                   Semantics(
                     header: true,
-                    child: Text('What went wrong with your order?',
-                        style: CnText.headlineMd.copyWith(color: CnColors.onSurface)),
+                    child: Text('WHAT WENT WRONG?',
+                        style: CnText.antonCustom(
+                            size: 28,
+                            line: 30,
+                            color: CnColors.primaryContainer)),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 12),
                   for (final r in kDisputeReasons) ...[
                     _ReasonTile(
                       reason: r,
@@ -234,16 +277,17 @@ class _DisputeScreenState extends ConsumerState<DisputeScreen> {
                     ),
                     const SizedBox(height: 10),
                   ],
-                  const SizedBox(height: 22),
+                  const SizedBox(height: 14),
                   Text('Describe the issue in detail',
-                      style: CnText.titleSm.copyWith(color: CnColors.onSurface)),
-                  const SizedBox(height: 4),
+                      style: CnText.titleSm
+                          .copyWith(color: CnColors.primaryContainer)),
+                  const SizedBox(height: 8),
                   Container(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                    padding: const EdgeInsets.fromLTRB(18, 14, 18, 8),
                     decoration: BoxDecoration(
-                      color: CnColors.surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(CnRadius.base),
-                      boxShadow: CnShadow.sm,
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(CnRadius.lg),
+                      border: Border.all(color: CnColors.hairline),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -256,7 +300,8 @@ class _DisputeScreenState extends ConsumerState<DisputeScreen> {
                           maxLength: kDisputeMaxChars,
                           textCapitalization: TextCapitalization.sentences,
                           keyboardType: TextInputType.multiline,
-                          style: CnText.bodyMd.copyWith(color: CnColors.onSurface),
+                          style:
+                              CnText.bodyMd.copyWith(color: CnColors.onSurface),
                           cursorColor: CnColors.primary,
                           decoration: InputDecoration(
                             isCollapsed: true,
@@ -268,10 +313,10 @@ class _DisputeScreenState extends ConsumerState<DisputeScreen> {
                             errorBorder: InputBorder.none,
                             focusedErrorBorder: InputBorder.none,
                             filled: false,
-                            hintText:
-                                'Please describe what was missing, spoiled, or damaged, or what happened with payment...',
+                            hintText: 'At least $kDisputeMinChars characters',
                             hintStyle: CnText.bodyMd.copyWith(
-                                color: CnColors.onSurfaceVariant.withValues(alpha: 0.7)),
+                                color: CnColors.onSurfaceVariant
+                                    .withValues(alpha: 0.7)),
                           ),
                         ),
                         Align(
@@ -283,75 +328,40 @@ class _DisputeScreenState extends ConsumerState<DisputeScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 24),
-                  Text.rich(
-                    TextSpan(
-                      style: CnText.titleSm.copyWith(color: CnColors.onSurface),
-                      children: [
-                        const TextSpan(text: 'Add photos '),
-                        TextSpan(
-                          text: '(optional but recommended)',
-                          style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Clear photos help our Kigali team resolve issues much faster.',
-                    style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant),
-                  ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 22),
+                  Text('Add photos (optional, up to $kMaxEvidencePhotos)',
+                      style: CnText.titleSm
+                          .copyWith(color: CnColors.primaryContainer)),
+                  const SizedBox(height: 10),
                   _PhotoGrid(
                     photos: _photos,
-                    onAdd: _addPhotos,
+                    onGallery: _addPhotos,
+                    onCamera: _takePhoto,
                     onRemove: (i) => setState(() => _photos.removeAt(i)),
                   ),
-                  const SizedBox(height: 24),
-                  Container(
-                    padding: const EdgeInsets.all(CnSpace.md),
-                    decoration: BoxDecoration(
-                      color: CnColors.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(CnRadius.base),
-                      boxShadow: CnShadow.sm,
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          width: 36,
-                          height: 36,
-                          decoration: const BoxDecoration(
-                            color: CnColors.secondaryContainer,
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(Symbols.mark_email_read,
-                              size: 20, color: CnColors.onSecondaryContainer),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Text(
-                            contact.isEmpty
-                                ? 'Our Kigali support team will review this. We will reply by email to your registered account.'
-                                : 'Our Kigali support team will review this. We will reply by email to your registered account. You can also reach us on ${contact.join(' or ')}.',
-                            style: CnText.bodyMd.copyWith(color: CnColors.onSurface),
-                          ),
-                        ),
-                      ],
-                    ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Clear photos help our Kigali team resolve issues much faster.',
+                    style: CnText.labelMd
+                        .copyWith(color: CnColors.onSurfaceVariant),
+                  ),
+                  const SizedBox(height: 18),
+                  Text(
+                    contact.isEmpty
+                        ? 'Our Kigali support team will review this. We will reply by email to your registered account.'
+                        : 'Our Kigali support team will review this. We will reply by email to your registered account. You can also reach us on ${contact.join(' or ')}.',
+                    style: CnText.bodyMd
+                        .copyWith(color: CnColors.onSurfaceVariant),
                   ),
                   if (_error != null) ...[
                     const SizedBox(height: 16),
                     CnBanner.error(_error!),
                   ],
-                  const SizedBox(height: 24),
-                  CnButton.filled(
+                  const SizedBox(height: 20),
+                  CnButton.cta(
                     label: 'Submit report',
-                    height: 56,
-                    shadow: CnShadow.md,
-                    trailing: Symbols.send,
+                    trailing: Symbols.arrow_forward,
                     loading: _busy,
-                    textStyle: CnText.headlineMd,
                     onPressed: _ready && !_busy ? () => _submit(order) : null,
                   ),
                   if (!_ready)
@@ -362,7 +372,8 @@ class _DisputeScreenState extends ConsumerState<DisputeScreen> {
                             ? 'Choose what went wrong to continue.'
                             : 'Add a few words (at least $kDisputeMinChars characters) so we can help.',
                         textAlign: TextAlign.center,
-                        style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant),
+                        style: CnText.labelMd
+                            .copyWith(color: CnColors.onSurfaceVariant),
                       ),
                     ),
                 ],
@@ -388,51 +399,56 @@ class _ContextCard extends StatelessWidget {
   final Order order;
 
   @override
-  Widget build(BuildContext context) => OrderCard(
-        color: CnColors.surfaceContainerLow,
-        radius: CnRadius.lg,
-        child: Row(
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: const BoxDecoration(
-                color: CnColors.primaryFixed,
-                shape: BoxShape.circle,
+  Widget build(BuildContext context) {
+    final item = order.items.isEmpty ? null : order.items.first.name;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(CnRadius.lg),
+        border: Border.all(color: CnColors.hairline),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('ORDER CONTEXT',
+              style: CnText.monoCustom(
+                  size: 11,
+                  line: 16,
+                  tracking: 0.2,
+                  color: CnColors.onSurfaceVariant)),
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Text(
+                  'Order ${order.reference}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: CnText.headlineMd
+                      .copyWith(color: CnColors.primaryContainer),
+                ),
               ),
-              child: const Icon(Symbols.receipt_long,
-                  size: 20, color: CnColors.onPrimaryFixed),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('ORDER CONTEXT',
-                      style: CnText.labelSm.copyWith(color: CnColors.onSurfaceVariant)),
-                  Text(
-                    'Order ${order.reference}',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: CnText.headlineMd.copyWith(color: CnColors.onSurface),
-                  ),
-                  Text(
-                    order.shopName,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
-                  ),
-                ],
+              const SizedBox(width: 8),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 130),
+                child: OrderStatusPill(order),
               ),
-            ),
-            const SizedBox(width: 8),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 120),
-              child: OrderStatusPill(order),
-            ),
-          ],
-        ),
-      );
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            item == null ? order.shopName : '${order.shopName} · $item',
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _ReasonTile extends StatelessWidget {
@@ -448,7 +464,6 @@ class _ReasonTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = selected ? CnColors.onPrimary : CnColors.onSurface;
     return Semantics(
       inMutuallyExclusiveGroup: true,
       checked: selected,
@@ -464,38 +479,42 @@ class _ReasonTile extends StatelessWidget {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
           constraints: const BoxConstraints(minHeight: 56),
-          padding: const EdgeInsets.all(CnSpace.md),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
           decoration: BoxDecoration(
-            color: selected ? CnColors.primaryContainer : CnColors.surfaceContainerLow,
-            borderRadius: BorderRadius.circular(CnRadius.base),
-            boxShadow: selected ? CnShadow.sm : null,
+            color: selected ? CnColors.surfaceContainerLow : Colors.white,
+            borderRadius: BorderRadius.circular(CnRadius.lg),
+            border: Border.all(
+              color: selected ? CnColors.primaryContainer : CnColors.hairline,
+              width: selected ? 2 : 1,
+            ),
           ),
           child: Row(
             children: [
               Container(
-                width: 24,
-                height: 24,
+                width: 26,
+                height: 26,
+                alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: selected
-                      ? CnColors.secondaryContainer
-                      : CnColors.surfaceContainerHighest,
                   shape: BoxShape.circle,
+                  border:
+                      Border.all(color: CnColors.primaryContainer, width: 2),
                 ),
                 child: selected
-                    ? const Icon(Symbols.check,
-                        size: 16, color: CnColors.onSecondaryContainer)
+                    ? Container(
+                        width: 12,
+                        height: 12,
+                        decoration: const BoxDecoration(
+                          color: CnColors.primaryContainer,
+                          shape: BoxShape.circle,
+                        ),
+                      )
                     : null,
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 14),
               Expanded(
                 child: Text(reason.label,
-                    style: CnText.bodySemibold.copyWith(color: fg)),
-              ),
-              const SizedBox(width: 8),
-              Icon(
-                reason.icon,
-                size: 22,
-                color: selected ? CnColors.primaryFixedDim : CnColors.onSurfaceVariant,
+                    style: CnText.titleSm
+                        .copyWith(color: CnColors.primaryContainer)),
               ),
             ],
           ),
@@ -505,108 +524,137 @@ class _ReasonTile extends StatelessWidget {
   }
 }
 
-/// Up to three tiles: one to add a photo, then the photos chosen (each can be removed).
+/// The photos chosen so far (each can be removed), then a Camera and a Gallery
+/// tile while there is room, up to three photos in all.
 class _PhotoGrid extends StatelessWidget {
-  const _PhotoGrid({required this.photos, required this.onAdd, required this.onRemove});
+  const _PhotoGrid({
+    required this.photos,
+    required this.onGallery,
+    required this.onCamera,
+    required this.onRemove,
+  });
 
   final List<EvidencePhoto> photos;
-  final VoidCallback onAdd;
+  final VoidCallback onGallery;
+  final VoidCallback onCamera;
   final ValueChanged<int> onRemove;
 
-  @override
-  Widget build(BuildContext context) {
-    final canAdd = photos.length < kMaxEvidencePhotos;
-    final tiles = <Widget>[
-      if (canAdd)
-        Semantics(
-          button: true,
-          label: 'Add a photo',
-          excludeSemantics: true,
-          onTap: onAdd,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: onAdd,
+  Widget _add(String label, IconData icon, VoidCallback onTap) => Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        onTap: onTap,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: CustomPaint(
+            foregroundPainter: _DashedBorder(),
             child: Container(
-              constraints: const BoxConstraints(minHeight: 120),
-              padding: const EdgeInsets.all(CnSpace.sm),
               decoration: BoxDecoration(
-                color: CnColors.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(CnRadius.base),
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(CnRadius.lg),
               ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: const BoxDecoration(
-                      color: CnColors.primaryFixed,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(Symbols.photo_camera,
-                        size: 20, color: CnColors.onPrimaryFixed),
-                  ),
+                  Icon(icon, size: 28, color: CnColors.primaryContainer),
                   const SizedBox(height: 6),
-                  Text('Take photo or upload',
-                      textAlign: TextAlign.center,
-                      style: CnText.labelSm.copyWith(color: CnColors.primary)),
-                  Text('Packaging, item, or MoMo SMS',
-                      textAlign: TextAlign.center,
-                      style: CnText.labelSm.copyWith(
-                          color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(label,
+                        style: CnText.labelMd
+                            .copyWith(color: CnColors.primaryContainer)),
+                  ),
                 ],
               ),
             ),
           ),
         ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final canAdd = photos.length < kMaxEvidencePhotos;
+    final tiles = <Widget>[
       for (var i = 0; i < photos.length; i++)
         ClipRRect(
-          borderRadius: BorderRadius.circular(CnRadius.base),
-          child: SizedBox(
-            height: 120,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Image.memory(photos[i].bytes, fit: BoxFit.cover, gaplessPlayback: true),
-                Positioned(
-                  top: 4,
-                  right: 4,
-                  child: Semantics(
-                    button: true,
-                    label: 'Remove photo ${i + 1}',
-                    excludeSemantics: true,
+          borderRadius: BorderRadius.circular(CnRadius.lg),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.memory(photos[i].bytes,
+                  fit: BoxFit.cover, gaplessPlayback: true),
+              Positioned(
+                top: 4,
+                right: 4,
+                child: Semantics(
+                  button: true,
+                  label: 'Remove photo ${i + 1}',
+                  excludeSemantics: true,
+                  onTap: () => onRemove(i),
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
                     onTap: () => onRemove(i),
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => onRemove(i),
-                      child: Container(
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          color: CnColors.inverseSurface.withValues(alpha: 0.85),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Symbols.close, size: 16, color: Colors.white),
+                    child: Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: CnColors.inverseSurface.withValues(alpha: 0.85),
+                        shape: BoxShape.circle,
                       ),
+                      child: const Icon(Symbols.close,
+                          size: 16, color: Colors.white),
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
+      // With one slot left there is room for a single tile: the gallery.
+      if (canAdd && photos.length < kMaxEvidencePhotos - 1)
+        _add('Camera', Symbols.photo_camera, onCamera),
+      if (canAdd) _add('Gallery', Symbols.image, onGallery),
     ];
-    // Three equal slots in a row; the row is as tall as its tallest tile.
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < kMaxEvidencePhotos; i++) ...[
-            if (i > 0) const SizedBox(width: CnSpace.sm),
-            Expanded(child: i < tiles.length ? tiles[i] : const SizedBox.shrink()),
+    return LayoutBuilder(
+      builder: (context, c) {
+        const gap = 12.0;
+        // Three equal square slots, as in the design.
+        final size = (c.maxWidth - 2 * gap) / 3;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final t in tiles.take(kMaxEvidencePhotos))
+              SizedBox(width: size, height: size, child: t),
           ],
-        ],
-      ),
+        );
+      },
     );
   }
+}
+
+class _DashedBorder extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = CnColors.outlineVariant
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    final rrect = RRect.fromRectAndRadius(
+      (Offset.zero & size).deflate(0.75),
+      const Radius.circular(CnRadius.lg),
+    );
+    final path = Path()..addRRect(rrect);
+    for (final m in path.computeMetrics()) {
+      var d = 0.0;
+      while (d < m.length) {
+        canvas.drawPath(m.extractPath(d, d + 5), paint);
+        d += 9;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

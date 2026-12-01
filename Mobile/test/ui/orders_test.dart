@@ -1027,7 +1027,7 @@ void main() {
       expect(find.text('ORDER CONTEXT'), findsOneWidget);
       expect(find.text('Order #ORD-20261122-AB12CD34'), findsOneWidget);
       expect(find.text('Completed'), findsOneWidget);
-      expect(find.text('REPORT A PROBLEM'), findsOneWidget);
+      expect(find.text('REPORT A PROBLEM'), findsNWidgets(2)); // top bar caption + title
       for (final r in [
         'Food was not as described',
         'Order not received',
@@ -1103,7 +1103,7 @@ void main() {
       await openReport(t);
       expect(find.textContaining('Add photos'), findsOneWidget);
       expect(find.text('Clear photos help our Kigali team resolve issues much faster.'), findsOneWidget);
-      expect(find.text('Take photo or upload'), findsOneWidget);
+      expect(find.text('Gallery'), findsOneWidget);
       await tapIt(t, find.text('Other'));
       await describe(t, 'Something went wrong here');
       await tapIt(t, find.text('Submit report'));
@@ -1141,7 +1141,7 @@ void main() {
         _nav,
       );
       await settle(t);
-      await tapIt(t, find.text('Take photo or upload'));
+      await tapIt(t, find.text('Gallery'));
       expect(find.byType(Image), findsNWidgets(2));
       await tapIt(t, find.text('Food was not as described'));
       await describe(t, 'The croissants were stale and cold');
@@ -1171,12 +1171,12 @@ void main() {
         _nav,
       );
       await settle(t);
-      await tapIt(t, find.text('Take photo or upload'));
+      await tapIt(t, find.text('Gallery'));
       expect(find.byType(Image), findsNWidgets(3));
-      expect(find.text('Take photo or upload'), findsNothing);
+      expect(find.text('Gallery'), findsNothing);
       await tapIt(t, find.byIcon(Symbols.close).at(1));
       expect(find.byType(Image), findsNWidgets(2));
-      expect(find.text('Take photo or upload'), findsOneWidget);
+      expect(find.text('Gallery'), findsOneWidget);
       await closeOrderSocket(t);
     });
 
@@ -1195,7 +1195,7 @@ void main() {
         _nav,
       );
       await settle(t);
-      await tapIt(t, find.text('Take photo or upload'));
+      await tapIt(t, find.text('Gallery'));
       await tapIt(t, find.text('Other'));
       await describe(t, 'Something went wrong here');
       await tapIt(t, find.text('Submit report'));
@@ -1217,7 +1217,7 @@ void main() {
         _nav,
       );
       await settle(t);
-      await tapIt(t, find.text('Take photo or upload'));
+      await tapIt(t, find.text('Gallery'));
       expect(find.textContaining('could not open your photos'), findsOneWidget);
       await closeOrderSocket(t);
     });
