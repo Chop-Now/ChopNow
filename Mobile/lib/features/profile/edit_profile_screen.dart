@@ -15,6 +15,7 @@ import '../../ui/widgets/cn_button.dart';
 import '../../ui/widgets/cn_phone_input.dart';
 import '../../ui/widgets/cn_text_field.dart';
 import 'account_kit.dart';
+import '../../ui/widgets/cn_sheet.dart';
 
 /// "788 123 456" from a stored "+250788123456" (empty when there is none), for
 /// the phone field, which shows the +250 separately.
@@ -126,39 +127,26 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   }
 
   Future<void> _pickPhoto() async {
-    final source = await showModalBottomSheet<ImageSource>(
-      context: context,
-      backgroundColor: CnColors.surfaceContainerLowest,
-      showDragHandle: true,
-      shape: const RoundedRectangleBorder(
-          borderRadius:
-              BorderRadius.vertical(top: Radius.circular(CnRadius.lg))),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-              CnSpace.margin, 0, CnSpace.margin, CnSpace.md),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Change photo',
-                  style: CnText.headlineMd.copyWith(color: CnColors.primary)),
-              const SizedBox(height: 8),
-              SettingsRow(
-                icon: Symbols.photo_library,
-                label: 'Choose from gallery',
-                chevron: false,
-                onTap: () => Navigator.pop(ctx, ImageSource.gallery),
-              ),
-              SettingsRow(
-                icon: Symbols.photo_camera,
-                label: 'Take a photo',
-                chevron: false,
-                onTap: () => Navigator.pop(ctx, ImageSource.camera),
-              ),
-            ],
+    final source = await showCnSheet<ImageSource>(
+      context,
+      title: 'Change photo',
+      builder: (ctx) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CnOptionTile(
+            label: 'Choose from gallery',
+            radio: false,
+            leading: Symbols.photo_library,
+            onTap: () => Navigator.pop(ctx, ImageSource.gallery),
           ),
-        ),
+          const SizedBox(height: 10),
+          CnOptionTile(
+            label: 'Take a photo',
+            radio: false,
+            leading: Symbols.photo_camera,
+            onTap: () => Navigator.pop(ctx, ImageSource.camera),
+          ),
+        ],
       ),
     );
     if (source == null) return;

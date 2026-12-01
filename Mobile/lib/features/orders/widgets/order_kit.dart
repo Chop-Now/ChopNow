@@ -13,6 +13,7 @@ import '../../../ui/widgets/cn_header_panel.dart' show CnHeaderCircle;
 import '../../../ui/widgets/cn_image.dart';
 import '../../../ui/widgets/cn_top_bar.dart';
 import 'delivery_info_card.dart' show telUri;
+import '../../../ui/widgets/cn_sheet.dart';
 
 /// The small pieces the order screens share (Stitch flow 6): the top bar with
 /// back / help / profile, the status pill, the progress stepper, cards, and
@@ -412,14 +413,9 @@ class OrderKeyValue extends StatelessWidget {
 /// Opens the Help sheet: report a problem with this order, call or email
 /// support, read the FAQ. Only the contact details ChopNow has set are shown.
 Future<void> showOrderHelp(BuildContext context, {String? orderId}) {
-  return showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: CnColors.surfaceContainerLowest,
-    isScrollControlled: true,
-    useSafeArea: true,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-    ),
+  return showCnSheet<void>(
+    context,
+    title: 'How can we help?',
     builder: (_) => _HelpSheet(orderId: orderId, parentContext: context),
   );
 }
@@ -438,75 +434,23 @@ class _HelpSheet extends ConsumerWidget {
     final hasPhone = phone != null && phone.isNotEmpty;
     final hasEmail = email != null && email.isNotEmpty;
 
-    Widget row(
-        IconData icon, String label, String? detail, VoidCallback onTap) {
-      return Semantics(
-        button: true,
-        label: label,
-        excludeSemantics: true,
-        onTap: onTap,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
+    Widget row(IconData icon, String label, String? detail, VoidCallback onTap) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: CnOptionTile(
+          label: label,
+          subtitle: detail,
+          radio: false,
+          leading: icon,
           onTap: onTap,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 56),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            decoration: BoxDecoration(
-              color: CnColors.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(CnRadius.base),
-            ),
-            child: Row(
-              children: [
-                Icon(icon, size: 22, color: CnColors.primary),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(label,
-                          style: CnText.bodySemibold
-                              .copyWith(color: CnColors.onSurface)),
-                      if (detail != null)
-                        Text(detail,
-                            style: CnText.labelMd
-                                .copyWith(color: CnColors.onSurfaceVariant)),
-                    ],
-                  ),
-                ),
-                const Icon(Symbols.chevron_right,
-                    size: 20, color: CnColors.outline),
-              ],
-            ),
-          ),
         ),
       );
     }
 
-    return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-        CnSpace.margin,
-        12,
-        CnSpace.margin,
-        CnSpace.lg + MediaQuery.of(context).viewPadding.bottom,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Center(
-            child: Container(
-              width: 48,
-              height: 6,
-              decoration: BoxDecoration(
-                color: CnColors.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(CnRadius.full),
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text('HOW CAN WE HELP?',
-              style: CnText.headlineLg.copyWith(color: CnColors.primary)),
-          const SizedBox(height: 16),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
           if (orderId != null) ...[
             row(Symbols.flag, 'Report a problem with this order', null, () {
               Navigator.of(context).pop();
@@ -530,8 +474,7 @@ class _HelpSheet extends ConsumerWidget {
           row(Symbols.help, 'Help centre', 'Questions and answers', () {
             AppLinks.open(AppLinks.faq);
           }),
-        ],
-      ),
+      ],
     );
   }
 }
