@@ -16,6 +16,7 @@ import '../../ui/widgets/cn_banner.dart';
 import '../../ui/widgets/cn_button.dart';
 import '../../ui/widgets/cn_phone_input.dart';
 import 'payment_session.dart';
+import '../../ui/widgets/cn_sheet.dart';
 
 /// "880 123 456" from any Rwandan number, for the field that already shows
 /// "+250"; empty when it is not a Rwandan mobile.
@@ -46,12 +47,9 @@ Future<bool> showMomoNumberSheet(
   required List<SummaryLine> summary,
   String? initialPhone,
 }) async {
-  final started = await showModalBottomSheet<bool>(
-    context: context,
-    useRootNavigator: false,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    barrierColor: const Color(0xA600281C),
+  final started = await showCnSheet<bool>(
+    context,
+    title: 'Enter your mobile money number',
     builder: (_) => _NumberSheet(
       session: session,
       provider: provider,
@@ -124,127 +122,96 @@ class _NumberSheetState extends ConsumerState<_NumberSheet> {
     final provider = widget.provider;
     final lines = widget.summary;
     final total = widget.session.total;
-    final inset = MediaQuery.viewInsetsOf(context).bottom;
 
     return PopScope(
       canPop: !_busy,
-      child: Padding(
-        padding: EdgeInsets.only(bottom: inset),
-        child: SafeArea(
-          top: false,
-          child: Center(
-            heightFactor: 1,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 448),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-                decoration: const BoxDecoration(
-                  color: CnColors.surfaceContainerLowest,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(CnRadius.lg)),
-                  boxShadow: CnShadow.md,
-                ),
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Center(
-                        child: Container(
-                          width: 40,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            color: CnColors.surfaceVariant,
-                            borderRadius: BorderRadius.circular(CnRadius.full),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                          decoration: BoxDecoration(
-                            color: CnColors.surfaceContainer,
-                            borderRadius: BorderRadius.circular(CnRadius.full),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Symbols.account_balance_wallet, size: 18, color: CnColors.onSurfaceVariant),
-                              const SizedBox(width: 10),
-                              Text(provider.label, style: CnText.labelMd.copyWith(color: CnColors.onSurface)),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'ENTER YOUR MOBILE MONEY NUMBER',
-                        style: CnText.headlineLg.copyWith(color: CnColors.primary),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'You will get a prompt on your phone to approve.',
-                        style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
-                      ),
-                      const SizedBox(height: 20),
-                      CnPhoneInput(
-                        controller: _phone,
-                        autofocus: true,
-                        semanticLabel: 'Mobile Money phone number',
-                        errorText: _problem,
-                        onChanged: (_) {
-                          if (_problem != null) setState(() => _problem = null);
-                        },
-                        onSubmitted: (_) => _pay(),
-                      ),
-                      const SizedBox(height: 20),
-                      Container(
-                        padding: const EdgeInsets.all(CnSpace.md),
-                        decoration: BoxDecoration(
-                          color: CnColors.surfaceContainerLow,
-                          borderRadius: BorderRadius.circular(CnRadius.base),
-                        ),
-                        child: Column(
-                          children: [
-                            for (final l in lines)
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 10),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(l.label, style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
-                                    ),
-                                    Text(l.value, style: CnText.bodySemibold.copyWith(color: CnColors.onSurface)),
-                                  ],
-                                ),
-                              ),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text('Total', style: CnText.bodySemibold.copyWith(color: CnColors.onSurface)),
-                                ),
-                                Text(formatRwf(total), style: CnText.priceDisplay.copyWith(color: CnColors.primary)),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      CnButton.cta(
-                        label: 'Pay ${formatRwf(total)}',
-                        loading: _busy,
-                        shadow: CnShadow.sm,
-                        onPressed: _busy ? null : _pay,
-                      ),
-                    ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'You will get a prompt on your phone to approve.',
+            style: CnText.bodyLg.copyWith(color: CnColors.onSurfaceVariant),
+          ),
+          const SizedBox(height: 16),
+          CnPhoneInput(
+            controller: _phone,
+            autofocus: true,
+            semanticLabel: 'Mobile Money phone number',
+            errorText: _problem,
+            onChanged: (_) {
+              if (_problem != null) setState(() => _problem = null);
+            },
+            onSubmitted: (_) => _pay(),
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            children: [
+              for (final p in MomoProvider.values)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: p == provider ? CnColors.secondaryContainer : Colors.white,
+                    borderRadius: BorderRadius.circular(CnRadius.full),
+                    border: p == provider ? null : Border.all(color: CnColors.hairline, width: 1.5),
+                  ),
+                  child: Text(
+                    p == MomoProvider.mtn ? 'MTN 78 / 79' : 'Airtel 72 / 73',
+                    style: CnText.labelLg.copyWith(
+                        color: CnColors.primaryContainer, fontWeight: FontWeight.w700),
                   ),
                 ),
-              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: CnColors.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(CnRadius.base),
+            ),
+            child: Column(
+              children: [
+                for (final l in lines)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(l.label,
+                              style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
+                        ),
+                        Text(l.value,
+                            style: CnText.bodySemibold.copyWith(color: CnColors.primaryContainer)),
+                      ],
+                    ),
+                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text('Total',
+                          style: CnText.bodySemibold.copyWith(color: CnColors.primaryContainer)),
+                    ),
+                    Text(formatRwf(total),
+                        style: CnText.antonCustom(
+                            size: 24, line: 26, color: CnColors.primaryContainer)),
+                  ],
+                ),
+              ],
             ),
           ),
-        ),
+          const SizedBox(height: 8),
+          Text('A number on the other network is refused.',
+              style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant)),
+          const SizedBox(height: 16),
+          CnButton.dark(
+            label: 'Pay ${formatRwf(total)}',
+            loading: _busy,
+            onPressed: _busy ? null : _pay,
+          ),
+        ],
       ),
     );
   }
@@ -255,60 +222,11 @@ Future<MomoProvider?> showProviderPicker(
   BuildContext context, {
   required MomoProvider current,
 }) {
-  return showModalBottomSheet<MomoProvider>(
-    context: context,
-    useRootNavigator: false,
-    backgroundColor: Colors.transparent,
-    barrierColor: const Color(0xA600281C),
-    builder: (ctx) => SafeArea(
-      top: false,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-        decoration: const BoxDecoration(
-          color: CnColors.surfaceContainerLowest,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(CnRadius.lg)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('Choose how to pay', style: CnText.headlineMd.copyWith(color: CnColors.primary)),
-            const SizedBox(height: 12),
-            for (final p in MomoProvider.values) ...[
-              Semantics(
-                button: true,
-                selected: p == current,
-                label: p.label,
-                excludeSemantics: true,
-                onTap: () => Navigator.of(ctx).pop(p),
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => Navigator.of(ctx).pop(p),
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 64),
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    margin: const EdgeInsets.only(bottom: 10),
-                    decoration: BoxDecoration(
-                      color: CnColors.surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(CnRadius.base),
-                      border: p == current ? Border.all(color: CnColors.primary, width: 2) : null,
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(Symbols.account_balance_wallet, size: 22, color: CnColors.primary),
-                        const SizedBox(width: 12),
-                        Expanded(child: Text(p.label, style: CnText.titleSm.copyWith(color: CnColors.onSurface))),
-                        if (p == current) const Icon(Symbols.check_circle, size: 22, fill: 1, color: CnColors.primary),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    ),
+  return showCnChoiceSheet<MomoProvider>(
+    context,
+    title: 'Choose how to pay',
+    options: [for (final p in MomoProvider.values) (p, p.label)],
+    selected: current,
   );
 }
 

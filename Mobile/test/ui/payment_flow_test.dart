@@ -394,7 +394,7 @@ void main() {
       await pumpWaiting(tester);
       await _tap(tester, find.text('Cancel payment'));
       await _tap(tester, find.text('Choose another method'));
-      expect(find.text('Choose how to pay'), findsOneWidget);
+      expect(find.text('CHOOSE HOW TO PAY'), findsOneWidget);
       await _tap(tester, find.text('Airtel Money'));
       expect(find.text('ENTER YOUR MOBILE MONEY NUMBER'), findsOneWidget);
       await tester.enterText(find.byType(TextField).last, '0733 123 456');
