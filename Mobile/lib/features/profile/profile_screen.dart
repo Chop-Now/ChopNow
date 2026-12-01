@@ -12,7 +12,7 @@ import '../../core/providers/notifications_provider.dart';
 import '../../core/utils/constants.dart';
 import '../../ui/cn_tokens.dart';
 import '../../ui/widgets/cn_button.dart';
-import '../home/discovery_header.dart';
+import '../../ui/widgets/cn_header_panel.dart';
 import 'account_kit.dart';
 
 /// Stitch flow 8A: Profile & settings hub (a consumer tab).
@@ -36,15 +36,12 @@ class ProfileScreen extends ConsumerWidget {
       backgroundColor: CnColors.surface,
       body: Column(
         children: [
-          const DiscoveryHeader(title: 'Profile'),
+          _ProfileHeader(user: user),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(
-                  CnSpace.margin, CnSpace.md, CnSpace.margin, CnSpace.xl),
+                  CnSpace.margin - 4, 0, CnSpace.margin - 4, CnSpace.xl),
               children: [
-                _Title(),
-                const SizedBox(height: CnSpace.md),
-                if (user != null) _IdentityCard(user: user),
                 const AccountSectionLabel('Account & features'),
                 AccountCard(
                   padding: const EdgeInsets.symmetric(
@@ -300,124 +297,111 @@ class ProfileScreen extends ConsumerWidget {
   }
 }
 
-class _Title extends StatelessWidget {
+/// The Moringa header of the profile tab: logo, a settings button, then who
+/// the person is (avatar, name, email, role) and "Edit profile".
+class _ProfileHeader extends StatelessWidget {
+  const _ProfileHeader({required this.user});
+
+  final AppUser? user;
+
+  static String _role(String r) => switch (r) {
+        'business_owner' => 'Vendor',
+        'rider' => 'Rider',
+        _ => 'Customer',
+      };
+
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('SETTINGS',
-                  style: CnText.displayMd.copyWith(color: CnColors.primary)),
-              const SizedBox(height: 2),
-              Text('Manage your ChopNow Kigali account',
-                  style: CnText.bodyMd
-                      .copyWith(color: CnColors.onSurfaceVariant)),
-            ],
-          ),
-        ),
-        const SizedBox(width: 8),
-        Container(
-          margin: const EdgeInsets.only(top: 8),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          decoration: BoxDecoration(
-            color: CnColors.secondaryFixed,
-            borderRadius: BorderRadius.circular(CnRadius.full),
-          ),
-          child: Text('KIGALI ZONE',
-              style: CnText.labelSm
-                  .copyWith(color: CnColors.onSecondaryContainer)),
+    final u = user;
+    return CnHeaderPanel(
+      logoLeading: true,
+      rings: false,
+      trailing: [
+        CnHeaderCircle(
+          icon: Symbols.settings,
+          label: 'Account settings',
+          onTap: () => context.push('/profile/settings'),
         ),
       ],
-    );
-  }
-}
-
-class _IdentityCard extends StatelessWidget {
-  const _IdentityCard({required this.user});
-
-  final AppUser user;
-
-  @override
-  Widget build(BuildContext context) {
-    final name = displayName(user.firstName, user.lastName, fallback: 'Your account');
-    return AccountCard(
-      child: Row(
-        children: [
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              ProfileAvatar(
-                initials: initialsOf(user.firstName, user.lastName),
-                url: user.avatar,
-                size: 56,
-              ),
-              Positioned(
-                right: -2,
-                bottom: -2,
-                child: Container(
-                  width: 20,
-                  height: 20,
-                  decoration: BoxDecoration(
-                    color: CnColors.secondaryContainer,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                        color: CnColors.surfaceContainerLowest, width: 2),
-                  ),
-                  child: const Icon(Symbols.eco,
-                      size: 11, color: CnColors.primary),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(width: CnSpace.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      headline: u == null ? 'Profile' : null,
+      headlineSize: 46,
+      bottomPadding: 22,
+      bottom: u == null
+          ? null
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: CnText.titleSm.copyWith(color: CnColors.primary)),
-                Text(user.email,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: CnText.labelMd.copyWith(
-                        color: CnColors.onSurfaceVariant,
-                        fontWeight: FontWeight.w400)),
+                Row(
+                  children: [
+                    ProfileAvatar(
+                      initials: initialsOf(u.firstName, u.lastName),
+                      url: u.avatar,
+                      size: 76,
+                      background: CnColors.secondaryContainer,
+                      foreground: CnColors.primaryContainer,
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            displayName(u.firstName, u.lastName,
+                                    fallback: 'Your account')
+                                .toUpperCase(),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: CnText.antonCustom(
+                              size: 32,
+                              line: 32,
+                              color: CnColors.inverseOnSurface,
+                            ),
+                          ),
+                          Text(
+                            u.email,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: CnText.custom(
+                              size: 15,
+                              line: 20,
+                              color: CnColors.inverseOnSurface,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: CnColors.secondaryContainer,
+                              borderRadius:
+                                  BorderRadius.circular(CnRadius.full),
+                            ),
+                            child: Text(
+                              _role(u.activeRole),
+                              style: CnText.custom(
+                                size: 13,
+                                line: 16,
+                                weight: FontWeight.w700,
+                                color: CnColors.primaryContainer,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                CnButton.filled(
+                  label: 'Edit profile',
+                  background: CnColors.surfaceContainerLow,
+                  foreground: CnColors.primaryContainer,
+                  shadow: const [],
+                  textStyle: CnText.labelLg.copyWith(fontWeight: FontWeight.w700),
+                  onPressed: () => context.push('/profile/edit'),
+                ),
               ],
             ),
-          ),
-          Semantics(
-            button: true,
-            label: 'Edit profile',
-            excludeSemantics: true,
-            onTap: () => context.push('/profile/edit'),
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => context.push('/profile/edit'),
-              child: Container(
-                width: 48,
-                height: 48,
-                alignment: Alignment.center,
-                child: Container(
-                  width: 36,
-                  height: 36,
-                  decoration: const BoxDecoration(
-                    color: CnColors.surfaceContainer,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(Symbols.edit,
-                      size: 18, color: CnColors.primary),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

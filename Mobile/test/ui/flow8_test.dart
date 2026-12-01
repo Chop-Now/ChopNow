@@ -344,8 +344,7 @@ void main() {
     testWidgets('shows the person, the counts, and every way out', (t) async {
       await openProfile(t);
 
-      expect(find.text('SETTINGS'), findsOneWidget);
-      expect(find.text('Ama K'), findsOneWidget);
+      expect(find.text('AMA K'), findsOneWidget);
       expect(find.text('a@b.rw'), findsOneWidget);
       expect(find.text('AK'), findsOneWidget);
       expect(find.text('4 items'), findsOneWidget);
@@ -399,7 +398,7 @@ void main() {
       expect(find.text('LOG OUT?'), findsOneWidget);
       await tapIt(t, find.text('Stay signed in'));
       expect(find.text('LOG OUT?'), findsNothing);
-      expect(find.text('Ama K'), findsOneWidget);
+      expect(find.text('AMA K'), findsOneWidget);
       await closeOrderSocket(t);
     });
   });

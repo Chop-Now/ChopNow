@@ -11,7 +11,7 @@ import '../../core/utils/impact_badges.dart';
 import '../../core/utils/impact_series.dart';
 import '../../ui/cn_tokens.dart';
 import '../../ui/widgets/cn_button.dart';
-import '../home/discovery_header.dart';
+import '../../ui/widgets/cn_header_panel.dart';
 import 'impact_kit.dart';
 
 /// My Impact (Stitch flow 7): what the person's rescues add up to, the
@@ -29,7 +29,13 @@ class ImpactScreen extends ConsumerWidget {
       backgroundColor: CnColors.surface,
       body: Column(
         children: [
-          const DiscoveryHeader(title: 'Impact'),
+          const CnHeaderPanel(
+            logoLeading: true,
+            eyebrow: 'Your impact summary',
+            headline: 'Your rescue\nso far.',
+            headlineSize: 46,
+            bottomPadding: 26,
+          ),
           Expanded(
             child: !signedIn ? const _SignedOut() : const _SignedInBody(),
           ),
@@ -107,16 +113,8 @@ class ImpactSummary extends ConsumerWidget {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(
-          CnSpace.margin, 16, CnSpace.margin, CnSpace.xl + 24),
+          CnSpace.margin - 4, 20, CnSpace.margin - 4, CnSpace.xl + 24),
       children: [
-        Text('YOUR IMPACT SUMMARY',
-            style: CnText.displayMd.copyWith(color: CnColors.primary)),
-        const SizedBox(height: 4),
-        Text(
-          'Every meal rescued keeps good food on Kigali plates and out of landfills.',
-          style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
-        ),
-        const SizedBox(height: 24),
         _StatsCard(impact: impact),
         if (impact.isEmpty) ...[
           const SizedBox(height: 16),
@@ -126,12 +124,17 @@ class ImpactSummary extends ConsumerWidget {
         Row(
           children: [
             Expanded(
-              child: Text('Milestones',
-                  style: CnText.headlineMd.copyWith(color: CnColors.primary)),
+              child: Text('MILESTONES',
+                  style: CnText.antonCustom(
+                      size: 26, line: 28, color: CnColors.primaryContainer)),
             ),
             CnInlineLink(
               label: 'All Badges',
-              color: CnColors.secondary,
+              color: CnColors.primaryContainer,
+              style: CnText.bodySemibold.copyWith(
+                fontWeight: FontWeight.w700,
+                decoration: TextDecoration.underline,
+              ),
               onTap: () => context.push('/impact/badges'),
             ),
           ],
@@ -193,33 +196,17 @@ class _StatsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget tile(IconData icon, String label, String value, String? unit,
-        {bool big = false, Color valueColor = CnColors.onPrimary}) {
+    Widget tile(String label, String value, String? unit) {
       return Container(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: CnColors.primaryContainer.withValues(alpha: 0.4),
-          borderRadius: BorderRadius.circular(CnRadius.base),
+          color: CnColors.surfaceContainerLowest,
+          borderRadius: BorderRadius.circular(CnRadius.lg),
+          border: Border.all(color: CnColors.outlineVariant),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Icon(icon, size: 16, color: CnColors.secondaryFixed),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    label,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style:
-                        CnText.labelSm.copyWith(color: CnColors.secondaryFixed),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
@@ -228,80 +215,75 @@ class _StatsCard extends StatelessWidget {
                   children: [
                     TextSpan(
                       text: value,
-                      style: (big ? CnText.displayMd : CnText.headlineLg)
-                          .copyWith(color: valueColor),
+                      style: CnText.antonCustom(
+                        size: 34,
+                        line: 36,
+                        color: CnColors.primaryContainer,
+                      ),
                     ),
                     if (unit != null)
                       TextSpan(
-                        text: ' $unit',
-                        style: CnText.bodyMd.copyWith(
-                            color: valueColor.withValues(alpha: 0.8),
-                            fontWeight: FontWeight.w600),
+                        text: ' ${unit.toUpperCase()}',
+                        style: CnText.antonCustom(
+                          size: 22,
+                          line: 36,
+                          color: CnColors.primaryContainer,
+                        ),
                       ),
                   ],
                 ),
               ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
             ),
           ],
         ),
       );
     }
 
-    return ImpactCard(
-      color: CnColors.primary,
-      padding: const EdgeInsets.all(24),
-      shadow: CnShadow.md,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text('YOUR IMPACT',
-              style: CnText.labelMd
-                  .copyWith(color: CnColors.onPrimary.withValues(alpha: 0.8))),
-          const SizedBox(height: 12),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: tile(Symbols.restaurant, 'Meals Rescued',
-                      thousands(impact.meals), null,
-                      big: true, valueColor: CnColors.secondaryContainer),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: tile(
-                      Symbols.scale, 'Food Saved', oneDecimal(impact.kg), 'kg'),
-                ),
-              ],
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: tile('Meals Rescued', thousands(impact.meals), null),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: tile('Food Saved', oneDecimal(impact.kg), 'kg'),
+              ),
+            ],
           ),
-          const SizedBox(height: 12),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: tile(Symbols.cloud_off, 'CO2e Avoided',
-                      oneDecimal(impact.co2), 'kg'),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: tile(Symbols.water_drop, 'Water Saved',
-                      thousands(impact.water), 'L',
-                      valueColor: CnColors.secondaryFixed),
-                ),
-              ],
-            ),
+        ),
+        const SizedBox(height: 12),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: tile('CO2e Avoided', oneDecimal(impact.co2), 'kg'),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: tile('Water Saved', thousands(impact.water), 'L'),
+              ),
+            ],
           ),
-          const SizedBox(height: 12),
-          Text(
-            'Estimates, worked out when each order is collected.',
-            style: CnText.labelSm.copyWith(
-                color: CnColors.onPrimary.withValues(alpha: 0.7),
-                fontWeight: FontWeight.w500),
-          ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'Estimates, worked out when each order is collected.',
+          style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
+        ),
+      ],
     );
   }
 }
