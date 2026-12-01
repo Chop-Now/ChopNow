@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -127,6 +128,16 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.only(bottom: CnSpace.xl),
       children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+              CnSpace.margin - 4, 18, CnSpace.margin - 4, 0),
+          child: Semantics(
+            header: true,
+            child: Text('NOTIFICATIONS',
+                style: CnText.antonCustom(
+                    size: 46, line: 48, color: CnColors.primaryContainer)),
+          ),
+        ),
         _FilterBar(
           selected: _filter,
           unread: unread,
@@ -151,7 +162,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           for (final n in shown)
             Padding(
               padding: const EdgeInsets.fromLTRB(
-                  CnSpace.margin, 0, CnSpace.margin, CnSpace.sm),
+                  CnSpace.margin - 4, 0, CnSpace.margin - 4, 12),
               child: NotificationCard(
                 notification: n,
                 now: DateTime.now(),
@@ -171,9 +182,96 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                 },
               ),
             ),
+        const _PreferencesRow(),
+        if (defaultTargetPlatform != TargetPlatform.iOS) const _PushTip(),
       ],
     );
   }
+}
+
+/// "Notification Preferences" row under the list.
+class _PreferencesRow extends StatelessWidget {
+  const _PreferencesRow();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(
+            CnSpace.margin - 4, 8, CnSpace.margin - 4, 0),
+        child: Semantics(
+          button: true,
+          label: 'Notification Preferences',
+          excludeSemantics: true,
+          onTap: () => context.push('/profile/settings'),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => context.push('/profile/settings'),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 18),
+              decoration: const BoxDecoration(
+                border: Border(bottom: BorderSide(color: CnColors.hairline)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Symbols.settings,
+                      size: 26, color: CnColors.primaryContainer),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Text('Notification Preferences',
+                        style: CnText.headlineMd
+                            .copyWith(color: CnColors.primaryContainer)),
+                  ),
+                  const Icon(Symbols.chevron_right,
+                      size: 24, color: CnColors.primaryContainer),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+/// The Moringa "Kigali tip" card (push is Android-only for now).
+class _PushTip extends StatelessWidget {
+  const _PushTip();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(
+            CnSpace.margin - 4, 16, CnSpace.margin - 4, 0),
+        child: Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: CnColors.primaryContainer,
+            borderRadius: BorderRadius.circular(CnRadius.xl),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Symbols.notifications,
+                  size: 26, color: CnColors.secondaryContainer),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('KIGALI TIP',
+                        style: CnText.monoCustom(
+                            size: 11,
+                            line: 16,
+                            tracking: 0.2,
+                            color: CnColors.secondaryContainer)),
+                    const SizedBox(height: 2),
+                    Text(
+                        'Turn on push so you hear the moment your food is ready.',
+                        style: CnText.bodyLg
+                            .copyWith(color: CnColors.inverseOnSurface)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
 }
 
 class _FilterBar extends StatelessWidget {
@@ -191,7 +289,8 @@ class _FilterBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.fromLTRB(CnSpace.margin, 16, CnSpace.margin, 16),
+      padding: const EdgeInsets.fromLTRB(
+          CnSpace.margin - 4, 18, CnSpace.margin - 4, 18),
       child: Row(
         children: [
           for (final f in NotifFilter.values) ...[
@@ -239,45 +338,23 @@ class _Chip extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: Container(
-          constraints: const BoxConstraints(minHeight: 40),
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          constraints: const BoxConstraints(minHeight: 44),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 18),
           decoration: BoxDecoration(
-            color: selected ? CnColors.forest : CnColors.surfaceContainerLow,
+            color: selected ? CnColors.primaryContainer : Colors.white,
             borderRadius: BorderRadius.circular(CnRadius.full),
             border: selected
                 ? null
-                : Border.all(color: const Color(0xFFDFD9CE)),
-            boxShadow: selected ? CnShadow.sm : null,
+                : Border.all(color: CnColors.hairline, width: 1.5),
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                label,
-                style: CnText.labelMd.copyWith(
-                  color: selected ? CnColors.onPrimary : CnColors.primary,
-                ),
-              ),
-              if (count != null) ...[
-                const SizedBox(width: 8),
-                Container(
-                  constraints:
-                      const BoxConstraints(minWidth: 20, minHeight: 20),
-                  padding: const EdgeInsets.symmetric(horizontal: 5),
-                  alignment: Alignment.center,
-                  decoration: const BoxDecoration(
-                    color: CnColors.sunnyYellow,
-                    shape: BoxShape.rectangle,
-                    borderRadius:
-                        BorderRadius.all(Radius.circular(CnRadius.full)),
-                  ),
-                  child: Text(
-                    count! > 99 ? '99+' : '$count',
-                    style: CnText.labelSm.copyWith(color: CnColors.ink),
-                  ),
-                ),
-              ],
-            ],
+          child: Text(
+            label,
+            style: CnText.titleSm.copyWith(
+              color: selected
+                  ? CnColors.inverseOnSurface
+                  : CnColors.primaryContainer,
+            ),
           ),
         ),
       ),
@@ -298,7 +375,9 @@ class _Chip extends StatelessWidget {
     'order_reminder' ||
     'order_placed' =>
       Symbols.shopping_bag,
-    'payment_success' || 'payout_update' || 'refund_completed' =>
+    'payment_success' ||
+    'payout_update' ||
+    'refund_completed' =>
       Symbols.payments,
     'refund_failed' => Symbols.error,
     'dispute_opened' || 'dispute_resolved' => Symbols.flag,
@@ -311,23 +390,42 @@ class _Chip extends StatelessWidget {
     'impact' => Symbols.eco,
     _ => Symbols.notifications,
   };
+  // Unread ones take the colour of their kind; read ones are all cream.
   if (n.isRead) {
     return (
       icon: icon,
-      bg: CnColors.surfaceContainer,
-      fg: CnColors.primary,
+      bg: CnColors.surfaceContainerLow,
+      fg: CnColors.primaryContainer
+    );
+  }
+  final deal = const {
+    'new_listing_nearby',
+    'favorite_business_new_listing',
+    'listing_back_in_stock',
+    'promotion',
+  }.contains(n.type);
+  if (deal) {
+    return (
+      icon: Symbols.local_fire_department,
+      bg: CnColors.tertiaryContainer,
+      fg: Colors.white
     );
   }
   return switch (categoryOf(n.type)) {
     NotifCategory.payments => (
-        icon: icon,
-        bg: CnColors.secondaryFixed.withValues(alpha: 0.5),
-        fg: CnColors.secondary,
+        icon: Symbols.account_balance_wallet,
+        bg: CnColors.primaryContainer,
+        fg: CnColors.secondaryContainer,
+      ),
+    NotifCategory.orders => (
+        icon: icon == Symbols.shopping_bag ? Symbols.package_2 : icon,
+        bg: CnColors.secondaryContainer,
+        fg: CnColors.primaryContainer,
       ),
     _ => (
         icon: icon,
-        bg: CnColors.primaryFixed.withValues(alpha: 0.4),
-        fg: CnColors.primary,
+        bg: CnColors.surfaceContainerLow,
+        fg: CnColors.primaryContainer
       ),
   };
 }
@@ -377,135 +475,114 @@ class NotificationCard extends StatelessWidget {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onTap,
-          child: Opacity(
-            opacity: n.isRead ? 0.95 : 1,
-            child: AccountCard(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration:
-                        BoxDecoration(color: style.bg, shape: BoxShape.circle),
-                    child: Icon(style.icon, size: 24, color: style.fg),
-                  ),
-                  const SizedBox(width: CnSpace.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                n.title,
-                                maxLines: 3,
-                                overflow: TextOverflow.ellipsis,
-                                style: CnText.headlineMd.copyWith(
-                                  fontSize: 16,
-                                  height: 22 / 16,
-                                  color: n.isRead
-                                      ? CnColors.onSurface
-                                      : CnColors.primary,
-                                ),
-                              ),
-                            ),
-                            if (!n.isRead) ...[
-                              const SizedBox(width: 8),
-                              Padding(
-                                padding: const EdgeInsets.only(top: 6),
-                                child: Container(
-                                  width: 10,
-                                  height: 10,
-                                  decoration: const BoxDecoration(
-                                    color: CnColors.secondaryContainer,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                        if (n.body.isNotEmpty) ...[
-                          const SizedBox(height: 4),
-                          Text(
-                            n.body,
-                            maxLines: 4,
-                            overflow: TextOverflow.ellipsis,
-                            style: CnText.bodyMd.copyWith(
-                              color: n.isRead
-                                  ? CnColors.onSurfaceVariant
-                                  : CnColors.onSurface,
+          child: Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(CnRadius.xl),
+              border: Border.all(color: CnColors.hairline),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration:
+                      BoxDecoration(color: style.bg, shape: BoxShape.circle),
+                  child: Icon(style.icon, size: 28, color: style.fg),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              notificationBadge(n.type).toUpperCase(),
+                              style: CnText.monoCustom(
+                                  size: 11,
+                                  line: 16,
+                                  tracking: 0.2,
+                                  color: CnColors.onSurfaceVariant),
                             ),
                           ),
-                        ],
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            if (when != null)
-                              Expanded(
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      n.isRead
-                                          ? Symbols.done_all
-                                          : Symbols.schedule,
-                                      size: 14,
-                                      color: CnColors.onSurfaceVariant,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Flexible(
-                                      child: Text(
-                                        notificationTimeLabel(when, now),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: CnText.labelSm.copyWith(
-                                          color: CnColors.onSurfaceVariant,
-                                          fontWeight: FontWeight.w500,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              )
-                            else
-                              const Spacer(),
-                            if (action != null)
-                              GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onTap: onAction,
-                                child: ConstrainedBox(
-                                  constraints:
-                                      const BoxConstraints(minHeight: 32),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        actionLabel(action),
-                                        style: CnText.labelSm.copyWith(
-                                          color: n.isRead
-                                              ? CnColors.onSurfaceVariant
-                                              : CnColors.primary,
-                                        ),
-                                      ),
-                                      Icon(Symbols.chevron_right,
-                                          size: 16,
-                                          color: n.isRead
-                                              ? CnColors.onSurfaceVariant
-                                              : CnColors.primary),
-                                    ],
-                                  ),
-                                ),
+                          if (!n.isRead) ...[
+                            const SizedBox(width: 8),
+                            Container(
+                              width: 12,
+                              height: 12,
+                              margin: const EdgeInsets.only(top: 2),
+                              decoration: const BoxDecoration(
+                                color: CnColors.tertiaryContainer,
+                                shape: BoxShape.circle,
                               ),
+                            ),
                           ],
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        n.title,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: CnText.headlineMd
+                            .copyWith(color: CnColors.primaryContainer),
+                      ),
+                      if (n.body.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          n.body,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: CnText.bodyMd
+                              .copyWith(color: CnColors.onSurfaceVariant),
                         ),
                       ],
-                    ),
+                      if (when != null) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          notificationTimeLabel(when, now).toUpperCase(),
+                          style: CnText.monoCustom(
+                              size: 11,
+                              line: 16,
+                              tracking: 0.2,
+                              color: CnColors.onSurfaceVariant),
+                        ),
+                      ],
+                      if (action != null) ...[
+                        const SizedBox(height: 10),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: onAction,
+                            child: Container(
+                              constraints: const BoxConstraints(minHeight: 44),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 22),
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: CnColors.secondaryContainer,
+                                borderRadius:
+                                    BorderRadius.circular(CnRadius.full),
+                              ),
+                              child: Text(
+                                actionLabel(action),
+                                style: CnText.titleSm
+                                    .copyWith(color: CnColors.primaryContainer),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),

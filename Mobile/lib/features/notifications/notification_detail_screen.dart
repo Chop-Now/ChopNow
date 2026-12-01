@@ -32,7 +32,8 @@ class NotificationDetailScreen extends ConsumerWidget {
       backgroundColor: CnColors.surface,
       body: Column(
         children: [
-          const AccountTopBar(title: 'Notification', fallback: '/notifications'),
+          const AccountTopBar(
+              title: 'Notification', fallback: '/notifications'),
           Expanded(
             child: async.when(
               loading: () => const Center(
@@ -213,9 +214,8 @@ class _Detail extends ConsumerWidget {
         Center(
           child: CnButton.text(
             label: 'Back to notifications',
-            onPressed: () => context.canPop()
-                ? context.pop()
-                : context.go('/notifications'),
+            onPressed: () =>
+                context.canPop() ? context.pop() : context.go('/notifications'),
           ),
         ),
       ],

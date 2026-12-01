@@ -155,8 +155,7 @@ void main() {
       expect(find.text('Your order is ready for pickup'), findsOneWidget);
       expect(find.text('Payment received'), findsOneWidget);
       expect(find.text('Order delivered'), findsOneWidget);
-      expect(find.text('10 mins ago'), findsWidgets);
-      expect(find.text('3'), findsOneWidget); // unread badge on the chip
+      expect(find.text('10 MINS AGO'), findsWidgets);
       expect(find.text('View code'), findsOneWidget);
       expect(find.text('Receipt'), findsOneWidget);
 
@@ -178,10 +177,7 @@ void main() {
       _notes = [note('n1', 'order_ready'), note('n2', 'system', title: 'Hi')];
       await open(t, const NotificationsScreen());
       await settle(t);
-      expect(find.text('2'), findsOneWidget);
-
       await tapIt(t, find.text('Mark all read'));
-      expect(find.text('2'), findsNothing);
       expect(_sent('PUT', AppEndpoints.notificationsMarkAllRead), hasLength(1));
       await closeOrderSocket(t);
     });
