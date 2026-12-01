@@ -195,17 +195,14 @@ void main() {
     testWidgets('month view: bars, totals and the CO2e so far', (t) async {
       await _pump(t, ImpactOverTimeScreen(clock: () => kNow));
       expect(find.text('IMPACT OVER TIME'), findsOneWidget);
-      expect(find.text('YOUR IMPACT OVER TIME'), findsOneWidget);
       expect(find.text('Week'), findsOneWidget);
       expect(find.text('Month'), findsOneWidget);
       expect(find.text('Year'), findsOneWidget);
-      expect(find.text('Meals Rescued per Month'), findsOneWidget);
+      expect(find.text('MEALS RESCUED'), findsOneWidget);
       expect(find.text('24 meals in the last 12 months'), findsOneWidget);
-      expect(find.text('CO2e Emissions Avoided'), findsOneWidget);
+      expect(find.text('CO2E EMISSIONS AVOIDED'), findsOneWidget);
       expect(find.text('Cumulative reduction'), findsOneWidget);
-      expect(find.text('45.6 kg'), findsOneWidget);
-      // The peak month is labelled with its value.
-      expect(find.text('6'), findsOneWidget);
+      expect(find.text('45.6 KG'), findsOneWidget);
       await closeOrderSocket(t);
     });
 
@@ -219,8 +216,7 @@ void main() {
       completed('d', 'Old Shop', DateTime(2026, 9, 1, 10), {'meals': 1, 'kg': 0.8, 'co2e': 1.1});
       await _pump(t, ImpactOverTimeScreen(clock: () => kNow));
 
-      expect(find.text('Recent orders'), findsOneWidget);
-      expect(find.text('Latest 3'), findsOneWidget);
+      expect(find.text('RECENT ORDERS'), findsOneWidget);
       expect(find.text('Brioche Bakery Kigali'), findsOneWidget);
       expect(find.text('Yesterday, 5:35 pm'), findsOneWidget);
       expect(find.text('+1.8 kg CO2e saved • 1.2 kg food'), findsOneWidget);
@@ -245,18 +241,18 @@ void main() {
       completed('b', 'Meze Fresh Kigali', DateTime(2026, 11, 18, 9), {'meals': 2, 'co2e': 1.0});
       await _pump(t, ImpactOverTimeScreen(clock: () => kNow));
       await tapIt(t, find.text('Week'));
-      expect(find.text('Meals Rescued per Day'), findsOneWidget);
+      expect(find.text('MEALS RESCUED'), findsOneWidget);
       expect(find.text('5 meals in the last 7 days'), findsOneWidget);
-      expect(find.text('3.0 kg'), findsOneWidget);
+      expect(find.text('3.0 KG'), findsOneWidget);
       await tapIt(t, find.text('Month'));
-      expect(find.text('Meals Rescued per Month'), findsOneWidget);
+      expect(find.text('MEALS RESCUED'), findsOneWidget);
       await closeOrderSocket(t);
     });
 
     testWidgets('Year says it is not available when the server cannot give it', (t) async {
       await _pump(t, ImpactOverTimeScreen(clock: () => kNow));
       await tapIt(t, find.text('Year'));
-      expect(find.text('Meals Rescued per Year'), findsOneWidget);
+      expect(find.text('MEALS RESCUED'), findsOneWidget);
       expect(find.text('Not available yet'), findsOneWidget);
       await closeOrderSocket(t);
     });
@@ -272,11 +268,11 @@ void main() {
       };
       await _pump(t, ImpactOverTimeScreen(clock: () => kNow));
       await tapIt(t, find.text('Year'));
-      expect(find.text('Meals Rescued per Year'), findsOneWidget);
+      expect(find.text('MEALS RESCUED'), findsOneWidget);
       expect(find.text('8 meals in all'), findsOneWidget);
       expect(find.text('2025'), findsOneWidget);
       expect(find.text('2026'), findsOneWidget);
-      expect(find.text('12.5 kg'), findsOneWidget);
+      expect(find.text('12.5 KG'), findsOneWidget);
       await closeOrderSocket(t);
     });
 
@@ -293,7 +289,7 @@ void main() {
       await _pump(t, ImpactOverTimeScreen(clock: () => kNow));
       await tapIt(t, find.text('Week'));
       expect(find.text('7 meals in the last 7 days'), findsOneWidget);
-      expect(find.text('4.0 kg'), findsOneWidget);
+      expect(find.text('4.0 KG'), findsOneWidget);
       await closeOrderSocket(t);
     });
 
@@ -313,7 +309,7 @@ void main() {
       expect(find.text('We could not load your impact'), findsOneWidget);
       failing = false;
       await tapIt(t, find.text('Try again'));
-      expect(find.text('Meals Rescued per Month'), findsOneWidget);
+      expect(find.text('MEALS RESCUED'), findsOneWidget);
       await closeOrderSocket(t);
     });
   });

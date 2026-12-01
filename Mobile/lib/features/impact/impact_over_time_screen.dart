@@ -12,6 +12,7 @@ import '../../core/utils/impact_series.dart';
 import '../../core/utils/order_display.dart';
 import '../../ui/cn_tokens.dart';
 import '../../ui/widgets/cn_button.dart';
+import '../../ui/widgets/cn_image.dart';
 import 'impact_kit.dart';
 
 /// "Your impact over time" (Stitch flow 7): meals rescued per month (or per day
@@ -88,8 +89,9 @@ class _ImpactOverTimeScreenState extends ConsumerState<ImpactOverTimeScreen> {
       case ImpactRange.week:
         // The server buckets days in Kigali time; until it answers (or on an
         // older server) the person's own orders give the same week.
-        series = ref.watch(impactSeriesProvider(ImpactRange.week)).valueOrNull ??
-            weekSeries(orders, now);
+        series =
+            ref.watch(impactSeriesProvider(ImpactRange.week)).valueOrNull ??
+                weekSeries(orders, now);
       case ImpactRange.year:
         final async = ref.watch(impactSeriesProvider(ImpactRange.year));
         series = async.valueOrNull ??
@@ -109,89 +111,81 @@ class _ImpactOverTimeScreenState extends ConsumerState<ImpactOverTimeScreen> {
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(
-            CnSpace.margin, 12, CnSpace.margin, CnSpace.xl),
+            CnSpace.margin - 4, 18, CnSpace.margin - 4, CnSpace.xl),
         children: [
-          Text('YOUR IMPACT OVER TIME',
-              style: CnText.displayMd.copyWith(color: CnColors.onSurface)),
-          const SizedBox(height: 4),
-          Text(
-            'Track your personal environmental savings and food rescued across Kigali.',
-            style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
-          ),
-          const SizedBox(height: 16),
           _Segments(
             range: _range,
             onChanged: (r) => setState(() => _range = r),
           ),
           const SizedBox(height: 16),
-          ImpactCard(
-            color: CnColors.surfaceContainerLowest,
-            padding: const EdgeInsets.all(20),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 22),
+            decoration: BoxDecoration(
+              color: CnColors.primaryContainer,
+              borderRadius: BorderRadius.circular(CnRadius.xl),
+            ),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(series.title,
-                    style: CnText.bodySemibold
-                        .copyWith(color: CnColors.onSurface)),
-                Text(series.caption,
-                    style: CnText.labelSm.copyWith(
-                        color: CnColors.onSurfaceVariant,
-                        fontWeight: FontWeight.w500)),
-                const SizedBox(height: 16),
-                ImpactBars(
-                  bars: series.bars,
-                  height: 196,
-                  labelled: true,
-                  semanticsLabel: '${series.title}. ${series.caption}',
-                ),
-                const SizedBox(height: 16),
-                const Divider(height: 1, color: CnColors.surfaceContainerHigh),
-                const SizedBox(height: 16),
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 12,
-                  runSpacing: 4,
-                  children: [
-                    Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('CO2e Emissions Avoided',
-                            style: CnText.bodySemibold
-                                .copyWith(color: CnColors.onSurface)),
-                        Text('Cumulative reduction',
-                            style: CnText.labelSm.copyWith(
-                                color: CnColors.onSurfaceVariant,
-                                fontWeight: FontWeight.w500)),
-                      ],
-                    ),
-                    Text('${oneDecimal(series.co2)} kg',
-                        style: CnText.headlineMd
-                            .copyWith(color: CnColors.primary)),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                ImpactSparkline(values: series.cumulativeCo2),
+                Text('CO2E EMISSIONS AVOIDED',
+                    style: CnText.monoCustom(
+                        size: 11,
+                        line: 16,
+                        tracking: 0.2,
+                        color: CnColors.secondaryContainer)),
+                const SizedBox(height: 6),
+                Text('${oneDecimal(series.co2)} KG',
+                    style: CnText.antonCustom(
+                        size: 64, line: 66, color: CnColors.inverseOnSurface)),
+                const SizedBox(height: 4),
+                Text('Cumulative reduction',
+                    style: CnText.bodyLg
+                        .copyWith(color: CnColors.inverseOnSurface)),
               ],
             ),
           ),
-          const SizedBox(height: 24),
-          Row(
-            children: [
-              Expanded(
-                child: Text('Recent orders',
-                    style:
-                        CnText.headlineMd.copyWith(color: CnColors.onSurface)),
-              ),
-              if (recent.isNotEmpty)
-                Text('Latest ${recent.length}',
-                    style: CnText.labelSm.copyWith(
-                        color: CnColors.onSurfaceVariant,
-                        fontWeight: FontWeight.w500)),
-            ],
+          const SizedBox(height: 16),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(22, 22, 22, 14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(CnRadius.xl),
+              border: Border.all(color: CnColors.hairline),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text('MEALS RESCUED',
+                      style: CnText.antonCustom(
+                          size: 30,
+                          line: 32,
+                          color: CnColors.primaryContainer)),
+                ),
+                Text(series.caption,
+                    style: CnText.labelMd
+                        .copyWith(color: CnColors.onSurfaceVariant)),
+                const SizedBox(height: 14),
+                ImpactBars(
+                  bars: series.bars,
+                  height: 230,
+                  labelled: true,
+                  semanticsLabel: '${series.title}. ${series.caption}',
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 26),
+          Semantics(
+            header: true,
+            child: Text('RECENT ORDERS',
+                style: CnText.antonCustom(
+                    size: 30, line: 32, color: CnColors.primaryContainer)),
+          ),
+          const SizedBox(height: 14),
           if (recent.isEmpty)
             ImpactCard(
               color: CnColors.surfaceContainerLow,
@@ -207,13 +201,14 @@ class _ImpactOverTimeScreenState extends ConsumerState<ImpactOverTimeScreen> {
               if (i > 0) const SizedBox(height: 12),
               _RecentRescue(order: recent[i], now: now),
             ],
-          const SizedBox(height: 16),
-          Align(
-            alignment: Alignment.centerLeft,
+          const SizedBox(height: 22),
+          Center(
             child: CnInlineLink(
               label: 'How we calculate these numbers',
-              trailing: Symbols.arrow_forward,
-              color: CnColors.primary,
+              style: CnText.bodySemibold.copyWith(
+                color: CnColors.primaryContainer,
+                decoration: TextDecoration.underline,
+              ),
               onTap: () => context.push('/impact/how-it-works'),
             ),
           ),
@@ -245,18 +240,17 @@ class _Segments extends StatelessWidget {
             onTap: () => onChanged(r),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 160),
-              constraints: const BoxConstraints(minHeight: 44),
+              constraints: const BoxConstraints(minHeight: 52),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: on ? CnColors.primary : Colors.transparent,
-                borderRadius: BorderRadius.circular(CnRadius.full),
-                boxShadow: on ? CnShadow.sm : null,
+                color: on ? CnColors.primaryContainer : Colors.transparent,
+                borderRadius: BorderRadius.circular(CnRadius.base),
               ),
               child: Text(label,
-                  style: CnText.labelMd.copyWith(
+                  style: CnText.titleSm.copyWith(
                       color: on
-                          ? CnColors.secondaryContainer
-                          : CnColors.onSurfaceVariant)),
+                          ? CnColors.inverseOnSurface
+                          : CnColors.primaryContainer)),
             ),
           ),
         ),
@@ -264,10 +258,10 @@ class _Segments extends StatelessWidget {
     }
 
     return Container(
-      padding: const EdgeInsets.all(4),
+      padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
-        color: CnColors.surfaceContainer,
-        borderRadius: BorderRadius.circular(CnRadius.full),
+        color: CnColors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(CnRadius.lg),
       ),
       child: Row(
         children: [
@@ -288,9 +282,7 @@ class _RecentRescue extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final area = order.shopArea;
-    final when = order.handedOverAt ?? order.createdAt;
-    final chip = rescueChip(order);
+    final photo = order.items.isEmpty ? null : order.items.first.photo;
     return Semantics(
       button: true,
       label: '${order.shopName}, ${order.itemsSummary}',
@@ -299,78 +291,60 @@ class _RecentRescue extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => context.push('/orders/${order.id}'),
-        child: ImpactCard(
-          color: CnColors.surfaceContainerLowest,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(CnRadius.xl),
+            border: Border.all(color: CnColors.hairline),
+          ),
+          child: Row(
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Wrap(
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 8,
-                          children: [
-                            Text(order.shopName,
-                                style: CnText.bodySemibold
-                                    .copyWith(color: CnColors.onSurface)),
-                            if (area != null)
-                              Text('• $area',
-                                  style: CnText.labelSm.copyWith(
-                                      color: CnColors.onSurfaceVariant,
-                                      fontWeight: FontWeight.w500)),
-                          ],
-                        ),
-                        Text(order.itemsSummary,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: CnText.bodyMd
-                                .copyWith(color: CnColors.onSurfaceVariant)),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    width: 28,
-                    height: 28,
-                    decoration: const BoxDecoration(
-                      color: CnColors.primaryFixed,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(Symbols.check,
-                        size: 16, color: CnColors.primary),
-                  ),
-                ],
+              ClipRRect(
+                borderRadius: BorderRadius.circular(CnRadius.md),
+                child: SizedBox(
+                  width: 64,
+                  height: 64,
+                  child: photo == null || photo.isEmpty
+                      ? const ColoredBox(
+                          color: CnColors.surfaceContainerLow,
+                          child: Icon(Symbols.shopping_bag,
+                              color: CnColors.primaryContainer),
+                        )
+                      : CnImage(photo, fit: BoxFit.cover),
+                ),
               ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 12,
-                runSpacing: 6,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  if (when != null)
-                    Text(whenLabel(when, now),
-                        style: CnText.labelSm.copyWith(
-                            color: CnColors.onSurfaceVariant,
-                            fontWeight: FontWeight.w500)),
-                  if (chip != null)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: CnColors.surfaceContainer,
-                        borderRadius: BorderRadius.circular(CnRadius.full),
-                      ),
-                      child: Text(chip,
-                          style:
-                              CnText.labelSm.copyWith(color: CnColors.primary)),
-                    ),
-                ],
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(order.shopName,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: CnText.titleSm
+                            .copyWith(color: CnColors.primaryContainer)),
+                    Text(order.itemsSummary,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: CnText.bodyMd
+                            .copyWith(color: CnColors.onSurfaceVariant)),
+                    if ((order.handedOverAt ?? order.createdAt) != null)
+                      Text(
+                          whenLabel(
+                              (order.handedOverAt ?? order.createdAt)!, now),
+                          style: CnText.labelMd
+                              .copyWith(color: CnColors.onSurfaceVariant)),
+                    if (rescueChip(order) != null)
+                      Text(rescueChip(order)!,
+                          style: CnText.labelMd
+                              .copyWith(color: CnColors.primaryContainer)),
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
+              const Icon(Symbols.chevron_right,
+                  size: 24, color: CnColors.primaryContainer),
             ],
           ),
         ),

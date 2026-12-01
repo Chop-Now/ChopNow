@@ -25,8 +25,7 @@ class ImpactTopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return CnTopBar(
       caption: title,
-      onBack: () =>
-          context.canPop() ? context.pop() : context.go('/impact'),
+      onBack: () => context.canPop() ? context.pop() : context.go('/impact'),
     );
   }
 }
@@ -123,20 +122,10 @@ class ImpactBars extends StatelessWidget {
       child: SizedBox(
         height: height,
         child: LayoutBuilder(builder: (context, c) {
-          const labelRoom = 18.0;
-          const valueRoom = 18.0;
-          final area = c.maxHeight - labelRoom - (labelled ? valueRoom : 0);
+          const labelRoom = 26.0;
+          final area = c.maxHeight - labelRoom;
           return Stack(
             children: [
-              if (labelled)
-                for (final f in const [0.0, 0.5, 1.0])
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    top: (labelled ? valueRoom : 0) + area * f,
-                    child: Container(
-                        height: 1, color: CnColors.surfaceContainerHighest),
-                  ),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
@@ -147,6 +136,7 @@ class ImpactBars extends StatelessWidget {
                         areaHeight: area,
                         fraction: max <= 0 ? 0 : bars[i].value / max,
                         peak: i == peak,
+                        latest: i == bars.length - 1,
                         labelled: labelled,
                       ),
                     ),
@@ -166,6 +156,7 @@ class _Bar extends StatelessWidget {
     required this.areaHeight,
     required this.fraction,
     required this.peak,
+    required this.latest,
     required this.labelled,
   });
 
@@ -173,6 +164,9 @@ class _Bar extends StatelessWidget {
   final double areaHeight;
   final double fraction;
   final bool peak;
+
+  /// The newest bar (drawn yellow on the over-time chart).
+  final bool latest;
   final bool labelled;
 
   @override
@@ -180,9 +174,9 @@ class _Bar extends StatelessWidget {
     final empty = bar.value <= 0;
     final Color color;
     if (empty) {
-      color = CnColors.surfaceContainerHighest;
+      color = labelled ? Colors.transparent : CnColors.surfaceContainerHighest;
     } else if (labelled) {
-      color = peak ? CnColors.secondaryContainer : CnColors.primary;
+      color = latest ? CnColors.secondaryContainer : CnColors.primaryContainer;
     } else {
       color = peak
           ? CnColors.primary
@@ -190,53 +184,35 @@ class _Bar extends StatelessWidget {
               alpha: fraction < 0.34 ? 0.3 : (fraction < 0.67 ? 0.45 : 0.6));
     }
     final barHeight = empty
-        ? areaHeight * 0.06
+        ? (labelled ? 0.0 : areaHeight * 0.06)
         : (areaHeight * fraction).clamp(areaHeight * 0.08, areaHeight);
     return Column(
       mainAxisAlignment: MainAxisAlignment.end,
       children: [
-        if (labelled)
-          SizedBox(
-            height: 18,
-            child: Center(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  '${bar.value.round()}',
-                  style: CnText.labelSm.copyWith(
-                    color: peak ? CnColors.primary : CnColors.onSurfaceVariant,
-                    fontWeight: peak ? FontWeight.w700 : FontWeight.w500,
-                  ),
-                ),
-              ),
-            ),
-          ),
         SizedBox(
           height: areaHeight,
           child: Align(
             alignment: Alignment.bottomCenter,
             child: Container(
-              width: labelled ? 8 : null,
-              margin:
-                  labelled ? null : const EdgeInsets.symmetric(horizontal: 2),
+              margin: EdgeInsets.symmetric(horizontal: labelled ? 3 : 2),
               height: barHeight,
               decoration: BoxDecoration(
                 color: color,
-                borderRadius: labelled
-                    ? BorderRadius.circular(CnRadius.full)
-                    : const BorderRadius.vertical(top: Radius.circular(2)),
-                boxShadow: labelled && peak ? CnShadow.sm : null,
+                borderRadius: BorderRadius.vertical(
+                    top: Radius.circular(labelled ? 8 : 2)),
               ),
             ),
           ),
         ),
         SizedBox(
-          height: 18,
+          height: 26,
           child: Center(
             child: Text(
               bar.label,
-              style: CnText.labelSm.copyWith(
-                color: peak ? CnColors.primary : CnColors.onSurfaceVariant,
+              style: (labelled ? CnText.bodyMd : CnText.labelSm).copyWith(
+                color: labelled
+                    ? CnColors.primaryContainer
+                    : (peak ? CnColors.primary : CnColors.onSurfaceVariant),
                 fontWeight: FontWeight.w500,
               ),
             ),
