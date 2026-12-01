@@ -22,6 +22,15 @@ void main() async {
   runZonedGuarded(() async {
     WidgetsFlutterBinding.ensureInitialized();
 
+    // The bundled fonts are under the SIL Open Font License, which asks for
+    // its text to ship with the app: show it in the licences screen.
+    LicenseRegistry.addLicense(() async* {
+      yield LicenseEntryWithLineBreaks(
+        const ['Anton, Inter, JetBrains Mono, Poppins'],
+        await rootBundle.loadString('assets/licenses/fonts-OFL.txt'),
+      );
+    });
+
     // A screen that fails to build shows a kind message, not a grey box.
     ErrorWidget.builder = friendlyErrorWidget;
 

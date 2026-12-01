@@ -102,6 +102,7 @@ flutter:
   assets:
     - assets/images/
     - assets/brand/
+    - assets/licenses/
   fonts:
     # Logo wordmark only (rounded bold geometric sans).
     - family: Poppins
