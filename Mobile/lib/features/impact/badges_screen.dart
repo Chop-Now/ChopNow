@@ -26,7 +26,7 @@ class BadgesScreen extends ConsumerWidget {
       backgroundColor: CnColors.surface,
       body: Column(
         children: [
-          const ImpactTopBar(title: 'Badges'),
+          const ImpactTopBar(title: 'Your badges'),
           Expanded(
             child: async.when(
               loading: () => const Center(
@@ -66,41 +66,24 @@ class BadgesScreen extends ConsumerWidget {
                 ];
                 return ListView(
                   padding: const EdgeInsets.fromLTRB(
-                      CnSpace.margin, 16, CnSpace.margin, CnSpace.xl),
+                      CnSpace.margin - 4, 18, CnSpace.margin - 4, CnSpace.xl),
                   children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 28,
-                          height: 28,
-                          decoration: const BoxDecoration(
-                            color: CnColors.secondaryContainer,
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(Symbols.military_tech,
-                              size: 18, color: CnColors.onSecondaryContainer),
-                        ),
-                        const SizedBox(width: 8),
-                        Text('MILESTONES & IMPACT',
-                            style: CnText.labelSm
-                                .copyWith(color: CnColors.secondary)),
-                      ],
+                    Text('CELEBRATE YOUR MILESTONES',
+                        style: CnText.monoCustom(
+                            size: 11,
+                            line: 16,
+                            tracking: 0.2,
+                            color: CnColors.tertiaryContainer)),
+                    const SizedBox(height: 8),
+                    Semantics(
+                      header: true,
+                      child: Text('YOUR BADGES',
+                          style: CnText.antonCustom(
+                              size: 60,
+                              line: 62,
+                              color: CnColors.primaryContainer)),
                     ),
-                    const SizedBox(height: 4),
-                    Text('YOUR BADGES',
-                        style: CnText.displayMd
-                            .copyWith(color: CnColors.onSurface)),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Celebrate your milestones rescuing delicious surplus food in Kigali.',
-                      style: CnText.bodyMd
-                          .copyWith(color: CnColors.onSurfaceVariant),
-                    ),
-                    const SizedBox(height: 20),
-                    Text('Featured Milestones',
-                        style:
-                            CnText.titleSm.copyWith(color: CnColors.onSurface)),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 18),
                     for (var i = 0; i < ordered.length; i++) ...[
                       if (i > 0) const SizedBox(height: 12),
                       BadgeCard(
@@ -109,48 +92,37 @@ class BadgesScreen extends ConsumerWidget {
                             showBadgeSheet(context, ordered[i], impact),
                       ),
                     ],
-                    const SizedBox(height: 24),
-                    ImpactCard(
-                      color: CnColors.surfaceContainer,
+                    const SizedBox(height: 18),
+                    Container(
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        color: CnColors.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(CnRadius.lg),
+                      ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Container(
-                            width: 32,
-                            height: 32,
-                            decoration: const BoxDecoration(
-                              color: CnColors.primary,
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(Symbols.info,
-                                size: 18, color: CnColors.secondaryContainer),
-                          ),
-                          const SizedBox(width: 12),
+                          const Icon(Symbols.check,
+                              size: 26, color: CnColors.primaryContainer),
+                          const SizedBox(width: 14),
                           Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text('Automatic Tracking',
-                                    style: CnText.labelMd
-                                        .copyWith(color: CnColors.onSurface)),
-                                Text(
-                                  'Badges are awarded automatically as your completed pickups and deliveries are counted.',
-                                  style: CnText.bodyMd.copyWith(
-                                      color: CnColors.onSurfaceVariant),
-                                ),
-                              ],
+                            child: Text(
+                              'Automatic tracking: badges update each time an order is collected.',
+                              style: CnText.bodyLg
+                                  .copyWith(color: CnColors.primaryContainer),
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 18),
                     Center(
                       child: CnInlineLink(
                         label: 'How we calculate impact',
-                        leading: Symbols.help,
-                        trailing: Symbols.arrow_forward,
-                        color: CnColors.secondary,
+                        style: CnText.bodySemibold.copyWith(
+                          color: CnColors.primaryContainer,
+                          decoration: TextDecoration.underline,
+                        ),
                         onTap: () => context.push('/impact/how-it-works'),
                       ),
                     ),

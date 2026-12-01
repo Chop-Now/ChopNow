@@ -315,22 +315,21 @@ void main() {
   group('Badges', () {
     testWidgets('every badge with its progress, earned first', (t) async {
       await _pump(t, const BadgesScreen());
-      expect(find.text('YOUR BADGES'), findsOneWidget);
-      expect(find.text('MILESTONES & IMPACT'), findsOneWidget);
-      expect(find.text('Featured Milestones'), findsOneWidget);
+      expect(find.text('YOUR BADGES'), findsNWidgets(2)); // top bar + title
+      expect(find.text('CELEBRATE YOUR MILESTONES'), findsOneWidget);
 
       final names = ['First Rescue', 'Food Waste Warrior', 'Carbon Crusader', 'Kigali Legend'];
       final tops = [for (final n in names) t.getTopLeft(find.text(n)).dy];
       expect(tops, orderedEquals([...tops]..sort()));
 
       expect(find.text('Earned'), findsNWidgets(2));
-      expect(find.text('24 / 20 Completed'), findsOneWidget);
-      expect(find.text('92%'), findsOneWidget);
-      expect(find.text('46 / 50 kg CO2e'), findsOneWidget);
-      expect(find.text('4 kg to unlock!'), findsOneWidget);
-      expect(find.text('24%'), findsOneWidget);
-      expect(find.text('76 meals to unlock!'), findsOneWidget);
-      expect(find.text('Automatic Tracking'), findsOneWidget);
+      expect(find.text('1 meal'), findsOneWidget);
+      expect(find.text('20 meals'), findsOneWidget);
+      expect(find.text('50 kg CO2e'), findsOneWidget);
+      expect(find.text('92% complete'), findsOneWidget);
+      expect(find.text('24% complete'), findsOneWidget);
+      expect(find.text('Automatic tracking: badges update each time an order is collected.'),
+          findsOneWidget);
       // No earned-on dates: the server does not record them.
       expect(find.textContaining('Earned 12'), findsNothing);
       await closeOrderSocket(t);
@@ -383,7 +382,8 @@ void main() {
       expect(find.text('Earned 28 May'), findsOneWidget);
       // A badge only the server knows about still shows, with its progress.
       expect(find.text('Weekend Hero'), findsOneWidget);
-      expect(find.text('5 / 10 kg CO2e'), findsOneWidget);
+      expect(find.text('10 kg CO2e'), findsOneWidget);
+      expect(find.text('50% complete'), findsOneWidget);
       // The built-in list is not used when the server answers.
       expect(find.text('Kigali Legend'), findsNothing);
 
@@ -499,8 +499,7 @@ void main() {
       _impact = impactJson(meals: 0, kg: 0, co2: 0, water: 0, orders: 0, perMonth: List.filled(12, 0));
       await _pump(t, const BadgesScreen());
       expect(find.text('Earned'), findsNothing);
-      expect(find.text('0%'), findsNWidgets(4));
-      expect(find.text('1 meal to unlock!'), findsOneWidget);
+      expect(find.text('0% complete'), findsNWidgets(4));
       await closeOrderSocket(t);
     });
 
@@ -513,7 +512,7 @@ void main() {
       expect(find.text('We could not load your badges'), findsOneWidget);
       failing = false;
       await tapIt(t, find.text('Try again'));
-      expect(find.text('YOUR BADGES'), findsOneWidget);
+      expect(find.text('YOUR BADGES'), findsNWidgets(2)); // top bar + title
       await closeOrderSocket(t);
     });
   });

@@ -61,8 +61,8 @@ class ImpactCard extends StatelessWidget {
 }
 
 IconData badgeIcon(ImpactBadge b) => switch (b.id) {
-      'food_waste_warrior' => Symbols.shield,
-      'carbon_crusader' => Symbols.cloud_off,
+      'food_waste_warrior' => Symbols.local_fire_department,
+      'carbon_crusader' => Symbols.trending_up,
       'kigali_legend' => Symbols.star,
       _ => Symbols.eco,
     };
@@ -293,12 +293,22 @@ class _SparkPainter extends CustomPainter {
   bool shouldRepaint(covariant _SparkPainter old) => old.values != values;
 }
 
-/// One badge as a card: earned (yellow tint) or locked with its progress.
+/// One badge as a card (design F3): a round badge on the left; its name, what
+/// it asks for, and either the day it was earned or how far along it is.
 class BadgeCard extends StatelessWidget {
   const BadgeCard({super.key, required this.progress, required this.onTap});
 
   final BadgeProgress progress;
   final VoidCallback onTap;
+
+  /// "1 meal", "20 meals", "50 kg CO2e": what the badge asks for.
+  String get _asks {
+    final b = progress.badge;
+    final t = b.target;
+    final n = t == t.roundToDouble() ? t.round().toString() : t.toString();
+    if (b.metric == BadgeMetric.co2) return '$n kg CO2e';
+    return t == 1 ? '1 meal' : '$n meals';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -312,127 +322,61 @@ class BadgeCard extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: ImpactCard(
-          color: earned
-              ? CnColors.secondaryContainer.withValues(alpha: 0.3)
-              : CnColors.surfaceContainerLow,
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(18, 20, 18, 20),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(CnRadius.xl),
+            border: Border.all(color: CnColors.hairline),
+          ),
+          child: Row(
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _BadgeTile(progress: progress),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 4,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            Text(
-                              b.name,
-                              style: CnText.headlineMd.copyWith(
-                                color: earned
-                                    ? CnColors.primary
-                                    : CnColors.onSurface,
-                              ),
-                            ),
-                            if (!earned)
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: CnColors.surfaceContainer,
-                                  borderRadius:
-                                      BorderRadius.circular(CnRadius.full),
-                                ),
-                                child: Text(
-                                  '${progress.percent}%',
-                                  style: CnText.labelSm.copyWith(
-                                      color: CnColors.onSurfaceVariant),
-                                ),
-                              ),
-                          ],
+              _BadgeTile(progress: progress),
+              const SizedBox(width: 18),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(b.name,
+                        style: CnText.headlineMd
+                            .copyWith(color: CnColors.primaryContainer)),
+                    const SizedBox(height: 2),
+                    Text(_asks,
+                        style: CnText.bodyLg
+                            .copyWith(color: CnColors.onSurfaceVariant)),
+                    const SizedBox(height: 10),
+                    if (earned)
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: CnColors.secondaryContainer,
+                          borderRadius: BorderRadius.circular(CnRadius.full),
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          b.about,
+                        child: Text(
+                          progress.earnedAt == null
+                              ? 'Earned'
+                              : 'Earned ${dayLabel(progress.earnedAt!, DateTime.now())}',
+                          style: CnText.titleSm
+                              .copyWith(color: CnColors.primaryContainer),
+                        ),
+                      )
+                    else ...[
+                      ImpactProgressBar(
+                        fraction: progress.fraction,
+                        height: 12,
+                        track: CnColors.surfaceContainerLow,
+                        fill: CnColors.primaryContainer,
+                      ),
+                      const SizedBox(height: 8),
+                      Text('${progress.percent}% complete',
                           style: CnText.bodyMd
-                              .copyWith(color: CnColors.onSurfaceVariant),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              if (earned)
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 12,
-                  runSpacing: 8,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: CnColors.primary,
-                        borderRadius: BorderRadius.circular(CnRadius.full),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Symbols.verified,
-                              size: 16,
-                              fill: 1,
-                              color: CnColors.secondaryContainer),
-                          const SizedBox(width: 6),
-                          Text(
-                              progress.earnedAt == null
-                                  ? 'Earned'
-                                  : 'Earned ${dayLabel(progress.earnedAt!, DateTime.now())}',
-                              style: CnText.labelSm.copyWith(
-                                  color: CnColors.secondaryContainer)),
-                        ],
-                      ),
-                    ),
-                    Text('${progress.progressText} Completed',
-                        style:
-                            CnText.labelSm.copyWith(color: CnColors.primary)),
-                  ],
-                )
-              else
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      spacing: 12,
-                      runSpacing: 2,
-                      children: [
-                        Text(progress.progressText,
-                            style: CnText.labelSm
-                                .copyWith(color: CnColors.onSurface)),
-                        Text(progress.leftText,
-                            style: CnText.labelSm
-                                .copyWith(color: CnColors.secondary)),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    ImpactProgressBar(
-                      fraction: progress.fraction,
-                      height: 10,
-                      track: CnColors.surfaceContainer,
-                      fill: CnColors.primary,
-                    ),
+                              .copyWith(color: CnColors.onSurfaceVariant)),
+                    ],
                   ],
                 ),
+              ),
             ],
           ),
         ),
@@ -449,62 +393,27 @@ class _BadgeTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final earned = progress.earned;
-    return SizedBox(
-      width: 64,
-      height: 64,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              color: earned
-                  ? CnColors.secondaryContainer
-                  : CnColors.surfaceContainer,
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: earned ? CnShadow.md : null,
-            ),
-            child: Center(
-              child: earned
-                  ? Icon(badgeIcon(progress.badge),
-                      size: 32, fill: 1, color: CnColors.primary)
-                  : Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: CnColors.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(badgeIcon(progress.badge),
-                          size: 26, color: CnColors.primary),
-                    ),
-            ),
-          ),
-          Positioned(
-            right: -4,
-            bottom: -4,
-            child: Container(
-              width: 24,
-              height: 24,
-              decoration: BoxDecoration(
-                color: earned
-                    ? CnColors.primary
-                    : CnColors.surfaceContainerHighest,
-                shape: BoxShape.circle,
-                boxShadow: CnShadow.sm,
-              ),
-              child: Icon(
-                earned ? Symbols.check : Symbols.lock,
-                size: 14,
-                color: earned
-                    ? CnColors.secondaryContainer
-                    : CnColors.onSurfaceVariant,
-              ),
-            ),
-          ),
-        ],
-      ),
+    final id = progress.badge.id;
+    final Color bg;
+    final Color fg;
+    if (earned) {
+      bg = CnColors.secondaryContainer;
+      fg = CnColors.primaryContainer;
+    } else if (id == 'food_waste_warrior') {
+      bg = CnColors.tertiaryContainer;
+      fg = Colors.white;
+    } else if (id == 'carbon_crusader') {
+      bg = CnColors.primaryContainer;
+      fg = CnColors.secondaryContainer;
+    } else {
+      bg = CnColors.surfaceContainerLow;
+      fg = CnColors.primaryContainer;
+    }
+    return Container(
+      width: 72,
+      height: 72,
+      decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+      child: Icon(badgeIcon(progress.badge), size: 36, fill: 1, color: fg),
     );
   }
 }
