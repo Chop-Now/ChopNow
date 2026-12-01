@@ -57,3 +57,10 @@ Checkpoint 2026-11-30 (end of session 1)
   H1-H11, I1-I21 (vendor), J1-J7 (rider), K1-K8 + B9 (system), L S01-S19 (sheets), M X01-X12 (dialogs).
 - NEXT: rebuild those screens one by one against `docs/redesign/ref/<ID>.png` (see workflow above); then device checks
   (notch/dynamic island/Android system bars/gesture bar, large text), release builds (appbundle, iOS archive), store assets.
+
+Checkpoint 2026-12-01
+- Added since the last checkpoint: Impact header + stats (F1), Profile header (H1), system states K1-K8 + B9 (shared dark/cream layout),
+  guest prompt + white sheets, vendor dashboard header/sales card (I7), search/top bars, pickup pass card (E2), safe-area tests
+  (`test/ui/safe_area_test.dart`: 59px top / 34px bottom insets x 6 sizes x text 1.0/1.3), native splash colour #0B3B2C.
+- Still re-skin only (layout = old arrangement, correct colours/fonts/bars): C2 results, C4 map, D3, E3-E6, F2-F4, G, H2-H11, I1-I6/I8-I21, J1-J7, L (most sheets), M (dialogs use text buttons).
+- Not done / needs a person: real-device checks (Android + iOS), iOS build (needs Mac), store listing assets, signed release bundle (key.properties exists locally).
