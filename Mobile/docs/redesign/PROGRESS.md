@@ -64,3 +64,4 @@ Checkpoint 2026-12-01
   (`test/ui/safe_area_test.dart`: 59px top / 34px bottom insets x 6 sizes x text 1.0/1.3), native splash colour #0B3B2C.
 - Still re-skin only (layout = old arrangement, correct colours/fonts/bars): C2 results, C4 map, D3, E3-E6, F2-F4, G, H2-H11, I1-I6/I8-I21, J1-J7, L (most sheets), M (dialogs use text buttons).
 - Not done / needs a person: real-device checks (Android + iOS), iOS build (needs Mac), store listing assets, signed release bundle (key.properties exists locally).
+- 2026-12-01: full suite green (4233 pass, 9 golden skipped, 0 fail). Rebuilt to frame fidelity: E2 order details + pickup pass, E3 tracking, E4 review, E5 report, E6 report received, F1-F4 impact flow, G1 notifications, G2 notification detail. Next: H2 edit profile, H3 addresses, H4 settings, H5-H11, vendor I*, rider J*, sheets S*, dialogs X*.
