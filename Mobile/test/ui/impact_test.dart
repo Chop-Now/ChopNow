@@ -522,13 +522,13 @@ void main() {
     testWidgets('explains the three steps and shows the server factor table', (t) async {
       await _pump(t, const ImpactMethodScreen());
       expect(find.text('METHODOLOGY & DATA'), findsOneWidget);
-      expect(find.text('1. Meals Rescued'), findsOneWidget);
-      expect(find.text('2. Food Rescued (kg)'), findsOneWidget);
-      expect(find.text('3. CO2e & Water Saved'), findsOneWidget);
+      expect(find.text('1. MEALS RESCUED'), findsOneWidget);
+      expect(find.text('2. FOOD RESCUED (KG)'), findsOneWidget);
+      expect(find.text('3. CO2E & WATER SAVED'), findsOneWidget);
       // Honest about what is not counted.
       expect(find.textContaining('methane avoided from landfill is not counted'), findsOneWidget);
 
-      expect(find.text('Factors by Category'), findsOneWidget);
+      expect(find.text('FACTORS BY CATEGORY'), findsOneWidget);
       expect(find.text('4 CATEGORIES'), findsOneWidget);
       expect(find.text('Fruits & Veg'), findsOneWidget);
       expect(find.text('0.80 kg'), findsOneWidget);
@@ -565,7 +565,7 @@ void main() {
           ? const FakeResponse(500, {'message': 'nope'})
           : null;
       await _pump(t, const ImpactMethodScreen());
-      expect(find.text('1. Meals Rescued'), findsOneWidget);
+      expect(find.text('1. MEALS RESCUED'), findsOneWidget);
       expect(find.text('We could not load the factor table right now.'), findsOneWidget);
       failing = false;
       await tapIt(t, find.text('Try again'));

@@ -25,38 +25,28 @@ class ImpactMethodScreen extends ConsumerWidget {
       backgroundColor: CnColors.surface,
       body: Column(
         children: [
-          const ImpactTopBar(title: 'How We Calculate Impact'),
+          const ImpactTopBar(title: 'How it works'),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(
-                  CnSpace.margin, 16, CnSpace.margin, CnSpace.xl),
+                  CnSpace.margin - 4, 18, CnSpace.margin - 4, CnSpace.xl),
               children: [
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: CnColors.secondaryContainer,
-                      borderRadius: BorderRadius.circular(CnRadius.full),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Symbols.eco,
-                            size: 16, color: CnColors.onSecondaryContainer),
-                        const SizedBox(width: 6),
-                        Text('METHODOLOGY & DATA',
-                            style: CnText.labelSm.copyWith(
-                                color: CnColors.onSecondaryContainer)),
-                      ],
-                    ),
-                  ),
-                ),
+                Text('METHODOLOGY & DATA',
+                    style: CnText.monoCustom(
+                        size: 11,
+                        line: 16,
+                        tracking: 0.2,
+                        color: CnColors.tertiaryContainer)),
                 const SizedBox(height: 8),
-                Text('HOW WE CALCULATE IMPACT',
-                    style: CnText.displayMd.copyWith(color: CnColors.primary)),
-                const SizedBox(height: 4),
+                Semantics(
+                  header: true,
+                  child: Text('HOW WE CALCULATE IMPACT',
+                      style: CnText.antonCustom(
+                          size: 44,
+                          line: 46,
+                          color: CnColors.primaryContainer)),
+                ),
+                const SizedBox(height: 10),
                 Text(
                   'Transparent, itemized estimates of rescued food, avoided emissions, and conserved water across Kigali.',
                   style:
@@ -64,57 +54,25 @@ class ImpactMethodScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 24),
                 const _Step(
-                  icon: Symbols.restaurant,
-                  iconBg: CnColors.primaryContainer,
-                  iconColor: CnColors.primaryFixed,
                   title: '1. Meals Rescued',
                   body:
                       'Calculated as the number of items in a completed order. If an order is refunded, it is automatically deducted and no longer counts toward your impact totals.',
-                  chips: [
-                    (Symbols.check_circle, 'Completed order items', true),
-                    (
-                      Symbols.remove_circle_outline,
-                      'Refunded orders excluded',
-                      false
-                    ),
-                  ],
                 ),
                 const SizedBox(height: 16),
                 const _Step(
-                  icon: Symbols.scale,
-                  iconBg: CnColors.secondaryContainer,
-                  iconColor: CnColors.onSecondaryContainer,
                   title: '2. Food Rescued (kg)',
                   body:
                       'Quantity times item weight: taken from the unit the shop sells by, a weight written in the listing title, or a typical weight for that category.',
-                  chips: [
-                    (
-                      Symbols.calculate,
-                      'Quantity × unit / title / category weight',
-                      true
-                    ),
-                  ],
                 ),
                 const SizedBox(height: 16),
                 const _Step(
-                  icon: Symbols.eco,
-                  iconBg: CnColors.primary,
-                  iconColor: CnColors.secondaryContainer,
                   title: '3. CO2e & Water Saved',
                   body:
                       'Kilograms rescued times a per-kilogram footprint for the food’s category. Emissions cover production up to the shop; methane avoided from landfill is not counted, so the figures lean low on purpose.',
-                  chips: [
-                    (
-                      Symbols.water_drop,
-                      'kg rescued × per-kg category factors',
-                      true
-                    ),
-                  ],
                 ),
                 const SizedBox(height: 16),
                 method.when(
-                  loading: () => const ImpactCard(
-                    color: CnColors.surfaceContainerLowest,
+                  loading: () => const _Panel(
                     child: Center(
                       child: Padding(
                         padding: EdgeInsets.all(24),
@@ -123,14 +81,15 @@ class ImpactMethodScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  error: (_, __) => ImpactCard(
-                    color: CnColors.surfaceContainerLowest,
+                  error: (_, __) => _Panel(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text('Factors by Category',
-                            style: CnText.titleSm
-                                .copyWith(color: CnColors.primary)),
+                        Text('FACTORS BY CATEGORY',
+                            style: CnText.antonCustom(
+                                size: 28,
+                                line: 30,
+                                color: CnColors.primaryContainer)),
                         const SizedBox(height: 8),
                         Text('We could not load the factor table right now.',
                             style: CnText.bodyMd
@@ -149,11 +108,13 @@ class ImpactMethodScreen extends ConsumerWidget {
                 const SizedBox(height: 16),
                 ImpactCard(
                   color: CnColors.surfaceContainerLow,
+                  shadow: const [],
+                  padding: const EdgeInsets.all(18),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Symbols.info,
-                          size: 22, color: CnColors.secondary),
+                      const Icon(Symbols.help,
+                          size: 26, color: CnColors.primaryContainer),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
@@ -201,11 +162,8 @@ class ImpactMethodScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 24),
-                CnButton.filled(
+                CnButton.dark(
                   label: 'Got it, back to My Impact',
-                  height: 56,
-                  trailing: Symbols.arrow_forward,
-                  shadow: CnShadow.md,
                   onPressed: () =>
                       context.canPop() ? context.pop() : context.go('/impact'),
                 ),
@@ -219,84 +177,44 @@ class ImpactMethodScreen extends ConsumerWidget {
 }
 
 class _Step extends StatelessWidget {
-  const _Step({
-    required this.icon,
-    required this.iconBg,
-    required this.iconColor,
-    required this.title,
-    required this.body,
-    required this.chips,
-  });
+  const _Step({required this.title, required this.body});
 
-  final IconData icon;
-  final Color iconBg;
-  final Color iconColor;
   final String title;
   final String body;
-  final List<(IconData, String, bool)> chips;
 
   @override
-  Widget build(BuildContext context) => ImpactCard(
-        color: CnColors.surfaceContainerLowest,
-        radius: CnRadius.base,
-        child: Row(
+  Widget build(BuildContext context) => _Panel(
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(color: iconBg, shape: BoxShape.circle),
-              child: Icon(icon, size: 24, fill: 1, color: iconColor),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title,
-                      style:
-                          CnText.headlineMd.copyWith(color: CnColors.primary)),
-                  const SizedBox(height: 4),
-                  Text(body,
-                      style: CnText.bodyMd
-                          .copyWith(color: CnColors.onSurfaceVariant)),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final c in chips)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: c.$3
-                                ? CnColors.surfaceContainerLow
-                                : CnColors.surfaceContainer,
-                            borderRadius: BorderRadius.circular(CnRadius.full),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(c.$1, size: 16, color: CnColors.secondary),
-                              const SizedBox(width: 6),
-                              Flexible(
-                                child: Text(c.$2,
-                                    style: CnText.labelSm.copyWith(
-                                        color: c.$3
-                                            ? CnColors.onSurface
-                                            : CnColors.onSurfaceVariant)),
-                              ),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
+            Text(title.toUpperCase(),
+                style: CnText.antonCustom(
+                    size: 28, line: 30, color: CnColors.primaryContainer)),
+            const SizedBox(height: 6),
+            Text(body,
+                style:
+                    CnText.bodyLg.copyWith(color: CnColors.onSurfaceVariant)),
           ],
         ),
+      );
+}
+
+/// White card with the sand hairline.
+class _Panel extends StatelessWidget {
+  const _Panel({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(CnRadius.xl),
+          border: Border.all(color: CnColors.hairline),
+        ),
+        child: child,
       );
 }
 
@@ -321,20 +239,16 @@ class _Factors extends StatelessWidget {
           child: Text(t, textAlign: align, style: style),
         );
 
-    return ImpactCard(
-      color: CnColors.surfaceContainerLowest,
-      radius: CnRadius.base,
+    return _Panel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              const Icon(Symbols.table_chart,
-                  size: 20, color: CnColors.secondary),
-              const SizedBox(width: 8),
               Expanded(
-                child: Text('Factors by Category',
-                    style: CnText.titleSm.copyWith(color: CnColors.primary)),
+                child: Text('FACTORS BY CATEGORY',
+                    style: CnText.antonCustom(
+                        size: 28, line: 30, color: CnColors.primaryContainer)),
               ),
               Text('${cats.length} CATEGORIES',
                   style: CnText.labelSm
