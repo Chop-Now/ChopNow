@@ -359,16 +359,16 @@ void main() {
       await _pump(tester);
       await _tap(tester, find.byIcon(Symbols.tune).first);
       expect(find.text('FILTERS'), findsOneWidget);
-      expect(find.text('Sort by'), findsOneWidget);
-      expect(find.text('Category'), findsOneWidget);
-      expect(find.text('Dietary preferences'), findsOneWidget);
+      expect(find.text('SORT BY'), findsOneWidget);
+      expect(find.text('CATEGORY'), findsOneWidget);
+      expect(find.text('DIETARY PREFERENCES'), findsOneWidget);
       for (final d in ['Vegetarian', 'Vegan', 'Halal', 'Gluten-free']) {
         expect(find.text(d), findsOneWidget, reason: d);
       }
-      expect(find.text('Avoid allergens'), findsOneWidget);
+      expect(find.text('AVOID ALLERGENS'), findsOneWidget);
       expect(find.text('Maximum distance'), findsOneWidget);
       expect(find.text('Price range (RWF)'), findsOneWidget);
-      expect(find.text('Fulfillment type'), findsOneWidget);
+      expect(find.text('FULFILLMENT TYPE'), findsOneWidget);
       expect(find.text('Pickup'), findsOneWidget);
       expect(find.text('Delivery'), findsOneWidget);
       expect(find.text('Show 4 results'), findsOneWidget);

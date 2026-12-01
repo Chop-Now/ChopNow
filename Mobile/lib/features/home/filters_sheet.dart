@@ -7,6 +7,7 @@ import '../../core/utils/listing_display.dart';
 import '../../ui/cn_tokens.dart';
 import '../../ui/widgets/cn_button.dart';
 import 'discovery_providers.dart';
+import '../../ui/widgets/cn_sheet.dart';
 
 /// "Filters" (Stitch: bottom sheet over the results): sort, category, allergens
 /// to avoid, how far, price range. Nothing changes until "Show N results" is
@@ -89,8 +90,8 @@ class _FiltersSheetState extends State<_FiltersSheet> {
       padding: EdgeInsets.only(top: top),
       child: Container(
         decoration: const BoxDecoration(
-          color: CnColors.surfaceContainerLowest,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(40)),
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(CnRadius.xl)),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
@@ -98,54 +99,33 @@ class _FiltersSheetState extends State<_FiltersSheet> {
             const SizedBox(height: 12),
             Container(
               width: 48,
-              height: 6,
+              height: 5,
               decoration: BoxDecoration(
-                color: CnColors.surfaceVariant,
+                color: CnColors.outlineVariant,
                 borderRadius: BorderRadius.circular(CnRadius.full),
               ),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+              padding: const EdgeInsets.fromLTRB(22, 14, 22, 8),
               child: Row(
                 children: [
-                  Semantics(
-                    button: true,
-                    label: 'Close filters',
-                    excludeSemantics: true,
-                    onTap: () => Navigator.of(context).pop(),
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => Navigator.of(context).pop(),
-                      child: const SizedBox(
-                        width: 44,
-                        height: 44,
-                        child: Icon(
-                          Symbols.close,
-                          size: 24,
-                          color: CnColors.primary,
-                        ),
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        'FILTERS',
+                        style: CnText.antonCustom(
+                            size: 32, line: 34, color: CnColors.primaryContainer),
                       ),
                     ),
                   ),
-                  Expanded(
-                    child: Text(
-                      'FILTERS',
-                      textAlign: TextAlign.center,
-                      style: CnText.displayMd.copyWith(color: CnColors.primary),
-                    ),
-                  ),
-                  CnInlineLink(
-                    label: 'Reset',
-                    color: CnColors.secondary,
-                    style: CnText.labelLg,
-                    onTap: _reset,
-                  ),
+                  CnSheetClose(onTap: () => Navigator.of(context).pop()),
                 ],
               ),
             ),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                padding: const EdgeInsets.fromLTRB(22, 8, 22, 24),
                 children: [
                   _Section(
                     title: 'Sort by',
@@ -249,39 +229,28 @@ class _FiltersSheetState extends State<_FiltersSheet> {
             ),
             DecoratedBox(
               decoration: const BoxDecoration(
-                color: CnColors.surfaceContainerLowest,
-                boxShadow: [
-                  BoxShadow(
-                    color: Color(0x0F000000),
-                    offset: Offset(0, -8),
-                    blurRadius: 20,
-                  ),
-                ],
+                color: Colors.white,
+                border: Border(top: BorderSide(color: CnColors.hairline)),
               ),
               child: SafeArea(
                 top: false,
                 child: Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.fromLTRB(22, 14, 22, 14),
                   child: Row(
                     children: [
-                      Expanded(
-                        flex: 35,
-                        child: CnButton.filled(
-                          label: 'Reset',
-                          height: 56,
-                          background: CnColors.surfaceContainer,
-                          foreground: CnColors.primary,
-                          shadow: const [],
-                          onPressed: _reset,
+                      CnInlineLink(
+                        label: 'Reset',
+                        style: CnText.bodySemibold.copyWith(
+                          color: CnColors.primaryContainer,
+                          decoration: TextDecoration.underline,
                         ),
+                        onTap: _reset,
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 18),
                       Expanded(
-                        flex: 65,
                         child: CnButton.cta(
-                          label: count == 1
-                              ? 'Show 1 result'
-                              : 'Show $count results',
+                          label: count == 1 ? 'Show 1 result' : 'Show $count results',
+                          trailing: Symbols.arrow_forward,
                           onPressed: _apply,
                         ),
                       ),
@@ -311,7 +280,12 @@ class _Section extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: CnText.titleSm.copyWith(color: CnColors.primary)),
+          Text(title.toUpperCase(),
+              style: CnText.monoCustom(
+                  size: 11,
+                  line: 16,
+                  tracking: 0.2,
+                  color: CnColors.onSurfaceVariant)),
           if (note != null)
             Padding(
               padding: const EdgeInsets.only(top: 2),
@@ -341,8 +315,9 @@ class _Card extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: CnColors.surfaceContainerLow,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(CnRadius.base),
+        border: Border.all(color: CnColors.hairline),
       ),
       child: child,
     );
@@ -378,25 +353,18 @@ class _Pill extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 44),
           padding: EdgeInsets.symmetric(horizontal: compact ? 16 : 16, vertical: 10),
           decoration: BoxDecoration(
-            color: selected ? CnColors.primary : CnColors.surfaceContainerLow,
+            color: selected ? CnColors.primaryContainer : Colors.white,
             borderRadius: BorderRadius.circular(CnRadius.full),
-            boxShadow: selected ? CnShadow.sm : const [],
+            border: selected ? null : Border.all(color: CnColors.hairline, width: 1.5),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (selected) ...[
-                const Icon(
-                  Symbols.check,
-                  size: 16,
-                  color: CnColors.secondaryFixed,
-                ),
-                const SizedBox(width: 6),
-              ],
               Text(
                 label,
-                style: CnText.labelMd.copyWith(
-                  color: selected ? CnColors.secondaryFixed : CnColors.onSurface,
+                style: CnText.labelLg.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: selected ? CnColors.inverseOnSurface : CnColors.primaryContainer,
                 ),
               ),
             ],
