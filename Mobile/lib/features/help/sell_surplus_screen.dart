@@ -92,7 +92,7 @@ class _SellSurplusScreenState extends ConsumerState<SellSurplusScreen> {
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(
-                  CnSpace.margin, CnSpace.md, CnSpace.margin, CnSpace.xl),
+                  CnSpace.margin - 4, 18, CnSpace.margin - 4, CnSpace.xl),
               children: [
                 _Hero(),
                 const SizedBox(height: CnSpace.md),
@@ -116,8 +116,12 @@ class _SellSurplusScreenState extends ConsumerState<SellSurplusScreen> {
                       'footprint easily.',
                 ),
                 const SizedBox(height: CnSpace.lg),
-                Text('HOW IT WORKS',
-                    style: CnText.headlineLg.copyWith(color: CnColors.primary)),
+                Semantics(
+                  header: true,
+                  child: Text('HOW IT WORKS',
+                      style: CnText.antonCustom(
+                          size: 32, line: 34, color: CnColors.primaryContainer)),
+                ),
                 const SizedBox(height: 4),
                 Text('Simple, fast, and fits seamlessly into your daily workflow.',
                     style: CnText.bodyMd
@@ -153,7 +157,11 @@ class _SellSurplusScreenState extends ConsumerState<SellSurplusScreen> {
                 ),
                 const SizedBox(height: CnSpace.lg),
                 Text('Eligible vendor types',
-                    style: CnText.titleSm.copyWith(color: CnColors.primary)),
+                    style: CnText.monoCustom(
+                        size: 11,
+                        line: 16,
+                        tracking: 0.2,
+                        color: CnColors.onSurfaceVariant)),
                 const SizedBox(height: CnSpace.sm),
                 Wrap(
                   spacing: 8,
@@ -174,18 +182,19 @@ class _SellSurplusScreenState extends ConsumerState<SellSurplusScreen> {
                   CnBanner.error(_problem!),
                 ],
                 const SizedBox(height: CnSpace.lg),
-                CnButton.filled(
+                CnButton.cta(
                   label: isVendor ? 'Open your business' : 'Register your business',
                   trailing: Symbols.arrow_forward,
                   loading: _busy,
                   onPressed: _busy ? null : _start,
                 ),
-                const SizedBox(height: 4),
-                Center(
-                  child: CnButton.text(
-                    label: 'Learn more about vendor terms',
-                    onPressed: () => context.push('/legal/terms'),
-                  ),
+                const SizedBox(height: 10),
+                CnButton.filled(
+                  label: 'Learn more about vendor terms',
+                  background: CnColors.surfaceContainerLow,
+                  foreground: CnColors.primaryContainer,
+                  shadow: const [],
+                  onPressed: () => context.push('/legal/terms'),
                 ),
                 if (!signedIn) ...[
                   const SizedBox(height: 4),
@@ -197,9 +206,13 @@ class _SellSurplusScreenState extends ConsumerState<SellSurplusScreen> {
                         Text('Already a registered vendor? ',
                             style: CnText.bodyMd
                                 .copyWith(color: CnColors.onSurfaceVariant)),
-                        CnButton.text(
+                        CnInlineLink(
                           label: 'Log in to Vendor Portal',
-                          onPressed: () => context.push('/auth/login'),
+                          style: CnText.bodySemibold.copyWith(
+                            color: CnColors.primaryContainer,
+                            decoration: TextDecoration.underline,
+                          ),
+                          onTap: () => context.push('/auth/login'),
                         ),
                       ],
                     ),
@@ -217,53 +230,50 @@ class _SellSurplusScreenState extends ConsumerState<SellSurplusScreen> {
 class _Hero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return AccountCard(
-      color: CnColors.forest,
-      radius: CnRadius.lg,
-      padding: const EdgeInsets.all(CnSpace.lg - 4),
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        color: CnColors.primaryContainer,
+        borderRadius: BorderRadius.circular(CnRadius.xl),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: const BoxDecoration(
-                  color: CnColors.secondaryContainer,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(Symbols.storefront,
-                    size: 24, color: CnColors.primary),
-              ),
-              const SizedBox(width: CnSpace.md - 4),
-              Expanded(
-                child: Text('CHOPNOW FOR BUSINESS • KIGALI',
-                    style: CnText.labelSm.copyWith(color: CnColors.sunnyYellow)),
-              ),
-            ],
+          Text('CHOPNOW FOR BUSINESS • KIGALI',
+              style: CnText.monoCustom(
+                  size: 11,
+                  line: 16,
+                  tracking: 0.2,
+                  color: CnColors.secondaryContainer)),
+          const SizedBox(height: 8),
+          Semantics(
+            header: true,
+            child: Text('SELL YOUR SURPLUS FOOD',
+                style: CnText.antonCustom(
+                    size: 48, line: 48, color: CnColors.inverseOnSurface)),
           ),
-          const SizedBox(height: CnSpace.md),
-          Text('SELL YOUR SURPLUS FOOD',
-              style: CnText.displayMd
-                  .copyWith(color: CnColors.onPrimary, height: 1.2)),
-          const SizedBox(height: CnSpace.sm),
+          const SizedBox(height: 10),
           Text(
             'Turn unsold meals, baked goods, and fresh produce into revenue '
             'while preventing wholesome food from ending up in Kigali landfills.',
-            style: CnText.bodyMd.copyWith(color: CnColors.onPrimaryContainer),
+            style: CnText.bodyMd.copyWith(color: CnColors.inverseOnSurface),
           ),
-          const SizedBox(height: CnSpace.md),
-          Row(
-            children: [
-              const Icon(Symbols.eco, size: 18, color: CnColors.sunnyYellow),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text('Good Food, Not Waste in Kigali',
-                    style: CnText.labelMd.copyWith(color: CnColors.onPrimary)),
-              ),
-            ],
+          const SizedBox(height: 14),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(CnRadius.lg),
+            child: Image.asset(
+              'assets/images/hero_bread.jpg',
+              height: 150,
+              width: double.infinity,
+              fit: BoxFit.cover,
+              excludeFromSemantics: true,
+              errorBuilder: (_, __, ___) => const SizedBox(height: 150),
+            ),
           ),
+          const SizedBox(height: 12),
+          Text('Good Food, Not Waste in Kigali',
+              style: CnText.labelMd.copyWith(color: CnColors.secondaryContainer)),
         ],
       ),
     );
@@ -279,30 +289,34 @@ class _Benefit extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AccountCard(
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: CnColors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(CnRadius.lg),
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: 44,
-            height: 44,
+            width: 48,
+            height: 48,
             decoration: const BoxDecoration(
-              color: CnColors.primaryFixed,
+              color: CnColors.secondaryContainer,
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, size: 22, color: CnColors.primaryContainer),
+            child: Icon(icon, size: 24, color: CnColors.primaryContainer),
           ),
-          const SizedBox(width: CnSpace.md - 4),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title,
-                    style: CnText.titleSm.copyWith(color: CnColors.primary)),
+                    style: CnText.titleSm.copyWith(color: CnColors.primaryContainer)),
                 const SizedBox(height: 2),
                 Text(body,
-                    style: CnText.bodyMd
-                        .copyWith(color: CnColors.onSurfaceVariant)),
+                    style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
               ],
             ),
           ),
@@ -333,8 +347,13 @@ class _Step extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AccountCard(
-      color: CnColors.surfaceContainerLow,
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(CnRadius.lg),
+        border: Border.all(color: CnColors.hairline),
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -343,11 +362,11 @@ class _Step extends StatelessWidget {
             height: 32,
             alignment: Alignment.center,
             decoration: const BoxDecoration(
-              color: CnColors.forest,
+              color: CnColors.primaryContainer,
               shape: BoxShape.circle,
             ),
             child: Text('$number',
-                style: CnText.labelMd.copyWith(color: CnColors.sunnyYellow)),
+                style: CnText.labelMd.copyWith(color: CnColors.secondaryContainer)),
           ),
           const SizedBox(width: CnSpace.md - 4),
           Expanded(
@@ -360,8 +379,6 @@ class _Step extends StatelessWidget {
                       child: Text(title,
                           style: CnText.titleSm.copyWith(color: CnColors.primary)),
                     ),
-                    const SizedBox(width: 8),
-                    Icon(icon, size: 20, color: CnColors.onSurfaceVariant),
                   ],
                 ),
                 const SizedBox(height: 4),
@@ -411,11 +428,13 @@ class _Pill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
-        color: CnColors.surfaceContainerLowest,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(CnRadius.full),
-        border: Border.all(color: const Color(0xFFDFD9CE)),
+        border: Border.all(color: CnColors.hairline, width: 1.5),
       ),
-      child: Text(text, style: CnText.labelMd.copyWith(color: CnColors.primary)),
+      child: Text(text,
+          style: CnText.labelMd.copyWith(
+              color: CnColors.primaryContainer, fontWeight: FontWeight.w600)),
     );
   }
 }
