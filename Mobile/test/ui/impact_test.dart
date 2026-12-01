@@ -90,12 +90,12 @@ void main() {
       expect(find.text('CO2e Avoided'), findsOneWidget);
       expect(find.text('Water Saved'), findsOneWidget);
       expect(find.textContaining('24'), findsWidgets);
-      expect(find.textContaining('18.4 kg'), findsOneWidget);
-      expect(find.textContaining('46.0 kg'), findsOneWidget);
+      expect(find.textContaining('18.4 KG'), findsOneWidget);
+      expect(find.textContaining('46.0 KG'), findsOneWidget);
       expect(find.textContaining('1,840 L'), findsOneWidget);
       expect(find.text('Estimates, worked out when each order is collected.'), findsOneWidget);
 
-      expect(find.text('Milestones'), findsOneWidget);
+      expect(find.text('MILESTONES'), findsOneWidget);
       expect(find.text('All Badges'), findsOneWidget);
       expect(find.text('Food Waste Warrior'), findsOneWidget);
       expect(find.text('Earned'), findsOneWidget);
