@@ -213,9 +213,9 @@ void main() {
     lastName: 'Mugisha',
     email: 'aline.mugisha@gmail.com',
     phone: '0788123456',
-    roles: const ['consumer'],
+    roles: ['consumer'],
     activeRole: 'consumer',
-    addresses: const [
+    addresses: [
       UserAddress(
           id: 'a1',
           label: 'Home',

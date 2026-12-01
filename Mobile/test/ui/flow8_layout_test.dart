@@ -205,9 +205,9 @@ final _cases = <_Case>[
           lastName: 'Mugisha',
           email: 'a@b.rw',
           phone: '0788123456',
-          roles: const ['consumer'],
+          roles: ['consumer'],
           activeRole: 'consumer',
-          addresses: const [
+          addresses: [
             UserAddress(
                 id: 'a1',
                 label: 'Home sweet home with a very long label',
@@ -233,9 +233,9 @@ final _cases = <_Case>[
           lastName: 'Mugisha',
           email: 'a@b.rw',
           phone: '0788123456',
-          roles: const ['consumer'],
+          roles: ['consumer'],
           activeRole: 'consumer',
-          addresses: const [
+          addresses: [
             UserAddress(id: 'a1', label: 'Home', street: 'KG 11 Ave, Kimironko', city: 'Kigali', coordinates: [30.1, -1.95]),
           ],
         ),
