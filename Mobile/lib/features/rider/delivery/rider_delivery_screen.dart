@@ -23,6 +23,7 @@ import '../../../ui/widgets/cn_banner.dart';
 import '../../../ui/widgets/cn_button.dart';
 import '../../profile/account_kit.dart';
 import '../rider_kit.dart';
+import '../../../ui/widgets/cn_sheet.dart';
 
 /// Takes the proof-of-delivery photo; returns its path or null. Replaceable in tests.
 typedef ProofPicker = Future<String?> Function();
@@ -169,21 +170,14 @@ class _RiderDeliveryState extends ConsumerState<RiderDeliveryScreen> {
 
   Future<void> _pickedUp(Json d, List<PackLineLite> lines) async {
     if (_checked.length < lines.length) {
-      final yes = await showDialog<bool>(
-        context: context,
-        useRootNavigator: false,
-        builder: (ctx) => AlertDialog(
-          backgroundColor: CnColors.surface,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CnRadius.lg)),
-          title: Text('CHECK EVERYTHING FIRST?', style: CnText.antonCustom(size: 26, line: 28, color: CnColors.primaryContainer)),
-          content: Text('${lines.length - _checked.length} item${lines.length - _checked.length == 1 ? '' : 's'} not checked yet. Start the delivery anyway?',
-              style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Keep checking', style: CnText.labelLg.copyWith(color: CnColors.primary))),
-            TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Start delivery', style: CnText.labelLg.copyWith(color: CnColors.primaryContainer))),
-          ],
-        ),
-      );
+      final yes = await showCnConfirm(
+      context,
+      title: 'CHECK EVERYTHING FIRST?',
+      message: '${lines.length - _checked.length} item${lines.length - _checked.length == 1 ? '' : 's'} not checked yet. Start the delivery anyway?',
+      cancelLabel: 'Keep checking',
+      confirmLabel: 'Start delivery',
+      destructive: false,
+    );
       if (yes != true) return;
     }
     // The server moves a delivery one step at a time: picked up, then on the way.

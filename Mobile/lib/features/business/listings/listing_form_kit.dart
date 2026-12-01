@@ -9,6 +9,7 @@ import '../../../core/utils/vendor_listing.dart';
 import '../../../ui/cn_tokens.dart';
 import '../../../ui/widgets/cn_image.dart';
 import 'listing_form_state.dart';
+import '../../../ui/widgets/cn_sheet.dart';
 
 /// Pieces shared by the new-listing steps and the edit screen (Stitch flow 9B).
 
@@ -116,55 +117,11 @@ Future<T?> showChoiceSheet<T>(
   required List<({T value, String label})> options,
   T? selected,
 }) {
-  return showModalBottomSheet<T>(
-    context: context,
-    useRootNavigator: false,
-    isScrollControlled: true,
-    backgroundColor: CnColors.surfaceContainerLowest,
-    showDragHandle: true,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(CnRadius.lg))),
-    builder: (ctx) => SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.8),
-        child: ListView(
-          shrinkWrap: true,
-          padding: const EdgeInsets.fromLTRB(CnSpace.margin, 0, CnSpace.margin, CnSpace.md),
-          children: [
-            Text(title, style: CnText.headlineMd.copyWith(color: CnColors.primary)),
-            const SizedBox(height: 8),
-            for (final o in options)
-              Semantics(
-                button: true,
-                selected: o.value == selected,
-                label: o.label,
-                excludeSemantics: true,
-                onTap: () => Navigator.pop(ctx, o.value),
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    Navigator.pop(ctx, o.value);
-                  },
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 52),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(o.label,
-                              style: CnText.bodyMd.copyWith(
-                                  color: CnColors.primary,
-                                  fontWeight: o.value == selected ? FontWeight.w700 : FontWeight.w400)),
-                        ),
-                        if (o.value == selected) const Icon(Symbols.check, color: CnColors.primaryContainer),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    ),
+  return showCnChoiceSheet<T>(
+    context,
+    title: title,
+    options: [for (final o in options) (o.value, o.label)],
+    selected: selected,
   );
 }
 

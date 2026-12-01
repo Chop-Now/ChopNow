@@ -311,9 +311,9 @@ void main() {
       };
       await open(t, const VendorOrderDetailScreen(orderId: 'p1', clock: clock));
       await tapIt(t, find.text('Decline Order'));
-      expect(find.text('Decline this order?'), findsOneWidget);
+      expect(find.text('DECLINE THIS ORDER?'), findsOneWidget);
       await t.enterText(find.byType(TextField).last, 'Sold out of that item');
-      await tapIt(t, find.text('Decline'));
+      await tapIt(t, find.text('Decline order'));
       final put = _sent('PUT', AppEndpoints.cancelOrder('p1')).single;
       expect((put.data as Map)['reason'], 'Sold out of that item');
       expect(_sent('PUT', AppEndpoints.orderStatus('p1')), isEmpty);
@@ -421,7 +421,7 @@ void main() {
       await open(t, const VendorOrderDetailScreen(orderId: 'd1', clock: clock));
       expect(find.text('Verify pickup'), findsNothing);
       await tapIt(t, find.text('Send out for delivery'));
-      expect(find.text('Send this order out?'), findsOneWidget);
+      expect(find.text('SEND THIS ORDER OUT?'), findsOneWidget);
       expect(find.textContaining('can no longer be cancelled'), findsOneWidget);
       expect(_calls.where((c) => c.method == 'PUT'), isEmpty);
       await tapIt(t, find.text('Book the rider'));
@@ -477,7 +477,7 @@ void main() {
       _orders = [vOrder(id: 'd1', status: 'out_for_delivery', type: 'delivery')];
       await open(t, const VendorOrderDetailScreen(orderId: 'd1', clock: clock));
       await tapIt(t, find.text('Mark delivered'));
-      expect(find.text('Mark as delivered?'), findsOneWidget);
+      expect(find.text('MARK AS DELIVERED?'), findsOneWidget);
       await tapIt(t, find.text('Delivered'));
       expect((_sent('PUT', AppEndpoints.orderStatus('d1')).single.data as Map)['status'], 'completed');
       await closeOrderSocket(t);

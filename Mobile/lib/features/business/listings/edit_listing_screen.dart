@@ -18,6 +18,7 @@ import '../../profile/account_kit.dart';
 import '../verification/verification_kit.dart' show myShopProvider;
 import 'listing_form_kit.dart';
 import 'listing_form_state.dart';
+import '../../../ui/widgets/cn_sheet.dart';
 
 /// Loads one of the shop's listings: from the list when it is there, else
 /// from the server.
@@ -274,28 +275,13 @@ class _EditFormState extends ConsumerState<_EditForm> {
   }
 
   Future<void> _delete() async {
-    final yes = await showDialog<bool>(
-      context: context,
-      useRootNavigator: false,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: CnColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CnRadius.lg)),
-        title: Text('DELETE THIS LISTING?', style: CnText.antonCustom(size: 26, line: 28, color: CnColors.primaryContainer)),
-        content: Text(
-          'It will be removed from customer discovery. Orders already placed still need to be fulfilled. This cannot be undone.',
-          style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Keep listing', style: CnText.labelLg.copyWith(color: CnColors.primary)),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text('Delete', style: CnText.labelLg.copyWith(color: CnColors.error)),
-          ),
-        ],
-      ),
+    final yes = await showCnConfirm(
+      context,
+      title: 'DELETE THIS LISTING?',
+      message: 'It will be removed from customer discovery. Orders already placed still need to be fulfilled. This cannot be undone.',
+      cancelLabel: 'Keep listing',
+      confirmLabel: 'Delete',
+      destructive: true,
     );
     if (yes != true || !mounted) return;
     setState(() {

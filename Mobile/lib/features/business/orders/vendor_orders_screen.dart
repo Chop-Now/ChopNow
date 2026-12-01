@@ -12,6 +12,7 @@ import '../../../ui/widgets/cn_button.dart';
 import '../widgets/vendor_kit.dart';
 import '../widgets/vendor_order_actions.dart';
 import '../widgets/vendor_order_card.dart';
+import '../../../ui/widgets/cn_sheet.dart';
 
 enum _Fulfillment { all, pickup, delivery }
 
@@ -44,55 +45,15 @@ class _VendorOrdersScreenState extends ConsumerState<VendorOrdersScreen> {
   }
 
   Future<void> _filterSheet() async {
-    final picked = await showModalBottomSheet<_Fulfillment>(
-      context: context,
-      useRootNavigator: false,
-      backgroundColor: CnColors.surfaceContainerLowest,
-      showDragHandle: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(CnRadius.lg))),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(CnSpace.margin, 0, CnSpace.margin, CnSpace.md),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Filter orders', style: CnText.headlineMd.copyWith(color: CnColors.primary)),
-              const SizedBox(height: 8),
-              for (final (f, label) in const [
-                (_Fulfillment.all, 'All orders'),
-                (_Fulfillment.pickup, 'Pickup only'),
-                (_Fulfillment.delivery, 'Delivery only'),
-              ])
-                Semantics(
-                  button: true,
-                  selected: f == _filter,
-                  label: label,
-                  excludeSemantics: true,
-                  onTap: () => Navigator.pop(ctx, f),
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => Navigator.pop(ctx, f),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 52),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(label,
-                                style: CnText.bodyMd.copyWith(
-                                    color: CnColors.primary,
-                                    fontWeight: f == _filter ? FontWeight.w700 : FontWeight.w400)),
-                          ),
-                          if (f == _filter) const Icon(Symbols.check, color: CnColors.primaryContainer),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
+    final picked = await showCnChoiceSheet<_Fulfillment>(
+      context,
+      title: 'Filter orders',
+      options: const [
+        (_Fulfillment.all, 'All orders'),
+        (_Fulfillment.pickup, 'Pickup only'),
+        (_Fulfillment.delivery, 'Delivery only'),
+      ],
+      selected: _filter,
     );
     if (picked != null && mounted) setState(() => _filter = picked);
   }

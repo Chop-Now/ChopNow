@@ -13,6 +13,7 @@ import '../../../ui/widgets/cn_button.dart';
 import '../../profile/account_kit.dart';
 import 'verification_kit.dart';
 import 'verification_state.dart';
+import '../../../ui/widgets/cn_sheet.dart';
 
 /// Stitch flow 9A, step 2 of 3: upload the business certificate (PDF, PNG or
 /// JPG up to 10 MB).
@@ -55,31 +56,42 @@ class _VerifyDocumentsScreenState extends ConsumerState<VerifyDocumentsScreen> {
     showDialog<void>(
       context: context,
       useRootNavigator: false,
-      builder: (ctx) => Dialog(
-        backgroundColor: CnColors.surface,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(CnRadius.base),
-                  child: Image.file(
-                    File(doc.path),
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) => Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text("We can't show a preview of this file.",
-                          style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
-                    ),
-                  ),
+      barrierColor: kCnScrim,
+      builder: (ctx) => CnDialog(
+        title: 'Preview document',
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              constraints: const BoxConstraints(maxHeight: 320),
+              decoration: BoxDecoration(
+                color: CnColors.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(CnRadius.base),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Image.file(
+                File(doc.path),
+                fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text("We can't show a preview of this file.",
+                      style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
                 ),
               ),
-              CnButton.text(label: 'Close', onPressed: () => Navigator.pop(ctx)),
-            ],
-          ),
+            ),
+            const SizedBox(height: 8),
+            Text(doc.name,
+                textAlign: TextAlign.center,
+                style: CnText.labelMd.copyWith(color: CnColors.primaryContainer)),
+          ],
         ),
+        actions: [
+          CnDialogButton(
+            label: 'Close',
+            kind: CnDialogKind.primary,
+            onTap: () => Navigator.pop(ctx),
+          ),
+        ],
       ),
     );
   }

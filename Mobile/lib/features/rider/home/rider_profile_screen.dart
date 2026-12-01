@@ -11,6 +11,7 @@ import '../../../core/utils/rider_application.dart';
 import '../../../ui/cn_tokens.dart';
 import '../../profile/account_kit.dart';
 import '../rider_kit.dart';
+import '../../../ui/widgets/cn_sheet.dart';
 
 /// The rider's profile: who they are, their vehicle, help, and the account.
 class RiderProfileScreen extends ConsumerWidget {
@@ -18,19 +19,13 @@ class RiderProfileScreen extends ConsumerWidget {
 
   Future<void> _logout(BuildContext context, WidgetRef ref) async {
     HapticFeedback.mediumImpact();
-    final yes = await showDialog<bool>(
-      context: context,
-      useRootNavigator: false,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: CnColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CnRadius.lg)),
-        title: Text('LOG OUT?', style: CnText.antonCustom(size: 26, line: 28, color: CnColors.primaryContainer)),
-        content: Text('You will stop receiving delivery requests until you log back in.', style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Stay signed in', style: CnText.labelLg.copyWith(color: CnColors.primary))),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Log out', style: CnText.labelLg.copyWith(color: CnColors.error))),
-        ],
-      ),
+    final yes = await showCnConfirm(
+      context,
+      title: 'LOG OUT?',
+      message: 'You will stop receiving delivery requests until you log back in.',
+      cancelLabel: 'Stay signed in',
+      confirmLabel: 'Log out',
+      destructive: true,
     );
     if (yes == true) {
       try {

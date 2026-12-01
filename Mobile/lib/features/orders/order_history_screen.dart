@@ -15,6 +15,7 @@ import '../../ui/cn_tokens.dart';
 import '../../ui/widgets/cn_header_panel.dart';
 import '../../ui/widgets/cn_button.dart';
 import 'widgets/order_kit.dart';
+import '../../ui/widgets/cn_sheet.dart';
 
 /// Order history (Stitch flow 6: "Order history - active" and "- past"):
 /// what is on its way now, and what was ordered before.
@@ -57,71 +58,11 @@ class _OrderHistoryScreenState extends ConsumerState<OrderHistoryScreen> {
   }
 
   Future<void> _pickRange() async {
-    final picked = await showModalBottomSheet<DateRange>(
-      context: context,
-      backgroundColor: CnColors.surfaceContainerLowest,
-      useSafeArea: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding:
-              const EdgeInsets.fromLTRB(CnSpace.margin, 12, CnSpace.margin, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 48,
-                  height: 6,
-                  decoration: BoxDecoration(
-                    color: CnColors.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(CnRadius.full),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text('DATE RANGE',
-                  style: CnText.headlineLg.copyWith(color: CnColors.primary)),
-              const SizedBox(height: 8),
-              for (final r in DateRange.values)
-                Semantics(
-                  button: true,
-                  selected: r == _range,
-                  label: r.label,
-                  excludeSemantics: true,
-                  onTap: () => Navigator.of(ctx).pop(r),
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => Navigator.of(ctx).pop(r),
-                    child: Container(
-                      constraints: const BoxConstraints(minHeight: 52),
-                      alignment: Alignment.centerLeft,
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              r.label,
-                              style: (r == _range
-                                      ? CnText.bodySemibold
-                                      : CnText.bodyMd)
-                                  .copyWith(color: CnColors.onSurface),
-                            ),
-                          ),
-                          if (r == _range)
-                            const Icon(Symbols.check,
-                                size: 20, color: CnColors.primary),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
+    final picked = await showCnChoiceSheet<DateRange>(
+      context,
+      title: 'Date range',
+      options: [for (final r in DateRange.values) (r, r.label)],
+      selected: _range,
     );
     if (picked != null && mounted) setState(() => _range = picked);
   }

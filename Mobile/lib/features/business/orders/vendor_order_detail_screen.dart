@@ -17,6 +17,7 @@ import '../../profile/account_kit.dart';
 import '../verification/verification_kit.dart' show myShopProvider;
 import '../widgets/vendor_kit.dart';
 import '../widgets/vendor_order_actions.dart';
+import '../../../ui/widgets/cn_sheet.dart';
 
 /// One order of the shop: from the list when it is there, else from the server.
 final vendorOrderProvider = FutureProvider.family<Json?, String>((ref, id) async {
@@ -101,29 +102,14 @@ class _VendorOrderDetailState extends ConsumerState<VendorOrderDetailScreen> {
 
     Future<void> markReady() async {
       if (preparing && lines.isNotEmpty && _packed.length < lines.length) {
-        final yes = await showDialog<bool>(
-          context: context,
-          useRootNavigator: false,
-          builder: (ctx) => AlertDialog(
-            backgroundColor: CnColors.surface,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CnRadius.lg)),
-            title: Text('EVERYTHING PACKED?', style: CnText.antonCustom(size: 26, line: 28, color: CnColors.primaryContainer)),
-            content: Text(
-              '${lines.length - _packed.length} item${lines.length - _packed.length == 1 ? '' : 's'} not ticked off yet. Mark ready anyway?',
-              style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: Text('Keep packing', style: CnText.labelLg.copyWith(color: CnColors.primary)),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                child: Text('Mark ready', style: CnText.labelLg.copyWith(color: CnColors.primaryContainer)),
-              ),
-            ],
-          ),
-        );
+        final yes = await showCnConfirm(
+      context,
+      title: 'EVERYTHING PACKED?',
+      message: '${lines.length - _packed.length} item${lines.length - _packed.length == 1 ? '' : 's'} not ticked off yet. Mark ready anyway?',
+      cancelLabel: 'Keep packing',
+      confirmLabel: 'Mark ready',
+      destructive: false,
+    );
         if (yes != true) return;
       }
       if (mounted) await act(VendorAction.markReady);

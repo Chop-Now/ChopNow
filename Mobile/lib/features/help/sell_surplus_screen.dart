@@ -9,6 +9,7 @@ import '../../ui/cn_tokens.dart';
 import '../../ui/widgets/cn_banner.dart';
 import '../../ui/widgets/cn_button.dart';
 import '../profile/account_kit.dart';
+import '../../ui/widgets/cn_sheet.dart';
 
 /// Stitch flow 8B: Sell Surplus, the pitch for food businesses.
 ///
@@ -49,33 +50,14 @@ class _SellSurplusScreenState extends ConsumerState<SellSurplusScreen> {
       return;
     }
 
-    final yes = await showDialog<bool>(
-      context: context,
-      useRootNavigator: false,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: CnColors.surface,
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(CnRadius.lg)),
-        title: Text('ADD A BUSINESS TO YOUR ACCOUNT?',
-            style: CnText.antonCustom(size: 26, line: 28, color: CnColors.primaryContainer)),
-        content: Text(
-          'You keep your customer account and can switch between customer and '
+    final yes = await showCnConfirm(
+      context,
+      title: 'ADD A BUSINESS TO YOUR ACCOUNT?',
+      message: 'You keep your customer account and can switch between customer and '
           'business any time. Next you will add your shop details.',
-          style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Not now',
-                style: CnText.labelLg.copyWith(color: CnColors.primary)),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text('Continue',
-                style: CnText.labelLg.copyWith(color: CnColors.primaryContainer)),
-          ),
-        ],
-      ),
+      cancelLabel: 'Not now',
+      confirmLabel: 'Continue',
+      destructive: false,
     );
     if (yes != true) return;
 

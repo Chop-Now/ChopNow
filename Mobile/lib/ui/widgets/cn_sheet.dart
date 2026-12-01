@@ -250,6 +250,35 @@ class CnOptionTile extends StatelessWidget {
   }
 }
 
+/// A sheet of single-choice rows (design S11-S16): tapping one closes the
+/// sheet with that value.
+Future<T?> showCnChoiceSheet<T>(
+  BuildContext context, {
+  required String title,
+  required List<(T, String)> options,
+  required T? selected,
+  String? Function(T value)? subtitleOf,
+}) {
+  return showCnSheet<T>(
+    context,
+    title: title,
+    builder: (ctx) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (v, label) in options) ...[
+          CnOptionTile(
+            label: label,
+            subtitle: subtitleOf?.call(v),
+            selected: v == selected,
+            onTap: () => Navigator.of(ctx).pop(v),
+          ),
+          const SizedBox(height: 10),
+        ],
+      ],
+    ),
+  );
+}
+
 // ── Dialogs ─────────────────────────────────────────────────────────────────
 
 /// A confirm dialog: Anton title, a line of text, then a cream button and an

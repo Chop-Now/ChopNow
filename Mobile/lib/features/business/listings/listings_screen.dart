@@ -14,6 +14,7 @@ import '../../../ui/widgets/cn_image.dart';
 import '../verification/verification_kit.dart' show myShopProvider;
 import '../widgets/vendor_kit.dart';
 import 'listing_form_state.dart';
+import '../../../ui/widgets/cn_sheet.dart';
 
 /// Begins a fresh listing: clears anything left from a previous one.
 void startNewListing(BuildContext context, WidgetRef ref) {
@@ -49,51 +50,11 @@ class _VendorListingsScreenState extends ConsumerState<VendorListingsScreen> {
   }
 
   Future<void> _sortSheet() async {
-    final picked = await showModalBottomSheet<ListingSort>(
-      context: context,
-      useRootNavigator: false,
-      backgroundColor: CnColors.surfaceContainerLowest,
-      showDragHandle: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(CnRadius.lg))),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(CnSpace.margin, 0, CnSpace.margin, CnSpace.md),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Sort listings', style: CnText.headlineMd.copyWith(color: CnColors.primary)),
-              const SizedBox(height: 8),
-              for (final s in ListingSort.values)
-                Semantics(
-                  button: true,
-                  selected: s == _sort,
-                  label: s.label,
-                  excludeSemantics: true,
-                  onTap: () => Navigator.pop(ctx, s),
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => Navigator.pop(ctx, s),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 52),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(s.label,
-                                style: CnText.bodyMd.copyWith(
-                                    color: CnColors.primary,
-                                    fontWeight: s == _sort ? FontWeight.w700 : FontWeight.w400)),
-                          ),
-                          if (s == _sort) const Icon(Symbols.check, color: CnColors.primaryContainer),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
+    final picked = await showCnChoiceSheet<ListingSort>(
+      context,
+      title: 'Sort listings',
+      options: [for (final s in ListingSort.values) (s, s.label)],
+      selected: _sort,
     );
     if (picked != null && mounted) setState(() => _sort = picked);
   }

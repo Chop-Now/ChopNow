@@ -19,6 +19,7 @@ import '../../ui/widgets/cn_button.dart';
 import '../../ui/widgets/cn_text_field.dart';
 import '../profile/account_kit.dart';
 import 'message_sent_screen.dart';
+import '../../ui/widgets/cn_sheet.dart';
 
 /// What the form says about itself, shared with its tests.
 const contactTopics = [
@@ -148,36 +149,11 @@ class _ContactScreenState extends ConsumerState<ContactScreen> {
   }
 
   Future<void> _chooseTopic() async {
-    final picked = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: CnColors.surfaceContainerLowest,
-      showDragHandle: true,
-      shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(CnRadius.lg))),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-              CnSpace.margin, 0, CnSpace.margin, CnSpace.md),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Subject / Topic',
-                  style: CnText.headlineMd.copyWith(color: CnColors.primary)),
-              const SizedBox(height: 8),
-              for (final t in contactTopics)
-                SettingsRow(
-                  icon: t == _topic
-                      ? Symbols.radio_button_checked
-                      : Symbols.radio_button_unchecked,
-                  label: t,
-                  chevron: false,
-                  onTap: () => Navigator.pop(ctx, t),
-                ),
-            ],
-          ),
-        ),
-      ),
+    final picked = await showCnChoiceSheet<String>(
+      context,
+      title: 'Choose a topic',
+      options: [for (final t in contactTopics) (t, t)],
+      selected: _topic,
     );
     if (picked != null) setState(() => _topic = picked);
   }

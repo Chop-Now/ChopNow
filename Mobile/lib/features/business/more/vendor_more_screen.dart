@@ -15,6 +15,7 @@ import '../../../ui/widgets/cn_image.dart';
 import '../../profile/account_kit.dart';
 import '../verification/verification_kit.dart' show myShopProvider;
 import '../widgets/vendor_kit.dart';
+import '../../../ui/widgets/cn_sheet.dart';
 
 /// Stitch flow 9C: More & Settings. The shop at a glance, how it is run, help,
 /// and the account.
@@ -25,26 +26,13 @@ class VendorMoreScreen extends ConsumerWidget {
 
   Future<void> _confirmLogout(BuildContext context, WidgetRef ref, String shopName) async {
     HapticFeedback.mediumImpact();
-    final yes = await showDialog<bool>(
-      context: context,
-      useRootNavigator: false,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: CnColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CnRadius.lg)),
-        title: Text('LOG OUT?', style: CnText.antonCustom(size: 26, line: 28, color: CnColors.primaryContainer)),
-        content: Text('You will stop getting order alerts for $shopName until you log back in.',
-            style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Stay signed in', style: CnText.labelLg.copyWith(color: CnColors.primary)),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text('Log out', style: CnText.labelLg.copyWith(color: CnColors.error)),
-          ),
-        ],
-      ),
+    final yes = await showCnConfirm(
+      context,
+      title: 'LOG OUT?',
+      message: 'You will stop getting order alerts for $shopName until you log back in.',
+      cancelLabel: 'Stay signed in',
+      confirmLabel: 'Log out',
+      destructive: true,
     );
     if (yes == true) ref.read(authProvider.notifier).logout();
   }

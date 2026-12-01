@@ -7,6 +7,8 @@ import '../../../core/api/api_exception.dart';
 import '../../../core/providers/vendor_provider.dart';
 import '../../../core/utils/order_helpers.dart';
 import '../../../ui/cn_tokens.dart';
+import '../../../ui/widgets/cn_sheet.dart';
+import '../../../ui/widgets/cn_text_field.dart';
 
 /// Does what a shop asks of an order (accept, prepare, ready, send out,
 /// decline, cancel, verify) with the confirmations the actions need, and says
@@ -33,25 +35,13 @@ Future<bool> runVendorAction(
   }
 
   Future<bool> confirm(String title, String body, String yes) async {
-    final r = await showDialog<bool>(
-      context: context,
-      useRootNavigator: false,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: CnColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CnRadius.lg)),
-        title: Text(title, style: CnText.headlineMd.copyWith(color: CnColors.primary)),
-        content: Text(body, style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Not yet', style: CnText.labelLg.copyWith(color: CnColors.primary)),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(yes, style: CnText.labelLg.copyWith(color: CnColors.primaryContainer)),
-          ),
-        ],
-      ),
+    final r = await showCnConfirm(
+      context,
+      title: title,
+      message: body,
+      cancelLabel: 'Not yet',
+      confirmLabel: yes,
+      destructive: false,
     );
     return r == true;
   }
@@ -137,35 +127,24 @@ class _CancelReasonDialogState extends State<CancelReasonDialog> {
   @override
   Widget build(BuildContext context) {
     final decline = widget.decline;
-    return AlertDialog(
-      backgroundColor: CnColors.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CnRadius.lg)),
-      title: Text(decline ? 'Decline this order?' : 'Cancel this order?',
-          style: CnText.headlineMd.copyWith(color: CnColors.primary)),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('The customer is told and any payment is refunded. This cannot be undone.',
-              style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _c,
-            maxLength: 200,
-            maxLines: 2,
-            decoration: const InputDecoration(labelText: 'Reason (shown to the customer)'),
-          ),
-        ],
+    return CnDialog(
+      title: decline ? 'Decline this order?' : 'Cancel this order?',
+      message: 'The customer is told and any payment is refunded. This cannot be undone.',
+      content: CnTextField(
+        label: 'Reason (shown to the customer)',
+        controller: _c,
+        maxLength: 200,
+        hint: 'Sold out earlier than expected',
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text('Keep order', style: CnText.labelLg.copyWith(color: CnColors.primary)),
+        CnDialogButton(
+          label: 'Keep order',
+          onTap: () => Navigator.pop(context),
         ),
-        TextButton(
-          onPressed: () => Navigator.pop(context, _c.text.trim()),
-          child: Text(decline ? 'Decline' : 'Cancel order',
-              style: CnText.labelLg.copyWith(color: CnColors.error)),
+        CnDialogButton(
+          label: decline ? 'Decline order' : 'Cancel order',
+          kind: CnDialogKind.danger,
+          onTap: () => Navigator.pop(context, _c.text.trim()),
         ),
       ],
     );
