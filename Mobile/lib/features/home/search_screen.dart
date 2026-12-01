@@ -9,6 +9,8 @@ import '../../core/models/listing_model.dart';
 import '../../core/providers/auth_provider.dart';
 import '../../core/utils/listing_display.dart';
 import '../../ui/cn_tokens.dart';
+import '../../ui/widgets/cn_header_panel.dart' show CnHeaderCircle;
+import '../../ui/widgets/cn_top_bar.dart';
 import '../../ui/illustrations/no_results_art.dart';
 import '../../ui/widgets/cn_button.dart';
 import '../listings/listing_detail_screen.dart' show dietaryLabel;
@@ -407,69 +409,13 @@ class _SearchHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget icon(IconData i, String label, VoidCallback tap) => Semantics(
-          button: true,
-          label: label,
-          excludeSemantics: true,
-          onTap: tap,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: tap,
-            child: SizedBox(
-              width: 44,
-              height: 44,
-              child: Icon(i, size: 24, color: CnColors.onSurface),
-            ),
-          ),
-        );
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: CnColors.surface.withValues(alpha: 0.97),
-        boxShadow: const [
-          BoxShadow(color: Color(0x08000000), offset: Offset(0, 1), blurRadius: 8),
-        ],
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: SizedBox(
-          height: 56,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: CnSpace.margin),
-            child: Row(
-              children: [
-                icon(Symbols.arrow_back, 'Go back', onBack),
-                const Spacer(),
-                icon(Symbols.search, 'Search', onSearch),
-                icon(Symbols.tune, 'Filters', onFilters),
-                const SizedBox(width: 4),
-                Semantics(
-                  button: true,
-                  label: 'Profile',
-                  excludeSemantics: true,
-                  onTap: onProfile,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: onProfile,
-                    child: Container(
-                      width: 32,
-                      height: 32,
-                      decoration: const BoxDecoration(
-                        color: CnColors.primary,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Symbols.person,
-                        size: 18,
-                        color: CnColors.onPrimary,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+    return CnTopBar(
+      caption: 'Search',
+      onBack: onBack,
+      trailing: CnHeaderCircle(
+        icon: Symbols.tune,
+        label: 'Filters',
+        onTap: onFilters,
       ),
     );
   }
