@@ -201,8 +201,8 @@ class OrderStepper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final n = steps.labels.length;
-    final base = compact ? 32.0 : 28.0;
-    final big = compact ? 32.0 : 32.0;
+    final base = compact ? 38.0 : 28.0;
+    final big = compact ? 40.0 : 32.0;
     return LayoutBuilder(builder: (context, c) {
       final colW = c.maxWidth / n;
       final line = colW / 2;
@@ -212,30 +212,29 @@ class OrderStepper extends StatelessWidget {
           Positioned(
             left: line,
             right: line,
-            top: (big / 2) - 2,
+            top: (big / 2) - (compact ? 1 : 2),
             child: Stack(
               children: [
                 Container(
-                  height: 4,
+                  height: compact ? 2 : 4,
                   decoration: BoxDecoration(
                     color: compact
-                        ? CnColors.surfaceContainer
+                        ? CnColors.outlineVariant
                         : CnColors.surfaceVariant,
                     borderRadius: BorderRadius.circular(CnRadius.full),
                   ),
                 ),
-                FractionallySizedBox(
-                  widthFactor: steps.progress,
-                  child: Container(
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: compact
-                          ? CnColors.primary
-                          : CnColors.primaryContainer,
-                      borderRadius: BorderRadius.circular(CnRadius.full),
+                if (!compact)
+                  FractionallySizedBox(
+                    widthFactor: steps.progress,
+                    child: Container(
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: CnColors.primaryContainer,
+                        borderRadius: BorderRadius.circular(CnRadius.full),
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
           ),
@@ -259,7 +258,7 @@ class OrderStepper extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 6),
+                      SizedBox(height: compact ? 10 : 6),
                       // One line that shrinks a little rather than breaking a word.
                       FittedBox(
                         fit: BoxFit.scaleDown,
@@ -268,18 +267,18 @@ class OrderStepper extends StatelessWidget {
                           maxLines: 1,
                           textAlign: TextAlign.center,
                           style: (steps.isCurrent(i)
-                                  ? CnText.labelSm.copyWith(
+                                  ? (compact ? CnText.bodySemibold : CnText.labelSm).copyWith(
                                       color: compact
                                           ? CnColors.primary
                                           : CnColors.onSurface)
-                                  : CnText.labelSm.copyWith(
+                                  : (compact ? CnText.bodyMd : CnText.labelSm).copyWith(
                                       color: steps.isDone(i)
                                           ? CnColors.primary
                                           : CnColors.onSurfaceVariant))
                               .copyWith(
-                            fontWeight: steps.isCurrent(i)
+                            fontWeight: steps.isCurrent(i) || (compact && steps.isDone(i))
                                 ? FontWeight.w700
-                                : FontWeight.w600,
+                                : (compact ? FontWeight.w400 : FontWeight.w600),
                           ),
                         ),
                       ),
@@ -311,19 +310,40 @@ class _Bubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (compact) {
+      // The tracking page: dark tick, yellow "now", empty ring still to come.
+      return Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: current
+              ? CnColors.secondaryContainer
+              : (done ? CnColors.primaryContainer : CnColors.surfaceContainerLowest),
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: current || done ? CnColors.primaryContainer : CnColors.outlineVariant,
+            width: 3,
+          ),
+        ),
+        child: done && !current
+            ? Icon(Symbols.check,
+                size: size * 0.5, weight: 700, color: CnColors.secondaryContainer)
+            : null,
+      );
+    }
     final Color bg;
     final Color fg;
     final IconData shown;
     if (current) {
-      bg = compact ? CnColors.primary : CnColors.secondaryContainer;
-      fg = compact ? CnColors.secondaryContainer : CnColors.onSecondaryContainer;
+      bg = CnColors.secondaryContainer;
+      fg = CnColors.onSecondaryContainer;
       shown = icon;
     } else if (done) {
-      bg = compact ? CnColors.primary : CnColors.primaryContainer;
+      bg = CnColors.primaryContainer;
       fg = CnColors.onPrimary;
       shown = Symbols.check;
     } else {
-      bg = compact ? CnColors.surfaceContainer : CnColors.surfaceVariant;
+      bg = CnColors.surfaceVariant;
       fg = CnColors.onSurfaceVariant;
       shown = icon;
     }

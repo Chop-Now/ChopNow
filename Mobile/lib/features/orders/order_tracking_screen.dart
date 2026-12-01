@@ -18,6 +18,7 @@ import '../../core/utils/order_display.dart';
 import '../../core/utils/order_helpers.dart';
 import '../../ui/cn_tokens.dart';
 import '../../ui/widgets/cn_button.dart';
+import '../../ui/widgets/cn_top_bar.dart';
 import 'order_detail_screen.dart';
 import 'widgets/delivery_info_card.dart' show telUri;
 import 'widgets/order_kit.dart';
@@ -138,7 +139,11 @@ class _OrderTrackingScreenState extends ConsumerState<OrderTrackingScreen> {
       backgroundColor: CnColors.surface,
       body: Column(
         children: [
-          OrderTopBar(orderId: widget.orderId),
+          CnTopBar(
+            caption: 'Track order',
+            onBack: () =>
+                context.canPop() ? context.pop() : context.go('/orders'),
+          ),
           Expanded(
             child: async.when(
               loading: () => const Center(
@@ -200,42 +205,10 @@ class _OrderTrackingScreenState extends ConsumerState<OrderTrackingScreen> {
     }
 
     final points = _MapPoints.from(order, delivery, _riderPoint);
-    final address = deliveryAddressText(order.raw);
-
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.zero,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-              CnSpace.margin, 16, CnSpace.margin, CnSpace.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('TRACK ORDER',
-                  style: CnText.headlineLg.copyWith(color: CnColors.primary)),
-              const SizedBox(height: 4),
-              Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(order.reference,
-                      style:
-                          CnText.headlineMd.copyWith(color: CnColors.primary)),
-                  _LivePill(order: order),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                address.isEmpty
-                    ? order.shopName
-                    : '${order.shopName} to $address',
-                style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
-              ),
-            ],
-          ),
-        ),
         _MapAndPanel(
           order: order,
           points: points,
@@ -303,7 +276,7 @@ class _LivePill extends StatelessWidget {
     final onTheWay = order.status == 'out_for_delivery';
     if (!onTheWay) return OrderStatusPill(order);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
         color: CnColors.secondaryContainer,
         borderRadius: BorderRadius.circular(CnRadius.full),
@@ -312,22 +285,23 @@ class _LivePill extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 8,
-            height: 8,
+            width: 12,
+            height: 12,
             decoration: const BoxDecoration(
-              color: CnColors.secondary,
+              color: CnColors.primaryContainer,
               shape: BoxShape.circle,
             ),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 8),
           Text('ON THE WAY',
-              style: CnText.labelSm
-                  .copyWith(color: CnColors.onSecondaryContainer)),
+              style: CnText.titleSm.copyWith(color: CnColors.primaryContainer)),
         ],
       ),
     );
   }
 }
+
+const double _mapHeight = 360;
 
 class _MapAndPanel extends StatelessWidget {
   const _MapAndPanel({
@@ -352,18 +326,17 @@ class _MapAndPanel extends StatelessWidget {
     return Stack(
       children: [
         if (hasMap)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: CnSpace.margin),
-            child: _TrackingMap(
-              order: order,
-              points: points,
-              stale: stale,
-              showTiles: showTiles,
-            ),
+          _TrackingMap(
+            order: order,
+            points: points,
+            stale: stale,
+            showTiles: showTiles,
           ),
         Padding(
-          padding: EdgeInsets.only(top: hasMap ? 296 : 0),
-          child: _Panel(order: order, now: now, delivery: delivery),
+          // The sheet overlaps the map's lower edge with its rounded top.
+          padding: EdgeInsets.only(top: hasMap ? _mapHeight - 28 : 8),
+          child: _Panel(
+              order: order, now: now, delivery: delivery, hasMap: hasMap),
         ),
       ],
     );
@@ -409,45 +382,20 @@ class _TrackingMapState extends State<_TrackingMap> {
     }
   }
 
-  Widget _marker(IconData icon,
-      {String? label,
-      Color bg = CnColors.primary,
-      Color fg = CnColors.secondaryContainer,
-      double size = 32}) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (label != null)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            decoration: BoxDecoration(
-              color: bg == CnColors.secondaryContainer ? bg : CnColors.primary,
-              borderRadius: BorderRadius.circular(CnRadius.full),
-              boxShadow: CnShadow.md,
-            ),
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: CnText.labelSm.copyWith(
-                color: bg == CnColors.secondaryContainer
-                    ? CnColors.onSecondaryContainer
-                    : CnColors.onPrimary,
-              ),
-            ),
-          ),
-        const SizedBox(height: 4),
-        Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            color: bg,
-            shape: BoxShape.circle,
-            boxShadow: CnShadow.md,
-          ),
-          child: Icon(icon, size: size * 0.55, fill: 1, color: fg),
-        ),
-      ],
+  Widget _marker(IconData icon, {bool home = false, double size = 48}) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: home ? CnColors.secondaryContainer : CnColors.primaryContainer,
+        shape: BoxShape.circle,
+        border: Border.all(color: CnColors.primaryContainer, width: 3),
+      ),
+      child: Icon(
+        icon,
+        size: size * 0.5,
+        color: home ? CnColors.primaryContainer : CnColors.secondaryContainer,
+      ),
     );
   }
 
@@ -458,39 +406,40 @@ class _TrackingMapState extends State<_TrackingMap> {
       if (p.shop != null)
         Marker(
           point: p.shop!,
-          width: 140,
-          height: 72,
-          alignment: Alignment.topCenter,
-          child: _marker(Symbols.storefront, label: widget.order.shopName),
+          width: 48,
+          height: 48,
+          child: Semantics(
+            label: widget.order.shopName,
+            child: _marker(Symbols.storefront),
+          ),
         ),
       if (p.you != null)
         Marker(
           point: p.you!,
-          width: 100,
-          height: 72,
-          alignment: Alignment.topCenter,
-          child: _marker(Symbols.home,
-              label: 'You',
-              bg: CnColors.secondaryContainer,
-              fg: CnColors.primary),
+          width: 48,
+          height: 48,
+          child:
+              Semantics(label: 'You', child: _marker(Symbols.home, home: true)),
         ),
       if (p.rider != null)
         Marker(
           point: p.rider!,
-          width: 80,
-          height: 56,
-          child: _marker(Symbols.two_wheeler, size: 40),
+          width: 52,
+          height: 52,
+          child: Semantics(
+              label: 'Rider', child: _marker(Symbols.two_wheeler, size: 52)),
         ),
+    ];
+    final route = [
+      if (p.shop != null) p.shop!,
+      if (p.rider != null) p.rider!,
+      if (p.you != null) p.you!,
     ];
 
     final fit = _fit;
     return Container(
-      height: 320,
-      decoration: BoxDecoration(
-        color: CnColors.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(CnRadius.lg),
-        boxShadow: CnShadow.sm,
-      ),
+      height: _mapHeight,
+      decoration: const BoxDecoration(color: Color(0xFFEFE5CF)),
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
@@ -514,43 +463,47 @@ class _TrackingMapState extends State<_TrackingMap> {
                     subdomains: const ['a', 'b', 'c', 'd'],
                     userAgentPackageName: 'com.chopnow.chopnow',
                   ),
+                if (route.length >= 2)
+                  PolylineLayer(
+                    polylines: [
+                      Polyline(
+                        points: route,
+                        color: CnColors.primaryContainer,
+                        strokeWidth: 4,
+                        pattern: StrokePattern.dashed(segments: const [12, 9]),
+                      ),
+                    ],
+                  ),
                 MarkerLayer(markers: markers),
               ],
             ),
           ),
+          Positioned(
+            top: 16,
+            left: 16,
+            child: _LivePill(order: widget.order),
+          ),
           if (widget.stale)
             Positioned(
-              top: 10,
-              left: 10,
-              right: 10,
+              bottom: 40,
+              left: 16,
               child: Container(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 decoration: BoxDecoration(
-                  color: CnColors.secondaryFixed,
-                  borderRadius: BorderRadius.circular(12),
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(CnRadius.md),
                 ),
-                child: Row(
-                  children: [
-                    const Icon(Symbols.warning,
-                        size: 16, color: CnColors.onSecondaryContainer),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        'Live location may be delayed',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: CnText.labelSm
-                            .copyWith(color: CnColors.onSecondaryContainer),
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  'Live location may be delayed',
+                  style:
+                      CnText.labelMd.copyWith(color: CnColors.primaryContainer),
                 ),
               ),
             ),
           Positioned(
-            right: 12,
-            bottom: 36,
+            right: 16,
+            bottom: 44,
             child: Semantics(
               button: true,
               label: 'Recenter map',
@@ -562,13 +515,13 @@ class _TrackingMapState extends State<_TrackingMap> {
                 child: Container(
                   width: 44,
                   height: 44,
-                  decoration: const BoxDecoration(
-                    color: CnColors.surfaceContainerLowest,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
                     shape: BoxShape.circle,
-                    boxShadow: CnShadow.md,
+                    border: Border.all(color: CnColors.hairline),
                   ),
-                  child: const Icon(Symbols.my_location,
-                      size: 20, color: CnColors.primary),
+                  child: const Icon(Symbols.navigation,
+                      size: 22, color: CnColors.primaryContainer),
                 ),
               ),
             ),
@@ -581,8 +534,15 @@ class _TrackingMapState extends State<_TrackingMap> {
 
 /// The white panel under the map: arrival, steps, rider, address, order.
 class _Panel extends ConsumerWidget {
-  const _Panel(
-      {required this.order, required this.now, required this.delivery});
+  const _Panel({
+    required this.order,
+    required this.now,
+    required this.delivery,
+    required this.hasMap,
+  });
+
+  /// Whether a map sits above (then the status pill is on the map).
+  final bool hasMap;
 
   final Order order;
   final DateTime now;
@@ -626,211 +586,201 @@ class _Panel extends ConsumerWidget {
           orElse: () => defaultCourierHelpPhone,
         );
 
+    const side = CnSpace.margin - 4;
+    // The time itself in big letters when the courier quoted one; otherwise
+    // the sentence stands in its place.
+    final bigTime =
+        eta != null && !finished && order.status == 'out_for_delivery';
+
     return Container(
       width: double.infinity,
       decoration: const BoxDecoration(
-        color: CnColors.surfaceContainerLowest,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(CnRadius.lg)),
-        boxShadow: CnShadow.md,
+        color: CnColors.surface,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(CnRadius.xl)),
       ),
-      padding: const EdgeInsets.only(bottom: CnSpace.xl),
+      padding: const EdgeInsets.fromLTRB(side, 20, side, CnSpace.xl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 12, bottom: 4),
-            child: Center(
-              child: Container(
-                width: 40,
-                height: 6,
-                decoration: BoxDecoration(
-                  color: CnColors.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(CnRadius.full),
-                ),
+          // Which order this is, and where it is going.
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Text(order.reference,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: CnText.headlineMd
+                        .copyWith(color: CnColors.primaryContainer)),
               ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(
-                horizontal: CnSpace.margin, vertical: CnSpace.sm),
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 12,
-              runSpacing: 8,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('ESTIMATED ARRIVAL',
-                        style:
-                            CnText.labelSm.copyWith(color: CnColors.secondary)),
-                    Text(_headline(),
-                        style: CnText.headlineLg
-                            .copyWith(color: CnColors.primary)),
-                  ],
-                ),
-                if (eta != null && !finished)
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: CnColors.surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(CnRadius.full),
-                      boxShadow: CnShadow.sm,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 10,
-                          height: 10,
-                          decoration: const BoxDecoration(
-                            color: CnColors.secondaryContainer,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text('ETA: ${clockLabel(eta)}',
-                            style: CnText.bodySemibold
-                                .copyWith(color: CnColors.primary)),
-                      ],
-                    ),
-                  ),
+              if (!hasMap) ...[
+                const SizedBox(width: 8),
+                _LivePill(order: order),
               ],
-            ),
+            ],
           ),
+          const SizedBox(height: 2),
+          Text(
+            address.isEmpty ? order.shopName : '${order.shopName} to $address',
+            style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
+          ),
+          const SizedBox(height: 14),
           if (!order.isCancelled)
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: CnSpace.margin, vertical: CnSpace.sm),
+            _Card(
+              padding: const EdgeInsets.fromLTRB(8, 18, 8, 16),
               child: OrderStepper(
                 steps: order.trackingSteps,
                 delivery: true,
                 compact: true,
               ),
             ),
-          Padding(
-            padding: const EdgeInsets.symmetric(
-                horizontal: CnSpace.margin, vertical: CnSpace.sm),
-            child: Column(
+          if (!order.isCancelled) const SizedBox(height: 12),
+          IntrinsicHeight(
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (riderName.isNotEmpty && !finished)
-                  _RiderCard(
-                      name: riderName,
-                      phone: riderPhone.isEmpty ? null : riderPhone)
-                else if (reference != null && !finished)
-                  _CourierCard(reference: reference, helpLine: helpLine)
-                else if (!finished && order.status != 'out_for_delivery')
-                  const _Note(
-                    icon: Symbols.two_wheeler,
-                    text:
-                        'A courier rider is booked when the shop sends your order out.',
-                  ),
-                if (address.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  OrderCard(
-                    color: CnColors.surfaceContainerLow,
+                Expanded(
+                  child: _Card(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Icon(Symbols.location_on,
-                                size: 22, color: CnColors.primary),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text('DELIVERY ADDRESS',
-                                      style: CnText.labelSm
-                                          .copyWith(color: CnColors.secondary)),
-                                  Text(address,
-                                      style: CnText.bodySemibold
-                                          .copyWith(color: CnColors.onSurface)),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        if (note != null) ...[
+                        Text('ESTIMATED ARRIVAL', style: _eyebrow),
+                        const SizedBox(height: 8),
+                        if (bigTime) ...[
+                          Text(clockLabel(eta).toUpperCase(),
+                              style: CnText.antonCustom(
+                                  size: 34,
+                                  line: 36,
+                                  color: CnColors.primaryContainer)),
+                          const SizedBox(height: 4),
+                          Text(_headline(),
+                              style: CnText.labelMd
+                                  .copyWith(color: CnColors.onSurfaceVariant)),
+                        ] else
+                          Text(_headline(),
+                              style: CnText.titleSm
+                                  .copyWith(color: CnColors.primaryContainer)),
+                      ],
+                    ),
+                  ),
+                ),
+                if (address.isNotEmpty) ...[
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _Card(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('DELIVERY ADDRESS', style: _eyebrow),
                           const SizedBox(height: 8),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Icon(Symbols.info,
-                                  size: 16, color: CnColors.secondary),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text('Note: $note',
-                                    style: CnText.bodyMd.copyWith(
-                                        color: CnColors.onSurfaceVariant)),
-                              ),
-                            ],
-                          ),
+                          Text(address,
+                              style: CnText.titleSm
+                                  .copyWith(color: CnColors.primaryContainer)),
+                          if (note != null) ...[
+                            const SizedBox(height: 6),
+                            Text('Note: $note',
+                                style: CnText.labelMd.copyWith(
+                                    color: CnColors.onSurfaceVariant)),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                   ),
                 ],
-                const SizedBox(height: 12),
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => context.push('/orders/${order.id}'),
-                  child: Container(
-                    padding: const EdgeInsets.all(CnSpace.sm + 4),
-                    decoration: BoxDecoration(
-                      color: CnColors.surfaceContainer,
-                      borderRadius: BorderRadius.circular(CnRadius.base),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(Symbols.shopping_bag,
-                            size: 20, color: CnColors.primary),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            '${order.itemCount} ${order.itemCount == 1 ? 'item' : 'items'} from ${order.shopName}',
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: CnText.bodySemibold
-                                .copyWith(color: CnColors.onSurface),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(rwf(order.total),
-                            style: CnText.priceDisplay
-                                .copyWith(color: CnColors.primary)),
-                      ],
-                    ),
-                  ),
-                ),
-                if (order.isCompleted) ...[
-                  const SizedBox(height: 16),
-                  CnButton.filled(
-                    label: 'Rate this order',
-                    height: 56,
-                    leading: Symbols.star,
-                    onPressed: () => context.push('/orders/${order.id}/review'),
-                  ),
-                ],
-                const SizedBox(height: 8),
-                CnButton.text(
-                  label: 'Need help with this delivery?',
-                  color: CnColors.secondary,
-                  leading: Symbols.support_agent,
-                  onPressed: () => showOrderHelp(context, orderId: order.id),
-                ),
               ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (riderName.isNotEmpty && !finished)
+            _RiderCard(
+                name: riderName, phone: riderPhone.isEmpty ? null : riderPhone)
+          else if (reference != null && !finished)
+            _CourierCard(reference: reference, helpLine: helpLine)
+          else if (!finished && order.status != 'out_for_delivery')
+            const _Note(
+              icon: Symbols.schedule,
+              text:
+                  'A courier rider is booked when the shop sends your order out.',
+            ),
+          const SizedBox(height: 12),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => context.push('/orders/${order.id}'),
+            child: _Card(
+              child: Row(
+                children: [
+                  const Icon(Symbols.shopping_bag,
+                      size: 22, color: CnColors.primaryContainer),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      '${order.itemCount} ${order.itemCount == 1 ? 'item' : 'items'} from ${order.shopName}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: CnText.titleSm
+                          .copyWith(color: CnColors.primaryContainer),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(rwf(order.total),
+                      style: CnText.antonCustom(
+                          size: 22,
+                          line: 24,
+                          color: CnColors.primaryContainer)),
+                ],
+              ),
+            ),
+          ),
+          if (order.isCompleted) ...[
+            const SizedBox(height: 16),
+            CnButton.cta(
+              label: 'Rate this order',
+              leading: Symbols.star,
+              onPressed: () => context.push('/orders/${order.id}/review'),
+            ),
+          ],
+          const SizedBox(height: 14),
+          Center(
+            child: CnInlineLink(
+              label: 'Need help with this delivery?',
+              style: CnText.bodySemibold.copyWith(
+                color: CnColors.primaryContainer,
+                decoration: TextDecoration.underline,
+              ),
+              onTap: () => showOrderHelp(context, orderId: order.id),
             ),
           ),
         ],
       ),
     );
   }
+}
+
+TextStyle get _eyebrow => CnText.monoCustom(
+      size: 11,
+      line: 16,
+      tracking: 0.2,
+      color: CnColors.onSurfaceVariant,
+    );
+
+/// White card with the sand hairline used all over this page.
+class _Card extends StatelessWidget {
+  const _Card({required this.child, this.padding = const EdgeInsets.all(18)});
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        padding: padding,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(CnRadius.lg),
+          border: Border.all(color: CnColors.hairline),
+        ),
+        child: child,
+      );
 }
 
 class _RiderCard extends StatelessWidget {
@@ -848,47 +798,44 @@ class _RiderCard extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => OrderCard(
-        color: CnColors.surfaceContainerLow,
+  Widget build(BuildContext context) => _Card(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               children: [
                 Container(
-                  width: 48,
-                  height: 48,
+                  width: 56,
+                  height: 56,
                   alignment: Alignment.center,
                   decoration: const BoxDecoration(
-                    color: CnColors.primary,
+                    color: CnColors.secondaryContainer,
                     shape: BoxShape.circle,
                   ),
                   child: Text(_initials,
                       style: CnText.headlineMd
-                          .copyWith(color: CnColors.secondaryContainer)),
+                          .copyWith(color: CnColors.primaryContainer)),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          Flexible(
-                            child: Text(name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: CnText.headlineMd
-                                    .copyWith(color: CnColors.onSurface)),
-                          ),
-                          const SizedBox(width: 8),
+                          Text(name,
+                              style: CnText.headlineMd
+                                  .copyWith(color: CnColors.primaryContainer)),
                           Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 2),
+                                horizontal: 10, vertical: 3),
                             decoration: BoxDecoration(
-                              color: CnColors.surfaceContainer,
                               borderRadius:
                                   BorderRadius.circular(CnRadius.full),
+                              border: Border.all(color: CnColors.hairline),
                             ),
                             child: Text('Rider',
                                 style: CnText.labelSm.copyWith(
@@ -905,13 +852,11 @@ class _RiderCard extends StatelessWidget {
               ],
             ),
             if (phone != null) ...[
-              const SizedBox(height: 12),
-              CnButton.filled(
+              const SizedBox(height: 14),
+              CnButton.dark(
                 label: 'Call ${name.split(' ').first}',
-                height: 48,
-                background: CnColors.primary,
-                foreground: CnColors.onPrimary,
                 leading: Symbols.call,
+                trailing: null,
                 onPressed: () => AppLinks.open(telUri(phone!)),
               ),
             ],
@@ -927,22 +872,21 @@ class _CourierCard extends StatelessWidget {
   final String helpLine;
 
   @override
-  Widget build(BuildContext context) => OrderCard(
-        color: CnColors.surfaceContainerLow,
+  Widget build(BuildContext context) => _Card(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               children: [
                 Container(
-                  width: 48,
-                  height: 48,
+                  width: 56,
+                  height: 56,
                   decoration: const BoxDecoration(
-                    color: CnColors.primary,
+                    color: CnColors.secondaryContainer,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Symbols.two_wheeler,
-                      size: 24, color: CnColors.secondaryContainer),
+                  child: const Icon(Symbols.package_2,
+                      size: 28, color: CnColors.primaryContainer),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -951,33 +895,21 @@ class _CourierCard extends StatelessWidget {
                     children: [
                       Text('A courier rider is on the job',
                           style: CnText.headlineMd
-                              .copyWith(color: CnColors.onSurface)),
-                      Text.rich(
-                        TextSpan(
-                          style: CnText.bodyMd
-                              .copyWith(color: CnColors.onSurfaceVariant),
-                          children: [
-                            const TextSpan(text: 'Reference: '),
-                            TextSpan(
-                              text: reference,
-                              style: CnText.bodySemibold
-                                  .copyWith(color: CnColors.onSurface),
-                            ),
-                          ],
-                        ),
+                              .copyWith(color: CnColors.primaryContainer)),
+                      Text(
+                        'Reference $reference',
+                        style: CnText.bodyMd
+                            .copyWith(color: CnColors.onSurfaceVariant),
                       ),
                     ],
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            CnButton.filled(
+            const SizedBox(height: 14),
+            CnButton.dark(
               label: 'Call delivery help',
-              height: 48,
-              background: CnColors.primary,
-              foreground: CnColors.onPrimary,
-              leading: Symbols.call,
+              trailing: null,
               onPressed: () => AppLinks.open(telUri(helpLine)),
             ),
           ],
@@ -993,19 +925,21 @@ class _Note extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(12),
+        width: double.infinity,
+        padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
           color: CnColors.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(CnRadius.base),
+          borderRadius: BorderRadius.circular(CnRadius.lg),
         ),
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, size: 20, color: CnColors.primary),
-            const SizedBox(width: 12),
+            Icon(icon, size: 26, color: CnColors.primaryContainer),
+            const SizedBox(width: 14),
             Expanded(
               child: Text(text,
                   style:
-                      CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
+                      CnText.bodyLg.copyWith(color: CnColors.primaryContainer)),
             ),
           ],
         ),

@@ -743,12 +743,12 @@ void main() {
       expect(find.text('Meze Fresh Kigali to KG 11 Ave, House 24, Kimironko, Kigali'), findsOneWidget);
       expect(find.text('ESTIMATED ARRIVAL'), findsOneWidget);
       expect(find.text('Arriving in about 15 mins'), findsOneWidget);
-      expect(find.text('ETA: 2:15 pm'), findsOneWidget);
+      expect(find.text('2:15 PM'), findsOneWidget);
       for (final step in ['Confirmed', 'Preparing', 'On The Way', 'Delivered']) {
         expect(find.text(step), findsOneWidget, reason: step);
       }
       expect(find.text('A courier rider is on the job'), findsOneWidget);
-      expect(find.textContaining('Reference: BK-778'), findsOneWidget);
+      expect(find.textContaining('Reference BK-778'), findsOneWidget);
       expect(find.text('DELIVERY ADDRESS'), findsOneWidget);
       expect(find.text('Note: Ring gate bell, 2nd compound on the left'), findsOneWidget);
       expect(find.text('2 items from Meze Fresh Kigali'), findsOneWidget);
@@ -786,9 +786,9 @@ void main() {
       _serve(json);
       await openTracking(t);
       expect(find.byType(FlutterMap), findsOneWidget);
-      expect(find.text('Meze Fresh Kigali'), findsWidgets);
-      expect(find.text('You'), findsOneWidget);
-      expect(find.byIcon(Symbols.my_location), findsOneWidget);
+      expect(find.byIcon(Symbols.storefront), findsOneWidget);
+      expect(find.byIcon(Symbols.home), findsOneWidget);
+      expect(find.byIcon(Symbols.navigation), findsOneWidget);
       await closeOrderSocket(t);
     });
 
@@ -807,7 +807,7 @@ void main() {
       _serve(deliveryOrderJson(courier: {'estMinutes': 18}));
       await openTracking(t);
       expect(find.text('About 18 min trip'), findsOneWidget);
-      expect(find.textContaining('ETA:'), findsNothing);
+      expect(find.textContaining('ETA'), findsNothing);
       await closeOrderSocket(t);
     });
 
