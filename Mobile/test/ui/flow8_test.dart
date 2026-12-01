@@ -734,9 +734,9 @@ void main() {
 
       expect(find.text('THANKS, YOUR MESSAGE HAS BEEN SENT!'), findsOneWidget);
       expect(find.textContaining('a@b.rw'), findsOneWidget);
-      expect(find.text('#MSG-1A2B3C4D'), findsOneWidget);
+      expect(find.text('REFERENCE MSG-1A2B3C4D'), findsOneWidget);
       expect(find.text('Today at 4:15 pm'), findsOneWidget);
-      expect(find.text('Need urgent assistance?'), findsOneWidget);
+      expect(find.textContaining('Urgent?'), findsOneWidget);
       await tapIt(t, find.text('View Help & FAQ'));
       expect(_nav.last, '/help');
     });
@@ -745,7 +745,7 @@ void main() {
       await open(t, const MessageSentScreen(), signedIn: false);
       await settle(t);
       expect(find.text('THANKS, YOUR MESSAGE HAS BEEN SENT!'), findsOneWidget);
-      expect(find.textContaining('Reference'), findsNothing);
+      expect(find.textContaining('REFERENCE'), findsNothing);
     });
   });
 

@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/providers/platform_settings_provider.dart';
-import '../../core/utils/app_links.dart';
 import '../../core/utils/notification_display.dart' show notificationDetailTime;
 import '../../ui/cn_tokens.dart';
 import '../../ui/widgets/cn_button.dart';
-import '../profile/account_kit.dart';
+import '../../ui/widgets/cn_logo.dart';
 
 /// What the "message sent" screen shows about the message just sent.
 class ContactReceipt {
@@ -34,201 +34,136 @@ class MessageSentScreen extends ConsumerWidget {
     final r = receipt;
     final sent = r?.sentAt;
 
-    return Scaffold(
-      backgroundColor: CnColors.surface,
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-              CnSpace.margin, CnSpace.sm, CnSpace.margin, CnSpace.xl),
-          children: [
-            Align(
-              alignment: Alignment.centerRight,
-              child: Semantics(
-                button: true,
-                label: 'Close',
-                excludeSemantics: true,
-                onTap: () => context.go('/home'),
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => context.go('/home'),
-                  child: const SizedBox(
-                    width: 48,
-                    height: 48,
-                    child: Icon(Symbols.close, size: 24, color: CnColors.primary),
+    final email = settings?.supportEmail;
+    final phone = settings?.supportPhone;
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+      ),
+      child: Scaffold(
+        backgroundColor: CnColors.secondaryContainer,
+        body: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, c) => SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(CnSpace.margin, 14, CnSpace.margin, 24),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: c.maxHeight - 38),
+                child: IntrinsicHeight(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Center(
+                        child: CnLogoLockup(
+                          fontSize: 24,
+                          markColor: CnColors.primaryContainer,
+                          textColor: CnColors.primaryContainer,
+                        ),
+                      ),
+                      const Spacer(),
+                      Center(
+                        child: Container(
+                          width: 104,
+                          height: 104,
+                          decoration: const BoxDecoration(
+                            color: CnColors.primaryContainer,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Symbols.check,
+                              size: 60, weight: 700, color: CnColors.secondaryContainer),
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      if (r?.reference != null)
+                        Text('REFERENCE ${r!.reference}',
+                            textAlign: TextAlign.center,
+                            style: CnText.monoCustom(
+                                size: 11,
+                                line: 16,
+                                tracking: 0.2,
+                                color: CnColors.primaryContainer)),
+                      const SizedBox(height: 8),
+                      Semantics(
+                        header: true,
+                        child: Text('THANKS, YOUR MESSAGE HAS BEEN SENT!',
+                            textAlign: TextAlign.center,
+                            style: CnText.antonCustom(
+                                size: 46, line: 46, color: CnColors.primaryContainer)),
+                      ),
+                      const SizedBox(height: 14),
+                      Text.rich(
+                        TextSpan(
+                          style: CnText.bodyLg.copyWith(color: CnColors.primaryContainer),
+                          children: [
+                            const TextSpan(text: "We've received your inquiry. We will reply by email"),
+                            if (r?.email != null) ...[
+                              const TextSpan(text: ' to '),
+                              TextSpan(
+                                text: r!.email,
+                                style: CnText.bodySemibold
+                                    .copyWith(color: CnColors.primaryContainer),
+                              ),
+                            ],
+                            const TextSpan(text: '.'),
+                          ],
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      if (sent != null) ...[
+                        const SizedBox(height: 6),
+                        Text(notificationDetailTime(sent, clock()),
+                            textAlign: TextAlign.center,
+                            style: CnText.bodyMd.copyWith(color: CnColors.primaryContainer)),
+                      ],
+                      if (phone != null || email != null) ...[
+                        const SizedBox(height: 14),
+                        Text.rich(
+                          TextSpan(
+                            style: CnText.bodyMd.copyWith(color: CnColors.primaryContainer),
+                            children: [
+                              const TextSpan(text: 'Urgent? '),
+                              if (phone != null)
+                                TextSpan(
+                                  text: 'Call $phone',
+                                  style: const TextStyle(fontWeight: FontWeight.w700),
+                                ),
+                              if (phone != null && email != null) const TextSpan(text: ' or '),
+                              if (email != null)
+                                TextSpan(
+                                  text: email,
+                                  style: const TextStyle(fontWeight: FontWeight.w700),
+                                ),
+                              const TextSpan(text: '.'),
+                            ],
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                      const Spacer(),
+                      const SizedBox(height: 20),
+                      CnButton.dark(
+                        label: 'Back to home',
+                        onPressed: () => context.go('/home'),
+                      ),
+                      const SizedBox(height: 12),
+                      Center(
+                        child: CnInlineLink(
+                          label: 'View Help & FAQ',
+                          style: CnText.bodySemibold.copyWith(
+                            color: CnColors.primaryContainer,
+                            decoration: TextDecoration.underline,
+                          ),
+                          onTap: () => context.go('/help'),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: CnSpace.sm),
-            Center(
-              child: Container(
-                width: 96,
-                height: 96,
-                decoration: const BoxDecoration(
-                  color: CnColors.secondaryContainer,
-                  shape: BoxShape.circle,
-                  boxShadow: CnShadow.md,
-                ),
-                child: const Icon(Symbols.check,
-                    size: 52, color: CnColors.primary, weight: 700),
-              ),
-            ),
-            const SizedBox(height: CnSpace.lg),
-            Text('THANKS, YOUR MESSAGE HAS BEEN SENT!',
-                textAlign: TextAlign.center,
-                style: CnText.headlineLg.copyWith(color: CnColors.primary)),
-            const SizedBox(height: 8),
-            Text.rich(
-              TextSpan(
-                style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
-                children: [
-                  const TextSpan(text: "We've received your inquiry. We will reply by email"),
-                  if (r?.email != null) ...[
-                    const TextSpan(text: ' to '),
-                    TextSpan(
-                      text: r!.email,
-                      style: CnText.bodySemibold.copyWith(color: CnColors.primary),
-                    ),
-                  ],
-                  const TextSpan(text: '.'),
-                ],
-              ),
-              textAlign: TextAlign.center,
-            ),
-            if (r?.reference != null || sent != null) ...[
-              const SizedBox(height: CnSpace.lg),
-              AccountCard(
-                color: CnColors.surfaceContainerLow,
-                child: Column(
-                  children: [
-                    if (r?.reference != null)
-                      _Row(label: 'Reference ID', value: '#${r!.reference}'),
-                    if (r?.reference != null && sent != null)
-                      const SizedBox(height: CnSpace.sm),
-                    if (sent != null)
-                      _Row(
-                        label: 'Sent',
-                        value: notificationDetailTime(sent, clock()),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-            if (settings?.supportEmail != null ||
-                settings?.supportPhone != null) ...[
-              const SizedBox(height: CnSpace.md),
-              AccountCard(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: const BoxDecoration(
-                        color: CnColors.primaryFixed,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Symbols.support_agent,
-                          size: 22, color: CnColors.primaryContainer),
-                    ),
-                    const SizedBox(width: CnSpace.md - 4),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Need urgent assistance?',
-                              style: CnText.titleSm
-                                  .copyWith(color: CnColors.primary)),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Active order or delivery problem? Reach our '
-                            'support team:',
-                            style: CnText.bodyMd
-                                .copyWith(color: CnColors.onSurfaceVariant),
-                          ),
-                          if (settings?.supportEmail != null)
-                            _Link(
-                              text: settings!.supportEmail!,
-                              onTap: () => AppLinks.open(
-                                  'mailto:${settings.supportEmail}'),
-                            ),
-                          if (settings?.supportPhone != null)
-                            _Link(
-                              text: settings!.supportPhone!,
-                              onTap: () => AppLinks.open(
-                                  'tel:${settings.supportPhone!.replaceAll(' ', '')}'),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-            const SizedBox(height: CnSpace.lg),
-            CnButton.filled(
-              label: 'Back to home',
-              trailing: Symbols.arrow_forward,
-              onPressed: () => context.go('/home'),
-            ),
-            const SizedBox(height: 4),
-            Center(
-              child: CnButton.text(
-                label: 'View Help & FAQ',
-                onPressed: () => context.go('/help'),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Row extends StatelessWidget {
-  const _Row({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label,
-            style: CnText.labelMd.copyWith(
-                color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(value,
-              textAlign: TextAlign.end,
-              style: CnText.bodySemibold.copyWith(color: CnColors.primary)),
-        ),
-      ],
-    );
-  }
-}
-
-class _Link extends StatelessWidget {
-  const _Link({required this.text, required this.onTap});
-
-  final String text;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 40),
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: Text(text,
-              style: CnText.labelMd.copyWith(
-                  color: CnColors.primaryContainer,
-                  decoration: TextDecoration.underline)),
+          ),
         ),
       ),
     );
