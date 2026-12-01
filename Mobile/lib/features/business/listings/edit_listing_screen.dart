@@ -172,13 +172,9 @@ class _EditFormState extends ConsumerState<_EditForm> {
   }
 
   Future<void> _editWindow() async {
-    final r = await showModalBottomSheet<({DateTime day, TimeOfDayLite from, TimeOfDayLite to})>(
-      context: context,
-      useRootNavigator: false,
-      isScrollControlled: true,
-      backgroundColor: CnColors.surfaceContainerLowest,
-      showDragHandle: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(CnRadius.lg))),
+    final r = await showCnSheet<({DateTime day, TimeOfDayLite from, TimeOfDayLite to})>(
+      context,
+      title: 'Pickup window',
       builder: (_) => _WindowSheet(day: _day, from: _from, to: _to, clock: widget.clock),
     );
     if (r != null && mounted) {
@@ -709,16 +705,10 @@ class _WindowSheetState extends State<_WindowSheet> {
   Widget build(BuildContext context) {
     final now = widget.clock();
     final w = pickupWindowFor(_day, _from, _to);
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(
-            CnSpace.margin, 0, CnSpace.margin, CnSpace.md + MediaQuery.viewInsetsOf(context).bottom),
-        child: Column(
+    return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Pickup window', style: CnText.headlineMd.copyWith(color: CnColors.primary)),
-            const SizedBox(height: 12),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -756,10 +746,8 @@ class _WindowSheetState extends State<_WindowSheet> {
               CnBanner.error(_problem!),
             ],
             const SizedBox(height: CnSpace.md),
-            CnButton.cta(label: 'Done', onPressed: _done),
+            CnButton.dark(label: 'Save window', onPressed: _done),
           ],
-        ),
-      ),
     );
   }
 }

@@ -1,7 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_endpoints.dart';
@@ -11,6 +10,7 @@ import '../../../core/providers/business_provider.dart';
 import '../../../ui/cn_tokens.dart';
 import '../../../ui/widgets/cn_banner.dart';
 import '../../../ui/widgets/cn_button.dart';
+import '../../../ui/widgets/cn_sheet.dart';
 
 const _weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -33,14 +33,9 @@ int _mins(String hhmm) {
 /// Stitch flow 9B "Store Controls": the shop's weekly opening hours. The
 /// dashboard says "Store Open" or "Closed" from these.
 Future<void> showStoreHoursSheet(BuildContext context, Business shop) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useRootNavigator: false,
-    backgroundColor: CnColors.surfaceContainerLowest,
-    showDragHandle: true,
-    shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(CnRadius.lg))),
+  return showCnSheet<void>(
+    context,
+    title: 'Store controls',
     builder: (_) => _HoursSheet(shop: shop),
   );
 }
@@ -134,81 +129,62 @@ class _HoursSheetState extends ConsumerState<_HoursSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.9),
-        child: ListView(
-          shrinkWrap: true,
-          padding: const EdgeInsets.fromLTRB(CnSpace.margin, 0, CnSpace.margin, CnSpace.md),
-          children: [
-            Text('STORE CONTROLS', style: CnText.headlineLg.copyWith(color: CnColors.primary)),
-            const SizedBox(height: 4),
-            Text('Set the hours customers see. Your dashboard shows Open or Closed from these.',
-                style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
-            const SizedBox(height: CnSpace.md),
-            for (final d in _days)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: CnColors.surfaceContainerLowest,
-                    borderRadius: BorderRadius.circular(CnRadius.base),
-                    boxShadow: CnShadow.sm,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Set the hours customers see. Your dashboard shows Open or Closed from these.',
+            style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
+        const SizedBox(height: 12),
+        for (final d in _days)
+          Container(
+            constraints: const BoxConstraints(minHeight: 52),
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: CnColors.hairline)),
+            ),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 48,
+                  child: Text(d.name,
+                      style: CnText.titleSm.copyWith(color: CnColors.primaryContainer)),
+                ),
+                if (d.open) ...[
+                  Expanded(child: _TimeChip(label: d.from ?? 'Set', onTap: () => _pick(d, true))),
+                  const SizedBox(width: 6),
+                  Expanded(child: _TimeChip(label: d.to ?? 'Set', onTap: () => _pick(d, false))),
+                ] else
+                  Expanded(
+                    child: Text('Closed',
+                        style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(d.name, style: CnText.bodySemibold.copyWith(color: CnColors.primary)),
-                          ),
-                          if (!d.open)
-                            Text('Closed', style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
-                          Semantics(
-                            label: '${d.name} open',
-                            toggled: d.open,
-                            child: Switch.adaptive(
-                              value: d.open,
-                              onChanged: (v) => setState(() => d.open = v),
-                              activeThumbColor: CnColors.primaryContainer,
-                              activeTrackColor: CnColors.primaryFixed,
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (d.open)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 6),
-                          child: Row(
-                            children: [
-                              Expanded(child: _TimeChip(label: d.from ?? 'Set', onTap: () => _pick(d, true))),
-                              Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 8),
-                                child: Text('to', style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant)),
-                              ),
-                              Expanded(child: _TimeChip(label: d.to ?? 'Set', onTap: () => _pick(d, false))),
-                            ],
-                          ),
-                        ),
-                    ],
+                Semantics(
+                  label: '${d.name} open',
+                  toggled: d.open,
+                  child: Switch.adaptive(
+                    value: d.open,
+                    onChanged: (v) => setState(() => d.open = v),
+                    activeThumbColor: CnColors.secondaryContainer,
+                    activeTrackColor: CnColors.primaryContainer,
+                    inactiveThumbColor: Colors.white,
+                    inactiveTrackColor: CnColors.outlineVariant,
                   ),
                 ),
-              ),
-            if (_problem != null) ...[
-              const SizedBox(height: 8),
-              CnBanner.error(_problem!),
-            ],
-            const SizedBox(height: CnSpace.md),
-            CnButton.filled(
-              label: 'Save hours',
-              loading: _busy,
-              onPressed: _busy ? null : _save,
+              ],
             ),
-          ],
+          ),
+        if (_problem != null) ...[
+          const SizedBox(height: 8),
+          CnBanner.error(_problem!),
+        ],
+        const SizedBox(height: 16),
+        CnButton.dark(
+          label: 'Save hours',
+          loading: _busy,
+          onPressed: _busy ? null : _save,
         ),
-      ),
+      ],
     );
   }
 }
@@ -233,17 +209,10 @@ class _TimeChip extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 10),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: CnColors.surfaceContainer,
+              color: CnColors.surfaceContainerLow,
               borderRadius: BorderRadius.circular(CnRadius.full),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Symbols.schedule, size: 14, color: CnColors.onSurfaceVariant),
-                const SizedBox(width: 4),
-                Text(label, style: CnText.labelMd.copyWith(color: CnColors.primary)),
-              ],
-            ),
+            child: Text(label, style: CnText.labelMd.copyWith(color: CnColors.primaryContainer)),
           ),
         ),
       );

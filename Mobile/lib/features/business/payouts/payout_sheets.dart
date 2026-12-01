@@ -18,17 +18,11 @@ import '../../../ui/widgets/cn_banner.dart';
 import '../../../ui/widgets/cn_button.dart';
 import '../../../ui/widgets/cn_code_input.dart';
 import '../../../ui/widgets/cn_phone_input.dart';
+import '../../../ui/widgets/cn_sheet.dart';
 import '../../../ui/widgets/cn_text_field.dart';
 
-Future<T?> _sheet<T>(BuildContext context, Widget child) => showModalBottomSheet<T>(
-      context: context,
-      useRootNavigator: false,
-      isScrollControlled: true,
-      backgroundColor: CnColors.surfaceContainerLowest,
-      showDragHandle: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(CnRadius.lg))),
-      builder: (_) => child,
-    );
+Future<T?> _sheet<T>(BuildContext context, String title, Widget child) =>
+    showCnSheet<T>(context, title: title, builder: (_) => child);
 
 /// Opens "Request a payout". Returns true when one was requested.
 Future<bool?> showRequestPayoutSheet(
@@ -37,7 +31,7 @@ Future<bool?> showRequestPayoutSheet(
   required PayoutDestination destination,
   DateTime Function() clock = DateTime.now,
 }) =>
-    _sheet<bool>(context, _RequestSheet(summary: summary, destination: destination, clock: clock));
+    _sheet<bool>(context, 'Request a payout', _RequestSheet(summary: summary, destination: destination, clock: clock));
 
 class _RequestSheet extends ConsumerStatefulWidget {
   const _RequestSheet({required this.summary, required this.destination, required this.clock});
@@ -94,15 +88,10 @@ class _RequestSheetState extends ConsumerState<_RequestSheet> {
     final s = widget.summary;
     final live = payoutProblem(s, _value, widget.clock(), hasDestination: true);
     final showLive = _tried || _amount.text.isNotEmpty;
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(CnSpace.margin, 0, CnSpace.margin, CnSpace.md + MediaQuery.viewInsetsOf(context).bottom),
-        child: Column(
+    return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('REQUEST A PAYOUT', style: CnText.headlineLg.copyWith(color: CnColors.primary)),
-            const SizedBox(height: 4),
             Text('Available now: ${rwf(s.available)}', style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
             const SizedBox(height: CnSpace.md),
             CnTextField(
@@ -164,15 +153,13 @@ class _RequestSheetState extends ConsumerState<_RequestSheet> {
               onPressed: _busy ? null : _send,
             ),
           ],
-        ),
-      ),
     );
   }
 }
 
 /// Opens "Payout method". Saving needs a 6-digit code emailed to the owner.
 Future<bool?> showPayoutMethodSheet(BuildContext context, Business shop) =>
-    _sheet<bool>(context, _MethodSheet(shop: shop));
+    _sheet<bool>(context, 'Payout method', _MethodSheet(shop: shop));
 
 class _MethodSheet extends ConsumerStatefulWidget {
   const _MethodSheet({required this.shop});
@@ -306,16 +293,10 @@ class _MethodSheetState extends ConsumerState<_MethodSheet> {
   @override
   Widget build(BuildContext context) {
     final e = _submitted ? _errors : (provider: null, phone: null, name: null, bank: null, holder: null, account: null);
-    return SafeArea(
-      child: SingleChildScrollView(
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: EdgeInsets.fromLTRB(CnSpace.margin, 0, CnSpace.margin, CnSpace.md + MediaQuery.viewInsetsOf(context).bottom),
-        child: Column(
+    return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('PAYOUT METHOD', style: CnText.headlineLg.copyWith(color: CnColors.primary)),
-            const SizedBox(height: 4),
             Text('Where ChopNow sends your money. To keep it safe, changes need a code we email to you.',
                 style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
             const SizedBox(height: CnSpace.md),
@@ -420,8 +401,6 @@ class _MethodSheetState extends ConsumerState<_MethodSheet> {
             if (_codeSent)
               Center(child: CnButton.text(label: 'Send the code again', expand: false, onPressed: _busy ? null : _requestCode)),
           ],
-        ),
-      ),
     );
   }
 }
