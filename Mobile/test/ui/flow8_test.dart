@@ -273,8 +273,8 @@ void main() {
       await open(t, NotificationDetailScreen(notificationId: 'n1', clock: () => DateTime.now()));
       await settle(t);
 
-      expect(find.text('Your order is ready for pickup'), findsOneWidget);
-      expect(find.text('ORDER UPDATE • READY FOR PICKUP'), findsOneWidget);
+      expect(find.text('YOUR ORDER IS READY FOR PICKUP'), findsOneWidget);
+      expect(find.text('Order update · Ready for pickup'), findsOneWidget);
       expect(find.text('KGL482'), findsOneWidget);
       expect(find.byType(QrImageView), findsOneWidget);
       expect(find.textContaining('Brioche Bakery Kigali'), findsWidgets);
@@ -289,7 +289,7 @@ void main() {
       await open(t, NotificationDetailScreen(notificationId: 'n2', clock: () => DateTime.now()));
       await settle(t);
 
-      expect(find.text('Welcome to ChopNow'), findsOneWidget);
+      expect(find.text('WELCOME TO CHOPNOW'), findsOneWidget);
       expect(find.text('Glad you are here.'), findsOneWidget);
       expect(find.byType(QrImageView), findsNothing);
       expect(find.text('Back to notifications'), findsOneWidget);

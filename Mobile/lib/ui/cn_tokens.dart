@@ -24,7 +24,8 @@ class CnColors {
   static const Color surface = Color(0xFFFCF8EF);
   static const Color surfaceBright = Color(0xFFFCF8EF);
   static const Color surfaceDim = Color(0xFFEFE5CF);
-  static const Color surfaceContainerLowest = Color(0xFFFFFFFF); // cards, sheets
+  static const Color surfaceContainerLowest =
+      Color(0xFFFFFFFF); // cards, sheets
   static const Color surfaceContainerLow = Color(0xFFF7EFDD); // cream fills
   static const Color surfaceContainer = Color(0xFFF7EFDD);
   static const Color surfaceContainerHigh = Color(0xFFEFE5CF);
@@ -221,8 +222,10 @@ class CnText {
   static final TextStyle labelMd = _inter(13, 18, FontWeight.w600);
 
   // JetBrains Mono: eyebrows, badges, small caps labels.
-  static final TextStyle labelSm = _mono(11, 14, FontWeight.w500, tracking: 0.14);
-  static final TextStyle eyebrow = _mono(11, 16, FontWeight.w500, tracking: 0.2);
+  static final TextStyle labelSm =
+      _mono(11, 14, FontWeight.w500, tracking: 0.14);
+  static final TextStyle eyebrow =
+      _mono(11, 16, FontWeight.w500, tracking: 0.2);
 
   /// Free-form Inter style for the few places the design sets exact sizes.
   static TextStyle custom({

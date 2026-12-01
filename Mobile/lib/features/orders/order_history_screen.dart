@@ -40,7 +40,9 @@ class _OrderHistoryScreenState extends ConsumerState<OrderHistoryScreen> {
   }
 
   bool get _hasFilters =>
-      _search.text.isNotEmpty || _status != PastStatus.all || _range != DateRange.any;
+      _search.text.isNotEmpty ||
+      _status != PastStatus.all ||
+      _range != DateRange.any;
 
   void _changed() => setState(() {});
   void _showPast(bool past) => setState(() => _past = past);
@@ -64,7 +66,8 @@ class _OrderHistoryScreenState extends ConsumerState<OrderHistoryScreen> {
       ),
       builder: (ctx) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(CnSpace.margin, 12, CnSpace.margin, 20),
+          padding:
+              const EdgeInsets.fromLTRB(CnSpace.margin, 12, CnSpace.margin, 20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -228,12 +231,14 @@ class _Loaded extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final active = orders.where((o) => !o.isPast).toList();
     final past = orders.where((o) => o.isPast).toList();
-    final reviews = ref.watch(myReviewsProvider).valueOrNull ?? const <String, int>{};
+    final reviews =
+        ref.watch(myReviewsProvider).valueOrNull ?? const <String, int>{};
 
     final onPast = state._past;
     final shown = onPast
         ? matchingQuery(
-            filterPast(past, status: state._status, range: state._range, now: now),
+            filterPast(past,
+                status: state._status, range: state._range, now: now),
             state._search.text,
           )
         : matchingQuery(active, state._search.text);
@@ -304,7 +309,8 @@ class _Loaded extends ConsumerWidget {
           for (var i = 0; i < shown.length; i++) ...[
             if (i > 0) SizedBox(height: onPast ? 16 : 24),
             onPast
-                ? _PastCard(order: shown[i], now: now, rating: reviews[shown[i].id])
+                ? _PastCard(
+                    order: shown[i], now: now, rating: reviews[shown[i].id])
                 : _ActiveCard(order: shown[i], now: now),
           ],
         if (onPast && mealsRescued(past) > 0) ...[
@@ -362,8 +368,8 @@ class _SearchField extends StatelessWidget {
                 focusedErrorBorder: InputBorder.none,
                 filled: false,
                 hintText: 'Search by vendor',
-                hintStyle: CnText.bodyMd
-                    .copyWith(color: CnColors.onSurfaceVariant.withValues(alpha: 0.7)),
+                hintStyle: CnText.bodyMd.copyWith(
+                    color: CnColors.onSurfaceVariant.withValues(alpha: 0.7)),
               ),
             ),
           ),
@@ -409,7 +415,8 @@ class _Tabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget tab(String label, int count, bool selected, bool badge, VoidCallback onTap) {
+    Widget tab(String label, int count, bool selected, bool badge,
+        VoidCallback onTap) {
       final fg = selected ? Colors.white : CnColors.primaryContainer;
       return Expanded(
         child: Semantics(
@@ -426,7 +433,8 @@ class _Tabs extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: 44),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
-                color: selected ? CnColors.primaryContainer : Colors.transparent,
+                color:
+                    selected ? CnColors.primaryContainer : Colors.transparent,
                 borderRadius: BorderRadius.circular(CnRadius.md),
               ),
               child: Row(
@@ -437,13 +445,15 @@ class _Tabs extends StatelessWidget {
                       !badge && count > 0 ? '$label ($count)' : label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: CnText.labelLg.copyWith(fontWeight: FontWeight.w700, color: fg),
+                      style: CnText.labelLg
+                          .copyWith(fontWeight: FontWeight.w700, color: fg),
                     ),
                   ),
                   if (badge && count > 0) ...[
                     const SizedBox(width: 6),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 2),
                       decoration: BoxDecoration(
                         color: selected
                             ? CnColors.secondaryContainer
@@ -500,7 +510,8 @@ class _FilterChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget chip(String label, bool selected, VoidCallback onTap, {bool menu = false}) {
+    Widget chip(String label, bool selected, VoidCallback onTap,
+        {bool menu = false}) {
       final fg = selected ? CnColors.onPrimary : CnColors.onSurfaceVariant;
       return Semantics(
         button: true,
@@ -517,7 +528,8 @@ class _FilterChips extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               decoration: BoxDecoration(
-                color: selected ? CnColors.primary : CnColors.surfaceContainerLow,
+                color:
+                    selected ? CnColors.primary : CnColors.surfaceContainerLow,
                 borderRadius: BorderRadius.circular(CnRadius.full),
                 boxShadow: selected ? CnShadow.sm : null,
               ),
@@ -542,7 +554,8 @@ class _FilterChips extends StatelessWidget {
       clipBehavior: Clip.none,
       child: Row(
         children: [
-          chip('All statuses', status == PastStatus.all, () => onStatus(PastStatus.all)),
+          chip('All statuses', status == PastStatus.all,
+              () => onStatus(PastStatus.all)),
           const SizedBox(width: 8),
           chip('Completed', status == PastStatus.completed,
               () => onStatus(PastStatus.completed)),
@@ -606,8 +619,8 @@ class _CardHeader extends StatelessWidget {
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 6),
                             child: Text('•',
-                                style: CnText.labelMd
-                                    .copyWith(color: CnColors.onSurfaceVariant)),
+                                style: CnText.labelMd.copyWith(
+                                    color: CnColors.onSurfaceVariant)),
                           ),
                         if (area != null) ...[
                           const Icon(Symbols.location_on,
@@ -617,8 +630,8 @@ class _CardHeader extends StatelessWidget {
                             child: Text(area,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: CnText.labelMd
-                                    .copyWith(color: CnColors.onSurfaceVariant)),
+                                style: CnText.labelMd.copyWith(
+                                    color: CnColors.onSurfaceVariant)),
                           ),
                         ],
                       ],
@@ -651,8 +664,9 @@ class _ActiveCard extends ConsumerWidget {
     final eta = order.estimatedDelivery;
     final minsAway = eta?.difference(now).inMinutes;
     final code = order.pickupCode;
-    final paidLabel =
-        order.paidByMobileMoney ? '${order.totalLabel} (MoMo)' : order.totalLabel;
+    final paidLabel = order.paidByMobileMoney
+        ? '${order.totalLabel} (MoMo)'
+        : order.totalLabel;
 
     final ready = status == 'ready_for_pickup' && !order.isDelivery;
     final onTheWay = status == 'out_for_delivery';
@@ -687,7 +701,8 @@ class _ActiveCard extends ConsumerWidget {
                       order.itemsSummary,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: CnText.bodySemibold.copyWith(color: CnColors.onSurface),
+                      style: CnText.bodySemibold
+                          .copyWith(color: CnColors.onSurface),
                     ),
                     const SizedBox(height: 4),
                     Wrap(
@@ -718,9 +733,11 @@ class _ActiveCard extends ConsumerWidget {
                   spacing: 12,
                   children: [
                     Text(paidLabel,
-                        style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
+                        style: CnText.bodyMd
+                            .copyWith(color: CnColors.onSurfaceVariant)),
                     Text(rwf(order.total),
-                        style: CnText.priceDisplay.copyWith(color: CnColors.primary)),
+                        style: CnText.priceDisplay
+                            .copyWith(color: CnColors.primary)),
                   ],
                 ),
               ),
@@ -767,11 +784,15 @@ class _ActiveCard extends ConsumerWidget {
                   ),
                 ),
               ],
-              if (!ready && !order.isDelivery && windowText != null && !needsPayment) ...[
+              if (!ready &&
+                  !order.isDelivery &&
+                  windowText != null &&
+                  !needsPayment) ...[
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    const Icon(Symbols.access_time, size: 16, color: CnColors.primary),
+                    const Icon(Symbols.access_time,
+                        size: 16, color: CnColors.primary),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text.rich(
@@ -782,7 +803,8 @@ class _ActiveCard extends ConsumerWidget {
                             const TextSpan(text: 'Pickup window: '),
                             TextSpan(
                               text: windowText,
-                              style: const TextStyle(fontWeight: FontWeight.w700),
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w700),
                             ),
                           ],
                         ),
@@ -794,7 +816,8 @@ class _ActiveCard extends ConsumerWidget {
               if (onTheWay && eta != null) ...[
                 const SizedBox(height: 12),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   decoration: BoxDecoration(
                     color: CnColors.surfaceContainerHigh,
                     borderRadius: BorderRadius.circular(CnRadius.full),
@@ -813,12 +836,14 @@ class _ActiveCard extends ConsumerWidget {
                       Expanded(
                         child: Text.rich(
                           TextSpan(
-                            style: CnText.labelMd.copyWith(color: CnColors.onSurface),
+                            style: CnText.labelMd
+                                .copyWith(color: CnColors.onSurface),
                             children: [
                               const TextSpan(text: 'Estimated delivery: '),
                               TextSpan(
                                 text: clockLabel(eta),
-                                style: const TextStyle(fontWeight: FontWeight.w800),
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w800),
                               ),
                               if (minsAway != null && minsAway > 0)
                                 TextSpan(text: ' ($minsAway mins away)'),
@@ -868,7 +893,8 @@ class _ActiveCard extends ConsumerWidget {
 }
 
 class _PastCard extends ConsumerWidget {
-  const _PastCard({required this.order, required this.now, required this.rating});
+  const _PastCard(
+      {required this.order, required this.now, required this.rating});
 
   final Order order;
   final DateTime now;
@@ -917,14 +943,16 @@ class _PastCard extends ConsumerWidget {
                                   color: CnColors.onSurfaceVariant,
                                   fontWeight: FontWeight.w500)),
                         Text(order.reference,
-                            style: CnText.labelSm.copyWith(color: CnColors.primary)),
+                            style: CnText.labelSm
+                                .copyWith(color: CnColors.primary)),
                       ],
                     ),
                     const SizedBox(height: 4),
                     Text(order.itemsSummary,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: CnText.bodyMd.copyWith(color: CnColors.onSurface)),
+                        style:
+                            CnText.bodyMd.copyWith(color: CnColors.onSurface)),
                     const SizedBox(height: 4),
                     Wrap(
                       alignment: WrapAlignment.spaceBetween,
@@ -946,14 +974,17 @@ class _PastCard extends ConsumerWidget {
                           _Chip(
                             icon: Symbols.currency_exchange,
                             label: refund,
-                            background: CnColors.errorContainer.withValues(alpha: 0.6),
+                            background:
+                                CnColors.errorContainer.withValues(alpha: 0.6),
                             foreground: CnColors.onErrorContainer,
                           )
                         else if (!cancelled)
                           _Chip(
                             icon: order.isCash ? Symbols.payments : null,
                             dot: !order.isCash,
-                            label: order.isCash ? order.paymentLabel : 'Mobile Money',
+                            label: order.isCash
+                                ? order.paymentLabel
+                                : 'Mobile Money',
                             background: CnColors.surfaceContainerHigh,
                             foreground: CnColors.onSurfaceVariant,
                           ),
@@ -1102,8 +1133,8 @@ class _Chip extends StatelessWidget {
             ],
             Flexible(
               child: Text(label,
-                  style: CnText.labelSm
-                      .copyWith(color: foreground, fontWeight: FontWeight.w500)),
+                  style: CnText.labelSm.copyWith(
+                      color: foreground, fontWeight: FontWeight.w500)),
             ),
           ],
         ),
@@ -1134,7 +1165,8 @@ class _RatePrompt extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Symbols.star, size: 18, fill: 1, color: CnColors.secondary),
+              const Icon(Symbols.star,
+                  size: 18, fill: 1, color: CnColors.secondary),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
@@ -1152,12 +1184,14 @@ class _RatePrompt extends StatelessWidget {
                   behavior: HitTestBehavior.opaque,
                   onTap: () => _rate(context, 0),
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 32, minWidth: 44),
+                    constraints:
+                        const BoxConstraints(minHeight: 32, minWidth: 44),
                     child: Align(
                       alignment: Alignment.centerRight,
                       widthFactor: 1,
                       child: Text('Rate order',
-                          style: CnText.labelSm.copyWith(color: CnColors.secondary)),
+                          style: CnText.labelSm
+                              .copyWith(color: CnColors.secondary)),
                     ),
                   ),
                 ),
@@ -1180,7 +1214,8 @@ class _RatePrompt extends StatelessWidget {
                       width: 40,
                       height: 40,
                       child: Icon(Symbols.star,
-                          size: 26, color: CnColors.secondary.withValues(alpha: 0.6)),
+                          size: 26,
+                          color: CnColors.secondary.withValues(alpha: 0.6)),
                     ),
                   ),
                 ),
@@ -1229,7 +1264,8 @@ class _ImpactCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   'Total meals rescued through your orders.',
-                  style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
+                  style:
+                      CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
                 ),
                 const SizedBox(height: 8),
                 CnInlineLink(
@@ -1323,7 +1359,8 @@ class _SignedOut extends StatelessWidget {
         padding: const EdgeInsets.all(CnSpace.margin),
         children: [
           const SizedBox(height: 48),
-          const Icon(Symbols.receipt_long, size: 56, color: CnColors.primaryContainer),
+          const Icon(Symbols.receipt_long,
+              size: 56, color: CnColors.primaryContainer),
           const SizedBox(height: 16),
           Text('LOG IN TO SEE YOUR ORDERS',
               textAlign: TextAlign.center,
@@ -1373,15 +1410,20 @@ Future<void> reorder(
         behavior: SnackBarBehavior.floating,
         backgroundColor: CnColors.forest,
         margin: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CnRadius.base)),
-        content: Text(text, style: CnText.labelLg.copyWith(color: CnColors.cream)),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(CnRadius.base)),
+        content:
+            Text(text, style: CnText.labelLg.copyWith(color: CnColors.cream)),
       ),
     );
   }
 
   try {
     final live = <Listing>[];
-    for (final id in order.items.map((i) => i.listingId).where((i) => i.isNotEmpty).toSet()) {
+    for (final id in order.items
+        .map((i) => i.listingId)
+        .where((i) => i.isNotEmpty)
+        .toSet()) {
       try {
         live.add(await ref.refresh(listingDetailProvider(id).future));
       } catch (_) {
@@ -1391,7 +1433,9 @@ Future<void> reorder(
     final plan = planReorder(order, live, now);
     if (plan.isEmpty) {
       say('Those items are no longer on offer.');
-      if (shopId != null && shopId.isNotEmpty) router.push('/business/$shopId/profile');
+      if (shopId != null && shopId.isNotEmpty) {
+        router.push('/business/$shopId/profile');
+      }
       return;
     }
     final cart = ref.read(cartProvider.notifier);

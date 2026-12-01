@@ -19,7 +19,8 @@ String telUri(String phone) => 'tel:${phone.replaceAll(RegExp(r'\s+'), '')}';
 class DeliveryInfoCard extends ConsumerWidget {
   final Map<String, dynamic> order;
   final bool forVendor;
-  const DeliveryInfoCard({super.key, required this.order, this.forVendor = false});
+  const DeliveryInfoCard(
+      {super.key, required this.order, this.forVendor = false});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -58,7 +59,8 @@ class DeliveryInfoCard extends ConsumerWidget {
           const SizedBox(height: 10),
           if (address.isNotEmpty)
             _Row(icon: Icons.location_on_outlined, text: address),
-          if (!finished && (estimate.distanceKm != null || estimate.estMinutes != null))
+          if (!finished &&
+              (estimate.distanceKm != null || estimate.estMinutes != null))
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: _Row(
@@ -103,7 +105,8 @@ class DeliveryInfoCard extends ConsumerWidget {
                     children: [
                       const Text('Delivery reference: ',
                           style: TextStyle(
-                              fontSize: 12.5, color: CnColors.onSurfaceVariant)),
+                              fontSize: 12.5,
+                              color: CnColors.onSurfaceVariant)),
                       Flexible(
                         child: SelectableText(reference,
                             style: const TextStyle(
@@ -220,8 +223,7 @@ class _CallRow extends StatelessWidget {
               side: const BorderSide(color: CnColors.primaryContainer),
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20)),
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               textStyle:
                   const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
               minimumSize: const Size(0, 36),

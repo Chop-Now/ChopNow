@@ -46,6 +46,7 @@ class CnButton extends StatefulWidget {
     bool loading = false,
     bool expand = true,
     bool haptic = false,
+    Color? border,
   }) =>
       CnButton._(
         key: key,
@@ -54,7 +55,7 @@ class CnButton extends StatefulWidget {
         height: height,
         background: background,
         foreground: foreground,
-        border: null,
+        border: border == null ? null : Border.all(color: border, width: 1.5),
         shadow: shadow,
         textStyle: textStyle,
         leading: leading,
@@ -228,7 +229,8 @@ class _CnButtonState extends State<CnButton> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (widget.leading != null) ...[
-                Icon(widget.leading, size: 20, color: widget.iconColor ?? widget.foreground),
+                Icon(widget.leading,
+                    size: 20, color: widget.iconColor ?? widget.foreground),
                 const SizedBox(width: 8),
               ],
               Flexible(
@@ -242,7 +244,10 @@ class _CnButtonState extends State<CnButton> {
               ),
               if (widget.trailing != null) ...[
                 const SizedBox(width: 8),
-                Icon(widget.trailing, size: 20, weight: 600, color: widget.iconColor ?? widget.foreground),
+                Icon(widget.trailing,
+                    size: 20,
+                    weight: 600,
+                    color: widget.iconColor ?? widget.foreground),
               ],
             ],
           );
@@ -337,7 +342,8 @@ class CnInlineLink extends StatelessWidget {
                 Flexible(
                   child: Text(
                     label,
-                    style: (style ?? CnText.bodySemibold).copyWith(color: color),
+                    style:
+                        (style ?? CnText.bodySemibold).copyWith(color: color),
                   ),
                 ),
                 if (trailing != null) ...[

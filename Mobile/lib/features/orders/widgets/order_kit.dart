@@ -93,7 +93,8 @@ class OrderStatusPill extends StatelessWidget {
           Symbols.hourglass_empty
         ),
     };
-    final label = uppercase ? order.statusLabel.toUpperCase() : order.statusLabel;
+    final label =
+        uppercase ? order.statusLabel.toUpperCase() : order.statusLabel;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
@@ -194,8 +195,14 @@ class OrderStepper extends StatelessWidget {
       ][i.clamp(0, 3)];
     }
     if (i == n - 1) return Symbols.done_all;
-    if (i == n - 2) return delivery ? Symbols.two_wheeler : Symbols.shopping_bag;
-    return const [Symbols.payments, Symbols.task_alt, Symbols.skillet][i.clamp(0, 2)];
+    if (i == n - 2) {
+      return delivery ? Symbols.two_wheeler : Symbols.shopping_bag;
+    }
+    return const [
+      Symbols.payments,
+      Symbols.task_alt,
+      Symbols.skillet
+    ][i.clamp(0, 2)];
   }
 
   @override
@@ -267,16 +274,21 @@ class OrderStepper extends StatelessWidget {
                           maxLines: 1,
                           textAlign: TextAlign.center,
                           style: (steps.isCurrent(i)
-                                  ? (compact ? CnText.bodySemibold : CnText.labelSm).copyWith(
-                                      color: compact
-                                          ? CnColors.primary
-                                          : CnColors.onSurface)
-                                  : (compact ? CnText.bodyMd : CnText.labelSm).copyWith(
-                                      color: steps.isDone(i)
-                                          ? CnColors.primary
-                                          : CnColors.onSurfaceVariant))
+                                  ? (compact
+                                          ? CnText.bodySemibold
+                                          : CnText.labelSm)
+                                      .copyWith(
+                                          color: compact
+                                              ? CnColors.primary
+                                              : CnColors.onSurface)
+                                  : (compact ? CnText.bodyMd : CnText.labelSm)
+                                      .copyWith(
+                                          color: steps.isDone(i)
+                                              ? CnColors.primary
+                                              : CnColors.onSurfaceVariant))
                               .copyWith(
-                            fontWeight: steps.isCurrent(i) || (compact && steps.isDone(i))
+                            fontWeight: steps.isCurrent(i) ||
+                                    (compact && steps.isDone(i))
                                 ? FontWeight.w700
                                 : (compact ? FontWeight.w400 : FontWeight.w600),
                           ),
@@ -318,16 +330,22 @@ class _Bubble extends StatelessWidget {
         decoration: BoxDecoration(
           color: current
               ? CnColors.secondaryContainer
-              : (done ? CnColors.primaryContainer : CnColors.surfaceContainerLowest),
+              : (done
+                  ? CnColors.primaryContainer
+                  : CnColors.surfaceContainerLowest),
           shape: BoxShape.circle,
           border: Border.all(
-            color: current || done ? CnColors.primaryContainer : CnColors.outlineVariant,
+            color: current || done
+                ? CnColors.primaryContainer
+                : CnColors.outlineVariant,
             width: 3,
           ),
         ),
         child: done && !current
             ? Icon(Symbols.check,
-                size: size * 0.5, weight: 700, color: CnColors.secondaryContainer)
+                size: size * 0.5,
+                weight: 700,
+                color: CnColors.secondaryContainer)
             : null,
       );
     }
@@ -355,7 +373,8 @@ class _Bubble extends StatelessWidget {
         shape: BoxShape.circle,
         boxShadow: current ? CnShadow.md : (done ? CnShadow.sm : null),
       ),
-      child: Icon(shown, size: size * 0.57, fill: current || done ? 1 : 0, color: fg),
+      child: Icon(shown,
+          size: size * 0.57, fill: current || done ? 1 : 0, color: fg),
     );
   }
 }
@@ -372,7 +391,8 @@ class OrderKeyValue extends StatelessWidget {
   Widget build(BuildContext context) => Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
+          Text(label,
+              style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
           const SizedBox(width: 12),
           Expanded(
             child: Align(
@@ -418,7 +438,8 @@ class _HelpSheet extends ConsumerWidget {
     final hasPhone = phone != null && phone.isNotEmpty;
     final hasEmail = email != null && email.isNotEmpty;
 
-    Widget row(IconData icon, String label, String? detail, VoidCallback onTap) {
+    Widget row(
+        IconData icon, String label, String? detail, VoidCallback onTap) {
       return Semantics(
         button: true,
         label: label,
@@ -443,7 +464,8 @@ class _HelpSheet extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(label,
-                          style: CnText.bodySemibold.copyWith(color: CnColors.onSurface)),
+                          style: CnText.bodySemibold
+                              .copyWith(color: CnColors.onSurface)),
                       if (detail != null)
                         Text(detail,
                             style: CnText.labelMd
@@ -451,7 +473,8 @@ class _HelpSheet extends ConsumerWidget {
                     ],
                   ),
                 ),
-                const Icon(Symbols.chevron_right, size: 20, color: CnColors.outline),
+                const Icon(Symbols.chevron_right,
+                    size: 20, color: CnColors.outline),
               ],
             ),
           ),

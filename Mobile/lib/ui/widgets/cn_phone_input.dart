@@ -41,12 +41,14 @@ class CnPhoneInput extends StatelessWidget {
           decoration: BoxDecoration(
             color: CnColors.surfaceContainer,
             borderRadius: BorderRadius.circular(CnRadius.full),
-            border: hasError ? Border.all(color: CnColors.orange, width: 2) : null,
+            border:
+                hasError ? Border.all(color: CnColors.orange, width: 2) : null,
           ),
           child: Row(
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 decoration: BoxDecoration(
                   color: CnColors.surfaceContainerLowest,
                   borderRadius: BorderRadius.circular(CnRadius.full),
@@ -67,7 +69,9 @@ class CnPhoneInput extends StatelessWidget {
                     autofocus: autofocus,
                     keyboardType: TextInputType.phone,
                     textInputAction: textInputAction,
-                    autofillHints: const [AutofillHints.telephoneNumberNational],
+                    autofillHints: const [
+                      AutofillHints.telephoneNumberNational
+                    ],
                     inputFormatters: [
                       FilteringTextInputFormatter.allow(RegExp(r'[0-9 +]')),
                       LengthLimitingTextInputFormatter(16),
@@ -102,7 +106,8 @@ class CnPhoneInput extends StatelessWidget {
               children: [
                 const Padding(
                   padding: EdgeInsets.only(top: 2),
-                  child: Icon(Symbols.error, size: 16, fill: 1, color: CnColors.orange),
+                  child: Icon(Symbols.error,
+                      size: 16, fill: 1, color: CnColors.orange),
                 ),
                 const SizedBox(width: 6),
                 Expanded(

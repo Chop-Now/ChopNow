@@ -200,7 +200,8 @@ class _CancelOrderSheetState extends ConsumerState<CancelOrderSheet> {
                                 color: CnColors.onSurface,
                                 fontWeight: FontWeight.w700),
                           ),
-                          const TextSpan(text: ') as the payment provider allows.'),
+                          const TextSpan(
+                              text: ') as the payment provider allows.'),
                         ],
                       ),
                     ),
@@ -229,7 +230,8 @@ class _CancelOrderSheetState extends ConsumerState<CancelOrderSheet> {
                         style: CnText.labelSm
                             .copyWith(color: CnColors.onSurfaceVariant)),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 2),
                       decoration: BoxDecoration(
                         color: CnColors.primaryFixed,
                         borderRadius: BorderRadius.circular(CnRadius.full),
@@ -244,7 +246,8 @@ class _CancelOrderSheetState extends ConsumerState<CancelOrderSheet> {
                 ),
                 const SizedBox(height: 8),
                 Text(order.itemsSummary,
-                    style: CnText.bodySemibold.copyWith(color: CnColors.onSurface)),
+                    style: CnText.bodySemibold
+                        .copyWith(color: CnColors.onSurface)),
                 const SizedBox(height: 8),
                 Wrap(
                   alignment: WrapAlignment.spaceBetween,
@@ -255,7 +258,8 @@ class _CancelOrderSheetState extends ConsumerState<CancelOrderSheet> {
                         style: CnText.labelMd
                             .copyWith(color: CnColors.onSurfaceVariant)),
                     Text(rwf(order.total),
-                        style: CnText.priceDisplay.copyWith(color: CnColors.primary)),
+                        style: CnText.priceDisplay
+                            .copyWith(color: CnColors.primary)),
                   ],
                 ),
               ],
@@ -269,7 +273,9 @@ class _CancelOrderSheetState extends ConsumerState<CancelOrderSheet> {
             _ReasonRow(
               label: r,
               selected: _reason == r,
-              onTap: _busy ? null : () => setState(() => _reason = _reason == r ? null : r),
+              onTap: _busy
+                  ? null
+                  : () => setState(() => _reason = _reason == r ? null : r),
             ),
             const SizedBox(height: 8),
           ],
@@ -304,7 +310,8 @@ class _CancelOrderSheetState extends ConsumerState<CancelOrderSheet> {
 }
 
 class _ReasonRow extends StatelessWidget {
-  const _ReasonRow({required this.label, required this.selected, required this.onTap});
+  const _ReasonRow(
+      {required this.label, required this.selected, required this.onTap});
 
   final String label;
   final bool selected;
@@ -324,7 +331,9 @@ class _ReasonRow extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: 52),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: selected ? CnColors.surfaceContainerHigh : CnColors.surfaceContainerLow,
+              color: selected
+                  ? CnColors.surfaceContainerHigh
+                  : CnColors.surfaceContainerLow,
               borderRadius: BorderRadius.circular(CnRadius.base),
             ),
             child: Row(
@@ -341,7 +350,9 @@ class _ReasonRow extends StatelessWidget {
                   width: 20,
                   height: 20,
                   decoration: BoxDecoration(
-                    color: selected ? CnColors.primary : CnColors.surfaceContainerHighest,
+                    color: selected
+                        ? CnColors.primary
+                        : CnColors.surfaceContainerHighest,
                     shape: BoxShape.circle,
                   ),
                   child: selected

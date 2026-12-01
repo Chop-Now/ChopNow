@@ -108,8 +108,12 @@ class _CnCodeInputState extends State<CnCodeInput> {
                     focusNode: _focus,
                     enabled: widget.enabled,
                     autofocus: widget.autofocus,
-                    keyboardType: widget.alphanumeric ? TextInputType.visiblePassword : TextInputType.number,
-                    textCapitalization: widget.alphanumeric ? TextCapitalization.characters : TextCapitalization.none,
+                    keyboardType: widget.alphanumeric
+                        ? TextInputType.visiblePassword
+                        : TextInputType.number,
+                    textCapitalization: widget.alphanumeric
+                        ? TextCapitalization.characters
+                        : TextCapitalization.none,
                     textInputAction: TextInputAction.done,
                     autofillHints: const [AutofillHints.oneTimeCode],
                     enableInteractiveSelection: false,
@@ -117,7 +121,8 @@ class _CnCodeInputState extends State<CnCodeInput> {
                     maxLength: widget.length,
                     inputFormatters: [
                       if (widget.alphanumeric) ...[
-                        FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9]')),
+                        FilteringTextInputFormatter.allow(
+                            RegExp('[A-Za-z0-9]')),
                         const _UpperCase(),
                       ] else
                         FilteringTextInputFormatter.digitsOnly,
@@ -186,6 +191,7 @@ class _UpperCase extends TextInputFormatter {
   const _UpperCase();
 
   @override
-  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) =>
+  TextEditingValue formatEditUpdate(
+          TextEditingValue oldValue, TextEditingValue newValue) =>
       newValue.copyWith(text: newValue.text.toUpperCase());
 }

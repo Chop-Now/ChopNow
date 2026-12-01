@@ -16,7 +16,8 @@ import 'widgets/order_kit.dart';
 /// "Report received" (Stitch flow 6): the report is in, here is its reference
 /// and how we will answer.
 class DisputeSubmittedScreen extends ConsumerWidget {
-  const DisputeSubmittedScreen({super.key, required this.receipt, this.clock = DateTime.now});
+  const DisputeSubmittedScreen(
+      {super.key, required this.receipt, this.clock = DateTime.now});
 
   /// The case just filed. Null when the screen is opened without one (for
   /// example after the app was restarted), in which case only the thanks shows.
@@ -76,7 +77,8 @@ class DisputeSubmittedScreen extends ConsumerWidget {
                                     horizontal: 8, vertical: 2),
                                 decoration: BoxDecoration(
                                   color: CnColors.surfaceContainerHigh,
-                                  borderRadius: BorderRadius.circular(CnRadius.full),
+                                  borderRadius:
+                                      BorderRadius.circular(CnRadius.full),
                                 ),
                                 child: Text(r.reference,
                                     style: CnText.bodySemibold
@@ -94,7 +96,8 @@ class DisputeSubmittedScreen extends ConsumerWidget {
                           const SizedBox(height: 12),
                           OrderKeyValue('Issue', r.issue),
                           const SizedBox(height: 12),
-                          OrderKeyValue('Submitted', whenLabel(r.submittedAt, now)),
+                          OrderKeyValue(
+                              'Submitted', whenLabel(r.submittedAt, now)),
                           const SizedBox(height: 12),
                           OrderKeyValue(
                             'Expected response',
@@ -156,17 +159,19 @@ class DisputeSubmittedScreen extends ConsumerWidget {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text('Need urgent assistance? Reach us on:',
-                                        style: CnText.bodyMd
-                                            .copyWith(color: CnColors.onSurface)),
+                                        style: CnText.bodyMd.copyWith(
+                                            color: CnColors.onSurface)),
                                     if (phone != null)
                                       _Link(
                                         label: phone,
-                                        onTap: () => AppLinks.open(telUri(phone)),
+                                        onTap: () =>
+                                            AppLinks.open(telUri(phone)),
                                       ),
                                     if (email != null)
                                       _Link(
                                         label: email,
-                                        onTap: () => AppLinks.open('mailto:$email'),
+                                        onTap: () =>
+                                            AppLinks.open('mailto:$email'),
                                       ),
                                   ],
                                 ),
@@ -215,4 +220,3 @@ class _Link extends StatelessWidget {
         ),
       );
 }
-

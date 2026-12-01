@@ -52,7 +52,8 @@ class CnHeaderPanel extends StatelessWidget {
   final double bottomPadding;
 
   /// System-bar style for the screen this panel heads.
-  static SystemUiOverlayStyle overlay(CnHeaderTone tone) => SystemUiOverlayStyle(
+  static SystemUiOverlayStyle overlay(CnHeaderTone tone) =>
+      SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
         statusBarIconBrightness:
             tone == CnHeaderTone.yellow ? Brightness.dark : Brightness.light,
@@ -73,7 +74,8 @@ class CnHeaderPanel extends StatelessWidget {
             fit: BoxFit.scaleDown,
             child: CnLogoLockup(
               fontSize: 23,
-              markColor: yellow ? CnColors.primaryContainer : CnColors.sunnyYellow,
+              markColor:
+                  yellow ? CnColors.primaryContainer : CnColors.sunnyYellow,
               textColor: yellow ? CnColors.primaryContainer : Colors.white,
             ),
           )
@@ -231,9 +233,8 @@ class CnHeaderCircle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final iconColor = filled || light
-        ? CnColors.primaryContainer
-        : CnColors.inverseOnSurface;
+    final iconColor =
+        filled || light ? CnColors.primaryContainer : CnColors.inverseOnSurface;
     return Semantics(
       button: true,
       label: label,

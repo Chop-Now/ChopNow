@@ -55,7 +55,9 @@ class OrderConfirmationScreen extends ConsumerWidget {
               now: clock(),
               window: order.isDelivery || order.listingIdsKey.isEmpty
                   ? null
-                  : ref.watch(orderPickupWindowProvider(order.listingIdsKey)).valueOrNull,
+                  : ref
+                      .watch(orderPickupWindowProvider(order.listingIdsKey))
+                      .valueOrNull,
             ),
           ),
         ),
@@ -86,10 +88,14 @@ class _Failed extends StatelessWidget {
             Text(
               'We could not load the details just now. You can find them in your orders.',
               textAlign: TextAlign.center,
-              style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
+              style: CnText.bodyMd.copyWith(
+                  color: CnColors.onSurfaceVariant,
+                  fontWeight: FontWeight.w400),
             ),
             const SizedBox(height: 20),
-            CnButton.cta(label: 'View my orders', onPressed: () => context.go('/orders')),
+            CnButton.cta(
+                label: 'View my orders',
+                onPressed: () => context.go('/orders')),
             const SizedBox(height: 8),
             CnInlineLink(label: 'Try again', onTap: onRetry),
           ],
@@ -110,7 +116,8 @@ class _Receipt extends StatefulWidget {
   State<_Receipt> createState() => _ReceiptState();
 }
 
-class _ReceiptState extends State<_Receipt> with SingleTickerProviderStateMixin {
+class _ReceiptState extends State<_Receipt>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _pop = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 600),
@@ -178,7 +185,9 @@ class _ReceiptState extends State<_Receipt> with SingleTickerProviderStateMixin 
     final label = windowLabel(w);
     if (label == null) return null;
     final day = (w!.from ?? w.until!).toLocal();
-    final today = day.year == widget.now.year && day.month == widget.now.month && day.day == widget.now.day;
+    final today = day.year == widget.now.year &&
+        day.month == widget.now.month &&
+        day.day == widget.now.day;
     return '${today ? 'Today' : dayLabel(day, widget.now)}, $label';
   }
 
@@ -196,7 +205,8 @@ class _ReceiptState extends State<_Receipt> with SingleTickerProviderStateMixin 
 
   String? get _deliveryEta {
     final d = raw['deliveryDetails'];
-    final eta = d is Map ? DateTime.tryParse('${d['estimatedDeliveryTime']}') : null;
+    final eta =
+        d is Map ? DateTime.tryParse('${d['estimatedDeliveryTime']}') : null;
     if (eta != null) {
       final local = eta.toLocal();
       return 'Around ${ReceiptTime.clock(local)}';
@@ -338,8 +348,8 @@ class _ReceiptState extends State<_Receipt> with SingleTickerProviderStateMixin 
                             Flexible(
                               child: Text(
                                 _number,
-                                style: CnText.labelMd.copyWith(
-                                    color: CnColors.primaryContainer),
+                                style: CnText.labelMd
+                                    .copyWith(color: CnColors.primaryContainer),
                               ),
                             ),
                           ],
@@ -424,7 +434,10 @@ class _ReceiptState extends State<_Receipt> with SingleTickerProviderStateMixin 
                         ),
                       ],
                       const SizedBox(height: CnSpace.md),
-                      if (delivery) ..._deliveryRows() else ..._pickupRows(cash),
+                      if (delivery)
+                        ..._deliveryRows()
+                      else
+                        ..._pickupRows(cash),
                     ],
                   ),
                 ),
@@ -487,8 +500,10 @@ class _ReceiptState extends State<_Receipt> with SingleTickerProviderStateMixin 
         value: _shopName,
         sub: cash ? _shopAddress : null,
       ),
-      if (!cash) _Info(icon: Symbols.location_on, label: 'Address', value: _shopAddress),
-      _Info(icon: Symbols.schedule, label: 'Pickup window', value: _pickupWindow),
+      if (!cash)
+        _Info(icon: Symbols.location_on, label: 'Address', value: _shopAddress),
+      _Info(
+          icon: Symbols.schedule, label: 'Pickup window', value: _pickupWindow),
     ];
   }
 
@@ -497,8 +512,14 @@ class _ReceiptState extends State<_Receipt> with SingleTickerProviderStateMixin 
         ? (raw['deliveryDetails'] as Map)['recipientPhone']?.toString()
         : null;
     return [
-      _Info(icon: Symbols.location_on, label: 'Delivery address', value: _deliveryAddress),
-      _Info(icon: Symbols.schedule, label: 'Estimated delivery time', value: _deliveryEta),
+      _Info(
+          icon: Symbols.location_on,
+          label: 'Delivery address',
+          value: _deliveryAddress),
+      _Info(
+          icon: Symbols.schedule,
+          label: 'Estimated delivery time',
+          value: _deliveryEta),
       if (phone != null && phone.isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(top: 4),
@@ -511,7 +532,9 @@ class _ReceiptState extends State<_Receipt> with SingleTickerProviderStateMixin 
                 child: Text(
                   'The rider will call ${formatRwandaMobile(phone)} before arriving.',
                   textAlign: TextAlign.center,
-                  style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
+                  style: CnText.bodyMd.copyWith(
+                      color: CnColors.onSurfaceVariant,
+                      fontWeight: FontWeight.w400),
                 ),
               ),
             ],
@@ -523,7 +546,8 @@ class _ReceiptState extends State<_Receipt> with SingleTickerProviderStateMixin 
 
 /// One labelled row of the receipt card. Hidden when there is nothing to show.
 class _Info extends StatelessWidget {
-  const _Info({required this.icon, required this.label, required this.value, this.sub});
+  const _Info(
+      {required this.icon, required this.label, required this.value, this.sub});
 
   final IconData icon;
   final String label;
@@ -547,7 +571,9 @@ class _Info extends StatelessWidget {
           Container(
             width: 36,
             height: 36,
-            decoration: BoxDecoration(color: CnColors.primary.withValues(alpha: 0.1), shape: BoxShape.circle),
+            decoration: BoxDecoration(
+                color: CnColors.primary.withValues(alpha: 0.1),
+                shape: BoxShape.circle),
             child: Icon(icon, size: 20, color: CnColors.primary),
           ),
           const SizedBox(width: 12),
@@ -557,12 +583,19 @@ class _Info extends StatelessWidget {
               children: [
                 Text(
                   label.toUpperCase(),
-                  style: CnText.labelSm.copyWith(color: CnColors.onSurfaceVariant, letterSpacing: 0.05 * 11),
+                  style: CnText.labelSm.copyWith(
+                      color: CnColors.onSurfaceVariant,
+                      letterSpacing: 0.05 * 11),
                 ),
                 const SizedBox(height: 2),
-                Text(value!, style: CnText.bodySemibold.copyWith(color: CnColors.onSurface)),
+                Text(value!,
+                    style: CnText.bodySemibold
+                        .copyWith(color: CnColors.onSurface)),
                 if (sub != null)
-                  Text(sub!, style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
+                  Text(sub!,
+                      style: CnText.bodyMd.copyWith(
+                          color: CnColors.onSurfaceVariant,
+                          fontWeight: FontWeight.w400)),
               ],
             ),
           ),

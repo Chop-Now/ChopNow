@@ -33,7 +33,8 @@ class CnResultPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final panel = yellow ? CnColors.secondaryContainer : CnColors.forest;
     final ink = yellow ? CnColors.primaryContainer : CnColors.inverseOnSurface;
-    final accent = yellow ? CnColors.primaryContainer : CnColors.secondaryContainer;
+    final accent =
+        yellow ? CnColors.primaryContainer : CnColors.secondaryContainer;
     final insetTop = MediaQuery.of(context).padding.top;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -45,7 +46,8 @@ class CnResultPanel extends StatelessWidget {
       child: Container(
         width: double.infinity,
         color: panel,
-        padding: EdgeInsets.fromLTRB(22, insetTop + (insetTop > 0 ? 8 : 16), 22, 26),
+        padding:
+            EdgeInsets.fromLTRB(22, insetTop + (insetTop > 0 ? 8 : 16), 22, 26),
         child: Column(
           children: [
             SizedBox(
@@ -82,8 +84,11 @@ class CnResultPanel extends StatelessWidget {
                     ),
                   CnLogoLockup(
                     fontSize: 22,
-                    markColor: yellow ? CnColors.primaryContainer : CnColors.sunnyYellow,
-                    textColor: yellow ? CnColors.primaryContainer : Colors.white,
+                    markColor: yellow
+                        ? CnColors.primaryContainer
+                        : CnColors.sunnyYellow,
+                    textColor:
+                        yellow ? CnColors.primaryContainer : Colors.white,
                   ),
                 ],
               ),
@@ -94,14 +99,18 @@ class CnResultPanel extends StatelessWidget {
                 width: 76,
                 height: 76,
                 decoration: BoxDecoration(
-                  color: yellow ? CnColors.primaryContainer : CnColors.secondaryContainer,
+                  color: yellow
+                      ? CnColors.primaryContainer
+                      : CnColors.secondaryContainer,
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
                   icon,
                   size: 44,
                   weight: 700,
-                  color: yellow ? CnColors.secondaryContainer : CnColors.primaryContainer,
+                  color: yellow
+                      ? CnColors.secondaryContainer
+                      : CnColors.primaryContainer,
                 ),
               ),
             ),

@@ -410,15 +410,12 @@ void main() {
       _serve(orderJson());
       await openDetail(t);
 
-      expect(find.text('Order #ORD-20261122-AB12CD34'), findsOneWidget);
-      expect(find.text('Ready for pickup'), findsOneWidget);
-      expect(find.text('Today, 1:35 pm • KG 9 Ave'), findsOneWidget);
+      expect(find.text('ORDER #ORD-20261122-AB12CD34'), findsOneWidget);
       for (final step in ['Paid', 'Confirmed', 'Prep', 'Ready', 'Picked up']) {
         expect(find.text(step), findsOneWidget, reason: step);
       }
       expect(find.text('Your order is bagged and waiting!'), findsOneWidget);
 
-      expect(find.textContaining('Verification Pass'), findsOneWidget);
       expect(find.byType(QrImageView), findsOneWidget);
       expect(find.text('PICKUP CODE'), findsOneWidget);
       expect(find.text('KGL482'), findsOneWidget);
@@ -427,12 +424,11 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Pickup window: 1:00 pm – 3:25 pm'), findsOneWidget);
-      expect(find.text('Get directions on map'), findsOneWidget);
+      expect(find.text('Get directions'), findsOneWidget);
 
-      await t.scrollUntilVisible(find.text('Receipt Details'), 300,
+      await t.scrollUntilVisible(find.text('RECEIPT DETAILS'), 300,
           scrollable: find.byType(Scrollable).first);
-      expect(find.text('Items'), findsOneWidget);
-      expect(find.text('2 items'), findsOneWidget);
+      expect(find.text('ITEMS'), findsOneWidget);
       expect(find.text('Artisanal Sourdough Loaf'), findsOneWidget);
       expect(find.text('1,800 RWF'), findsOneWidget);
       expect(find.text('4,500 RWF'), findsOneWidget);
@@ -449,7 +445,7 @@ void main() {
     testWidgets('tapping the code copies it', (t) async {
       _serve(orderJson());
       await openDetail(t);
-      await tapIt(t, find.text('KGL482'));
+      await tapIt(t, find.text('Copy code'));
       expect(_nav.copied, ['KGL482']);
       await closeOrderSocket(t);
     });
@@ -457,7 +453,7 @@ void main() {
     testWidgets('directions use the shop address when there is no map point', (t) async {
       _serve(orderJson());
       await openDetail(t);
-      await tapIt(t, find.text('Get directions on map'));
+      await tapIt(t, find.text('Get directions'));
       expect(_nav.launched.single, startsWith('https://www.google.com/maps/dir/?api=1&destination='));
       expect(_nav.launched.single, contains('Brioche'));
       await closeOrderSocket(t);
@@ -466,7 +462,7 @@ void main() {
     testWidgets('directions use the real map point when the server has one', (t) async {
       _serve(orderJson(shopPoint: [30.0619, -1.9441]));
       await openDetail(t);
-      await tapIt(t, find.text('Get directions on map'));
+      await tapIt(t, find.text('Get directions'));
       expect(_nav.launched.single,
           'https://www.google.com/maps/dir/?api=1&destination=-1.9441,30.0619');
       await closeOrderSocket(t);
@@ -488,7 +484,7 @@ void main() {
       _serve(orderJson(
           status: 'confirmed', method: 'cash', paymentStatus: 'pending', code: 'CASH12'));
       await openDetail(t);
-      await t.scrollUntilVisible(find.text('Receipt Details'), 300,
+      await t.scrollUntilVisible(find.text('RECEIPT DETAILS'), 300,
           scrollable: find.byType(Scrollable).first);
       expect(find.text('PAY AT PICKUP'), findsOneWidget);
       expect(find.text('Total Paid'), findsNothing);
@@ -506,13 +502,14 @@ void main() {
       expect(find.text('KG 11 Ave, House 24, Kimironko, Kigali'), findsOneWidget);
       expect(find.text('Note: Ring gate bell, 2nd compound on the left'), findsOneWidget);
       expect(find.text('A courier rider has been booked.'), findsOneWidget);
-      expect(find.textContaining('Delivery reference: BK-778'), findsOneWidget);
+      expect(find.text('Delivery reference'), findsOneWidget);
+      expect(find.text('BK-778'), findsOneWidget);
       expect(find.text('Call delivery help'), findsOneWidget);
       expect(find.text('On the way'), findsOneWidget);
       expect(find.text('Delivered'), findsOneWidget);
       // Cannot cancel once a rider is booked, and says why.
       expect(find.text('Cancel order'), findsNothing);
-      await t.scrollUntilVisible(find.text('Receipt Details'), 300,
+      await t.scrollUntilVisible(find.text('RECEIPT DETAILS'), 300,
           scrollable: find.byType(Scrollable).first);
       expect(find.textContaining('can no longer be cancelled'), findsOneWidget);
       expect(find.text('Delivery'), findsWidgets);
@@ -576,7 +573,7 @@ void main() {
       expect(find.text('Order not found'), findsOneWidget);
       _serve(orderJson(id: 'missing'));
       await tapIt(t, find.text('Try again'));
-      expect(find.text('Order #ORD-20261122-AB12CD34'), findsOneWidget);
+      expect(find.text('ORDER #ORD-20261122-AB12CD34'), findsOneWidget);
       await closeOrderSocket(t);
     });
 
@@ -725,7 +722,7 @@ void main() {
     testWidgets('a pickup order shows the order itself', (t) async {
       _serve(orderJson());
       await openTracking(t, id: 'o1');
-      expect(find.text('Receipt Details'), findsWidgets);
+      expect(find.text('RECEIPT DETAILS'), findsWidgets);
       expect(find.text('TRACK ORDER'), findsNothing);
       await closeOrderSocket(t);
     });

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/models/notification_model.dart';
 import '../../core/providers/notifications_provider.dart';
@@ -29,7 +28,7 @@ class NotificationDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(notificationDetailProvider(notificationId));
     return Scaffold(
-      backgroundColor: CnColors.surface,
+      backgroundColor: Colors.white,
       body: Column(
         children: [
           const AccountTopBar(
@@ -125,78 +124,47 @@ class _Detail extends ConsumerWidget {
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
-          CnSpace.margin, CnSpace.md, CnSpace.margin, CnSpace.xl),
+          CnSpace.margin - 4, 18, CnSpace.margin - 4, CnSpace.xl),
       children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            decoration: BoxDecoration(
-              color: CnColors.secondaryContainer,
-              borderRadius: BorderRadius.circular(CnRadius.full),
-              boxShadow: CnShadow.sm,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 6,
-                  height: 6,
-                  decoration: const BoxDecoration(
-                    color: CnColors.primary,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    notificationBadge(n.type).toUpperCase(),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: CnText.labelSm
-                        .copyWith(color: CnColors.onSecondaryContainer),
-                  ),
-                ),
-              ],
-            ),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          decoration: BoxDecoration(
+            color: CnColors.secondaryContainer,
+            borderRadius: BorderRadius.circular(CnRadius.full),
+          ),
+          child: Text(
+            notificationBadge(n.type).replaceAll('\u2022', '\u00b7'),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: CnText.titleSm.copyWith(color: CnColors.primaryContainer),
           ),
         ),
-        const SizedBox(height: CnSpace.md - 4),
-        Text(n.title,
-            style: CnText.headlineLg.copyWith(color: CnColors.primary)),
-        if (subtitle.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Padding(
-                padding: EdgeInsets.only(top: 2),
-                child: Icon(Symbols.schedule,
-                    size: 16, color: CnColors.onSurfaceVariant),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(subtitle,
-                    style: CnText.labelMd.copyWith(
-                        color: CnColors.onSurfaceVariant,
-                        fontWeight: FontWeight.w500)),
-              ),
-            ],
-          ),
-        ],
+        const SizedBox(height: 18),
+        Semantics(
+          header: true,
+          child: Text(n.title.toUpperCase(),
+              style: CnText.antonCustom(
+                  size: 50, line: 50, color: CnColors.primaryContainer)),
+        ),
         if (n.body.isNotEmpty) ...[
-          const SizedBox(height: CnSpace.md),
-          AccountCard(
-            color: CnColors.surfaceContainerLow,
-            radius: CnRadius.base,
-            child: Text(n.body,
-                style: CnText.bodyMd.copyWith(color: CnColors.onSurface)),
-          ),
+          const SizedBox(height: 14),
+          Text(n.body,
+              style: CnText.bodyLg.copyWith(color: CnColors.onSurfaceVariant)),
+        ],
+        if (subtitle.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          Text(subtitle.toUpperCase(),
+              style: CnText.monoCustom(
+                  size: 11,
+                  line: 16,
+                  tracking: 0.2,
+                  color: CnColors.onSurfaceVariant)),
         ],
         if (showPass) ...[
-          const SizedBox(height: CnSpace.md),
+          const SizedBox(height: 18),
           PickupPassCard(order: order, code: code),
-          const SizedBox(height: CnSpace.md),
+          const SizedBox(height: 14),
           OrderShopCard(
             order: order,
             windowText: _windowText(window, now),
@@ -205,16 +173,19 @@ class _Detail extends ConsumerWidget {
         ],
         const SizedBox(height: CnSpace.lg),
         if (route != null && action != null)
-          CnButton.filled(
+          CnButton.dark(
             label: _primaryLabel(action),
-            trailing: Symbols.arrow_forward,
             onPressed: () => context.push(route),
           ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         Center(
-          child: CnButton.text(
+          child: CnInlineLink(
             label: 'Back to notifications',
-            onPressed: () =>
+            style: CnText.bodySemibold.copyWith(
+              color: CnColors.primaryContainer,
+              decoration: TextDecoration.underline,
+            ),
+            onTap: () =>
                 context.canPop() ? context.pop() : context.go('/notifications'),
           ),
         ),
