@@ -759,14 +759,14 @@ void main() {
       expect(find.textContaining('Last updated:'), findsOneWidget);
       await t.tap(find.text('14. Data Protection Officer'));
       await t.pumpAndSettle();
-      expect(find.text('Data Protection Officer'), findsOneWidget);
+      expect(find.text('14. DATA PROTECTION OFFICER'), findsOneWidget);
       expect(find.textContaining('chopnow.app@gmail.com'), findsWidgets);
     });
 
     testWidgets('terms: opens, and the contact link goes to the form', (t) async {
       await open(t, LegalScreen.terms(), signedIn: false, size: const Size(390, 844));
       await settle(t);
-      expect(find.text('Terms of Service'), findsWidgets);
+      expect(find.text('TERMS OF SERVICE'), findsWidgets);
       await t.ensureVisible(find.text('Contact us').last);
       await t.pump();
       await t.pump();

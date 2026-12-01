@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/utils/app_links.dart';
 import '../../ui/cn_tokens.dart';
+import '../../ui/widgets/cn_button.dart';
 import '../profile/account_kit.dart';
 import 'legal_content.dart';
 
@@ -60,94 +60,91 @@ class _LegalScreenState extends State<LegalScreen> {
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(
-                  CnSpace.margin, CnSpace.lg, CnSpace.margin, CnSpace.xl),
+                  CnSpace.margin - 4, 18, CnSpace.margin - 4, CnSpace.xl),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(doc.title,
-                      style: CnText.displayMd
-                          .copyWith(color: CnColors.primary, height: 1.2)),
-                  const SizedBox(height: 4),
-                  Row(
+                  Text('Last updated: ${doc.updated}',
+                      style: CnText.monoCustom(
+                          size: 11,
+                          line: 16,
+                          tracking: 0.2,
+                          color: CnColors.tertiaryContainer)),
+                  const SizedBox(height: 6),
+                  Semantics(
+                    header: true,
+                    child: Text(doc.title.toUpperCase(),
+                        style: CnText.antonCustom(
+                            size: 50, line: 52, color: CnColors.primaryContainer)),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
                     children: [
-                      const Icon(Symbols.schedule,
-                          size: 16, color: CnColors.onSurfaceVariant),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text('Last updated: ${doc.updated}',
-                            style: CnText.labelMd.copyWith(
-                                color: CnColors.onSurfaceVariant,
-                                fontWeight: FontWeight.w400)),
-                      ),
+                      Text('Table of Contents',
+                          style: CnText.monoCustom(
+                              size: 11,
+                              line: 16,
+                              tracking: 0.2,
+                              color: CnColors.onSurfaceVariant)),
+                      Text('· Tap to jump',
+                          style: CnText.monoCustom(
+                              size: 11,
+                              line: 16,
+                              tracking: 0.2,
+                              color: CnColors.onSurfaceVariant)),
                     ],
                   ),
-                  const SizedBox(height: CnSpace.md),
-                  AccountCard(
-                    color: CnColors.surfaceContainerLow,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Text('Table of Contents',
-                                  style: CnText.titleSm
-                                      .copyWith(color: CnColors.primary)),
-                            ),
-                            const SizedBox(width: 8),
-                            Flexible(
-                              child: Padding(
-                                padding: const EdgeInsets.only(top: 4),
-                                child: Text('Tap to jump',
-                                    textAlign: TextAlign.end,
-                                    style: CnText.labelSm.copyWith(
-                                        color: CnColors.onSurfaceVariant,
-                                        fontWeight: FontWeight.w500)),
-                              ),
-                            ),
-                          ],
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (var i = 0; i < doc.sections.length; i++)
+                        _TocChip(
+                          label: '${doc.sections[i].number}. ${doc.sections[i].title}',
+                          onTap: () => _jump(i),
                         ),
-                        const SizedBox(height: CnSpace.sm + 4),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            for (var i = 0; i < doc.sections.length; i++)
-                              _TocChip(
-                                label:
-                                    '${doc.sections[i].number}. ${doc.sections[i].title}',
-                                onTap: () => _jump(i),
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
+                    ],
                   ),
                   const SizedBox(height: CnSpace.md),
                   for (var i = 0; i < doc.sections.length; i++)
                     Padding(
                       key: _keys[i],
-                      padding: const EdgeInsets.only(bottom: CnSpace.md),
+                      padding: const EdgeInsets.only(bottom: 12),
                       child: _SectionCard(section: doc.sections[i]),
                     ),
-                  const SizedBox(height: CnSpace.sm),
-                  Center(
+                  const SizedBox(height: 4),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(18),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(CnRadius.lg),
+                      border: Border.all(color: CnColors.hairline),
+                    ),
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('Questions about this?',
-                            style: CnText.bodyMd
-                                .copyWith(color: CnColors.onSurfaceVariant)),
+                            style: CnText.titleSm
+                                .copyWith(color: CnColors.primaryContainer)),
+                        const SizedBox(height: 4),
                         _TextLink(
                           label: 'Contact us',
                           onTap: () => context.push('/contact'),
                         ),
-                        _TextLink(
-                          label: 'Read this on the website',
-                          onTap: () => AppLinks.open(widget.webUrl),
-                        ),
                       ],
                     ),
+                  ),
+                  const SizedBox(height: 12),
+                  CnButton.filled(
+                    label: 'Read this on the website',
+                    background: CnColors.surfaceContainerLow,
+                    foreground: CnColors.primaryContainer,
+                    shadow: const [],
+                    onPressed: () => AppLinks.open(widget.webUrl),
                   ),
                 ],
               ),
@@ -181,12 +178,13 @@ class _TocChip extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: CnColors.surfaceContainerLowest,
+              color: Colors.white,
               borderRadius: BorderRadius.circular(CnRadius.full),
-              border: Border.all(color: const Color(0xFFDFD9CE)),
+              border: Border.all(color: CnColors.hairline, width: 1.5),
             ),
             child: Text(label,
-                style: CnText.labelMd.copyWith(color: CnColors.primary)),
+                style: CnText.labelMd.copyWith(
+                    color: CnColors.primaryContainer, fontWeight: FontWeight.w600)),
           ),
         ),
       ),
@@ -201,38 +199,27 @@ class _SectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AccountCard(
+    final heading = section.number.isEmpty
+        ? section.title
+        : '${section.number}. ${section.title}';
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(CnRadius.xl),
+        border: Border.all(color: CnColors.hairline),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (section.number.isNotEmpty) ...[
-                Container(
-                  width: 32,
-                  height: 32,
-                  alignment: Alignment.center,
-                  decoration: const BoxDecoration(
-                    color: CnColors.forest,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Text(section.number,
-                      style: CnText.labelMd.copyWith(color: CnColors.sunnyYellow)),
-                ),
-                const SizedBox(width: CnSpace.md - 4),
-              ],
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 3),
-                  child: Text(section.title,
-                      style: CnText.headlineMd
-                          .copyWith(color: CnColors.primary, fontSize: 17)),
-                ),
-              ),
-            ],
+          Semantics(
+            header: true,
+            child: Text(heading.toUpperCase(),
+                style: CnText.antonCustom(
+                    size: 26, line: 28, color: CnColors.primaryContainer)),
           ),
-          const SizedBox(height: CnSpace.sm + 4),
+          const SizedBox(height: CnSpace.sm),
           for (final b in section.blocks) _Block(block: b),
         ],
       ),
