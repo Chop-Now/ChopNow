@@ -132,7 +132,7 @@ void main() {
         (tester) async {
       await _pump(tester, const BrowseScreen());
       await _tap(tester, find.byIcon(Symbols.shopping_bag));
-      expect(find.text('Log in to add to your cart'), findsOneWidget);
+      expect(find.text('LOG IN TO ADD TO YOUR CART'), findsOneWidget);
       await _tap(tester, find.text('Not now, continue browsing'));
     });
   });
@@ -193,7 +193,7 @@ void main() {
     testB('add asks a guest to log in', (tester) async {
       await _pump(tester, CategoryScreen(category: 'Dairy Products', clock: () => kNow));
       await _tap(tester, find.byIcon(Symbols.add));
-      expect(find.text('Log in to add to your cart'), findsOneWidget);
+      expect(find.text('LOG IN TO ADD TO YOUR CART'), findsOneWidget);
     });
   });
 
@@ -315,7 +315,7 @@ void main() {
       api();
       await _pump(tester, BusinessProfileScreen(businessId: 'b1', clock: () => kNow));
       await _tap(tester, find.byIcon(Symbols.add).first);
-      expect(find.text('Log in to add to your cart'), findsOneWidget);
+      expect(find.text('LOG IN TO ADD TO YOUR CART'), findsOneWidget);
     });
 
     testB('a deal opens its page', (tester) async {

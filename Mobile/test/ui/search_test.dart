@@ -334,7 +334,7 @@ void main() {
       await _pump(tester);
       await _type(tester, 'bread');
       await _tap(tester, find.byIcon(Symbols.add).first);
-      expect(find.text('Log in to add to your cart'), findsOneWidget);
+      expect(find.text('LOG IN TO ADD TO YOUR CART'), findsOneWidget);
     });
 
     testSearch('a signed in person saves a result', (tester) async {

@@ -52,7 +52,7 @@ class _VendorListingsScreenState extends ConsumerState<VendorListingsScreen> {
     final picked = await showModalBottomSheet<ListingSort>(
       context: context,
       useRootNavigator: false,
-      backgroundColor: CnColors.surface,
+      backgroundColor: CnColors.surfaceContainerLowest,
       showDragHandle: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(CnRadius.lg))),
       builder: (ctx) => SafeArea(

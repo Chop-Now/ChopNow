@@ -51,7 +51,7 @@ class _AddedSheet extends ConsumerWidget {
             width: double.infinity,
             padding: const EdgeInsets.fromLTRB(CnSpace.margin, 16, CnSpace.margin, 24),
             decoration: const BoxDecoration(
-              color: CnColors.surfaceContainerLow,
+              color: CnColors.surfaceContainerLowest,
               borderRadius: BorderRadius.vertical(top: Radius.circular(CnRadius.xl)),
               boxShadow: [
                 BoxShadow(color: Color(0x3800281C), offset: Offset(0, -8), blurRadius: 36),
@@ -104,7 +104,7 @@ class _AddedSheet extends ConsumerWidget {
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: CnColors.surfaceContainerLowest,
+                      color: CnColors.surfaceContainerLow,
                       borderRadius: BorderRadius.circular(CnRadius.base),
                       boxShadow: CnShadow.sm,
                     ),

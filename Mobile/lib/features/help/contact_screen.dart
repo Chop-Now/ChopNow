@@ -150,7 +150,7 @@ class _ContactScreenState extends ConsumerState<ContactScreen> {
   Future<void> _chooseTopic() async {
     final picked = await showModalBottomSheet<String>(
       context: context,
-      backgroundColor: CnColors.surface,
+      backgroundColor: CnColors.surfaceContainerLowest,
       showDragHandle: true,
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(CnRadius.lg))),

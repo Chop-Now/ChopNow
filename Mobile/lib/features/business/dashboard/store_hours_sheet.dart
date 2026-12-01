@@ -37,7 +37,7 @@ Future<void> showStoreHoursSheet(BuildContext context, Business shop) {
     context: context,
     isScrollControlled: true,
     useRootNavigator: false,
-    backgroundColor: CnColors.surface,
+    backgroundColor: CnColors.surfaceContainerLowest,
     showDragHandle: true,
     shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(CnRadius.lg))),

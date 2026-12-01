@@ -231,13 +231,13 @@ void main() {
     testHome('adding to cart asks a guest to log in', (tester) async {
       await _pump(tester);
       await _tap(tester, find.byIcon(Symbols.add).first);
-      expect(find.text('Log in to add to your cart'), findsOneWidget);
+      expect(find.text('LOG IN TO ADD TO YOUR CART'), findsOneWidget);
       expect(find.text('Create account'), findsOneWidget);
       expect(find.text('Not now, continue browsing'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
       await _tap(tester, find.text('Not now, continue browsing'));
-      expect(find.text('Log in to add to your cart'), findsNothing);
+      expect(find.text('LOG IN TO ADD TO YOUR CART'), findsNothing);
     });
 
     testHome('the guest sheet\'s Log in goes to the login screen',
@@ -251,7 +251,7 @@ void main() {
     testHome('the heart asks a guest to log in', (tester) async {
       await _pump(tester);
       await _tap(tester, find.byIcon(Symbols.favorite).first);
-      expect(find.text('Log in to save favourites'), findsOneWidget);
+      expect(find.text('LOG IN TO SAVE FAVOURITES'), findsOneWidget);
     });
 
     testHome('the avatar goes to login', (tester) async {

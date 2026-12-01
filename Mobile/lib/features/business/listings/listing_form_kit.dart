@@ -120,7 +120,7 @@ Future<T?> showChoiceSheet<T>(
     context: context,
     useRootNavigator: false,
     isScrollControlled: true,
-    backgroundColor: CnColors.surface,
+    backgroundColor: CnColors.surfaceContainerLowest,
     showDragHandle: true,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(CnRadius.lg))),
     builder: (ctx) => SafeArea(

@@ -255,7 +255,7 @@ class ProfileScreen extends ConsumerWidget {
         };
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: CnColors.surface,
+      backgroundColor: CnColors.surfaceContainerLowest,
       showDragHandle: true,
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(CnRadius.lg))),

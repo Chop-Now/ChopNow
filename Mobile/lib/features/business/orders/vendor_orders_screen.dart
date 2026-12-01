@@ -47,7 +47,7 @@ class _VendorOrdersScreenState extends ConsumerState<VendorOrdersScreen> {
     final picked = await showModalBottomSheet<_Fulfillment>(
       context: context,
       useRootNavigator: false,
-      backgroundColor: CnColors.surface,
+      backgroundColor: CnColors.surfaceContainerLowest,
       showDragHandle: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(CnRadius.lg))),
       builder: (ctx) => SafeArea(

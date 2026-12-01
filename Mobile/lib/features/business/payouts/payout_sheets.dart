@@ -24,7 +24,7 @@ Future<T?> _sheet<T>(BuildContext context, Widget child) => showModalBottomSheet
       context: context,
       useRootNavigator: false,
       isScrollControlled: true,
-      backgroundColor: CnColors.surface,
+      backgroundColor: CnColors.surfaceContainerLowest,
       showDragHandle: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(CnRadius.lg))),
       builder: (_) => child,

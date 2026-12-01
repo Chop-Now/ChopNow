@@ -223,7 +223,7 @@ void main() {
     testP('a guest adding is asked to log in', (tester) async {
       await _pumpProduct(tester);
       await _tap(tester, find.text('Add to cart'));
-      expect(find.text('Log in to add to your cart'), findsOneWidget);
+      expect(find.text('LOG IN TO ADD TO YOUR CART'), findsOneWidget);
       expect(
         ProviderScope.containerOf(tester.element(find.byType(ListingDetailScreen)))
             .read(cartProvider),
@@ -382,7 +382,7 @@ void main() {
     testP('a signed-out visitor is asked to log in, and nothing is sent', (tester) async {
       await _pumpProduct(tester, product: _product(quantity: 0));
       await _tap(tester, find.text('Notify me when this is available again'));
-      expect(find.textContaining('Log in to get notified'), findsOneWidget);
+      expect(find.textContaining('LOG IN TO GET NOTIFIED'), findsOneWidget);
       expect(_calls.where((c) => c.method == 'POST' && c.path == AppEndpoints.notifyMe('a')), isEmpty);
     });
 

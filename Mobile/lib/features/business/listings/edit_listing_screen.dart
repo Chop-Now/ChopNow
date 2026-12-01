@@ -175,7 +175,7 @@ class _EditFormState extends ConsumerState<_EditForm> {
       context: context,
       useRootNavigator: false,
       isScrollControlled: true,
-      backgroundColor: CnColors.surface,
+      backgroundColor: CnColors.surfaceContainerLowest,
       showDragHandle: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(CnRadius.lg))),
       builder: (_) => _WindowSheet(day: _day, from: _from, to: _to, clock: widget.clock),

@@ -4,7 +4,6 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../cn_tokens.dart';
 import 'cn_button.dart';
-import 'cn_logo.dart';
 
 /// "Log in to add to your cart" (Stitch: guest prompt). Shown when a signed-out
 /// visitor tries something that needs an account (cart, favourites, ordering).
@@ -48,83 +47,90 @@ class _GuestSheet extends StatelessWidget {
           child: Container(
             width: double.infinity,
             decoration: const BoxDecoration(
-              color: CnColors.cream,
+              color: CnColors.surfaceContainerLowest,
               borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
             ),
-            padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+            padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
             child: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Container(
-                    width: 48,
-                    height: 6,
-                    decoration: BoxDecoration(
-                      color: CnColors.forest.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(CnRadius.full),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  const CnLogoMark(height: 64, color: CnColors.forest),
-                  const SizedBox(height: 20),
-                  Text(
-                    title,
-                    textAlign: TextAlign.center,
-                    style: CnText.headlineLg.copyWith(
-                      color: CnColors.forest,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 320),
-                    child: Text(
-                      'You need a ChopNow account to reserve surplus food and '
-                      'pick up orders across Kigali.',
-                      textAlign: TextAlign.center,
-                      style: CnText.bodyMd.copyWith(
-                        color: const Color(0xFF333333),
-                        height: 1.6,
+                  Center(
+                    child: Container(
+                      width: 48,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: CnColors.outlineVariant,
+                        borderRadius: BorderRadius.circular(CnRadius.full),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 28),
-                  CnButton.cta(
-                    label: 'Log in',
-                    onPressed: () => go('/auth/login'),
-                  ),
-                  const SizedBox(height: 12),
-                  CnButton.outlined(
-                    label: 'Create account',
-                    height: 56,
-                    color: CnColors.forest,
-                    textStyle:
-                        CnText.labelLg.copyWith(fontWeight: FontWeight.w700),
-                    onPressed: () => go('/auth/register'),
-                  ),
-                  const SizedBox(height: 8),
-                  CnInlineLink(
-                    label: 'Not now, continue browsing',
-                    color: CnColors.forest.withValues(alpha: 0.7),
-                    onTap: () => Navigator.of(context).pop(),
-                  ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 18),
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Symbols.eco, size: 14, color: CnColors.forest),
-                      const SizedBox(width: 6),
-                      Flexible(
+                      Expanded(
                         child: Text(
-                          'Good Food, Not Waste • MTN MoMo & Airtel Money',
-                          textAlign: TextAlign.center,
-                          style: CnText.labelSm.copyWith(
-                            color: CnColors.forest.withValues(alpha: 0.75),
-                            fontWeight: FontWeight.w500,
+                          title.toUpperCase(),
+                          style: CnText.antonCustom(
+                            size: 30,
+                            line: 30,
+                            color: CnColors.primaryContainer,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Semantics(
+                        button: true,
+                        label: 'Close',
+                        excludeSemantics: true,
+                        onTap: () => Navigator.of(context).pop(),
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => Navigator.of(context).pop(),
+                          child: Container(
+                            width: 44,
+                            height: 44,
+                            decoration: const BoxDecoration(
+                              color: CnColors.surfaceContainerLow,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(Symbols.close,
+                                size: 22, color: CnColors.primaryContainer),
                           ),
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'You need an account to save food and order. It takes a minute.',
+                    style: CnText.bodyLg
+                        .copyWith(color: CnColors.onSurfaceVariant),
+                  ),
+                  const SizedBox(height: 20),
+                  CnButton.dark(
+                    label: 'Log in',
+                    onPressed: () => go('/auth/login'),
+                  ),
+                  const SizedBox(height: 12),
+                  CnButton.filled(
+                    label: 'Create account',
+                    background: CnColors.surfaceContainerLow,
+                    foreground: CnColors.primaryContainer,
+                    shadow: const [],
+                    onPressed: () => go('/auth/register'),
+                  ),
+                  const SizedBox(height: 8),
+                  Center(
+                    child: CnInlineLink(
+                      label: 'Not now, continue browsing',
+                      style: CnText.bodySemibold.copyWith(
+                        decoration: TextDecoration.underline,
+                      ),
+                      onTap: () => Navigator.of(context).pop(),
+                    ),
                   ),
                 ],
               ),
