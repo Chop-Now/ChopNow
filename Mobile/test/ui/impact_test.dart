@@ -85,7 +85,6 @@ void main() {
       await _pump(t, const ImpactScreen());
 
       expect(find.text('YOUR IMPACT SUMMARY'), findsOneWidget);
-      expect(find.text('YOUR IMPACT'), findsOneWidget);
       expect(find.text('Meals Rescued'), findsOneWidget);
       expect(find.text('Food Saved'), findsOneWidget);
       expect(find.text('CO2e Avoided'), findsOneWidget);

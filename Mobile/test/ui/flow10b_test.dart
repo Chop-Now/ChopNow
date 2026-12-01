@@ -193,7 +193,7 @@ void main() {
     testWidgets('offline: says so, and sliding goes online', (t) async {
       await open(t, const RiderDashboardScreen(clock: clock, showTiles: false));
       expect(find.text('Offline Mode'), findsOneWidget);
-      expect(find.text('YOU ARE OFFLINE'), findsOneWidget);
+      expect(find.text('You are offline'), findsOneWidget);
       expect(find.text('Slide to go online'), findsOneWidget);
       await slide(t);
       expect((_sent('PUT', AppEndpoints.riderAvailability).single.data as Map)['isOnline'], true);
