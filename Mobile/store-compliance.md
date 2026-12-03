@@ -1,0 +1,26 @@
+# Store compliance report (ChopNow Mobile)
+
+Checked 2026-12-03 against the code. Engineering checklist, not legal advice.
+
+| # | Check | Result | Severity | Evidence | Fix |
+|---|---|---|---|---|---|
+| 1 | Delete account in 2 taps | pass | - | Profile > Settings > Delete account (`settings_screen.dart`) | - |
+| 2 | Deletion removes server data, signs out | pass | - | `DELETE /users/profile`; dialog states what stays (orders/payments) | - |
+| 3 | Public web URL to request deletion | pass (new) | - | `Frontend/src/Pages/DeleteAccount.jsx`, route `/delete-account`, `AppLinks.deleteAccount` | Deploy the website, then enter `https://www.chopnow.app/delete-account` in Play Console |
+| 4 | Restore purchases / subscriptions | n/a | - | No in-app purchases; physical goods paid by mobile money | - |
+| 5 | Privacy policy and terms links | pass | - | `AppLinks`, `test/app_links_test.dart` checks the site serves them | - |
+| 6 | Privacy labels match collection | pass | - | `ios/Runner/PrivacyInfo.xcprivacy` | Re-check when adding SDKs |
+| 7 | Sign in with Apple where Google offered | pass (needs server key) | high if unset | `apple_auth_service.dart`, `/users/apple-login` | Set `APPLE_CLIENT_ID` on the server; Apple token revocation on delete still open |
+| 8 | Permission strings specific | pass | - | Info.plist camera, Face ID, location, photos; Android manifest | - |
+| 9 | Secrets in the app | pass | - | Only Firebase client keys in `firebase_options.dart` / plist | Restrict those keys to the app ids in the Google console |
+| 10 | Signing keys not in git | pass | - | `key.properties` ignored; release build refuses to fall back to the debug key | - |
+| 11 | Server auth, validation, rate limits | pass | - | `protect`/`authorize` on sensitive routes, global sanitiser, rate limiters (server.js) | - |
+| 12 | Cleartext traffic / backups | pass | - | `usesCleartextTraffic=false`, `allowBackup=false` | - |
+| 13 | Hosts contacted | pass | - | chopnow-backend.onrender.com, www.chopnow.app, Google, Play | Repoint `api.chopnow.app` when DNS is fixed |
+| 14 | KYC documents private | fail | high | Business documents upload as public Cloudinary assets (Mobile/CLAUDE.md, known gap) | Store as `type: authenticated` with signed URLs |
+| 15 | Device attestation (Play Integrity / App Attest) | not checked | - | Not configured | Optional for launch |
+| 16 | Dependency audit | not checked | - | `flutter pub outdated` is not a vulnerability audit | Run `npm audit` in Backend/Frontend before launch |
+| 17 | Accessibility | pass | - | Layout tests at 6 sizes x text 1.0/1.3, semantics on controls | Screen-reader pass on a real device |
+| 18 | Dark mode | n/a | - | Design is light only; text follows system size (capped 130%) | - |
+
+Result: FAIL until #14 is fixed or accepted (KYC documents are public-by-URL). Everything else blocks nothing.

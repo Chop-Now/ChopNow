@@ -37,6 +37,7 @@ const ContactUs = lazyWithRetry(() => import('./Pages/ContactUs'));
 const Vendors = lazyWithRetry(() => import('./Pages/Vendors'));
 const TermsOfService = lazyWithRetry(() => import('./Pages/TermsOfService'));
 const PrivacyPolicy = lazyWithRetry(() => import('./Pages/PrivacyPolicy'));
+const DeleteAccount = lazyWithRetry(() => import('./Pages/DeleteAccount'));
 const ImpactMethodology = lazyWithRetry(() => import('./Pages/ImpactMethodology'));
 const Dashboard = lazyWithRetry(() => import('./admin/Dashboard'));
 const AdminDashboard = lazyWithRetry(() => import('./admin/AdminDashboard'));
@@ -135,6 +136,7 @@ const App = () => {
             <Route path="/vendors" element={<Vendors />} />
             <Route path="/terms-of-service" element={<TermsOfService />} />
             <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+            <Route path="/delete-account" element={<DeleteAccount />} />
             <Route path="/how-we-calculate-impact" element={<ImpactMethodology />} />
 
             {/* ===== Authenticated Routes ===== */}

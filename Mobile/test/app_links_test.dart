@@ -10,6 +10,7 @@ void main() {
       AppLinks.termsOfService,
       AppLinks.faq,
       AppLinks.contact,
+      AppLinks.deleteAccount,
     ]) {
       final uri = Uri.parse(url);
       expect(uri.scheme, 'https');
@@ -30,6 +31,7 @@ void main() {
       AppLinks.termsOfService,
       AppLinks.faq,
       AppLinks.contact,
+      AppLinks.deleteAccount,
     ]) {
       final path = Uri.parse(url).path;
       expect(routes.contains('path="$path"'), isTrue,

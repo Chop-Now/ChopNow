@@ -15,6 +15,7 @@ class AppLinks {
   static const String termsOfService = '$website/terms-of-service';
   static const String faq = '$website/faq';
   static const String contact = '$website/contact-us';
+  static const String deleteAccount = '$website/delete-account';
 
   /// Where "Update ChopNow" sends the person. Android has a real Play Store page; until
   /// the App Store listing exists (it needs its numeric id) iOS opens the website.
