@@ -667,6 +667,18 @@ contains `replicaSet` or is not clearly a test database.
 
 ## Launch audit facts (Nov 2026)
 
+- **Real end-to-end run (3 Dec 2026, Android emulator vs production, real MTN MoMo, RWF 20 order):** vendor
+  listing (photo, draft, publish) -> customer search -> cart -> MoMo payment -> shop accept / preparing / ready
+  -> pickup code verified -> notifications, payout "on hold" (7 days), impact all worked. It found three bugs,
+  all fixed, with these rules to keep:
+  - `CnText.antonCustom(tracking:)` is in **em** (it is multiplied by the font size). `tracking: 6` meant 240 px
+    of letter spacing and wrapped the vendor pickup code one character per line. Use ~0.1.
+  - **Session-long caches go stale.** `ordersProvider`, `vendorListingsProvider` and the order detail are read
+    while another person (the shop, the customer) changes them. Order detail is `autoDispose` (read again on every
+    open); the orders list is invalidated when the tab opens; the vendor order feed (socket + 45 s poll) also
+    invalidates `vendorListingsProvider`, because a new order reserves stock. A stale listing screen showing
+    "10 left" while the server had 9 would, on Save, have written 10 back over the real stock.
+  - Not run live (cost / courier): delivery orders (real courier fee), cancel + refund, Airtel.
 - **Opening links:** use `AppLinks.open` (it launches directly and returns a bool). Never gate on `canLaunchUrl`:
   on Android 11+ it is false for any scheme not in the manifest `<queries>` (https, tel, sms, mailto, geo are
   declared). A new scheme needs a `<queries>` entry AND, on iOS, an `LSApplicationQueriesSchemes` entry.

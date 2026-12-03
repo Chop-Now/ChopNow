@@ -463,6 +463,11 @@ void main() {
       await open(t, const VendorOrderDetailScreen(orderId: 'r1', clock: clock));
       expect(find.text('READY FOR PICKUP'), findsOneWidget);
       expect(find.text('A1B2C3'), findsOneWidget);
+      // Regression: letter spacing was given in pixels-as-em (6 em), which
+      // wrapped the code one character per line on a real phone.
+      final codeBox = t.getSize(find.text('A1B2C3'));
+      expect(codeBox.height, lessThan(80), reason: 'the code must be one line');
+      expect(codeBox.width, greaterThan(codeBox.height));
       expect(find.text('Send out for delivery'), findsNothing);
       await tapIt(t, find.text('Verify pickup'));
       expect(_nav.last, '/business/orders/r1/verify');

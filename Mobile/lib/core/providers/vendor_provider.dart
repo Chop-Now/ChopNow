@@ -44,10 +44,17 @@ final vendorOrderFeedProvider = Provider<void>((ref) {
   ref.watch(myBusinessesProvider).whenData((shops) {
     if (shops.isNotEmpty) socket.joinBusinessRoom(shops.first.id);
   });
-  void refresh(Map<String, dynamic> _) => ref.invalidate(vendorOrdersProvider);
+  // An order changes the shop's stock too (a new order reserves it, a
+  // cancellation puts it back), so the listings are re-read with the orders.
+  void reload() {
+    ref.invalidate(vendorOrdersProvider);
+    ref.invalidate(vendorListingsProvider);
+  }
+
+  void refresh(Map<String, dynamic> _) => reload();
   final a = socket.newOrderStream.listen(refresh);
   final b = socket.orderStatusStream.listen(refresh);
-  final timer = Timer.periodic(const Duration(seconds: 45), (_) => ref.invalidate(vendorOrdersProvider));
+  final timer = Timer.periodic(const Duration(seconds: 45), (_) => reload());
   ref.onDispose(() {
     a.cancel();
     b.cancel();

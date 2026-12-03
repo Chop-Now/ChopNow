@@ -49,7 +49,12 @@ jobs:
         working-directory: Backend
     env:
       NODE_ENV: test
-      MONGO_URI: mongodb://localhost:27017/chopnow-test?directConnection=true
+      # tests/setup.js ignores MONGO_URI on purpose (a developer's .env could hold a real
+      # database) and reads MONGO_URI_TEST, so that is the variable that must carry the
+      # connection string. Before this, directConnection never reached the driver: it fell
+      # back to replica-set discovery against "localhost" and every suite hung until Jest's
+      # 30 s hook timeout. 127.0.0.1 also avoids localhost resolving to ::1 first.
+      MONGO_URI_TEST: mongodb://127.0.0.1:27017/chopnow-test?directConnection=true
       JWT_SECRET: test-jwt-secret-for-ci-only-not-production
     steps:
       - uses: actions/checkout@v7
@@ -97,7 +102,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # mongodb driver 7.6+ loads `os` with a dynamic import() inside the handshake. Jest's
+      # vm sandbox has no import() callback unless this flag is set, so the handshake loses its
+      # required `driver` field and the server answers "Missing required sub-document 'driver'"
+      # (every suite then fails to connect). Drop the flag once the driver ships NODE-7832.
       - name: Run tests
+        env:
+          NODE_OPTIONS: --experimental-vm-modules
         run: npm test -- --coverage --forceExit
 
       - name: Upload coverage
