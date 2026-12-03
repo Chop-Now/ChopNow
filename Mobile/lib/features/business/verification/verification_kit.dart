@@ -10,6 +10,7 @@ import '../../../core/providers/platform_settings_provider.dart';
 import '../../../core/utils/app_links.dart';
 import '../../../ui/cn_tokens.dart';
 import '../../../ui/widgets/cn_button.dart';
+import '../../../ui/widgets/cn_top_bar.dart';
 
 /// Pieces shared by the vendor verification screens (Stitch flow 9A).
 
@@ -70,6 +71,103 @@ class StepHeader extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// The Moringa header of the three verification steps (designs I2-I4): back
+/// and logo, "STEP 1 OF 3", a three-part yellow progress bar, the phase name in
+/// mono and the step's headline in Anton.
+class VerifyPanel extends StatelessWidget {
+  const VerifyPanel({
+    super.key,
+    required this.step,
+    required this.phase,
+    required this.title,
+    required this.fallback,
+    this.total = 3,
+  });
+
+  final int step;
+  final int total;
+
+  /// "Verify your business" / "Review application".
+  final String phase;
+  final String title;
+  final String fallback;
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: CnColors.forest,
+      child: Column(
+        children: [
+          CnTopBar(
+            onBack: () => context.canPop() ? context.pop() : context.go(fallback),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(22, 4, 22, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'STEP $step OF $total',
+                  style: CnText.monoCustom(
+                    size: 11,
+                    line: 16,
+                    tracking: 0.2,
+                    color: CnColors.secondaryContainer,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Semantics(
+                  label: 'Step $step of $total',
+                  child: Row(
+                    children: [
+                      for (var i = 1; i <= total; i++) ...[
+                        Expanded(
+                          child: Container(
+                            height: 5,
+                            decoration: BoxDecoration(
+                              color: i <= step
+                                  ? CnColors.secondaryContainer
+                                  : CnColors.inverseOnSurface.withValues(alpha: 0.25),
+                              borderRadius: BorderRadius.circular(CnRadius.full),
+                            ),
+                          ),
+                        ),
+                        if (i < total) const SizedBox(width: 8),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  phase.toUpperCase(),
+                  style: CnText.monoCustom(
+                    size: 11,
+                    line: 16,
+                    tracking: 0.2,
+                    color: CnColors.secondaryContainer,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Semantics(
+                  header: true,
+                  child: Text(
+                    title.toUpperCase(),
+                    style: CnText.antonCustom(
+                      size: 46,
+                      line: 46,
+                      color: CnColors.inverseOnSurface,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

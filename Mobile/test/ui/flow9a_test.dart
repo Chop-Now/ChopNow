@@ -130,8 +130,8 @@ void main() {
   group('Step 1: business details', () {
     testWidgets('starts with the shop on file, with its type picked', (t) async {
       await open(t, const VerifyDetailsScreen());
-      expect(find.text('Step 1 of 3'), findsOneWidget);
-      expect(find.text('Business Details'), findsOneWidget);
+      expect(find.text('STEP 1 OF 3'), findsOneWidget);
+      expect(find.text('BUSINESS DETAILS.'), findsOneWidget);
       expect(find.text('Farmer'), findsOneWidget);
       expect(find.text('Bakery'), findsOneWidget);
       final fields = t.widgetList<TextField>(find.byType(TextField)).toList();
@@ -238,7 +238,7 @@ void main() {
   group('Step 2: documents', () {
     testWidgets('Continue is off until a document is chosen', (t) async {
       await open(t, const VerifyDocumentsScreen());
-      expect(find.text('Step 2 of 3'), findsOneWidget);
+      expect(find.text('STEP 2 OF 3'), findsOneWidget);
       await tapIt(t, find.text('Continue to Step 3'));
       expect(_nav.visited, isEmpty);
 
@@ -296,7 +296,7 @@ void main() {
       n.setDocument(PickedDoc(path: file.path, name: 'trading_license_2024.pdf', bytes: 3));
       await t.pump();
 
-      expect(find.text('Step 3 of 3'), findsOneWidget);
+      expect(find.text('STEP 3 OF 3'), findsOneWidget);
       expect(find.text('Brioche Artisan Bakery Ltd'), findsOneWidget);
       expect(find.text('Bakery'), findsOneWidget);
       expect(find.text('+250 788 345 678'), findsOneWidget);

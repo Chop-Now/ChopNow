@@ -146,7 +146,12 @@ class _VerifyDetailsScreenState extends ConsumerState<VerifyDetailsScreen> {
       backgroundColor: CnColors.surface,
       body: Column(
         children: [
-          const AccountTopBar(title: 'Verify your business', fallback: '/home'),
+          const VerifyPanel(
+            step: 1,
+            phase: 'Verify your business',
+            title: 'Business details.',
+            fallback: '/home',
+          ),
           Expanded(
             child: shop.when(
               loading: () => const Center(
@@ -185,13 +190,8 @@ class _VerifyDetailsScreenState extends ConsumerState<VerifyDetailsScreen> {
 
     return ListView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: const EdgeInsets.fromLTRB(CnSpace.margin, CnSpace.md, CnSpace.margin, CnSpace.xl),
+      padding: const EdgeInsets.fromLTRB(CnSpace.margin - 4, CnSpace.md + 4, CnSpace.margin - 4, CnSpace.xl),
       children: [
-        const StepHeader(step: 1, label: 'Business Details'),
-        const SizedBox(height: CnSpace.lg),
-        Text('VERIFY YOUR BUSINESS',
-            style: CnText.displayMd.copyWith(color: CnColors.primary, height: 1.2)),
-        const SizedBox(height: 4),
         Text('Provide your Kigali business information to begin listing surplus food.',
             style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
         const SizedBox(height: CnSpace.lg),

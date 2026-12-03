@@ -65,17 +65,17 @@ class _VerifyReviewScreenState extends ConsumerState<VerifyReviewScreen> {
       backgroundColor: CnColors.surface,
       body: Column(
         children: [
-          const AccountTopBar(title: 'Review Application', fallback: '/business/verify/documents'),
+          const VerifyPanel(
+            step: 3,
+            phase: 'Verify your business',
+            title: 'Review and submit.',
+            fallback: '/business/verify/documents',
+          ),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(
-                  CnSpace.margin, CnSpace.md, CnSpace.margin, CnSpace.xl),
+                  CnSpace.margin - 4, CnSpace.md + 4, CnSpace.margin - 4, CnSpace.xl),
               children: [
-                const StepHeader(step: 3, label: 'Review & Submit'),
-                const SizedBox(height: CnSpace.lg),
-                Text('REVIEW YOUR APPLICATION',
-                    style: CnText.displayMd.copyWith(color: CnColors.primary, height: 1.2)),
-                const SizedBox(height: 4),
                 Text('Please check all details before submitting. We will notify you in the app once reviewed.',
                     style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
                 const SizedBox(height: CnSpace.lg),

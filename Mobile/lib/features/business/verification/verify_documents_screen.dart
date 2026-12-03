@@ -104,17 +104,17 @@ class _VerifyDocumentsScreenState extends ConsumerState<VerifyDocumentsScreen> {
       backgroundColor: CnColors.surface,
       body: Column(
         children: [
-          const AccountTopBar(title: 'Upload your documents', fallback: '/business/verify'),
+          const VerifyPanel(
+            step: 2,
+            phase: 'Verify your business',
+            title: 'Upload your documents.',
+            fallback: '/business/verify',
+          ),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(
-                  CnSpace.margin, CnSpace.md, CnSpace.margin, CnSpace.xl),
+                  CnSpace.margin - 4, CnSpace.md + 4, CnSpace.margin - 4, CnSpace.xl),
               children: [
-                const StepHeader(step: 2, label: 'Documents'),
-                const SizedBox(height: CnSpace.lg),
-                Text('DOCUMENT UPLOAD',
-                    style: CnText.displayMd.copyWith(color: CnColors.primary, height: 1.2)),
-                const SizedBox(height: 4),
                 Text('Business license, Tax registration certificate or Trading license',
                     style: CnText.titleSm.copyWith(color: CnColors.onSurface)),
                 const SizedBox(height: 4),
