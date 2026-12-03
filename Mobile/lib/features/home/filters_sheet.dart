@@ -3,9 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
-import '../../core/utils/listing_display.dart';
 import '../../ui/cn_tokens.dart';
 import '../../ui/widgets/cn_button.dart';
+import '../../ui/widgets/cn_text_field.dart';
 import 'discovery_providers.dart';
 import '../../ui/widgets/cn_sheet.dart';
 
@@ -91,7 +91,8 @@ class _FiltersSheetState extends State<_FiltersSheet> {
       child: Container(
         decoration: const BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(CnRadius.xl)),
+          borderRadius:
+              BorderRadius.vertical(top: Radius.circular(CnRadius.xl)),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
@@ -115,7 +116,9 @@ class _FiltersSheetState extends State<_FiltersSheet> {
                       child: Text(
                         'FILTERS',
                         style: CnText.antonCustom(
-                            size: 32, line: 34, color: CnColors.primaryContainer),
+                            size: 32,
+                            line: 34,
+                            color: CnColors.primaryContainer),
                       ),
                     ),
                   ),
@@ -129,9 +132,18 @@ class _FiltersSheetState extends State<_FiltersSheet> {
                 children: [
                   _Section(
                     title: 'Sort by',
-                    child: _SortSegments(
-                      value: _f.sort,
-                      onChanged: (s) => setState(() => _f = _f.copyWith(sort: s)),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final o in ListingSort.values)
+                          _Pill(
+                            label: o.label,
+                            selected: _f.sort == o,
+                            onTap: () =>
+                                setState(() => _f = _f.copyWith(sort: o)),
+                          ),
+                      ],
                     ),
                   ),
                   _Section(
@@ -156,7 +168,6 @@ class _FiltersSheetState extends State<_FiltersSheet> {
                   ),
                   _Section(
                     title: 'Dietary preferences',
-                    note: 'Only deals whose shop has marked them so.',
                     child: Wrap(
                       spacing: 8,
                       runSpacing: 8,
@@ -179,7 +190,6 @@ class _FiltersSheetState extends State<_FiltersSheet> {
                   ),
                   _Section(
                     title: 'Avoid allergens',
-                    note: 'Hides deals whose shop lists the allergen.',
                     child: Wrap(
                       spacing: 8,
                       runSpacing: 8,
@@ -198,30 +208,25 @@ class _FiltersSheetState extends State<_FiltersSheet> {
                       ],
                     ),
                   ),
-                  _Card(
-                    child: _DistanceControl(
-                      value: _f.maxDistance,
-                      onChanged: (v) =>
-                          setState(() => _f = _f.copyWith(maxDistance: v)),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  _Card(
-                    child: _PriceControl(
-                      min: _f.minPrice,
-                      max: _f.maxPrice,
-                      onChanged: (lo, hi) => setState(
-                        () => _f = _f.copyWith(minPrice: lo, maxPrice: hi),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
                   _Section(
                     title: 'Fulfillment type',
                     child: _FulfillmentCards(
                       value: _f.fulfillment,
                       onChanged: (v) =>
                           setState(() => _f = _f.copyWith(fulfillment: v)),
+                    ),
+                  ),
+                  _DistanceControl(
+                    value: _f.maxDistance,
+                    onChanged: (v) =>
+                        setState(() => _f = _f.copyWith(maxDistance: v)),
+                  ),
+                  const SizedBox(height: 24),
+                  _PriceControl(
+                    min: _f.minPrice,
+                    max: _f.maxPrice,
+                    onChanged: (lo, hi) => setState(
+                      () => _f = _f.copyWith(minPrice: lo, maxPrice: hi),
                     ),
                   ),
                 ],
@@ -249,7 +254,9 @@ class _FiltersSheetState extends State<_FiltersSheet> {
                       const SizedBox(width: 18),
                       Expanded(
                         child: CnButton.cta(
-                          label: count == 1 ? 'Show 1 result' : 'Show $count results',
+                          label: count == 1
+                              ? 'Show 1 result'
+                              : 'Show $count results',
                           trailing: Symbols.arrow_forward,
                           onPressed: _apply,
                         ),
@@ -267,10 +274,9 @@ class _FiltersSheetState extends State<_FiltersSheet> {
 }
 
 class _Section extends StatelessWidget {
-  const _Section({required this.title, required this.child, this.note});
+  const _Section({required this.title, required this.child});
 
   final String title;
-  final String? note;
   final Widget child;
 
   @override
@@ -286,40 +292,10 @@ class _Section extends StatelessWidget {
                   line: 16,
                   tracking: 0.2,
                   color: CnColors.onSurfaceVariant)),
-          if (note != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Text(
-                note!,
-                style: CnText.labelSm.copyWith(
-                  color: CnColors.onSurfaceVariant,
-                  fontWeight: FontWeight.w400,
-                ),
-              ),
-            ),
           const SizedBox(height: 10),
           child,
         ],
       ),
-    );
-  }
-}
-
-class _Card extends StatelessWidget {
-  const _Card({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(CnRadius.base),
-        border: Border.all(color: CnColors.hairline),
-      ),
-      child: child,
     );
   }
 }
@@ -350,12 +326,15 @@ class _Pill extends StatelessWidget {
         onTap: onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
-          constraints: const BoxConstraints(minHeight: 44),
-          padding: EdgeInsets.symmetric(horizontal: compact ? 16 : 16, vertical: 10),
+          constraints: const BoxConstraints(minHeight: 40),
+          padding:
+              EdgeInsets.symmetric(horizontal: compact ? 16 : 16, vertical: 8),
           decoration: BoxDecoration(
             color: selected ? CnColors.primaryContainer : Colors.white,
             borderRadius: BorderRadius.circular(CnRadius.full),
-            border: selected ? null : Border.all(color: CnColors.hairline, width: 1.5),
+            border: selected
+                ? null
+                : Border.all(color: CnColors.hairline, width: 1.5),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -364,7 +343,9 @@ class _Pill extends StatelessWidget {
                 label,
                 style: CnText.labelLg.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: selected ? CnColors.inverseOnSurface : CnColors.primaryContainer,
+                  color: selected
+                      ? CnColors.inverseOnSurface
+                      : CnColors.primaryContainer,
                 ),
               ),
             ],
@@ -375,99 +356,45 @@ class _Pill extends StatelessWidget {
   }
 }
 
-class _SortSegments extends StatelessWidget {
-  const _SortSegments({required this.value, required this.onChanged});
-
-  final ListingSort value;
-  final ValueChanged<ListingSort> onChanged;
-
-  static const _options = [
-    ListingSort.distance,
-    ListingSort.ending,
-    ListingSort.priceAsc,
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(6),
-      decoration: BoxDecoration(
-        color: CnColors.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(CnRadius.full),
-      ),
-      child: Row(
-        children: [
-          for (final o in _options)
-            Expanded(
-              child: Semantics(
-                button: true,
-                selected: value == o,
-                label: o.label,
-                excludeSemantics: true,
-                onTap: () => onChanged(o),
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => onChanged(o),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 150),
-                    constraints: const BoxConstraints(minHeight: 44),
-                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: value == o ? CnColors.primary : Colors.transparent,
-                      borderRadius: BorderRadius.circular(CnRadius.full),
-                      boxShadow: value == o ? CnShadow.sm : const [],
-                    ),
-                    // One line always: the label scales down rather than wrap.
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (value == o) ...[
-                            const Icon(
-                              Symbols.check,
-                              size: 16,
-                              color: CnColors.secondaryFixed,
-                            ),
-                            const SizedBox(width: 2),
-                          ],
-                          Text(
-                            o.label,
-                            maxLines: 1,
-                            style: CnText.labelMd.copyWith(
-                              color: value == o
-                                  ? CnColors.onPrimary
-                                  : CnColors.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
 SliderThemeData _sliderTheme(BuildContext context) =>
     SliderTheme.of(context).copyWith(
-      trackHeight: 10,
-      activeTrackColor: CnColors.primary,
-      inactiveTrackColor: CnColors.surfaceVariant,
-      thumbColor: CnColors.primary,
-      overlayColor: CnColors.primary.withValues(alpha: 0.12),
-      rangeThumbShape: const RoundRangeSliderThumbShape(enabledThumbRadius: 12),
-      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 12),
+      trackHeight: 4,
+      activeTrackColor: CnColors.primaryContainer,
+      inactiveTrackColor: CnColors.outlineVariant,
+      thumbColor: CnColors.sunnyYellow,
+      overlayColor: CnColors.sunnyYellow.withValues(alpha: 0.25),
+      thumbShape: const _RingThumb(),
       trackShape: const RoundedRectSliderTrackShape(),
-      rangeTrackShape: const RoundedRectRangeSliderTrackShape(),
       tickMarkShape: SliderTickMarkShape.noTickMark,
-      rangeTickMarkShape: const RoundRangeSliderTickMarkShape(tickMarkRadius: 0),
     );
+
+/// Yellow dot with a forest ring, as drawn in the design.
+class _RingThumb extends SliderComponentShape {
+  const _RingThumb();
+
+  @override
+  Size getPreferredSize(bool isEnabled, bool isDiscrete) => const Size(24, 24);
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset center, {
+    required Animation<double> activationAnimation,
+    required Animation<double> enableAnimation,
+    required bool isDiscrete,
+    required TextPainter labelPainter,
+    required RenderBox parentBox,
+    required SliderThemeData sliderTheme,
+    required TextDirection textDirection,
+    required double value,
+    required double textScaleFactor,
+    required Size sizeWithOverflow,
+  }) {
+    final c = context.canvas;
+    c.drawCircle(center, 12, Paint()..color = CnColors.primaryContainer);
+    c.drawCircle(center, 9.5, Paint()..color = CnColors.sunnyYellow);
+  }
+}
 
 class _DistanceControl extends StatelessWidget {
   const _DistanceControl({required this.value, required this.onChanged});
@@ -483,27 +410,15 @@ class _DistanceControl extends StatelessWidget {
       children: [
         Row(
           children: [
-            Expanded(
-              child: Text(
-                'Maximum distance',
-                style: CnText.titleSm.copyWith(color: CnColors.primary),
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              decoration: BoxDecoration(
-                color: CnColors.primary,
-                borderRadius: BorderRadius.circular(CnRadius.full),
-                boxShadow: CnShadow.sm,
-              ),
-              child: Text(
-                any ? 'Any distance' : 'Within ${value.round()} km',
-                style: CnText.labelMd.copyWith(color: CnColors.onPrimary),
-              ),
+            Expanded(child: _sectionLabel('Maximum distance')),
+            Text(
+              any ? 'Any distance' : 'Within ${value.round()} km',
+              style: CnText.bodySemibold
+                  .copyWith(color: CnColors.primaryContainer),
             ),
           ],
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 6),
         SliderTheme(
           data: _sliderTheme(context),
           child: Semantics(
@@ -518,28 +433,19 @@ class _DistanceControl extends StatelessWidget {
             ),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              for (final l in const ['1 km', '5 km', '10 km', '15 km'])
-                Text(
-                  l,
-                  style: CnText.labelSm.copyWith(
-                    color: CnColors.onSurfaceVariant,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-            ],
-          ),
-        ),
       ],
     );
   }
 }
 
-class _PriceControl extends StatelessWidget {
+Widget _sectionLabel(String title) => Text(
+      title.toUpperCase(),
+      style: CnText.monoCustom(
+          size: 11, line: 16, tracking: 0.2, color: CnColors.onSurfaceVariant),
+    );
+
+/// Min and Max price boxes. Empty means no limit on that side.
+class _PriceControl extends StatefulWidget {
   const _PriceControl({
     required this.min,
     required this.max,
@@ -550,98 +456,73 @@ class _PriceControl extends StatelessWidget {
   final double max;
   final void Function(double lo, double hi) onChanged;
 
-  String _fmt(double v, {bool top = false}) {
-    final s = formatRwf(v).replaceFirst('RWF ', '');
-    return top && v >= kMaxPrice ? '$s+' : s;
+  @override
+  State<_PriceControl> createState() => _PriceControlState();
+}
+
+class _PriceControlState extends State<_PriceControl> {
+  late final TextEditingController _lo = TextEditingController(
+      text: widget.min > 0 ? widget.min.round().toString() : '');
+  late final TextEditingController _hi = TextEditingController(
+      text: widget.max < kMaxPrice ? widget.max.round().toString() : '');
+
+  @override
+  void didUpdateWidget(covariant _PriceControl old) {
+    super.didUpdateWidget(old);
+    // "Reset" clears the boxes.
+    if (widget.min <= 0 && old.min > 0 && _lo.text.isNotEmpty) _lo.clear();
+    if (widget.max >= kMaxPrice && old.max < kMaxPrice && _hi.text.isNotEmpty) {
+      _hi.clear();
+    }
   }
 
   @override
+  void dispose() {
+    _lo.dispose();
+    _hi.dispose();
+    super.dispose();
+  }
+
+  double _read(TextEditingController c, double empty) {
+    final v = double.tryParse(c.text.replaceAll(RegExp(r'[^0-9]'), ''));
+    return v == null ? empty : v.clamp(0, 100000000).toDouble();
+  }
+
+  void _changed() => widget.onChanged(_read(_lo, 0), _read(_hi, kMaxPrice));
+
+  @override
   Widget build(BuildContext context) {
-    Widget box(String label, String value) => Expanded(
-          child: Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: CnColors.surfaceContainerLowest,
-              borderRadius: BorderRadius.circular(CnRadius.base),
-              boxShadow: CnShadow.sm,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: CnText.labelSm.copyWith(
-                    color: CnColors.onSurfaceVariant,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                Text.rich(
-                  TextSpan(
-                    text: value,
-                    children: [
-                      TextSpan(
-                        text: ' RWF',
-                        style: CnText.labelSm.copyWith(color: CnColors.primary),
-                      ),
-                    ],
-                  ),
-                  style: CnText.priceDisplay.copyWith(color: CnColors.primary),
-                ),
-              ],
-            ),
+    Widget box(String label, TextEditingController c, String hint) => Expanded(
+          child: CnTextField(
+            label: label,
+            controller: c,
+            hint: hint,
+            style: CnFieldStyle.card,
+            height: 52,
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.done,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            maxLength: 9,
+            onChanged: (_) => _changed(),
           ),
         );
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        _sectionLabel('Price range (RWF)'),
+        const SizedBox(height: 10),
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: Text(
-                'Price range (RWF)',
-                style: CnText.titleSm.copyWith(color: CnColors.primary),
-              ),
-            ),
-            Text(
-              'Drag to adjust',
-              style: CnText.labelSm.copyWith(
-                color: CnColors.onSurfaceVariant,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            box('Min Price', _fmt(min)),
+            box('Min', _lo, '0'),
             const SizedBox(width: 12),
-            box('Max Price', _fmt(max, top: true)),
+            box('Max', _hi, '15,000'),
           ],
-        ),
-        const SizedBox(height: 4),
-        SliderTheme(
-          data: _sliderTheme(context).copyWith(
-            activeTrackColor: CnColors.secondary,
-            thumbColor: CnColors.secondary,
-          ),
-          child: Semantics(
-            label: 'Price range',
-            child: RangeSlider(
-              min: 0,
-              max: kMaxPrice,
-              divisions: 30,
-              values: RangeValues(min.clamp(0, kMaxPrice), max.clamp(0, kMaxPrice)),
-              onChanged: (v) => onChanged(v.start, v.end),
-            ),
-          ),
         ),
       ],
     );
   }
 }
-
 
 /// Dietary tags a shop can mark a deal with (the server's list).
 class DietaryChoice {
@@ -687,45 +568,54 @@ class _FulfillmentCards extends StatelessWidget {
             onTap: tap,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 150),
-              constraints: const BoxConstraints(minHeight: 88),
+              constraints: const BoxConstraints(minHeight: 76),
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: on ? CnColors.primary : CnColors.surfaceContainerLow,
+                color: on ? CnColors.surfaceContainerLow : Colors.white,
                 borderRadius: BorderRadius.circular(CnRadius.base),
-                boxShadow: on ? CnShadow.sm : const [],
+                border: Border.all(
+                  color:
+                      on ? CnColors.primaryContainer : CnColors.outlineVariant,
+                  width: on ? 2 : 1.5,
+                ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Row(
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Icon(icon,
-                          size: 22,
-                          color: on ? CnColors.secondaryFixed : CnColors.primary),
-                      on
-                          ? const Icon(Symbols.check_circle,
-                              size: 20, fill: 1, color: CnColors.secondaryFixed)
-                          : Container(
-                              width: 20,
-                              height: 20,
+                  Container(
+                    width: 22,
+                    height: 22,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                          color: CnColors.primaryContainer, width: 2),
+                    ),
+                    child: on
+                        ? Center(
+                            child: Container(
+                              width: 10,
+                              height: 10,
                               decoration: const BoxDecoration(
-                                color: CnColors.surfaceVariant,
-                                shape: BoxShape.circle,
-                              ),
+                                  color: CnColors.primaryContainer,
+                                  shape: BoxShape.circle),
                             ),
-                    ],
+                          )
+                        : null,
                   ),
-                  const SizedBox(height: 8),
-                  Text(title,
-                      style: CnText.bodySemibold.copyWith(
-                          color: on ? CnColors.onPrimary : CnColors.primary)),
-                  Text(sub,
-                      style: CnText.labelSm.copyWith(
-                          color: on
-                              ? CnColors.onPrimary
-                              : CnColors.onSurfaceVariant,
-                          fontWeight: FontWeight.w400)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title,
+                            style: CnText.bodySemibold
+                                .copyWith(color: CnColors.primaryContainer)),
+                        Text(sub,
+                            style: CnText.labelSm.copyWith(
+                                color: CnColors.onSurfaceVariant,
+                                fontWeight: FontWeight.w400)),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),

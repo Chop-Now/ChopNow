@@ -368,8 +368,8 @@ void main() {
         expect(find.text(d), findsOneWidget, reason: d);
       }
       expect(find.text('AVOID ALLERGENS'), findsOneWidget);
-      expect(find.text('Maximum distance'), findsOneWidget);
-      expect(find.text('Price range (RWF)'), findsOneWidget);
+      expect(find.text('MAXIMUM DISTANCE'), findsOneWidget);
+      expect(find.text('PRICE RANGE (RWF)'), findsOneWidget);
       expect(find.text('FULFILLMENT TYPE'), findsOneWidget);
       expect(find.text('Pickup'), findsOneWidget);
       expect(find.text('Delivery'), findsOneWidget);
@@ -407,6 +407,44 @@ void main() {
       expect(find.text('French Sourdough Bread'), findsOneWidget);
       expect(find.text('Butter Croissants'), findsNothing);
       expect(find.text('Delivery'), findsOneWidget);
+    });
+
+    testSearch('the price boxes narrow the live count and Reset empties them',
+        (tester) async {
+      await _pump(tester, openFilters: true);
+      await tester.ensureVisible(find.text('PRICE RANGE (RWF)'));
+      await tester.pump();
+      final fields = find.descendant(
+          of: find.byType(BottomSheet), matching: find.byType(TextField));
+      expect(fields, findsNWidgets(2));
+      await tester.enterText(fields.at(0), '2000');
+      await tester.pump();
+      expect(find.text('Show 2 results'), findsOneWidget); // 2,200 and 3,000
+      await tester.enterText(fields.at(0), '');
+      await tester.enterText(fields.at(1), '2000');
+      await tester.pump();
+      expect(find.text('Show 2 results'), findsOneWidget); // 1,800 and 1,200
+      await _tap(tester, find.text('Reset').last);
+      expect(find.text('Show 4 results'), findsOneWidget);
+      expect(tester.widget<TextField>(fields.at(1)).controller!.text, isEmpty);
+    });
+
+    testSearch('all five sorts are chips, and the chosen one applies',
+        (tester) async {
+      await _pump(tester, openFilters: true);
+      for (final l in [
+        'Ending soonest',
+        'Nearest',
+        'Lowest price',
+        'Highest price',
+        'Top rated'
+      ]) {
+        expect(find.text(l), findsOneWidget, reason: l);
+      }
+      await _tap(tester, find.text('Highest price'));
+      await _tap(tester, find.textContaining('Show '));
+      await _type(tester, 'bread');
+      expect(find.text('Sort by: Highest price'), findsOneWidget);
     });
 
     testSearch('Pickup shows every deal (every deal can be collected)', (tester) async {
