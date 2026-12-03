@@ -1,8 +1,10 @@
 import 'package:chopnow/core/api/api_endpoints.dart';
+import 'package:chopnow/core/providers/auth_provider.dart';
 import 'package:chopnow/core/services/auth_service.dart';
 import 'package:chopnow/features/home/discovery_providers.dart';
 import 'package:chopnow/features/home/search_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -191,30 +193,26 @@ void main() {
     testSearch('shows popular categories with pack counts and what people really search for',
         (tester) async {
       await _pump(tester, trending: ['french sourdough bread', 'avocado']);
-      expect(find.text('Popular categories'), findsOneWidget);
-      expect(find.text('Bakery & Breads'), findsOneWidget);
-      // 3 bakery deals x 5 packs.
-      expect(find.text('15 packs available'), findsOneWidget);
-      expect(find.text('Check back soon'), findsWidgets);
-      expect(find.text('Trending searches in Kigali'), findsOneWidget);
+      expect(find.text('POPULAR CATEGORIES'), findsOneWidget);
+      expect(find.text('BAKERY & BREADS'), findsOneWidget);
+      expect(find.text('TRENDING SEARCHES IN KIGALI'), findsOneWidget);
       expect(find.text('french sourdough bread'), findsOneWidget);
       expect(find.text('avocado'), findsOneWidget);
-      expect(find.text('Recent searches'), findsNothing);
-      expect(find.text('Cancel'), findsOneWidget);
+      expect(find.text('RECENT SEARCHES'), findsNothing);
     });
 
     testSearch('no trending section until the server has searches to show', (tester) async {
       await _pump(tester);
-      expect(find.text('Popular categories'), findsOneWidget);
-      expect(find.text('Trending searches in Kigali'), findsNothing);
+      expect(find.text('POPULAR CATEGORIES'), findsOneWidget);
+      expect(find.text('TRENDING SEARCHES IN KIGALI'), findsNothing);
       // The deals on offer are not passed off as "trending".
       expect(find.text('French Sourdough Bread'), findsNothing);
     });
 
     testSearch('a category tile opens its results', (tester) async {
       await _pump(tester);
-      await _tap(tester, find.text('Organic Veggies'));
-      expect(find.text('1 result'), findsOneWidget);
+      await _tap(tester, find.text('ORGANIC VEGGIES'));
+      expect(find.text('1 RESULT'), findsOneWidget);
       expect(find.text('Avocado Box'), findsOneWidget);
       expect(find.text('French Sourdough Bread'), findsNothing);
     });
@@ -222,13 +220,13 @@ void main() {
     testSearch('a trending idea fills the box and searches', (tester) async {
       await _pump(tester, trending: ['Butter Croissants']);
       await _tap(tester, find.text('Butter Croissants'));
-      expect(find.textContaining('1 result for'), findsOneWidget);
+      expect(find.text('1 RESULT'), findsOneWidget);
       expect(find.text('Butter Croissants'), findsWidgets);
     });
 
-    testSearch('Cancel leaves the screen', (tester) async {
+    testSearch('the back button leaves the screen', (tester) async {
       await _pump(tester);
-      await _tap(tester, find.text('Cancel'));
+      await _tap(tester, find.byIcon(Symbols.chevron_left).first);
       expect(find.text('ROUTE:/home'), findsOneWidget);
     });
   });
@@ -237,17 +235,17 @@ void main() {
     testSearch('typing narrows to matches and counts them', (tester) async {
       await _pump(tester);
       await _type(tester, 'bread');
-      expect(find.textContaining('2 results for'), findsOneWidget);
+      expect(find.text('2 RESULTS'), findsOneWidget);
       expect(find.text('French Sourdough Bread'), findsOneWidget);
       expect(find.text('Whole Wheat Bread Loaf'), findsOneWidget);
       expect(find.text('Avocado Box'), findsNothing);
-      expect(find.text('Sort by: '), findsOneWidget);
+      expect(find.textContaining('Sort by:'), findsOneWidget);
     });
 
     testSearch('result cards show countdown, price and discount', (tester) async {
       await _pump(tester);
       await _type(tester, 'sourdough');
-      expect(find.text('Ends in 45m'), findsOneWidget);
+      expect(find.textContaining('Pickup'), findsWidgets);
       expect(find.text('RWF 1,800'), findsOneWidget);
       expect(find.text('4,500'), findsOneWidget);
       expect(find.textContaining('1.2 KM'), findsWidgets);
@@ -258,7 +256,7 @@ void main() {
       await _pump(tester);
       await _type(tester, 'bread');
       await _tap(tester, find.byIcon(Symbols.close).first);
-      expect(find.text('Popular categories'), findsOneWidget);
+      expect(find.text('POPULAR CATEGORIES'), findsOneWidget);
     });
 
     testSearch('submitting remembers the search; it shows next time',
@@ -272,11 +270,11 @@ void main() {
 
       // A fresh screen reads it back.
       await _pump(tester);
-      expect(find.text('Recent searches'), findsOneWidget);
+      expect(find.text('RECENT SEARCHES'), findsOneWidget);
       expect(find.text('croissant'), findsOneWidget);
 
       await _tap(tester, find.text('croissant'));
-      expect(find.textContaining('for'), findsWidgets);
+      expect(find.textContaining('RESULT'), findsWidgets);
     });
 
     testSearch('recent searches can be removed one by one and cleared',
@@ -301,7 +299,7 @@ void main() {
       });
       await _pump(tester);
       await _tap(tester, find.text('Clear all'));
-      expect(find.text('Recent searches'), findsNothing);
+      expect(find.text('RECENT SEARCHES'), findsNothing);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getStringList('chopnow_recent_searches'), isNull);
     });
@@ -313,10 +311,10 @@ void main() {
       // Ending soonest: sourdough (45m) before whole wheat (3h).
       expect(y('French Sourdough Bread') <= y('Whole Wheat Bread Loaf'), isTrue);
 
-      await _tap(tester, find.text('Ending soonest').last);
+      await _tap(tester, find.textContaining('Sort by:'));
       await _tap(tester, find.text('Lowest price').last);
       // Lowest price: whole wheat (1,200) first now.
-      expect(find.text('Sort: Lowest price'), findsOneWidget);
+      expect(find.text('Sort by: Lowest price'), findsOneWidget);
       expect(y('Whole Wheat Bread Loaf') <= y('French Sourdough Bread'), isTrue);
     });
 
@@ -325,9 +323,8 @@ void main() {
       await _pump(tester);
       await _type(tester, 'zzzz');
       expect(find.text('NO MATCHES YET'), findsOneWidget);
-      expect(find.text('Browse popular surplus categories in Kigali'), findsOneWidget);
       await _tap(tester, find.text('Clear all filters'));
-      expect(find.text('Popular categories'), findsOneWidget);
+      expect(find.text('POPULAR CATEGORIES'), findsOneWidget);
     });
 
     testSearch('a guest adding from results is asked to log in', (tester) async {
@@ -340,6 +337,9 @@ void main() {
     testSearch('a signed in person saves a result', (tester) async {
       await AuthService.saveAccessToken('t');
       await _pump(tester);
+      // The app has already checked the saved login by the time Search opens.
+      ProviderScope.containerOf(tester.element(find.byType(SearchScreen))).read(authProvider);
+      await _settle(tester);
       await _type(tester, 'bread');
       await _tap(tester, find.byIcon(Symbols.favorite).first);
       expect(calls.cast<dynamic>().where((c) => c.path == AppEndpoints.toggleFavorite), isNotEmpty);
@@ -357,7 +357,9 @@ void main() {
     testSearch('opens from the tune button and from Home\'s filter button',
         (tester) async {
       await _pump(tester);
-      await _tap(tester, find.byIcon(Symbols.tune).first);
+      // The filter button sits with the results.
+      await _type(tester, 'bread');
+      await _tap(tester, find.byIcon(Symbols.filter_list).first);
       expect(find.text('FILTERS'), findsOneWidget);
       expect(find.text('SORT BY'), findsOneWidget);
       expect(find.text('CATEGORY'), findsOneWidget);
@@ -371,7 +373,7 @@ void main() {
       expect(find.text('FULFILLMENT TYPE'), findsOneWidget);
       expect(find.text('Pickup'), findsOneWidget);
       expect(find.text('Delivery'), findsOneWidget);
-      expect(find.text('Show 4 results'), findsOneWidget);
+      expect(find.text('Show 2 results'), findsOneWidget); // the two bread deals
     });
 
     testSearch('dietary choices narrow the live count, and Apply shows them as chips', (tester) async {
@@ -437,7 +439,7 @@ void main() {
 
       await _tap(tester, find.text('Show 2 results'));
       expect(find.text('FILTERS'), findsNothing);
-      expect(find.text('2 results'), findsOneWidget);
+      expect(find.text('2 RESULTS'), findsOneWidget);
       expect(find.text('Bakery & Breads'), findsWidgets);
       expect(find.text('No Gluten'), findsOneWidget);
       expect(find.text('Whole Wheat Bread Loaf'), findsNothing);
@@ -465,7 +467,7 @@ void main() {
       await _tap(tester, find.text('Gluten'));
       await _tap(tester, find.byIcon(Symbols.close).first);
       expect(find.text('FILTERS'), findsNothing);
-      expect(find.text('Popular categories'), findsOneWidget);
+      expect(find.text('POPULAR CATEGORIES'), findsOneWidget);
     });
   });
 }

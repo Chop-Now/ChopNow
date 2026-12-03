@@ -1,23 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/models/listing_model.dart';
-import '../../core/providers/auth_provider.dart';
 import '../../core/utils/listing_display.dart';
 import '../../ui/cn_tokens.dart';
-import '../../ui/widgets/cn_header_panel.dart' show CnHeaderCircle;
 import '../../ui/widgets/cn_top_bar.dart';
-import '../../ui/illustrations/no_results_art.dart';
 import '../../ui/widgets/cn_button.dart';
 import '../listings/listing_detail_screen.dart' show dietaryLabel;
 import '../../ui/widgets/cn_listing_cards.dart';
 import 'discovery_providers.dart';
 import 'filters_sheet.dart';
 import 'listing_actions.dart';
+import '../../ui/widgets/cn_logo.dart';
 
 /// Search (Stitch: "Search - start", "Search results", "Filters", "No
 /// results"). One screen with two looks: suggestions while nothing is typed or
@@ -106,8 +103,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final filters = ref.watch(listingFiltersProvider);
     final listings = ref.watch(listingsProvider);
     final filtered = ref.watch(filteredListingsProvider);
-    final signedIn = ref.watch(authProvider) is AuthAuthenticated;
-
     final results = query.trim().isNotEmpty ||
         category != 'All' ||
         filters.narrows;
@@ -123,37 +118,24 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         body: Column(
           children: [
             _SearchHeader(
+              controller: _controller,
+              focus: _focus,
               onBack: _leave,
-              onSearch: () => _focus.requestFocus(),
-              onFilters: _openFilters,
-              onProfile: () =>
-                  signedIn ? context.go('/profile') : context.go('/auth/login'),
+              onChanged: (v) => ref.read(searchQueryProvider.notifier).state = v,
+              onSubmitted: (v) => _setQuery(v, remember: true),
+              onClear: () => _setQuery(''),
             ),
             Expanded(
               child: ListView(
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.fromLTRB(
-                  CnSpace.margin,
-                  8,
-                  CnSpace.margin,
+                  CnSpace.margin - 4,
+                  20,
+                  CnSpace.margin - 4,
                   32,
                 ),
                 children: [
-                  _SearchBar(
-                    controller: _controller,
-                    focus: _focus,
-                    resultsLook: results,
-                    filtersActive: filters.narrows || category != 'All',
-                    onChanged: (v) => ref
-                        .read(searchQueryProvider.notifier)
-                        .state = v,
-                    onSubmitted: (v) => _setQuery(v, remember: true),
-                    onClear: () => _setQuery(''),
-                    onCancel: _leave,
-                    onFilters: _openFilters,
-                  ),
-                  const SizedBox(height: CnSpace.md),
                   if (!results)
                     _Suggestions(
                       raw: listings.valueOrNull ?? const [],
@@ -202,139 +184,95 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
     if (items.isEmpty) {
       return [
-        if (chips.isNotEmpty) ...[
-          _ChipRow(
-            chips: chips,
-            trailing: CnInlineLink(
-              label: 'Reset all',
-              color: CnColors.secondary,
-              style: CnText.labelSm,
-              onTap: _clearAll,
-            ),
+        _FilterRow(chips: chips, onFilters: _openFilters, onReset: _clearAll),
+        if (chips.isNotEmpty) const SizedBox(height: CnSpace.md),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(22, 30, 22, 26),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(CnRadius.xl),
+            border: Border.all(color: CnColors.hairline),
           ),
-          const SizedBox(height: CnSpace.md),
-        ],
-        const _NoResultsArt(),
-        const SizedBox(height: CnSpace.md),
-        Text(
-          'NO MATCHES YET',
-          textAlign: TextAlign.center,
-          style: CnText.headlineLg.copyWith(
-            color: CnColors.primary,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 320),
-            child: Text(
-              'We could not find surplus food matching your criteria right '
-              'now. Try a different search word or widen your distance filter.',
-              textAlign: TextAlign.center,
-              style: CnText.bodyMd.copyWith(
-                color: CnColors.onSurfaceVariant,
-                height: 1.6,
+          child: Column(
+            children: [
+              Container(
+                width: 104,
+                height: 104,
+                decoration: const BoxDecoration(
+                  color: CnColors.surfaceContainerLow,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Symbols.search,
+                    size: 52, color: CnColors.primaryContainer),
               ),
-            ),
+              const SizedBox(height: 18),
+              Semantics(
+                header: true,
+                child: Text('NO MATCHES YET',
+                    textAlign: TextAlign.center,
+                    style: CnText.antonCustom(
+                        size: 34, line: 36, color: CnColors.primaryContainer)),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Try a different word or remove a filter.',
+                textAlign: TextAlign.center,
+                style: CnText.bodyLg.copyWith(color: CnColors.onSurfaceVariant),
+              ),
+              const SizedBox(height: 20),
+              CnButton.filled(
+                label: 'Clear all filters',
+                background: CnColors.surfaceContainerLow,
+                foreground: CnColors.primaryContainer,
+                border: CnColors.hairline,
+                shadow: const [],
+                onPressed: _clearAll,
+              ),
+            ],
           ),
-        ),
-        const SizedBox(height: CnSpace.lg),
-        Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 320),
-            child: CnButton.cta(
-              label: 'Clear all filters',
-              onPressed: _clearAll,
-              shadow: CnShadow.md,
-              textStyle: CnText.titleSm.copyWith(fontWeight: FontWeight.w700),
-            ),
-          ),
-        ),
-        const SizedBox(height: CnSpace.xl),
-        Text(
-          'Browse popular surplus categories in Kigali',
-          style: CnText.titleSm.copyWith(
-            color: CnColors.primary,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 12),
-        _CategoryGrid(
-          raw: allRaw,
-          onPick: (label) {
-            ref.read(selectedCategoryProvider.notifier).state = label;
-            ref.read(listingFiltersProvider.notifier).state =
-                const ListingFilters();
-            _setQuery('');
-          },
         ),
       ];
     }
 
     final q = query.trim();
-    final countText = items.length == 1 ? '1 result' : '${items.length} results';
+    final countText = items.length == 1 ? '1 RESULT' : '${items.length} RESULTS';
     return [
-      if (chips.isNotEmpty) ...[
-        _ChipRow(chips: chips),
-        const SizedBox(height: CnSpace.md),
-      ],
-      Text.rich(
-        TextSpan(
-          style: CnText.headlineMd.copyWith(color: CnColors.onSurface),
-          children: [
-            TextSpan(text: q.isEmpty ? countText : '$countText for '),
-            if (q.isNotEmpty)
-              TextSpan(
-                text: '“$q”',
-                style: CnText.headlineMd.copyWith(
-                  color: CnColors.primary,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-          ],
-        ),
+      Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text(countText,
+                  style: CnText.antonCustom(
+                      size: 34, line: 36, color: CnColors.primaryContainer)),
+            ),
+          ),
+          const SizedBox(width: 8),
+          _SortMenu(
+            value: filters.sort,
+            onChanged: (s) => ref.read(listingFiltersProvider.notifier).state =
+                filters.copyWith(sort: s),
+          ),
+        ],
       ),
       const SizedBox(height: 8),
-      Align(
-        alignment: Alignment.centerLeft,
-        child: _SortMenu(
-          value: filters.sort,
-          onChanged: (s) => ref.read(listingFiltersProvider.notifier).state =
-              filters.copyWith(sort: s),
-        ),
-      ),
+      _FilterRow(chips: chips, onFilters: _openFilters, onReset: _clearAll),
       const SizedBox(height: CnSpace.md),
-      for (var i = 0; i < items.length; i += 2) ...[
+      for (var i = 0; i < items.length; i++) ...[
         if (i > 0) const SizedBox(height: 12),
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var j = i; j < i + 2; j++) ...[
-                if (j > i) const SizedBox(width: 12),
-                Expanded(
-                  child: j < items.length
-                      ? CnResultCard(
-                          listing: items[j],
-                          now: now,
-                          favourite: favourites.contains(items[j].id),
-                          onTap: () {
-                            if (q.isNotEmpty) {
-                              ref.read(recentSearchesProvider.notifier).add(q);
-                            }
-                            context.push('/listings/${items[j].id}');
-                          },
-                          onFavourite: () =>
-                              toggleListingFavourite(context, ref, items[j]),
-                          onAdd: () =>
-                              addListingToCart(context, ref, items[j]),
-                        )
-                      : const SizedBox.shrink(),
-                ),
-              ],
-            ],
-          ),
+        CnNearbyCard(
+          listing: items[i],
+          now: now,
+          favourite: favourites.contains(items[i].id),
+          onFavourite: () => toggleListingFavourite(context, ref, items[i]),
+          onTap: () {
+            if (q.isNotEmpty) {
+              ref.read(recentSearchesProvider.notifier).add(q);
+            }
+            context.push('/listings/${items[i].id}');
+          },
+          onAdd: () => addListingToCart(context, ref, items[i]),
         ),
       ],
     ];
@@ -346,45 +284,34 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       if (category != 'All')
         _ChipData(
           label: category,
-          selected: true,
           onClose: () =>
               ref.read(selectedCategoryProvider.notifier).state = 'All',
         ),
-      _ChipData(
-        label: 'Sort: ${f.sort.label}',
-        dropdown: true,
-        onTap: _openFilters,
-      ),
       if (f.maxDistance < kMaxDistanceKm)
         _ChipData(
           label: 'Distance: < ${f.maxDistance.round()} km',
-          selected: true,
           onClose: () => notifier.state = f.copyWith(maxDistance: kMaxDistanceKm),
         ),
       if (f.minPrice > 0 || f.maxPrice < kMaxPrice)
         _ChipData(
           label:
               '${formatRwf(f.minPrice).replaceFirst('RWF ', '')}–${formatRwf(f.maxPrice).replaceFirst('RWF ', '')} RWF',
-          selected: true,
           onClose: () => notifier.state = f.copyWith(minPrice: 0, maxPrice: kMaxPrice),
         ),
       for (final d in f.dietary)
         _ChipData(
           label: dietaryLabel(d),
-          selected: true,
           onClose: () => notifier.state =
               f.copyWith(dietary: f.dietary.where((x) => x != d).toList()),
         ),
       if (f.fulfillment == 'delivery')
         _ChipData(
           label: 'Delivery',
-          selected: true,
           onClose: () => notifier.state = f.copyWith(fulfillment: null),
         ),
       for (final a in f.selectedAllergens)
         _ChipData(
           label: 'No $a',
-          selected: true,
           onClose: () => notifier.state = f.copyWith(
             selectedAllergens: f.selectedAllergens.where((x) => x != a).toList(),
           ),
@@ -393,192 +320,143 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   }
 }
 
-// ── Header and search bar ─────────────────────────────────────────────────────
+// ── Header with the search pill ───────────────────────────────────────────────
 class _SearchHeader extends StatelessWidget {
   const _SearchHeader({
+    required this.controller,
+    required this.focus,
     required this.onBack,
-    required this.onSearch,
-    required this.onFilters,
-    required this.onProfile,
+    required this.onChanged,
+    required this.onSubmitted,
+    required this.onClear,
   });
 
+  final TextEditingController controller;
+  final FocusNode focus;
   final VoidCallback onBack;
-  final VoidCallback onSearch;
-  final VoidCallback onFilters;
-  final VoidCallback onProfile;
+  final ValueChanged<String> onChanged;
+  final ValueChanged<String> onSubmitted;
+  final VoidCallback onClear;
 
   @override
   Widget build(BuildContext context) {
-    return CnTopBar(
-      caption: 'Search',
-      onBack: onBack,
-      trailing: CnHeaderCircle(
-        icon: Symbols.tune,
-        label: 'Filters',
-        onTap: onFilters,
+    final inset = MediaQuery.of(context).padding.top;
+    final hasText = controller.text.isNotEmpty;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: CnTopBar.overlay,
+      child: ColoredBox(
+        color: CnColors.forest,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(20, inset + (inset > 0 ? 8 : 14), 20, 18),
+          child: Column(
+            children: [
+              const SizedBox(height: 4),
+              const FittedBox(
+                fit: BoxFit.scaleDown,
+                child: CnLogoLockup(fontSize: 24),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Semantics(
+                    button: true,
+                    label: 'Go back',
+                    excludeSemantics: true,
+                    onTap: onBack,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: onBack,
+                      child: Container(
+                        width: 48,
+                        height: 48,
+                        decoration: const BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Symbols.chevron_left,
+                            size: 28, color: CnColors.primaryContainer),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Container(
+                      height: 52,
+                      padding: const EdgeInsets.only(left: 16),
+                      decoration: BoxDecoration(
+                        color: CnColors.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(CnRadius.md),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Symbols.search,
+                              size: 24, color: CnColors.primaryContainer),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: TextField(
+                              controller: controller,
+                              focusNode: focus,
+                              textInputAction: TextInputAction.search,
+                              onChanged: onChanged,
+                              onSubmitted: onSubmitted,
+                              cursorColor: CnColors.primaryContainer,
+                              style: CnText.bodyLg
+                                  .copyWith(color: CnColors.primaryContainer),
+                              decoration: InputDecoration(
+                                isCollapsed: true,
+                                filled: false,
+                                contentPadding: EdgeInsets.zero,
+                                hintText: 'Search surplus bakery, meals...',
+                                hintStyle: CnText.bodyMd
+                                    .copyWith(color: CnColors.onSurfaceVariant),
+                                border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
+                              ),
+                            ),
+                          ),
+                          if (hasText)
+                            Semantics(
+                              button: true,
+                              label: 'Clear search input',
+                              excludeSemantics: true,
+                              onTap: onClear,
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: onClear,
+                                child: const SizedBox(
+                                  width: 52,
+                                  height: 52,
+                                  child: Icon(Symbols.close,
+                                      size: 22,
+                                      color: CnColors.primaryContainer),
+                                ),
+                              ),
+                            )
+                          else
+                            const SizedBox(width: 12),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 }
 
-class _SearchBar extends StatelessWidget {
-  const _SearchBar({
-    required this.controller,
-    required this.focus,
-    required this.resultsLook,
-    required this.filtersActive,
-    required this.onChanged,
-    required this.onSubmitted,
-    required this.onClear,
-    required this.onCancel,
-    required this.onFilters,
-  });
-
-  final TextEditingController controller;
-  final FocusNode focus;
-  final bool resultsLook;
-  final bool filtersActive;
-  final ValueChanged<String> onChanged;
-  final ValueChanged<String> onSubmitted;
-  final VoidCallback onClear;
-  final VoidCallback onCancel;
-  final VoidCallback onFilters;
-
-  @override
-  Widget build(BuildContext context) {
-    final hasText = controller.text.isNotEmpty;
-    return Row(
-      children: [
-        Expanded(
-          child: Container(
-            height: 52,
-            padding: const EdgeInsets.only(left: 16, right: 10),
-            decoration: BoxDecoration(
-              color: resultsLook
-                  ? CnColors.surfaceContainer
-                  : CnColors.surfaceContainerHigh,
-              borderRadius: BorderRadius.circular(CnRadius.full),
-              boxShadow: CnShadow.sm,
-            ),
-            child: Row(
-              children: [
-                const Icon(Symbols.search, size: 22, color: CnColors.primary),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextField(
-                    controller: controller,
-                    focusNode: focus,
-                    textInputAction: TextInputAction.search,
-                    onChanged: onChanged,
-                    onSubmitted: onSubmitted,
-                    cursorColor: CnColors.primary,
-                    style: CnText.bodySemibold.copyWith(color: CnColors.onSurface),
-                    decoration: InputDecoration(
-                      isCollapsed: true,
-                      filled: false,
-                      contentPadding: EdgeInsets.zero,
-                      hintText: 'Search surplus bakery, meals...',
-                      hintStyle: CnText.bodyMd.copyWith(
-                        color: CnColors.onSurfaceVariant.withValues(alpha: 0.6),
-                      ),
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                    ),
-                  ),
-                ),
-                if (hasText)
-                  Semantics(
-                    button: true,
-                    label: 'Clear search input',
-                    excludeSemantics: true,
-                    onTap: onClear,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: onClear,
-                      child: SizedBox(
-                        width: 44,
-                        height: 44,
-                        child: Center(
-                          child: Container(
-                            width: 28,
-                            height: 28,
-                            decoration: const BoxDecoration(
-                              color: CnColors.surfaceContainerHighest,
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Symbols.close,
-                              size: 16,
-                              color: CnColors.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-        if (resultsLook) ...[
-          const SizedBox(width: 8),
-          Semantics(
-            button: true,
-            label: 'Open filter modal',
-            excludeSemantics: true,
-            onTap: onFilters,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: onFilters,
-              child: Container(
-                width: 52,
-                height: 52,
-                decoration: const BoxDecoration(
-                  color: CnColors.surfaceContainer,
-                  shape: BoxShape.circle,
-                  boxShadow: CnShadow.sm,
-                ),
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    const Icon(Symbols.tune, size: 22, color: CnColors.primary),
-                    if (filtersActive)
-                      Positioned(
-                        top: 10,
-                        right: 10,
-                        child: Container(
-                          width: 10,
-                          height: 10,
-                          decoration: BoxDecoration(
-                            color: CnColors.tertiaryContainer,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: CnColors.surface,
-                              width: 2,
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ] else ...[
-          const SizedBox(width: 4),
-          CnInlineLink(
-            label: 'Cancel',
-            style: CnText.labelLg,
-            onTap: onCancel,
-          ),
-        ],
-      ],
-    );
-  }
-}
-
 // ── Suggestions ───────────────────────────────────────────────────────────────
+TextStyle _label() => CnText.monoCustom(
+      size: 11,
+      line: 16,
+      tracking: 0.2,
+      color: CnColors.onSurfaceVariant,
+    );
+
 class _Suggestions extends ConsumerWidget {
   const _Suggestions({
     required this.raw,
@@ -604,24 +482,21 @@ class _Suggestions extends ConsumerWidget {
         if (recents.isNotEmpty) ...[
           Row(
             children: [
-              Expanded(
-                child: Text(
-                  'Recent searches',
-                  style: CnText.headlineMd.copyWith(color: CnColors.onSurface),
-                ),
-              ),
+              Expanded(child: Text('RECENT SEARCHES', style: _label())),
               CnInlineLink(
                 label: 'Clear all',
-                color: CnColors.secondary,
-                style: CnText.labelMd,
+                style: CnText.bodySemibold.copyWith(
+                  color: CnColors.primaryContainer,
+                  decoration: TextDecoration.underline,
+                ),
                 onTap: () => ref.read(recentSearchesProvider.notifier).clear(),
               ),
             ],
           ),
           const SizedBox(height: 8),
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: 10,
+            runSpacing: 10,
             children: [
               for (final s in recents)
                 _RecentChip(
@@ -634,83 +509,42 @@ class _Suggestions extends ConsumerWidget {
           ),
           const SizedBox(height: CnSpace.lg),
         ],
-        Text(
-          'Popular categories',
-          style: CnText.headlineMd.copyWith(color: CnColors.onSurface),
-        ),
+        Text('POPULAR CATEGORIES', style: _label()),
         const SizedBox(height: 12),
         _CategoryGrid(raw: raw, onPick: onPickCategory),
         if (titles.isNotEmpty) ...[
           const SizedBox(height: CnSpace.lg),
-          Text(
-            'Trending searches in Kigali',
-            style: CnText.headlineMd.copyWith(color: CnColors.onSurface),
-          ),
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: CnColors.surfaceContainerLowest,
-              borderRadius: BorderRadius.circular(CnRadius.base),
-              boxShadow: CnShadow.sm,
-            ),
-            child: Column(
-              children: [
-                for (final t in titles)
-                  Semantics(
-                    button: true,
-                    label: t,
-                    excludeSemantics: true,
+          Text('TRENDING SEARCHES IN KIGALI', style: _label()),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              for (final t in titles)
+                Semantics(
+                  button: true,
+                  label: t,
+                  excludeSemantics: true,
+                  onTap: () => onPickQuery(t),
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
                     onTap: () => onPickQuery(t),
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => onPickQuery(t),
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(minHeight: 56),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
-                          ),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 32,
-                                height: 32,
-                                decoration: BoxDecoration(
-                                  color: CnColors.secondaryContainer
-                                      .withValues(alpha: 0.5),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Symbols.trending_up,
-                                  size: 18,
-                                  color: CnColors.onSecondaryContainer,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Text(
-                                  t,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: CnText.bodySemibold
-                                      .copyWith(color: CnColors.onSurface),
-                                ),
-                              ),
-                              const Icon(
-                                Symbols.north_east,
-                                size: 18,
-                                color: CnColors.outline,
-                              ),
-                            ],
-                          ),
-                        ),
+                    child: Container(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      padding: const EdgeInsets.symmetric(horizontal: 22),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(CnRadius.full),
+                        border: Border.all(color: CnColors.hairline, width: 1.5),
                       ),
+                      child: Text(t,
+                          style: CnText.bodyLg
+                              .copyWith(color: CnColors.primaryContainer)),
                     ),
                   ),
-              ],
-            ),
+                ),
+            ],
           ),
         ],
       ],
@@ -732,38 +566,37 @@ class _RecentChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 44,
-      padding: const EdgeInsets.only(left: 12),
+      constraints: const BoxConstraints(minHeight: 48),
+      padding: const EdgeInsets.only(left: 16),
       decoration: BoxDecoration(
-        color: CnColors.surfaceContainer,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(CnRadius.full),
-        boxShadow: CnShadow.sm,
+        border: Border.all(color: CnColors.hairline, width: 1.5),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: onTap,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Symbols.history,
-                  size: 16,
-                  color: CnColors.onSurfaceVariant,
-                ),
-                const SizedBox(width: 6),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 200),
-                  child: Text(
+          Flexible(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onTap,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Symbols.schedule,
+                      size: 18, color: CnColors.primaryContainer),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
                     label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: CnText.labelMd.copyWith(color: CnColors.onSurface),
+                      style: CnText.bodyLg
+                          .copyWith(color: CnColors.primaryContainer),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           Semantics(
@@ -775,13 +608,10 @@ class _RecentChip extends StatelessWidget {
               behavior: HitTestBehavior.opaque,
               onTap: onRemove,
               child: const SizedBox(
-                width: 40,
-                height: 44,
-                child: Icon(
-                  Symbols.close,
-                  size: 14,
-                  color: CnColors.onSurfaceVariant,
-                ),
+                width: 44,
+                height: 48,
+                child: Icon(Symbols.close,
+                    size: 16, color: CnColors.onSurfaceVariant),
               ),
             ),
           ),
@@ -791,20 +621,19 @@ class _RecentChip extends StatelessWidget {
   }
 }
 
+/// The popular categories as coloured tiles (yellow, Moringa, Pepper, cream).
 class _CategoryGrid extends StatelessWidget {
   const _CategoryGrid({required this.raw, required this.onPick});
 
   final List<dynamic> raw;
   final ValueChanged<String> onPick;
 
-  int _packs(String key) {
-    var n = 0;
-    for (final r in raw) {
-      final l = Listing.fromJson(r as Map<String, dynamic>);
-      if (l.category == key && !l.isSoldOut) n += l.quantity;
-    }
-    return n;
-  }
+  static const _tiles = [
+    (CnColors.secondaryContainer, CnColors.primaryContainer),
+    (CnColors.primaryContainer, CnColors.secondaryContainer),
+    (CnColors.tertiaryContainer, Colors.white),
+    (CnColors.surfaceContainerLow, CnColors.primaryContainer),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -812,18 +641,18 @@ class _CategoryGrid extends StatelessWidget {
     return Column(
       children: [
         for (var i = 0; i < chips.length; i += 2) ...[
-          if (i > 0) const SizedBox(height: 10),
+          if (i > 0) const SizedBox(height: 12),
           IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 for (var j = i; j < i + 2; j++) ...[
-                  if (j > i) const SizedBox(width: 10),
+                  if (j > i) const SizedBox(width: 12),
                   Expanded(
                     child: j < chips.length
                         ? _CategoryTile(
-                            chip: chips[j],
-                            packs: _packs(chips[j].key),
+                            label: chips[j].label,
+                            colors: _tiles[j % _tiles.length],
                             onTap: () => onPick(chips[j].label),
                           )
                         : const SizedBox.shrink(),
@@ -840,71 +669,38 @@ class _CategoryGrid extends StatelessWidget {
 
 class _CategoryTile extends StatelessWidget {
   const _CategoryTile({
-    required this.chip,
-    required this.packs,
+    required this.label,
+    required this.colors,
     required this.onTap,
   });
 
-  final CategoryChip chip;
-  final int packs;
+  final String label;
+  final (Color, Color) colors;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: '${chip.label}. ${packs == 0 ? 'None right now' : '$packs packs available'}',
+      label: label,
       excludeSemantics: true,
       onTap: onTap,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.all(12),
+          constraints: const BoxConstraints(minHeight: 64),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          alignment: Alignment.centerLeft,
           decoration: BoxDecoration(
-            color: CnColors.surfaceContainerLow,
-            borderRadius: BorderRadius.circular(CnRadius.base),
-            boxShadow: CnShadow.sm,
+            color: colors.$1,
+            borderRadius: BorderRadius.circular(CnRadius.lg),
           ),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: CnColors.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(chip.emoji, style: const TextStyle(fontSize: 20, height: 1)),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      chip.label,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: CnText.labelLg.copyWith(
-                        color: CnColors.onSurface,
-                        height: 1.25,
-                      ),
-                    ),
-                    Text(
-                      packs == 0 ? 'Check back soon' : '$packs packs available',
-                      maxLines: 2,
-                      style: CnText.labelSm.copyWith(
-                        color: CnColors.secondary,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          child: Text(
+            label.toUpperCase(),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: CnText.antonCustom(size: 24, line: 26, color: colors.$2),
           ),
         ),
       ),
@@ -914,41 +710,75 @@ class _CategoryTile extends StatelessWidget {
 
 // ── Results ───────────────────────────────────────────────────────────────────
 class _ChipData {
-  const _ChipData({
-    required this.label,
-    this.selected = false,
-    this.dropdown = false,
-    this.onClose,
-    this.onTap,
-  });
+  const _ChipData({required this.label, required this.onClose});
 
   final String label;
-  final bool selected;
-  final bool dropdown;
-  final VoidCallback? onClose;
-  final VoidCallback? onTap;
+  final VoidCallback onClose;
 }
 
-class _ChipRow extends StatelessWidget {
-  const _ChipRow({required this.chips, this.trailing});
+/// The yellow filter button, the active filters (dark, with a cross) and
+/// "Reset all".
+class _FilterRow extends StatelessWidget {
+  const _FilterRow({
+    required this.chips,
+    required this.onFilters,
+    required this.onReset,
+  });
 
   final List<_ChipData> chips;
-  final Widget? trailing;
+  final VoidCallback onFilters;
+  final VoidCallback onReset;
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      clipBehavior: Clip.none,
-      child: Row(
-        children: [
-          for (final c in chips) ...[
-            _FilterChip(data: c),
-            const SizedBox(width: 8),
-          ],
-          if (trailing != null) trailing!,
-        ],
-      ),
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Semantics(
+          button: true,
+          label: 'Open filter modal',
+          excludeSemantics: true,
+          onTap: onFilters,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onFilters,
+            child: Container(
+              width: 48,
+              height: 48,
+              decoration: const BoxDecoration(
+                color: CnColors.secondaryContainer,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Symbols.filter_list,
+                  size: 24, color: CnColors.primaryContainer),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
+            child: Row(
+              children: [
+                for (final c in chips) ...[
+                  _FilterChip(data: c),
+                  const SizedBox(width: 8),
+                ],
+                if (chips.isNotEmpty)
+                  CnInlineLink(
+                    label: 'Reset all',
+                    style: CnText.bodySemibold.copyWith(
+                      color: CnColors.primaryContainer,
+                      decoration: TextDecoration.underline,
+                    ),
+                    onTap: onReset,
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -960,44 +790,35 @@ class _FilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final sel = data.selected;
-    final fg = sel ? CnColors.onPrimary : CnColors.onSurface;
-    final action = data.onClose ?? data.onTap;
+    final action = data.onClose;
     return Semantics(
       button: true,
-      label: sel && data.onClose != null ? 'Remove ${data.label}' : data.label,
+      label: 'Remove ${data.label}',
       excludeSemantics: true,
       onTap: action,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: action,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44),
+          constraints: const BoxConstraints(minHeight: 48),
           child: Center(
             child: Container(
-              height: 36,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
+              height: 40,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               decoration: BoxDecoration(
-                color: sel ? CnColors.primary : CnColors.surfaceContainer,
+                color: CnColors.primaryContainer,
                 borderRadius: BorderRadius.circular(CnRadius.full),
-                boxShadow: sel ? CnShadow.sm : const [],
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(data.label, style: CnText.labelMd.copyWith(color: fg)),
-                  if (sel && data.onClose != null) ...[
-                    const SizedBox(width: 6),
-                    Icon(Symbols.close, size: 15, color: fg.withValues(alpha: 0.85)),
-                  ],
-                  if (data.dropdown) ...[
-                    const SizedBox(width: 2),
-                    const Icon(
-                      Symbols.keyboard_arrow_down,
-                      size: 18,
-                      color: CnColors.onSurfaceVariant,
-                    ),
-                  ],
+                  Text(data.label,
+                      style: CnText.labelLg.copyWith(
+                          color: CnColors.inverseOnSurface,
+                          fontWeight: FontWeight.w600)),
+                  const SizedBox(width: 6),
+                  const Icon(Symbols.close,
+                      size: 16, color: CnColors.inverseOnSurface),
                 ],
               ),
             ),
@@ -1020,9 +841,10 @@ class _SortMenu extends StatelessWidget {
       tooltip: 'Change sort filter',
       initialValue: value,
       onSelected: onChanged,
-      color: CnColors.cream,
+      color: Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(CnRadius.base),
+        side: const BorderSide(color: CnColors.hairline),
       ),
       itemBuilder: (_) => [
         for (final s in ListingSort.values)
@@ -1032,56 +854,32 @@ class _SortMenu extends StatelessWidget {
             child: Text(
               s.label,
               style: CnText.labelLg.copyWith(
-                color: CnColors.onSurface,
+                color: CnColors.primaryContainer,
                 fontWeight: s == value ? FontWeight.w800 : FontWeight.w500,
               ),
             ),
           ),
       ],
       child: Container(
-        constraints: const BoxConstraints(minHeight: 44),
-        padding: const EdgeInsets.symmetric(horizontal: 12),
+        constraints: const BoxConstraints(minHeight: 48),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
-          color: CnColors.surfaceContainer,
-          borderRadius: BorderRadius.circular(CnRadius.full),
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(CnRadius.md),
+          border: Border.all(color: CnColors.hairline),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Sort by: ',
-              style: CnText.labelSm.copyWith(
-                color: CnColors.onSurfaceVariant,
-                fontSize: 12,
-              ),
+              'Sort by: ${value.label}',
+              style: CnText.labelLg.copyWith(
+                  color: CnColors.primaryContainer, fontWeight: FontWeight.w700),
             ),
-            Text(
-              value.label,
-              style: CnText.labelMd.copyWith(color: CnColors.onSurface),
-            ),
-            const Icon(
-              Symbols.keyboard_arrow_down,
-              size: 18,
-              color: CnColors.onSurfaceVariant,
-            ),
+            const SizedBox(width: 4),
+            const Icon(Symbols.keyboard_arrow_down,
+                size: 20, color: CnColors.primaryContainer),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _NoResultsArt extends StatelessWidget {
-  const _NoResultsArt();
-
-  @override
-  Widget build(BuildContext context) {
-    return ExcludeSemantics(
-      child: Center(
-        child: SizedBox(
-          width: 176,
-          height: 176,
-          child: SvgPicture.string(kNoResultsArt),
         ),
       ),
     );
@@ -1093,20 +891,17 @@ class _ResultsSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget tile() => Expanded(
-          child: Container(
-            height: 230,
-            decoration: BoxDecoration(
-              color: CnColors.surfaceContainer,
-              borderRadius: BorderRadius.circular(CnRadius.lg),
-            ),
-          ),
-        );
     return ExcludeSemantics(
       child: Column(
         children: [
-          for (var i = 0; i < 2; i++) ...[
-            Row(children: [tile(), const SizedBox(width: 12), tile()]),
+          for (var i = 0; i < 3; i++) ...[
+            Container(
+              height: 150,
+              decoration: BoxDecoration(
+                color: CnColors.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(CnRadius.xl),
+              ),
+            ),
             const SizedBox(height: 12),
           ],
         ],

@@ -184,7 +184,10 @@ void main() {
           await _settle(tester);
           await c.act?.call(tester);
           await _settle(tester);
-          expect(tester.takeException(), isNull);
+          final ex = tester.takeException();
+          if (ex != null) {
+            fail(ex is FlutterError ? ex.diagnostics.map((d) => d.toStringDeep()).join('\n') : '$ex');
+          }
           await closeSocket(tester);
         });
       }
