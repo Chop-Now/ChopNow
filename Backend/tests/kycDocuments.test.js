@@ -71,3 +71,20 @@ describe('KYC documents are private', () => {
     expect(shop.verification.documents[0].publicId).toBeUndefined();
   });
 });
+
+describe('when storage keys are missing', () => {
+  test('no link is given, and nothing throws', () => {
+    jest.resetModules();
+    jest.doMock('../config/cloudinary', () => ({
+      utils: {
+        private_download_url: () => {
+          throw new Error('Must supply api_key');
+        },
+      },
+    }));
+    const fresh = require('../utils/kycDocuments');
+    expect(fresh.signedDocumentUrl(privateDoc, NOW)).toBeNull();
+    expect(() => fresh.presentDocument(privateDoc, NOW)).not.toThrow();
+    jest.dontMock('../config/cloudinary');
+  });
+});

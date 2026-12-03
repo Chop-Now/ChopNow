@@ -1,4 +1,5 @@
 const cloudinary = require('../config/cloudinary');
+const logger = require('./logger');
 
 /**
  * Business verification documents (ID, licence) are private. They are stored in Cloudinary as
@@ -16,11 +17,18 @@ const isPrivateDocument = (doc) =>
 /** The short-lived link for one stored document; a legacy public document keeps its own url. */
 const signedDocumentUrl = (doc, now = Date.now()) => {
   if (!isPrivateDocument(doc)) return doc?.url;
-  return cloudinary.utils.private_download_url(doc.publicId, doc.format || '', {
-    resource_type: doc.resourceType || 'image',
-    type: 'authenticated',
-    expires_at: Math.floor(now / 1000) + LINK_LIFETIME_SECONDS,
-  });
+  try {
+    return cloudinary.utils.private_download_url(doc.publicId, doc.format || '', {
+      resource_type: doc.resourceType || 'image',
+      type: 'authenticated',
+      expires_at: Math.floor(now / 1000) + LINK_LIFETIME_SECONDS,
+    });
+  } catch (err) {
+    // Missing storage keys must not break the shop's response, and must not fall back to the
+    // stored address: no link is better than a wrong one.
+    logger.error({ err }, 'Could not sign a verification document link');
+    return null;
+  }
 };
 
 /** A copy of [doc] that is safe to send to its owner or an admin. */
