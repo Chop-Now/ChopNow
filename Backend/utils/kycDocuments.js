@@ -1,0 +1,53 @@
+const cloudinary = require('../config/cloudinary');
+
+/**
+ * Business verification documents (ID, licence) are private. They are stored in Cloudinary as
+ * `authenticated` assets, so the address kept in the database opens nothing by itself. Only the
+ * owner and admins ever receive a link, and it is a signed download link that stops working
+ * after a few minutes.
+ */
+const KYC_FOLDER = 'chopnow/businesses/kyc';
+const LINK_LIFETIME_SECONDS = 10 * 60;
+
+/** True for a document stored privately (it carries the id needed to sign a link). */
+const isPrivateDocument = (doc) =>
+  Boolean(doc && doc.publicId && doc.deliveryType === 'authenticated');
+
+/** The short-lived link for one stored document; a legacy public document keeps its own url. */
+const signedDocumentUrl = (doc, now = Date.now()) => {
+  if (!isPrivateDocument(doc)) return doc?.url;
+  return cloudinary.utils.private_download_url(doc.publicId, doc.format || '', {
+    resource_type: doc.resourceType || 'image',
+    type: 'authenticated',
+    expires_at: Math.floor(now / 1000) + LINK_LIFETIME_SECONDS,
+  });
+};
+
+/** A copy of [doc] that is safe to send to its owner or an admin. */
+const presentDocument = (doc, now) => {
+  const plain = typeof doc?.toObject === 'function' ? doc.toObject() : { ...doc };
+  const out = { ...plain, url: signedDocumentUrl(plain, now) };
+  // The storage id is never needed by a client.
+  delete out.publicId;
+  delete out.resourceType;
+  delete out.deliveryType;
+  delete out.format;
+  return out;
+};
+
+/** [business] (plain object or lean doc) with every verification document presented. */
+const withPresentedDocuments = (business, now) => {
+  const docs = business?.verification?.documents;
+  if (!Array.isArray(docs) || docs.length === 0) return business;
+  business.verification.documents = docs.map((d) => presentDocument(d, now));
+  return business;
+};
+
+module.exports = {
+  KYC_FOLDER,
+  LINK_LIFETIME_SECONDS,
+  isPrivateDocument,
+  signedDocumentUrl,
+  presentDocument,
+  withPresentedDocuments,
+};
