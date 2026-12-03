@@ -297,8 +297,8 @@ void main() {
 
     testWidgets('a card says price, discount, stock and when it closes', (t) async {
       await open(t, const VendorListingsScreen(clock: clock));
-      expect(find.text('1,800 RWF'), findsWidgets);
-      expect(find.text('4,500 RWF'), findsWidgets);
+      expect(find.text('RWF 1,800'), findsWidgets);
+      expect(find.text('4,500'), findsWidgets);
       expect(find.text('4 loaves left'), findsWidgets);
       expect(find.text('2 boxes left'), findsOneWidget);
       expect(find.textContaining('Closes in 2h 15m'), findsWidgets);
