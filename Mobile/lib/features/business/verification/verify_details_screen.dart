@@ -224,7 +224,7 @@ class _VerifyDetailsScreenState extends ConsumerState<VerifyDetailsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Expanded(
-                    child: _TypeCard(
+                    child: ShopTypeCard(
                       option: options[i],
                       selected: d.type == options[i].key,
                       onTap: () {
@@ -238,7 +238,7 @@ class _VerifyDetailsScreenState extends ConsumerState<VerifyDetailsScreen> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: i + 1 < options.length
-                        ? _TypeCard(
+                        ? ShopTypeCard(
                             option: options[i + 1],
                             selected: d.type == options[i + 1].key,
                             onTap: () {
@@ -352,11 +352,19 @@ class _VerifyDetailsScreenState extends ConsumerState<VerifyDetailsScreen> {
   }
 }
 
-class _TypeCard extends StatelessWidget {
-  const _TypeCard(
-      {required this.option, required this.selected, required this.onTap});
+/// One of the four business-type cards (also used when adding a shop).
+class ShopTypeCard extends StatelessWidget {
+  const ShopTypeCard(
+      {super.key,
+      required this.option,
+      required this.selected,
+      required this.onTap,
+      this.subtitle});
 
   final ShopTypeOption option;
+
+  /// Replaces the option's own subtitle.
+  final String? subtitle;
   final bool selected;
   final VoidCallback onTap;
 
@@ -365,7 +373,7 @@ class _TypeCard extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: '${option.label}, ${option.subtitle}',
+      label: '${option.label}, ${subtitle ?? option.subtitle}',
       excludeSemantics: true,
       onTap: onTap,
       child: GestureDetector(
@@ -432,7 +440,7 @@ class _TypeCard extends StatelessWidget {
                   Text(option.label,
                       style: CnText.titleSm.copyWith(color: CnColors.primary)),
                   const SizedBox(height: 2),
-                  Text(option.subtitle,
+                  Text(subtitle ?? option.subtitle,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: CnText.bodyMd

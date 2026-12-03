@@ -99,7 +99,7 @@ void main() {
   tearDown(FakeSecureStorage.uninstall);
 
   // ───────────────────────── Order history ─────────────────────────
-  Finder _pastTab() => find.byWidgetPredicate((w) => w is Text && (w.data ?? '').startsWith('Past'));
+  Finder pastTab() => find.byWidgetPredicate((w) => w is Text && (w.data ?? '').startsWith('Past'));
 
   group('Order history - active', () {
     Future<void> openHistory(WidgetTester t) async {
@@ -244,7 +244,7 @@ void main() {
     Future<void> openPast(WidgetTester t) async {
       await pumpOrderScreen(t, OrderHistoryScreen(clock: () => kNow), _nav);
       await settle(t);
-      await tapIt(t, _pastTab());
+      await tapIt(t, pastTab());
     }
 
     void pastOrders() {
@@ -353,7 +353,7 @@ void main() {
       _listings.remove('l2');
       await pumpOrderScreen(t, OrderHistoryScreen(clock: () => kNow), _nav).then((c) async {
         await settle(t);
-        await tapIt(t, _pastTab());
+        await tapIt(t, pastTab());
         await tapIt(t, find.text('Reorder').first);
         await settle(t);
         // Order "a" has l1 and l2.

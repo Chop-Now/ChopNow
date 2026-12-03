@@ -12,9 +12,9 @@ import '../../../core/utils/vendor_verification.dart';
 import '../../../ui/cn_tokens.dart';
 import '../../../ui/widgets/cn_banner.dart';
 import '../../../ui/widgets/cn_button.dart';
-import '../../../ui/widgets/cn_phone_input.dart';
+import '../../../ui/widgets/cn_header_panel.dart';
 import '../../../ui/widgets/cn_text_field.dart';
-import '../../profile/account_kit.dart';
+import '../verification/verify_details_screen.dart' show ShopTypeCard;
 
 /// Adds a shop to the signed-in account: who it is and where. Verification (the
 /// document and the map point) comes next, on its own screens.
@@ -42,19 +42,27 @@ class _CreateShopScreenState extends ConsumerState<CreateShopScreen> {
     super.dispose();
   }
 
-  String? get _typeError => _type == null ? 'Choose what kind of shop you run.' : null;
-  String? get _nameError => _name.text.trim().length < 2 ? 'Enter your shop name.' : null;
+  String? get _typeError =>
+      _type == null ? 'Choose what kind of shop you run.' : null;
+  String? get _nameError =>
+      _name.text.trim().length < 2 ? 'Enter your shop name.' : null;
   String? get _phoneError => _phone.text.trim().isEmpty
       ? 'Enter your shop phone number.'
-      : (isRwandaMobile(_phone.text) ? null : 'Enter a Rwandan mobile number, like 788 123 456.');
-  String? get _addressError => _address.text.trim().length < 3 ? 'Enter your shop address.' : null;
+      : (isRwandaMobile(_phone.text)
+          ? null
+          : 'Enter a Rwandan mobile number, like 788 123 456.');
+  String? get _addressError =>
+      _address.text.trim().length < 3 ? 'Enter your shop address.' : null;
 
   Future<void> _create() async {
     setState(() {
       _submitted = true;
       _problem = null;
     });
-    if (_typeError != null || _nameError != null || _phoneError != null || _addressError != null) {
+    if (_typeError != null ||
+        _nameError != null ||
+        _phoneError != null ||
+        _addressError != null) {
       HapticFeedback.mediumImpact();
       return;
     }
@@ -81,94 +89,110 @@ class _CreateShopScreenState extends ConsumerState<CreateShopScreen> {
     } on ApiException catch (e) {
       if (mounted) setState(() => _problem = e.message);
     } catch (_) {
-      if (mounted) setState(() => _problem = "We couldn't add your shop. Please check your connection and try again.");
+      if (mounted) {
+        setState(() => _problem =
+            "We couldn't add your shop. Please check your connection and try again.");
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
+  static const _subtitles = {
+    'farmer': 'Fresh produce',
+    'supermarket': 'Groceries',
+    'bakery': 'Bread and pastries',
+    'restaurant': 'Cooked meals',
+  };
+
+  Widget _typeRow(int i) {
+    Widget card(int j) => j < kShopTypes.length
+        ? ShopTypeCard(
+            option: kShopTypes[j],
+            subtitle: _subtitles[kShopTypes[j].key],
+            selected: _type == kShopTypes[j].key,
+            onTap: () {
+              HapticFeedback.selectionClick();
+              setState(() => _type = kShopTypes[j].key);
+            },
+          )
+        : const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: card(i)),
+            const SizedBox(width: 12),
+            Expanded(child: card(i + 1)),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: CnColors.surface,
+      backgroundColor: Colors.white,
       body: Column(
         children: [
-          const AccountTopBar(title: 'Add your shop', fallback: '/profile'),
+          CnHeaderPanel(
+            onBack: () =>
+                context.canPop() ? context.pop() : context.go('/profile'),
+            eyebrow: 'Tell us about your shop',
+            headline: 'Add your shop.',
+            headlineSize: 44,
+            bottomPadding: 14,
+          ),
           Expanded(
             child: ListView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.fromLTRB(CnSpace.margin, CnSpace.md, CnSpace.margin, CnSpace.xl),
+              padding: const EdgeInsets.fromLTRB(CnSpace.margin - 4,
+                  CnSpace.md + 4, CnSpace.margin - 4, CnSpace.xl),
               children: [
-                Text('TELL US ABOUT YOUR SHOP',
-                    style: CnText.displayMd.copyWith(color: CnColors.primary, height: 1.2)),
-                const SizedBox(height: 4),
-                Text('Next you will verify it so you can start listing surplus food.',
-                    style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
-                const SizedBox(height: CnSpace.lg),
-                Text('Business type', style: CnText.labelLg.copyWith(color: CnColors.onSurface)),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: [
-                    for (final t in kShopTypes)
-                      Semantics(
-                        button: true,
-                        selected: _type == t.key,
-                        label: t.label,
-                        excludeSemantics: true,
-                        onTap: () => setState(() => _type = t.key),
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () {
-                            HapticFeedback.selectionClick();
-                            setState(() => _type = t.key);
-                          },
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: 48),
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 180),
-                              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                              decoration: BoxDecoration(
-                                color: _type == t.key ? CnColors.forest : CnColors.surfaceContainerLowest,
-                                borderRadius: BorderRadius.circular(CnRadius.full),
-                                border: Border.all(
-                                    color: _type == t.key
-                                        ? CnColors.forest
-                                        : (_submitted && _typeError != null ? CnColors.orange : CnColors.outlineVariant)),
-                              ),
-                              child: Text(t.label,
-                                  style: CnText.labelLg.copyWith(color: _type == t.key ? CnColors.onPrimary : CnColors.primary)),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
+                Semantics(
+                  header: true,
+                  child: Text('Business type',
+                      style: CnText.bodySemibold
+                          .copyWith(color: CnColors.primaryContainer)),
                 ),
+                const SizedBox(height: 10),
+                for (var i = 0; i < kShopTypes.length; i += 2) _typeRow(i),
                 if (_submitted && _typeError != null)
                   Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Text(_typeError!, style: CnText.labelMd.copyWith(color: CnColors.error)),
+                    padding: const EdgeInsets.only(left: 8, bottom: 4),
+                    child: Text(_typeError!,
+                        style: CnText.labelSm.copyWith(
+                            color: CnColors.error,
+                            fontWeight: FontWeight.w500)),
                   ),
-                const SizedBox(height: CnSpace.md),
+                const SizedBox(height: CnSpace.sm),
                 CnTextField(
                   label: 'Business name',
                   controller: _name,
-                  hint: 'e.g. Simba Supermarket Kimironko',
+                  hint: 'e.g. Kimihurura Bakehouse',
                   style: CnFieldStyle.card,
                   height: 56,
-                  leadingIcon: Symbols.storefront,
                   capitalization: TextCapitalization.words,
                   textInputAction: TextInputAction.next,
                   errorText: _submitted ? _nameError : null,
                   onChanged: (_) => setState(() {}),
                 ),
                 const SizedBox(height: CnSpace.md),
-                Text('Business phone number', style: CnText.labelLg.copyWith(color: CnColors.onSurface)),
-                const SizedBox(height: 6),
-                CnPhoneInput(
+                CnTextField(
+                  label: 'Business phone number',
                   controller: _phone,
-                  hint: '788 000 000',
+                  hint: '07X XXX XXXX',
+                  style: CnFieldStyle.card,
+                  height: 56,
+                  keyboardType: TextInputType.phone,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9+ ]'))
+                  ],
+                  maxLength: 16,
+                  textInputAction: TextInputAction.next,
                   errorText: _submitted ? _phoneError : null,
                   onChanged: (_) => setState(() {}),
                 ),
@@ -176,10 +200,9 @@ class _CreateShopScreenState extends ConsumerState<CreateShopScreen> {
                 CnTextField(
                   label: 'Shop address',
                   controller: _address,
-                  hint: 'e.g. KG 9 Ave, Nyarutarama',
+                  hint: 'KG 9 Ave, Nyarutarama',
                   style: CnFieldStyle.card,
                   height: 56,
-                  leadingIcon: Symbols.location_on,
                   capitalization: TextCapitalization.words,
                   textInputAction: TextInputAction.done,
                   errorText: _submitted ? _addressError : null,

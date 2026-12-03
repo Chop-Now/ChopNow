@@ -128,6 +128,10 @@ void main() {
         await settle(t);
         final ex = t.takeException();
         if (ex != null) fail(ex is FlutterError ? ex.toStringDeep() : '$ex');
+        // SNAP=true: one picture at 390 wide, for comparing with the designs.
+        if (const bool.fromEnvironment('SNAP') && size.key == 'stitch_390x844' && scale == 1.0) {
+          await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/snap/create_shop_with_errors.png'));
+        }
         await closeOrderSocket(t);
       });
     }
