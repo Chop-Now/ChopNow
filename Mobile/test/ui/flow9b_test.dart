@@ -648,11 +648,10 @@ void main() {
   group('Listing published', () {
     testWidgets('shows the listing and the next steps', (t) async {
       await open(t, ListingPublishedScreen(listing: vListing('abc123', 'Sourdough Loaf', qty: 10), clock: clock));
-      expect(find.text('YOUR LISTING IS LIVE!'), findsOneWidget);
+      expect(find.text('YOUR LISTING\nIS LIVE!'), findsOneWidget);
       expect(find.text('LISTING IS LIVE'), findsOneWidget);
       expect(find.text('Sourdough Loaf'), findsOneWidget);
-      expect(find.text('10 loaves available today'), findsOneWidget);
-      expect(find.textContaining('Pickup window:'), findsOneWidget);
+      expect(find.textContaining('Pickup '), findsOneWidget);
       await closeOrderSocket(t);
     });
 

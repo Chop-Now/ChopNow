@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../core/models/listing_model.dart';
+import '../../../core/utils/vendor_dashboard.dart' show groupedNumber;
 import '../../../core/utils/vendor_listing.dart';
 import '../../../ui/cn_tokens.dart';
 import '../../../ui/widgets/cn_button.dart';
+import '../../../ui/widgets/cn_header_panel.dart';
 import '../../../ui/widgets/cn_image.dart';
+import '../../../ui/widgets/cn_logo.dart';
+import '../../../ui/widgets/cn_rings.dart';
 import '../verification/verification_kit.dart' show myShopProvider;
 import 'listing_form_state.dart';
 import 'listings_screen.dart' show startNewListing;
@@ -34,209 +39,199 @@ class ListingPublishedScreen extends ConsumerWidget {
     final id = '${l['_id'] ?? l['id']}';
     final original = originalPriceOf(l), offer = offerPriceOf(l);
     final off = discountPercent(original, offer);
-    final stock = stockOf(l);
-    final unit = '${(l['inventory'] is Map ? (l['inventory'] as Map)['unit'] : null) ?? 'item'}';
-    final plain = unit == 'item' || unit == 'items';
     final from = opensAt(l), until = closesAt(l);
     final area = shop?.address?.split(',').first.trim();
-
-    String window() {
-      if (from == null || until == null) return '';
-      return '${_day(from, now)}, ${kigaliClockUpper(from)} – ${kigaliClockUpper(until)}';
-    }
+    final meta = [
+      categoryLabel('${l['category']}'),
+      if (area != null && area.isNotEmpty) area,
+    ].join(' · ').toUpperCase();
+    final pickup = (from == null || until == null)
+        ? null
+        : 'Pickup ${_day(from, now).toLowerCase()}, ${kigaliClockUpper(from)} – ${kigaliClockUpper(until)}';
+    final top = MediaQuery.of(context).padding.top;
 
     return Scaffold(
-      backgroundColor: CnColors.surface,
-      body: SafeArea(
+      backgroundColor: Colors.white,
+      body: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: CnHeaderPanel.overlay(CnHeaderTone.yellow),
         child: Column(
           children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Semantics(
-                button: true,
-                label: 'Close',
-                excludeSemantics: true,
-                onTap: () => context.go('/business/listings'),
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => context.go('/business/listings'),
-                  child: const SizedBox(width: 56, height: 56, child: Icon(Symbols.close, size: 26, color: CnColors.primary)),
+            Stack(
+              children: [
+                const Positioned.fill(
+                  child: ColoredBox(
+                    color: CnColors.secondaryContainer,
+                    child: CnRings(
+                      centerX: 0.8,
+                      centerY: 0.2,
+                      color: CnColors.primaryContainer,
+                      rings: [(105, 0.2)],
+                    ),
+                  ),
                 ),
-              ),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(22, top + (top > 0 ? 12 : 24), 22, 28),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: Column(
+                      children: [
+                        const CnLogoLockup(
+                          fontSize: 23,
+                          markColor: CnColors.primaryContainer,
+                          textColor: CnColors.primaryContainer,
+                        ),
+                        const SizedBox(height: 22),
+                        TweenAnimationBuilder<double>(
+                          tween: Tween(begin: 0.4, end: 1),
+                          duration: const Duration(milliseconds: 700),
+                          curve: Curves.elasticOut,
+                          builder: (context, v, child) => Transform.scale(scale: v, child: child),
+                          child: Container(
+                            width: 86,
+                            height: 86,
+                            decoration: const BoxDecoration(
+                                color: CnColors.primaryContainer, shape: BoxShape.circle),
+                            child: const Icon(Symbols.check,
+                                size: 44, color: CnColors.secondaryContainer, weight: 700),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Text('LISTING IS LIVE',
+                            style: CnText.monoCustom(
+                                size: 11, line: 16, tracking: 0.24, color: CnColors.primaryContainer)),
+                        const SizedBox(height: 6),
+                        Semantics(
+                          header: true,
+                          child: Text('YOUR LISTING\nIS LIVE!',
+                              textAlign: TextAlign.center,
+                              style: CnText.antonCustom(
+                                  size: 50, line: 48, color: CnColors.primaryContainer)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
             Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(CnSpace.margin, 0, CnSpace.margin, CnSpace.xl),
-                children: [
-                  Center(
-                    child: TweenAnimationBuilder<double>(
-                      tween: Tween(begin: 0.4, end: 1),
-                      duration: const Duration(milliseconds: 700),
-                      curve: Curves.elasticOut,
-                      builder: (context, v, child) => Transform.scale(scale: v, child: child),
-                      child: Container(
-                        width: 96,
-                        height: 96,
-                        decoration: const BoxDecoration(color: CnColors.primaryFixed, shape: BoxShape.circle),
-                        child: Container(
-                          margin: const EdgeInsets.all(14),
-                          decoration: const BoxDecoration(color: CnColors.primaryContainer, shape: BoxShape.circle),
-                          child: const Icon(Symbols.check, size: 40, color: CnColors.onPrimary, weight: 700),
-                        ),
-                      ),
-                    ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(CnSpace.margin, CnSpace.md, CnSpace.margin, CnSpace.md),
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: CnColors.surfaceContainerLowest,
+                    borderRadius: BorderRadius.circular(CnRadius.lg),
+                    border: Border.all(color: CnColors.outlineVariant),
                   ),
-                  const SizedBox(height: 14),
-                  Center(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                      decoration: BoxDecoration(
-                          color: CnColors.secondaryFixed, borderRadius: BorderRadius.circular(CnRadius.full)),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Symbols.bolt, size: 16, color: CnColors.onSecondaryContainer),
-                          const SizedBox(width: 4),
-                          Text('LISTING IS LIVE', style: CnText.labelSm.copyWith(color: CnColors.onSecondaryContainer)),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text('YOUR LISTING IS LIVE!',
-                      textAlign: TextAlign.center, style: CnText.displayMd.copyWith(color: CnColors.primary)),
-                  const SizedBox(height: 8),
-                  Text(
-                    area != null && area.isNotEmpty
-                        ? 'Customers near $area can now discover and purchase your surplus batch.'
-                        : 'Customers in Kigali can now discover and purchase your surplus batch.',
-                    textAlign: TextAlign.center,
-                    style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
-                  ),
-                  const SizedBox(height: CnSpace.lg),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: CnColors.surfaceContainerLowest,
-                      borderRadius: BorderRadius.circular(CnRadius.lg),
-                      boxShadow: CnShadow.md,
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SizedBox(
-                          height: 160,
-                          width: double.infinity,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(CnRadius.md),
+                        child: SizedBox(
+                          width: 96,
+                          height: 100,
                           child: Stack(
                             fit: StackFit.expand,
                             children: [
                               CnImage(Listing.fromJson(l).firstPhoto),
                               if (off != null)
                                 Positioned(
-                                  left: 10,
-                                  top: 10,
+                                  left: 6,
+                                  top: 6,
                                   child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                                     decoration: BoxDecoration(
-                                        color: CnColors.secondaryContainer,
-                                        borderRadius: BorderRadius.circular(CnRadius.full)),
-                                    child: Text('-$off%', style: CnText.labelSm.copyWith(color: CnColors.primaryContainer)),
+                                        color: CnColors.tertiaryContainer,
+                                        borderRadius: BorderRadius.circular(CnRadius.sm)),
+                                    child: Text('-$off%',
+                                        style: CnText.monoCustom(
+                                            size: 10,
+                                            line: 12,
+                                            weight: FontWeight.w700,
+                                            tracking: 0.1,
+                                            color: Colors.white)),
                                   ),
                                 ),
                             ],
                           ),
                         ),
-                        Padding(
-                          padding: const EdgeInsets.all(14),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('${categoryLabel('${l['category']}')} • ${listingReference(id)}',
-                                  style: CnText.labelMd.copyWith(
-                                      color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
-                              const SizedBox(height: 4),
-                              Text('${l['title']}', style: CnText.headlineMd.copyWith(color: CnColors.primary)),
-                              Text('$stock ${plain ? 'available' : '$unit available'} today',
-                                  style: CnText.labelMd.copyWith(
-                                      color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
-                              const SizedBox(height: 8),
-                              Wrap(
-                                spacing: 8,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  Text(priceLabel(offer), style: CnText.headlineMd.copyWith(color: CnColors.secondary)),
-                                  if (off != null)
-                                    Text(priceLabel(original),
-                                        style: CnText.labelMd.copyWith(
-                                            color: CnColors.outline,
-                                            decoration: TextDecoration.lineThrough,
-                                            fontWeight: FontWeight.w400)),
-                                ],
-                              ),
-                              if (window().isNotEmpty) ...[
-                                const Divider(height: 24),
-                                Row(
-                                  children: [
-                                    const Icon(Symbols.schedule, size: 18, color: CnColors.onSurfaceVariant),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text.rich(TextSpan(children: [
-                                        TextSpan(
-                                            text: 'Pickup window: ',
-                                            style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant)),
-                                        TextSpan(
-                                            text: window(),
-                                            style: CnText.labelMd.copyWith(color: CnColors.onSurface)),
-                                      ])),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: CnSpace.md),
-                  Row(
-                    children: [
-                      const Icon(Symbols.check_circle, size: 22, color: CnColors.primaryContainer),
-                      const SizedBox(width: 10),
+                      ),
+                      const SizedBox(width: 14),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Listing published successfully',
-                                style: CnText.titleSm.copyWith(color: CnColors.primary)),
-                            Text('Customers can now view and order your surplus items.',
-                                style: CnText.labelMd.copyWith(
-                                    color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
+                            Text(meta,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: CnText.monoCustom(
+                                    size: 10, line: 14, tracking: 0.12, color: CnColors.onSurfaceVariant)),
+                            const SizedBox(height: 4),
+                            Text('${l['title']}',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: CnText.headlineMd.copyWith(color: CnColors.primaryContainer)),
+                            if (pickup != null) ...[
+                              const SizedBox(height: 2),
+                              Text(pickup,
+                                  style: CnText.labelMd.copyWith(
+                                      color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
+                            ],
+                            const SizedBox(height: 6),
+                            Wrap(
+                              spacing: 8,
+                              crossAxisAlignment: WrapCrossAlignment.end,
+                              children: [
+                                Text('RWF ${groupedNumber(offer)}',
+                                    style: CnText.antonCustom(size: 22, line: 26, color: CnColors.primary)),
+                                if (off != null)
+                                  Text(groupedNumber(original),
+                                      style: CnText.labelMd.copyWith(
+                                          color: CnColors.outline,
+                                          decoration: TextDecoration.lineThrough,
+                                          fontWeight: FontWeight.w400)),
+                              ],
+                            ),
                           ],
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: CnSpace.lg),
-                  CnButton.cta(
-                    label: 'View listing',
-                    trailing: Symbols.arrow_forward,
-                    onPressed: () => context.push('/listings/$id'),
-                  ),
-                  const SizedBox(height: 12),
-                  CnButton.outlined(
-                    label: 'Add another surplus listing',
-                    leading: Symbols.add,
-                    onPressed: () {
-                      ref.read(listingDraftProvider.notifier).reset();
-                      startNewListing(context, ref);
-                    },
-                  ),
-                  const SizedBox(height: 4),
-                  Center(
-                    child: CnButton.text(label: 'Back to dashboard', onPressed: () => context.go('/business/dashboard')),
-                  ),
-                ],
+                ),
+              ),
+            ),
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(CnSpace.margin, 0, CnSpace.margin, CnSpace.sm),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    CnButton.dark(
+                      label: 'View listing',
+                      onPressed: () => context.push('/listings/$id'),
+                    ),
+                    const SizedBox(height: 10),
+                    CnButton.filled(
+                      label: 'Add another surplus listing',
+                      background: CnColors.surfaceContainerLow,
+                      foreground: CnColors.primary,
+                      border: CnColors.outlineVariant,
+                      shadow: const [],
+                      onPressed: () {
+                        ref.read(listingDraftProvider.notifier).reset();
+                        startNewListing(context, ref);
+                      },
+                    ),
+                    const SizedBox(height: 2),
+                    CnInlineLink(
+                      label: 'Back to dashboard',
+                      style: CnText.bodySemibold.copyWith(decoration: TextDecoration.underline),
+                      onTap: () => context.go('/business/dashboard'),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
