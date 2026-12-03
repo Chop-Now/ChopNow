@@ -68,7 +68,7 @@ void main() {
     testWidgets('offline: Try again calls back', (t) async {
       var n = 0;
       await open(t, OfflineScreen(onRetry: () => n++));
-      expect(find.text('YOU ARE OFFLINE'), findsOneWidget);
+      expect(find.text('YOU ARE\nOFFLINE.'), findsOneWidget);
       expect(find.text('Check your connection and try again.'), findsOneWidget);
       expect(find.text('Saved items are still available to view.'), findsOneWidget);
       await tapIt(t, find.text('Try again'));
@@ -89,7 +89,7 @@ void main() {
 
     testWidgets('not found goes home', (t) async {
       await open(t, const NotFoundRoute());
-      expect(find.text('WE COULD NOT FIND THAT PAGE'), findsOneWidget);
+      expect(find.text('WE COULD NOT\nFIND THAT PAGE.'), findsOneWidget);
       await tapIt(t, find.text('Back to home'));
       expect(_nav.last, '/home');
       await closeOrderSocket(t);
@@ -97,7 +97,7 @@ void main() {
 
     testWidgets('something went wrong: Try again leaves, Contact support opens contact', (t) async {
       await open(t, const SomethingWentWrongRoute());
-      expect(find.text('SOMETHING WENT WRONG'), findsOneWidget);
+      expect(find.text('SOMETHING\nWENT WRONG.'), findsOneWidget);
       expect(find.text('Please try again in a moment.'), findsOneWidget);
       await tapIt(t, find.text('Contact support'));
       expect(_nav.last, '/contact');
@@ -114,7 +114,7 @@ void main() {
     testWidgets('maintenance: Check again calls back', (t) async {
       var n = 0;
       await open(t, MaintenanceScreen(onCheck: () => n++));
-      expect(find.text('WE ARE MAKING CHOPNOW BETTER'), findsOneWidget);
+      expect(find.text('WE ARE MAKING\nCHOPNOW BETTER.'), findsOneWidget);
       expect(find.text('We will be back shortly.'), findsOneWidget);
       await tapIt(t, find.text('Check again'));
       expect(n, 1);
@@ -124,7 +124,7 @@ void main() {
     testWidgets('update: Update now calls back', (t) async {
       var n = 0;
       await open(t, UpdateRequiredScreen(onUpdate: () => n++));
-      expect(find.text('UPDATE CHOPNOW'), findsOneWidget);
+      expect(find.text('UPDATE\nCHOPNOW.'), findsOneWidget);
       expect(find.text('A new version is needed to keep ordering.'), findsOneWidget);
       await tapIt(t, find.text('Update now'));
       expect(n, 1);
@@ -162,18 +162,18 @@ void main() {
     testWidgets('a healthy platform shows the app and nothing else', (t) async {
       await gate(t);
       expect(find.text('the app'), findsOneWidget);
-      expect(find.text('YOU ARE OFFLINE'), findsNothing);
+      expect(find.text('YOU ARE\nOFFLINE.'), findsNothing);
       await closeOrderSocket(t);
     });
 
     testWidgets('maintenance covers the app; Check again lifts it when the server is back', (t) async {
       reply = (maintenance: true, minimumVersion: null);
       await gate(t);
-      expect(find.text('WE ARE MAKING CHOPNOW BETTER'), findsOneWidget);
+      expect(find.text('WE ARE MAKING\nCHOPNOW BETTER.'), findsOneWidget);
       reply = (maintenance: false, minimumVersion: null);
       await tapIt(t, find.text('Check again'));
       await t.pump(const Duration(seconds: 1));
-      expect(find.text('WE ARE MAKING CHOPNOW BETTER'), findsNothing);
+      expect(find.text('WE ARE MAKING\nCHOPNOW BETTER.'), findsNothing);
       expect(find.text('the app'), findsOneWidget);
       await closeOrderSocket(t);
     });
@@ -181,7 +181,7 @@ void main() {
     testWidgets('an app that is too old asks for an update and cannot be dismissed', (t) async {
       reply = (maintenance: false, minimumVersion: '2.0.0');
       await gate(t);
-      expect(find.text('UPDATE CHOPNOW'), findsOneWidget);
+      expect(find.text('UPDATE\nCHOPNOW.'), findsOneWidget);
       await closeOrderSocket(t);
     });
 
@@ -190,12 +190,12 @@ void main() {
       probe.isOnline = false;
       probe.c.add(false);
       await settle(t);
-      expect(find.text('YOU ARE OFFLINE'), findsOneWidget);
+      expect(find.text('YOU ARE\nOFFLINE.'), findsOneWidget);
       probe.isOnline = true;
       probe.c.add(true);
       await settle(t);
       await t.pump(const Duration(seconds: 1));
-      expect(find.text('YOU ARE OFFLINE'), findsNothing);
+      expect(find.text('YOU ARE\nOFFLINE.'), findsNothing);
       expect(c.read(systemProvider).kind, SystemKind.none);
       await closeOrderSocket(t);
     });
@@ -207,7 +207,7 @@ void main() {
       await settle(t);
       await tapIt(t, find.text('Try again'));
       await t.pump(const Duration(seconds: 1));
-      expect(find.text('YOU ARE OFFLINE'), findsOneWidget);
+      expect(find.text('YOU ARE\nOFFLINE.'), findsOneWidget);
       await closeOrderSocket(t);
     });
   });
@@ -216,7 +216,7 @@ void main() {
     testWidgets('says so, and Log in clears the notice and opens login', (t) async {
       final c = await open(t, const SessionExpiredRoute());
       c.read(sessionExpiredProvider.notifier).state = true;
-      expect(find.text('PLEASE LOG IN AGAIN'), findsOneWidget);
+      expect(find.text('PLEASE LOG\nIN AGAIN.'), findsOneWidget);
       expect(find.text('For your security you were signed out.'), findsOneWidget);
       await tapIt(t, find.text('Log in'));
       expect(c.read(sessionExpiredProvider), isFalse);
@@ -246,7 +246,7 @@ void main() {
 
     testWidgets('the first-run screen explains, and Allow asks the phone once', (t) async {
       await open(t, const LocationAllowRoute(), overrides: loc());
-      expect(find.text('FIND SURPLUS FOOD NEAR YOU'), findsOneWidget);
+      expect(find.text('FIND SURPLUS FOOD\nNEAR YOU.'), findsOneWidget);
       expect(find.text('ChopNow uses your location to show nearby vendors and for delivery.'), findsOneWidget);
       expect(requests, 0, reason: 'nothing is asked until the person agrees');
       await tapIt(t, find.text('Allow location'));
@@ -274,7 +274,7 @@ void main() {
 
     testWidgets('a typed address is found, saved, and used instead of GPS', (t) async {
       final c = await open(t, const LocationOffRoute(), overrides: loc(geocoder: (q) async => ManualLocation(lat: -1.95, lng: 30.1, label: q)));
-      expect(find.text('LOCATION IS OFF'), findsOneWidget);
+      expect(find.text('LOCATION IS OFF.'), findsOneWidget);
       await t.enterText(find.byType(TextField), 'Kimironko');
       await settle(t);
       await tapIt(t, find.text('Use this address'));
@@ -380,7 +380,7 @@ void main() {
 
     testWidgets('Turn on notifications asks the phone, then marks it done', (t) async {
       await open(t, const NotificationPrimerRoute(), overrides: notif());
-      expect(find.text('STAY IN THE LOOP'), findsOneWidget);
+      expect(find.text('STAY IN\nTHE LOOP.'), findsOneWidget);
       expect(find.text('Get updates on your orders and pickups.'), findsOneWidget);
       expect(asked, 0);
       await tapIt(t, find.text('Turn on notifications'));
