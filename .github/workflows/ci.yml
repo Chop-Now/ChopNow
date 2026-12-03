@@ -49,7 +49,12 @@ jobs:
         working-directory: Backend
     env:
       NODE_ENV: test
-      MONGO_URI: mongodb://localhost:27017/chopnow-test?directConnection=true
+      # tests/setup.js ignores MONGO_URI on purpose (a developer's .env could hold a real
+      # database) and reads MONGO_URI_TEST, so that is the variable that must carry the
+      # connection string. Before this, directConnection never reached the driver: it fell
+      # back to replica-set discovery against "localhost" and every suite hung until Jest's
+      # 30 s hook timeout. 127.0.0.1 also avoids localhost resolving to ::1 first.
+      MONGO_URI_TEST: mongodb://127.0.0.1:27017/chopnow-test?directConnection=true
       JWT_SECRET: test-jwt-secret-for-ci-only-not-production
     steps:
       - uses: actions/checkout@v7

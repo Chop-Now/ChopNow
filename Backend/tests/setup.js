@@ -69,7 +69,8 @@ beforeAll(async () => {
   if (mongoose.connection.readyState !== 0) {
     await mongoose.disconnect();
   }
-  await mongoose.connect(uri);
+  // Fail fast with a clear error instead of hanging until the hook times out.
+  await mongoose.connect(uri, { serverSelectionTimeoutMS: 10000 });
 });
 
 // ── Clear every collection before each test for isolation ──
