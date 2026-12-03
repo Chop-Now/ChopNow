@@ -31,6 +31,8 @@ class CnHeaderPanel extends StatelessWidget {
     this.tone = CnHeaderTone.moringa,
     this.rings = true,
     this.bottomPadding = 24,
+    this.logoSize = 23,
+    this.topPadding,
   });
 
   /// Shows the white round back button when set.
@@ -50,6 +52,12 @@ class CnHeaderPanel extends StatelessWidget {
   final CnHeaderTone tone;
   final bool rings;
   final double bottomPadding;
+
+  /// Font size of the logo lockup.
+  final double logoSize;
+
+  /// Top padding when the phone has no notch (default 22).
+  final double? topPadding;
 
   /// System-bar style for the screen this panel heads.
   static SystemUiOverlayStyle overlay(CnHeaderTone tone) =>
@@ -73,7 +81,7 @@ class CnHeaderPanel extends StatelessWidget {
         ? FittedBox(
             fit: BoxFit.scaleDown,
             child: CnLogoLockup(
-              fontSize: 23,
+              fontSize: logoSize,
               markColor:
                   yellow ? CnColors.primaryContainer : CnColors.sunnyYellow,
               textColor: yellow ? CnColors.primaryContainer : Colors.white,
@@ -103,7 +111,7 @@ class CnHeaderPanel extends StatelessWidget {
           Padding(
             padding: EdgeInsets.fromLTRB(
               22,
-              insetTop + (insetTop > 0 ? 8 : 22),
+              insetTop + (insetTop > 0 ? 8 : (topPadding ?? 22)),
               22,
               bottomPadding,
             ),

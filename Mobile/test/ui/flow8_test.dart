@@ -19,6 +19,7 @@ import 'package:chopnow/features/profile/settings_screen.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:chopnow/ui/widgets/cn_switch.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -345,9 +346,6 @@ void main() {
       expect(find.text('AMA K'), findsOneWidget);
       expect(find.text('a@b.rw'), findsOneWidget);
       expect(find.text('AK'), findsOneWidget);
-      expect(find.text('4 items'), findsOneWidget);
-      expect(find.text('24 meals'), findsOneWidget);
-      expect(find.text('3 new'), findsOneWidget);
       for (final s in [
         'Profile details',
         'Password & Security',
@@ -356,14 +354,16 @@ void main() {
         'Contact us',
         'Terms of Service',
         'Privacy Policy',
+        'Settings',
         'Log out',
-        'Sell Surplus on ChopNow',
+        'SELL SURPLUS ON CHOPNOW',
+        'Register as a Vendor',
       ]) {
         expect(find.text(s), findsOneWidget, reason: s);
       }
       // The rider app is not in this build, so there is no rider invitation.
-      expect(find.text('Become a ChopNow rider'), findsNothing);
-      expect(find.textContaining('ChopNow Rwanda v1.0.0'), findsOneWidget);
+      expect(find.text('BECOME A CHOPNOW RIDER'), findsNothing);
+      expect(find.text('CHOPNOW · VERSION 1.0.0'), findsOneWidget);
       await closeOrderSocket(t);
     });
 
@@ -380,6 +380,7 @@ void main() {
         'Contact us': '/contact',
         'Terms of Service': '/legal/terms',
         'Privacy Policy': '/legal/privacy',
+        'Settings': '/profile/settings',
         'Register as a Vendor': '/sell',
       };
       for (final e in routes.entries) {
@@ -394,8 +395,8 @@ void main() {
       AppFeatures.setRiderApp(true);
       addTearDown(() => AppFeatures.setRiderApp(false));
       await openProfile(t);
-      expect(find.text('Become a ChopNow rider'), findsOneWidget);
-      await tapIt(t, find.text('Become a rider'));
+      expect(find.text('BECOME A CHOPNOW RIDER'), findsOneWidget);
+      await tapIt(t, find.text('BECOME A CHOPNOW RIDER'));
       expect(_nav.last, '/become-rider');
       await closeOrderSocket(t);
     });
@@ -576,9 +577,9 @@ void main() {
 
     testWidgets('a notification switch is remembered', (t) async {
       await openSettings(t);
-      await t.ensureVisible(find.byType(Switch).last);
+      await t.ensureVisible(find.byType(CnSwitch).last);
       await t.pump();
-      await t.tap(find.byType(Switch).last);
+      await t.tap(find.byType(CnSwitch).last);
       await settle(t);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getKeys().any((k) => k.contains('promo')), isTrue);

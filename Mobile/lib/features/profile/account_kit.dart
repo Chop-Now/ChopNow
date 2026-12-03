@@ -248,6 +248,142 @@ class RowDivider extends StatelessWidget {
       );
 }
 
+/// The white hairline card of the profile and settings frames: a sand outline
+/// and a thin sand shadow along the bottom edge.
+class HairlineCard extends StatelessWidget {
+  const HairlineCard({
+    super.key,
+    required this.child,
+    this.borderColor = CnColors.outlineVariant,
+    this.color = Colors.white,
+  });
+
+  final Widget child;
+  final Color borderColor;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(CnRadius.xl),
+          border: Border.all(color: borderColor),
+          boxShadow: [
+            BoxShadow(color: borderColor, offset: const Offset(0, 2))
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(CnRadius.xl - 1),
+          child: child,
+        ),
+      );
+}
+
+/// Rows inside a [HairlineCard], with a hairline between each.
+class HairlineRows extends StatelessWidget {
+  const HairlineRows({super.key, required this.rows});
+
+  final List<Widget> rows;
+
+  @override
+  Widget build(BuildContext context) => HairlineCard(
+        child: Column(
+          children: [
+            for (var i = 0; i < rows.length; i++) ...[
+              if (i > 0) Container(height: 1, color: CnColors.outlineVariant),
+              rows[i],
+            ],
+          ],
+        ),
+      );
+}
+
+/// One row of the profile frame: a plain outline icon, a green label, an
+/// optional grey note and a chevron.
+class HairlineRow extends StatelessWidget {
+  const HairlineRow({
+    super.key,
+    required this.icon,
+    required this.label,
+    this.note,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final String? note;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: note == null ? label : '$label, $note',
+        excludeSemantics: true,
+        onTap: onTap,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 50),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              child: Row(
+                children: [
+                  Icon(icon, size: 24, color: CnColors.primaryContainer),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(label,
+                        style: CnText.bodySemibold
+                            .copyWith(color: CnColors.primaryContainer)),
+                  ),
+                  if (note != null) ...[
+                    const SizedBox(width: 8),
+                    Flexible(
+                      flex: 0,
+                      child: Text(note!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: CnText.bodyMd
+                              .copyWith(color: CnColors.onSurfaceVariant)),
+                    ),
+                  ],
+                  const SizedBox(width: 6),
+                  const Icon(Symbols.chevron_right,
+                      size: 22, color: CnColors.onSurfaceVariant),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+/// The small spaced mono caption above a group ("ACCOUNT & FEATURES").
+class MonoSectionLabel extends StatelessWidget {
+  const MonoSectionLabel(this.text, {super.key, this.color});
+
+  final String text;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Semantics(
+          header: true,
+          child: Text(
+            text.toUpperCase(),
+            style: CnText.monoCustom(
+              size: 11,
+              line: 16,
+              tracking: 0.24,
+              color: color ?? CnColors.onSurfaceVariant,
+            ),
+          ),
+        ),
+      );
+}
+
 /// The app's name for a person: first and last name, or a fallback.
 String displayName(String? first, String? last, {String fallback = 'You'}) {
   final n = '${first ?? ''} ${last ?? ''}'.trim();

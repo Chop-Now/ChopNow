@@ -8,6 +8,8 @@ import '../../core/providers/auth_provider.dart';
 import '../../core/services/biometric_service.dart';
 import '../../core/services/local_storage_service.dart';
 import '../../ui/cn_tokens.dart';
+import '../../ui/widgets/cn_button.dart';
+import '../../ui/widgets/cn_switch.dart';
 import 'account_kit.dart';
 import 'delete_account_dialog.dart';
 
@@ -96,79 +98,69 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       backgroundColor: CnColors.surface,
       body: Column(
         children: [
-          const AccountTopBar(title: 'Account Settings'),
+          const AccountTopBar(title: 'Account settings'),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(
-                  CnSpace.margin, CnSpace.md, CnSpace.margin, CnSpace.xl),
+                  CnSpace.margin, 14, CnSpace.margin, CnSpace.xl),
               children: [
-                Text('ACCOUNT SETTINGS',
-                    style: CnText.displayMd.copyWith(color: CnColors.primary)),
-                const SizedBox(height: 2),
-                Text('Manage your security and Kigali rescue profile',
-                    style: CnText.bodyMd
-                        .copyWith(color: CnColors.onSurfaceVariant)),
-                const AccountSectionLabel('Security'),
-                AccountCard(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: CnSpace.md, vertical: 4),
+                Semantics(
+                  header: true,
+                  child: Text('SETTINGS',
+                      style: CnText.antonCustom(
+                          size: 56, line: 60, color: CnColors.primary)),
+                ),
+                const SizedBox(height: 14),
+                const MonoSectionLabel('Security'),
+                HairlineCard(
                   child: Column(
                     children: [
-                      SettingsRow(
-                        icon: Symbols.lock_reset,
-                        label: 'Change Password',
-                        onTap: () => context.push('/profile/password'),
-                      ),
                       if (_bioAvailable) ...[
-                        const RowDivider(),
                         _SwitchRow(
-                          icon: Symbols.fingerprint,
-                          label: 'Quick sign-in ($_bioLabel)',
-                          subtitle: 'Use $_bioLabel to log in faster',
+                          label: _bioLabel,
+                          subtitle:
+                              'Verify your identity to enable quick sign-in',
                           value: _bioEnabled,
                           onChanged: _toggleBiometric,
                         ),
+                        Container(height: 1, color: CnColors.outlineVariant),
                       ],
+                      HairlineRow(
+                        icon: Symbols.lock,
+                        label: 'Change Password',
+                        onTap: () => context.push('/profile/password'),
+                      ),
                     ],
                   ),
                 ),
-                const AccountSectionLabel('Notifications'),
-                AccountCard(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: CnSpace.md, vertical: 4),
+                const SizedBox(height: 26),
+                const MonoSectionLabel('Notifications'),
+                HairlineCard(
                   child: Column(
                     children: [
                       _SwitchRow(
-                        icon: Symbols.notifications_active,
                         label: 'Push notifications',
-                        subtitle: 'Order updates, deals and reminders',
                         value: _push,
                         onChanged: (v) => _toggle(
                             'push', v, (x) => setState(() => _push = x)),
                       ),
-                      const RowDivider(),
+                      Container(height: 1, color: CnColors.outlineVariant),
                       _SwitchRow(
-                        icon: Symbols.mail,
                         label: 'Email notifications',
-                        subtitle: 'Receipts and offers',
                         value: _email,
                         onChanged: (v) => _toggle(
                             'email', v, (x) => setState(() => _email = x)),
                       ),
-                      const RowDivider(),
+                      Container(height: 1, color: CnColors.outlineVariant),
                       _SwitchRow(
-                        icon: Symbols.receipt_long,
                         label: 'Order status updates',
-                        subtitle: 'Be told when your order changes',
                         value: _orders,
                         onChanged: (v) => _toggle(
                             'orders', v, (x) => setState(() => _orders = x)),
                       ),
-                      const RowDivider(),
+                      Container(height: 1, color: CnColors.outlineVariant),
                       _SwitchRow(
-                        icon: Symbols.local_offer,
                         label: 'Promotional alerts',
-                        subtitle: 'Flash deals and discounts',
                         value: _promo,
                         onChanged: (v) => _toggle(
                             'promo', v, (x) => setState(() => _promo = x)),
@@ -177,84 +169,33 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                 ),
                 if (user?.isBusinessOwner == true) ...[
-                  const AccountSectionLabel('Business'),
-                  AccountCard(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: CnSpace.md, vertical: 4),
-                    child: Column(
-                      children: [
-                        SettingsRow(
-                          icon: Symbols.storefront,
-                          label: 'My businesses',
-                          onTap: () => context.go('/business/dashboard'),
-                        ),
-                        const RowDivider(),
-                        SettingsRow(
-                          icon: Symbols.payments,
-                          label: 'Payouts & earnings',
-                          onTap: () => context.push('/business/payouts'),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-                const AccountSectionLabel('Danger zone'),
-                AccountCard(
-                  color: CnColors.errorContainer.withValues(alpha: 0.45),
-                  shadow: const [],
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Icon(Symbols.warning,
-                              size: 24, color: CnColors.error),
-                          const SizedBox(width: CnSpace.md - 4),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text('Delete account',
-                                    style: CnText.titleSm.copyWith(
-                                        color: CnColors.onErrorContainer)),
-                                const SizedBox(height: 2),
-                                Text(
-                                  'Permanently delete your ChopNow account and data',
-                                  style: CnText.bodyMd.copyWith(
-                                      color: CnColors.onErrorContainer),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
+                  const SizedBox(height: 26),
+                  const MonoSectionLabel('Business (vendors)'),
+                  HairlineRows(
+                    rows: [
+                      HairlineRow(
+                        icon: Symbols.storefront,
+                        label: 'My businesses',
+                        onTap: () => context.go('/business/dashboard'),
                       ),
-                      const SizedBox(height: CnSpace.md - 4),
-                      Semantics(
-                        button: true,
-                        label: 'Delete account',
-                        excludeSemantics: true,
-                        onTap: () => showDeleteAccountDialog(context),
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () => showDeleteAccountDialog(context),
-                          child: Container(
-                            height: 48,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              borderRadius:
-                                  BorderRadius.circular(CnRadius.full),
-                              border:
-                                  Border.all(color: CnColors.error, width: 1.5),
-                            ),
-                            child: Text('Delete account',
-                                style: CnText.labelLg
-                                    .copyWith(color: CnColors.error)),
-                          ),
-                        ),
+                      HairlineRow(
+                        icon: Symbols.wallet,
+                        label: 'Payouts & earnings',
+                        onTap: () => context.push('/business/payouts'),
                       ),
                     ],
                   ),
+                ],
+                const SizedBox(height: 26),
+                const MonoSectionLabel('Danger zone',
+                    color: CnColors.tertiaryContainer),
+                CnButton.outlined(
+                  label: 'Delete account',
+                  color: CnColors.tertiaryContainer,
+                  textStyle: CnText.bodySemibold.copyWith(
+                      color: CnColors.tertiaryContainer,
+                      fontWeight: FontWeight.w700),
+                  onPressed: () => showDeleteAccountDialog(context),
                 ),
               ],
             ),
@@ -265,19 +206,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 }
 
-/// A row with a switch on the right.
+/// A row of the settings frame: a bold label, an optional grey line under it,
+/// and the design's switch on the right.
 class _SwitchRow extends StatelessWidget {
   const _SwitchRow({
-    required this.icon,
     required this.label,
-    required this.subtitle,
+    this.subtitle,
     required this.value,
     required this.onChanged,
   });
 
-  final IconData icon;
   final String label;
-  final String subtitle;
+  final String? subtitle;
   final bool value;
   final ValueChanged<bool> onChanged;
 
@@ -285,41 +225,30 @@ class _SwitchRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return MergeSemantics(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 60),
+        constraints: const BoxConstraints(minHeight: 56),
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
           child: Row(
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: const BoxDecoration(
-                  color: CnColors.primaryFixed,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, size: 20, color: CnColors.primaryContainer),
-              ),
-              const SizedBox(width: CnSpace.md - 4),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(label,
                         style: CnText.bodySemibold
-                            .copyWith(color: CnColors.primary)),
-                    Text(subtitle,
-                        style: CnText.labelMd.copyWith(
-                            color: CnColors.onSurfaceVariant,
-                            fontWeight: FontWeight.w400)),
+                            .copyWith(color: CnColors.primaryContainer)),
+                    if (subtitle != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(subtitle!,
+                            style: CnText.bodyMd
+                                .copyWith(color: CnColors.onSurfaceVariant)),
+                      ),
                   ],
                 ),
               ),
-              Switch.adaptive(
-                value: value,
-                onChanged: onChanged,
-                activeThumbColor: CnColors.primaryContainer,
-                activeTrackColor: CnColors.primaryFixed,
-              ),
+              const SizedBox(width: 8),
+              CnSwitch(value: value, onChanged: onChanged),
             ],
           ),
         ),

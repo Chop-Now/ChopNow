@@ -6,9 +6,6 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/models/user_model.dart';
 import '../../core/providers/auth_provider.dart';
-import '../../core/providers/favorites_provider.dart';
-import '../../core/providers/impact_provider.dart';
-import '../../core/providers/notifications_provider.dart';
 import '../../core/utils/constants.dart';
 import '../../ui/cn_tokens.dart';
 import '../../ui/widgets/cn_button.dart';
@@ -29,9 +26,6 @@ class ProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authProvider);
     final user = auth is AuthAuthenticated ? auth.user : null;
-    final favourites = ref.watch(favoritesProvider).valueOrNull?.length;
-    final meals = ref.watch(impactProvider).valueOrNull?.meals;
-    final unread = ref.watch(unreadCountProvider).valueOrNull ?? 0;
     final isVendor = user?.roles.contains('business_owner') ?? false;
 
     return Scaffold(
@@ -42,173 +36,124 @@ class ProfileScreen extends ConsumerWidget {
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(
-                  CnSpace.margin - 4, 0, CnSpace.margin - 4, CnSpace.xl),
+                  CnSpace.margin - 2, 22, CnSpace.margin - 2, CnSpace.xl),
               children: [
-                const AccountSectionLabel('Account & features'),
-                AccountCard(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: CnSpace.md, vertical: 4),
-                  child: Column(
-                    children: [
-                      SettingsRow(
-                        icon: Symbols.person,
-                        label: 'Profile details',
-                        hint: 'Edit',
-                        hintColor: Colors.transparent,
-                        hintTextColor: CnColors.onSurfaceVariant,
-                        onTap: () => context.push('/profile/edit'),
+                const MonoSectionLabel('Account & features'),
+                HairlineRows(
+                  rows: [
+                    HairlineRow(
+                      icon: Symbols.person,
+                      label: 'Profile details',
+                      onTap: () => context.push('/profile/edit'),
+                    ),
+                    HairlineRow(
+                      icon: Symbols.lock,
+                      label: 'Password & Security',
+                      onTap: () => context.push('/profile/settings'),
+                    ),
+                    HairlineRow(
+                      icon: Symbols.location_on,
+                      label: 'My addresses',
+                      onTap: () => context.push('/profile/addresses'),
+                    ),
+                    HairlineRow(
+                      icon: Symbols.favorite,
+                      label: 'Favourites',
+                      onTap: () => context.push('/profile/favorites'),
+                    ),
+                    HairlineRow(
+                      icon: Symbols.eco,
+                      label: 'My Impact',
+                      onTap: () => context.push('/impact'),
+                    ),
+                    HairlineRow(
+                      icon: Symbols.notifications,
+                      label: 'Notifications',
+                      onTap: () => context.push('/notifications'),
+                    ),
+                    if (user != null && _switchable(user).length > 1)
+                      HairlineRow(
+                        icon: Symbols.trending_up,
+                        label: 'Switch role',
+                        onTap: () => _showRoleSwitcher(context, ref, user),
                       ),
-                      const RowDivider(),
-                      SettingsRow(
-                        icon: Symbols.lock,
-                        label: 'Password & Security',
-                        onTap: () => context.push('/profile/settings'),
-                      ),
-                      const RowDivider(),
-                      SettingsRow(
-                        icon: Symbols.location_on,
-                        label: 'My addresses',
-                        onTap: () => context.push('/profile/addresses'),
-                      ),
-                      const RowDivider(),
-                      SettingsRow(
-                        icon: Symbols.favorite,
-                        label: 'Favourites',
-                        iconBackground: CnColors.tertiaryFixed,
-                        iconColor: CnColors.onTertiaryContainer,
-                        hint: favourites == null
-                            ? null
-                            : '$favourites ${favourites == 1 ? 'item' : 'items'}',
-                        hintColor: CnColors.surfaceContainer,
-                        hintTextColor: CnColors.onSurfaceVariant,
-                        onTap: () => context.push('/profile/favorites'),
-                      ),
-                      const RowDivider(),
-                      SettingsRow(
-                        icon: Symbols.compost,
-                        label: 'My Impact',
-                        hint: (meals == null || meals == 0)
-                            ? null
-                            : '$meals ${meals == 1 ? 'meal' : 'meals'}',
-                        hintColor: CnColors.primaryFixed,
-                        hintTextColor: CnColors.onPrimaryFixedVariant,
-                        onTap: () => context.push('/impact'),
-                      ),
-                      const RowDivider(),
-                      SettingsRow(
-                        icon: Symbols.notifications,
-                        label: 'Notifications',
-                        iconBackground: CnColors.secondaryFixed,
-                        iconColor: CnColors.secondary,
-                        hint: unread > 0 ? '$unread new' : null,
-                        onTap: () => context.push('/notifications'),
-                      ),
-                      if (user != null && _switchable(user).length > 1) ...[
-                        const RowDivider(),
-                        SettingsRow(
-                          icon: Symbols.swap_horiz,
-                          label: 'Switch role',
-                          onTap: () => _showRoleSwitcher(context, ref, user),
-                        ),
-                      ],
-                    ],
-                  ),
+                  ],
                 ),
                 if (AppFeatures.riderApp && user != null && !user.isRider) ...[
-                  const SizedBox(height: CnSpace.md),
+                  const SizedBox(height: 18),
                   _PromoCard(
-                    dark: true,
+                    dark: false,
                     icon: Symbols.electric_bike,
                     eyebrow: 'Earn with ChopNow',
                     title: 'Become a ChopNow rider',
-                    body: 'Earn by delivering orders around Kigali.',
-                    action: 'Become a rider',
-                    actionIcon: Symbols.arrow_forward,
                     onTap: () => context.push('/become-rider'),
                   ),
                 ],
                 if (!isVendor) ...[
-                  const SizedBox(height: CnSpace.md),
+                  const SizedBox(height: 18),
                   _PromoCard(
-                    dark: false,
+                    dark: true,
                     icon: Symbols.storefront,
                     eyebrow: 'Partner with us',
                     title: 'Sell Surplus on ChopNow',
-                    body: 'Join Kigali bakeries, restaurants and supermarkets '
-                        'turning surplus into revenue.',
-                    action: 'Register as a Vendor',
-                    actionIcon: Symbols.add_business,
+                    body: 'Register as a Vendor',
                     onTap: () => context.push('/sell'),
                   ),
                 ],
-                const AccountSectionLabel('Support & legal'),
-                AccountCard(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: CnSpace.md, vertical: 4),
-                  child: Column(
-                    children: [
-                      SettingsRow(
-                        icon: Symbols.help_center,
-                        label: 'Help & FAQ',
-                        iconBackground: CnColors.surfaceContainerHigh,
-                        onTap: () => context.push('/help'),
-                      ),
-                      const RowDivider(),
-                      SettingsRow(
-                        icon: Symbols.support_agent,
-                        label: 'Contact us',
-                        iconBackground: CnColors.surfaceContainerHigh,
-                        hint: 'Write to us',
-                        hintColor: Colors.transparent,
-                        hintTextColor: CnColors.onSurfaceVariant,
-                        onTap: () => context.push('/contact'),
-                      ),
-                      const RowDivider(),
-                      SettingsRow(
-                        icon: Symbols.description,
-                        label: 'Terms of Service',
-                        iconBackground: CnColors.surfaceContainerHigh,
-                        onTap: () => context.push('/legal/terms'),
-                      ),
-                      const RowDivider(),
-                      SettingsRow(
-                        icon: Symbols.verified_user,
-                        label: 'Privacy Policy',
-                        iconBackground: CnColors.surfaceContainerHigh,
-                        onTap: () => context.push('/legal/privacy'),
-                      ),
-                    ],
-                  ),
+                const SizedBox(height: 24),
+                const MonoSectionLabel('Help'),
+                HairlineRows(
+                  rows: [
+                    HairlineRow(
+                      icon: Symbols.help,
+                      label: 'Help & FAQ',
+                      onTap: () => context.push('/help'),
+                    ),
+                    HairlineRow(
+                      icon: Symbols.mail,
+                      label: 'Contact us',
+                      note: 'Write to us',
+                      onTap: () => context.push('/contact'),
+                    ),
+                    HairlineRow(
+                      icon: Symbols.shield,
+                      label: 'Terms of Service',
+                      onTap: () => context.push('/legal/terms'),
+                    ),
+                    HairlineRow(
+                      icon: Symbols.verified_user,
+                      label: 'Privacy Policy',
+                      onTap: () => context.push('/legal/privacy'),
+                    ),
+                    HairlineRow(
+                      icon: Symbols.settings,
+                      label: 'Settings',
+                      onTap: () => context.push('/profile/settings'),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: CnSpace.md),
-                AccountCard(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: CnSpace.md, vertical: 4),
-                  child: SettingsRow(
-                    icon: Symbols.logout,
-                    label: 'Log out',
-                    subtitle: 'Stay signed in to catch breakfast drops',
-                    iconBackground: CnColors.errorContainer,
-                    iconColor: CnColors.onErrorContainer,
-                    labelColor: CnColors.onErrorContainer,
-                    onTap: () => _confirmLogout(context, ref),
-                  ),
+                const SizedBox(height: 18),
+                CnButton.outlined(
+                  label: 'Log out',
+                  leading: Symbols.logout,
+                  color: CnColors.tertiaryContainer,
+                  borderColor: CnColors.outlineVariant,
+                  textStyle: CnText.bodySemibold.copyWith(
+                      color: CnColors.tertiaryContainer,
+                      fontWeight: FontWeight.w700),
+                  onPressed: () => _confirmLogout(context, ref),
                 ),
-                const SizedBox(height: CnSpace.lg),
+                const SizedBox(height: 22),
                 Center(
                   child: Text(
-                    'ChopNow Rwanda v${AppConstants.appVersion}',
-                    style: CnText.labelMd.copyWith(
-                        color: CnColors.onSurfaceVariant,
-                        fontWeight: FontWeight.w500),
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Center(
-                  child: Text(
-                    'Good Food, Not Waste',
-                    style: CnText.labelSm.copyWith(
-                        color: CnColors.outline, fontWeight: FontWeight.w500),
+                    'CHOPNOW · VERSION ${AppConstants.appVersion}',
+                    textAlign: TextAlign.center,
+                    style: CnText.monoCustom(
+                      size: 11,
+                      line: 16,
+                      tracking: 0.24,
+                      color: CnColors.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ],
@@ -289,6 +234,8 @@ class _ProfileHeader extends StatelessWidget {
     return CnHeaderPanel(
       logoLeading: true,
       rings: false,
+      logoSize: 21,
+      topPadding: 16,
       trailing: [
         CnHeaderCircle(
           icon: Symbols.settings,
@@ -309,11 +256,11 @@ class _ProfileHeader extends StatelessWidget {
                     ProfileAvatar(
                       initials: initialsOf(u.firstName, u.lastName),
                       url: u.avatar,
-                      size: 76,
+                      size: 68,
                       background: CnColors.secondaryContainer,
                       foreground: CnColors.primaryContainer,
                     ),
-                    const SizedBox(width: 16),
+                    const SizedBox(width: 14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -353,7 +300,7 @@ class _ProfileHeader extends StatelessWidget {
                               _role(u.activeRole),
                               style: CnText.custom(
                                 size: 13,
-                                line: 16,
+                                line: 18,
                                 weight: FontWeight.w700,
                                 color: CnColors.primaryContainer,
                               ),
@@ -364,11 +311,13 @@ class _ProfileHeader extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 17),
                 CnButton.filled(
                   label: 'Edit profile',
+                  height: 44,
                   background: CnColors.surfaceContainerLow,
                   foreground: CnColors.primaryContainer,
+                  border: CnColors.outlineVariant,
                   shadow: const [],
                   textStyle:
                       CnText.labelLg.copyWith(fontWeight: FontWeight.w700),
@@ -380,16 +329,14 @@ class _ProfileHeader extends StatelessWidget {
   }
 }
 
-/// The rider and vendor invitation cards.
+/// The yellow rider and dark vendor invitation bars.
 class _PromoCard extends StatelessWidget {
   const _PromoCard({
     required this.dark,
     required this.icon,
     required this.eyebrow,
     required this.title,
-    required this.body,
-    required this.action,
-    required this.actionIcon,
+    this.body,
     required this.onTap,
   });
 
@@ -397,93 +344,67 @@ class _PromoCard extends StatelessWidget {
   final IconData icon;
   final String eyebrow;
   final String title;
-  final String body;
-  final String action;
-  final IconData actionIcon;
+  final String? body;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final fg = dark ? CnColors.onPrimary : CnColors.primary;
-    final muted =
-        dark ? CnColors.onPrimaryContainer : CnColors.onSurfaceVariant;
-    return AccountCard(
-      color: dark
-          ? CnColors.forest
-          : CnColors.secondaryFixed.withValues(alpha: 0.55),
-      padding: const EdgeInsets.all(CnSpace.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    final bg = dark ? CnColors.forest : CnColors.secondaryContainer;
+    final ink = dark ? CnColors.inverseOnSurface : CnColors.primaryContainer;
+    final accent = dark ? CnColors.sunnyYellow : CnColors.primaryContainer;
+    return Semantics(
+      button: true,
+      label: body == null ? '$eyebrow, $title' : '$eyebrow, $title, $body',
+      excludeSemantics: true,
+      onTap: onTap,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          constraints: const BoxConstraints(minHeight: 76),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(CnRadius.xl),
+          ),
+          child: Row(
             children: [
               Container(
-                width: 40,
-                height: 40,
+                width: 46,
+                height: 46,
                 decoration: BoxDecoration(
-                  color: dark
-                      ? CnColors.onPrimary.withValues(alpha: 0.12)
-                      : CnColors.secondaryContainer,
+                  color: dark ? CnColors.sunnyYellow : CnColors.forest,
                   shape: BoxShape.circle,
                 ),
                 child: Icon(icon,
-                    size: 22,
-                    color: dark ? CnColors.sunnyYellow : CnColors.primary),
+                    size: 24,
+                    color: dark
+                        ? CnColors.primaryContainer
+                        : CnColors.sunnyYellow),
               ),
-              const SizedBox(width: CnSpace.md - 4),
+              const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(eyebrow.toUpperCase(),
-                        style: CnText.labelSm.copyWith(
-                            color: dark
-                                ? CnColors.sunnyYellow
-                                : CnColors.secondary)),
-                    Text(title, style: CnText.titleSm.copyWith(color: fg)),
-                    const SizedBox(height: 2),
-                    Text(body, style: CnText.bodyMd.copyWith(color: muted)),
+                        style: CnText.monoCustom(
+                            size: 11, line: 14, tracking: 0.24, color: accent)),
+                    Text(title.toUpperCase(),
+                        style:
+                            CnText.antonCustom(size: 20, line: 22, color: ink)),
+                    if (body != null)
+                      Text(body!,
+                          style: CnText.custom(size: 15, line: 18, color: ink)),
                   ],
                 ),
               ),
+              const SizedBox(width: 8),
+              Icon(Symbols.arrow_forward, size: 24, color: accent),
             ],
           ),
-          const SizedBox(height: CnSpace.md - 4),
-          dark
-              ? Semantics(
-                  button: true,
-                  label: action,
-                  excludeSemantics: true,
-                  onTap: onTap,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: onTap,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 40),
-                      child: Row(
-                        children: [
-                          Text(action,
-                              style: CnText.labelLg
-                                  .copyWith(color: CnColors.sunnyYellow)),
-                          const SizedBox(width: 6),
-                          Icon(actionIcon,
-                              size: 18, color: CnColors.sunnyYellow),
-                        ],
-                      ),
-                    ),
-                  ),
-                )
-              : CnButton.filled(
-                  label: action,
-                  leading: actionIcon,
-                  height: 46,
-                  background: CnColors.forest,
-                  foreground: CnColors.onPrimary,
-                  shadow: const [],
-                  onPressed: onTap,
-                ),
-        ],
+        ),
       ),
     );
   }
