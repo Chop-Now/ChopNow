@@ -66,3 +66,16 @@ Checkpoint 2026-12-01
 - Not done / needs a person: real-device checks (Android + iOS), iOS build (needs Mac), store listing assets, signed release bundle (key.properties exists locally).
 - 2026-12-01: full suite green (4233 pass, 9 golden skipped, 0 fail). Rebuilt to frame fidelity: E2 order details + pickup pass, E3 tracking, E4 review, E5 report, E6 report received, F1-F4 impact flow, G1 notifications, G2 notification detail. Next: H2 edit profile, H3 addresses, H4 settings, H5-H11, vendor I*, rider J*, sheets S*, dialogs X*.
 - 2026-12-03: rider app switched OFF for this build (AppFeatures.riderApp); courier-delivery screens (E3 tracking, send-out dialogs, delivery buttons) are the delivery experience. Shared CnSheet/CnDialog kit done: every sheet and dialog on it. Vendor: dashboard I7, orders I13 and listings I8 headers/tabs/compact rows done. Still to do: vendor verification I1-I6, create/edit listing I9-I12, scanner/confirm I14-I16, payouts I17, reviews I18, analytics I19, more I20, shop profile I21 to frame fidelity.
+
+Checkpoint 2026-12-03 (final audit pass)
+- Every screen in the design is rebuilt except: J1-J7 (rider app, OFF for this build; the courier flow replaces it) and the C4 Browse
+  map view (needs map tiles and shop coordinates; Browse shows the category tiles).
+- Frame-by-frame visual audit done for A, B, C, D, E, F, G, H, I (vendor), all sheets S01-S19 and dialogs X01-X12. Fixed in the last pass:
+  H1 profile hub, H4 settings (+ `CnSwitch`), D3 mobile-money number sheet, E1 orders list ("On the way" status word), I1 add-your-shop,
+  S02 filters sheet (5 sort chips, fulfilment cards, distance slider, Min/Max price boxes), S12 search sort opens the choice sheet,
+  S17 pickup-window labels.
+- Known small differences from the frames (deliberate): filters sheet lists the app's real category chips (+ "All"); delete-account dialog
+  copy is longer (it states what the server does); pickup-window sheet also has a Day field (the server needs the day); H2 edit-profile
+  keeps the +250 phone chip; H5 change-password title wraps to two lines.
+- SNAP mode for comparisons: `flutter test --dart-define=SNAP=true --update-goldens test/ui/<x>_layout_test.dart` writes 390-wide PNGs to the
+  gitignored `test/ui/goldens/snap/` (sheets and dialogs sit at the bottom/middle of the tall surface: crop there).
