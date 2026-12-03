@@ -1,10 +1,12 @@
+import 'app_features.dart';
+
 /// Where a signed-in person lands for each role.
 String homePathForRole(String role) {
   switch (role) {
     case 'business_owner':
       return '/business/dashboard';
     case 'rider':
-      return '/rider/dashboard';
+      return AppFeatures.riderApp ? '/rider/dashboard' : '/home';
     default:
       return '/home';
   }

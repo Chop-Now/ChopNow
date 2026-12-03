@@ -5,6 +5,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../ui/cn_tokens.dart';
 import '../../ui/widgets/cn_button.dart';
 import '../../ui/widgets/cn_form_page.dart';
+import '../../core/utils/app_features.dart';
 
 /// Which kind of account to create (design B2: "Choose how you will use
 /// ChopNow"). Customers and riders share the personal sign-up form; vendors
@@ -57,14 +58,16 @@ class _ChooseRoleScreenState extends State<ChooseRoleScreen> {
                   selected: _role == 'vendor',
                   onTap: () => setState(() => _role = 'vendor'),
                 ),
-                const SizedBox(height: 12),
-                _RoleCard(
-                  icon: Symbols.deployed_code,
-                  title: 'Rider',
-                  subtitle: 'Deliver orders and earn',
-                  selected: _role == 'rider',
-                  onTap: () => setState(() => _role = 'rider'),
-                ),
+                if (AppFeatures.riderApp) ...[
+                  const SizedBox(height: 12),
+                  _RoleCard(
+                    icon: Symbols.deployed_code,
+                    title: 'Rider',
+                    subtitle: 'Deliver orders and earn',
+                    selected: _role == 'rider',
+                    onTap: () => setState(() => _role = 'rider'),
+                  ),
+                ],
               ],
             ),
           ),

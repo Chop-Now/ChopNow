@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:chopnow/core/api/api_endpoints.dart';
 import 'package:chopnow/core/models/user_model.dart';
 import 'package:chopnow/core/providers/auth_provider.dart';
+import 'package:chopnow/core/utils/app_features.dart';
 import 'package:chopnow/features/help/contact_screen.dart';
 import 'package:chopnow/features/help/help_screen.dart';
 import 'package:chopnow/features/help/legal_screen.dart';
@@ -356,11 +357,12 @@ void main() {
         'Terms of Service',
         'Privacy Policy',
         'Log out',
-        'Become a ChopNow rider',
         'Sell Surplus on ChopNow',
       ]) {
         expect(find.text(s), findsOneWidget, reason: s);
       }
+      // The rider app is not in this build, so there is no rider invitation.
+      expect(find.text('Become a ChopNow rider'), findsNothing);
       expect(find.textContaining('ChopNow Rwanda v1.0.0'), findsOneWidget);
       await closeOrderSocket(t);
     });
@@ -379,13 +381,22 @@ void main() {
         'Terms of Service': '/legal/terms',
         'Privacy Policy': '/legal/privacy',
         'Register as a Vendor': '/sell',
-        'Become a rider': '/become-rider',
       };
       for (final e in routes.entries) {
         await tapIt(t, find.text(e.key));
         expect(_nav.last, e.value, reason: e.key);
         await openProfile(t);
       }
+      await closeOrderSocket(t);
+    });
+
+    testWidgets('with the rider app switched on, Profile invites people to become a rider', (t) async {
+      AppFeatures.setRiderApp(true);
+      addTearDown(() => AppFeatures.setRiderApp(false));
+      await openProfile(t);
+      expect(find.text('Become a ChopNow rider'), findsOneWidget);
+      await tapIt(t, find.text('Become a rider'));
+      expect(_nav.last, '/become-rider');
       await closeOrderSocket(t);
     });
 

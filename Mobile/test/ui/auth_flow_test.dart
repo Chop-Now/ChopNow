@@ -1,6 +1,7 @@
 import 'package:chopnow/core/api/api_client.dart';
 import 'package:chopnow/core/api/api_endpoints.dart';
 import 'package:chopnow/core/services/auth_service.dart';
+import 'package:chopnow/core/utils/app_features.dart';
 import 'package:chopnow/core/services/socket_service.dart';
 import 'package:chopnow/features/auth/choose_role_screen.dart';
 import 'package:chopnow/features/auth/customer_account_screen.dart';
@@ -148,10 +149,23 @@ void main() {
       expect(find.text('CHOOSE HOW YOU\nWILL USE CHOPNOW.'), findsOneWidget);
       expect(find.text('Customer'), findsOneWidget);
       expect(find.text('Vendor'), findsOneWidget);
-      expect(find.text('Rider'), findsOneWidget);
+      // The rider app is not in this build: only customer and vendor are offered.
+      expect(find.text('Rider'), findsNothing);
 
       await _tapText(tester, 'Continue');
       expect(find.text('ROUTE:/auth/register/account'), findsOneWidget);
+    });
+
+    testAuth('Rider is offered only when the rider app is switched on',
+        (tester) async {
+      AppFeatures.setRiderApp(true);
+      addTearDown(() => AppFeatures.setRiderApp(false));
+      await _pumpApp(
+        tester,
+        screen: const ChooseRoleScreen(),
+        marks: const ['/auth/register/account'],
+      );
+      expect(find.text('Rider'), findsOneWidget);
     });
 
     testAuth('Vendor goes to the vendor form', (tester) async {
@@ -665,7 +679,8 @@ void main() {
     for (final c in const [
       ('consumer', '/home'),
       ('business_owner', '/business/dashboard'),
-      ('rider', '/rider/dashboard'),
+      // The rider app is not in this build: a rider account lands on the customer home.
+      ('rider', '/home'),
     ]) {
       testAuth('a ${c.$1} lands on ${c.$2}', (tester) async {
         _handler = (o) => FakeResponse(
@@ -683,6 +698,22 @@ void main() {
         expect(find.text('ROUTE:${c.$2}'), findsOneWidget);
       });
     }
+
+    testAuth('with the rider app switched on, a rider lands on the rider home',
+        (tester) async {
+      AppFeatures.setRiderApp(true);
+      addTearDown(() => AppFeatures.setRiderApp(false));
+      _handler = (o) => FakeResponse(
+            200,
+            _session(activeRole: 'rider', roles: ['consumer', 'rider']),
+          );
+      await _pumpApp(tester, screen: const LoginScreen(), marks: marks);
+      await _enter(tester, 0, 'ama@chopnow.rw');
+      await _enter(tester, 1, 'Chop1234');
+      await _tapText(tester, 'Log in');
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('ROUTE:/rider/dashboard'), findsOneWidget);
+    });
 
     testAuth('an unverified email is sent to the verify screen',
         (tester) async {

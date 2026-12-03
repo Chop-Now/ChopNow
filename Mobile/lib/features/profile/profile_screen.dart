@@ -15,6 +15,7 @@ import '../../ui/widgets/cn_button.dart';
 import '../../ui/widgets/cn_header_panel.dart';
 import 'account_kit.dart';
 import '../../ui/widgets/cn_sheet.dart';
+import '../../core/utils/app_features.dart';
 
 /// Stitch flow 8A: Profile & settings hub (a consumer tab).
 ///
@@ -102,7 +103,7 @@ class ProfileScreen extends ConsumerWidget {
                         hint: unread > 0 ? '$unread new' : null,
                         onTap: () => context.push('/notifications'),
                       ),
-                      if (user != null && user.roles.length > 1) ...[
+                      if (user != null && _switchable(user).length > 1) ...[
                         const RowDivider(),
                         SettingsRow(
                           icon: Symbols.swap_horiz,
@@ -113,7 +114,7 @@ class ProfileScreen extends ConsumerWidget {
                     ],
                   ),
                 ),
-                if (user != null && !user.isRider) ...[
+                if (AppFeatures.riderApp && user != null && !user.isRider) ...[
                   const SizedBox(height: CnSpace.md),
                   _PromoCard(
                     dark: true,
@@ -218,6 +219,12 @@ class ProfileScreen extends ConsumerWidget {
     );
   }
 
+  /// The roles the person can switch between in this build.
+  static List<String> _switchable(AppUser user) => [
+        for (final r in user.roles)
+          if (r != 'admin' && (AppFeatures.riderApp || r != 'rider')) r,
+      ];
+
   Future<void> _confirmLogout(BuildContext context, WidgetRef ref) async {
     HapticFeedback.mediumImpact();
     final yes = await showCnConfirm(
@@ -241,7 +248,10 @@ class ProfileScreen extends ConsumerWidget {
       context,
       title: 'Switch role',
       builder: (ctx) => _RoleChoices(
-        roles: [for (final r in user.roles.where((r) => r != 'admin')) r],
+        roles: [
+          for (final r in user.roles)
+            if (r != 'admin' && (AppFeatures.riderApp || r != 'rider')) r,
+        ],
         active: user.activeRole,
         label: label,
         onSwitch: (r) async {

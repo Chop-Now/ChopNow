@@ -376,6 +376,24 @@ root `CLAUDE.md` for everything in `Mobile/`.
   The hero photos in Stitch need a Google sign-in; capture them from the
   canvas instead of downloading the links.
 
+## The rider app is NOT in this build (Dec 2026)
+
+Deliveries use the outside courier partner (Moving Man), same as the website.
+`AppFeatures.riderApp` (`lib/core/utils/app_features.dart`) is **false**:
+
+- No rider option on sign-up, no "Become a rider" card on Profile, no Rider in the
+  role switcher; `/rider/*` and `/become-rider` are closed (`riderGate` in the router
+  sends them to `/home`); a rider account lands on the customer home and the splash
+  switches it back to the customer role.
+- The courier has no tracking or status API. What the app shows for a delivery is the
+  courier booking reference, the ETA the courier quoted, the delivery help line
+  (`courierHelpPhone`) and the address; the shop "sends it out" (books the rider) and
+  ChopNow marks it delivered. Do not build a live rider map for courier orders.
+- The rider screens, models and tests stay in the code behind the switch for a later
+  build. Tests that need them call `AppFeatures.setRiderApp(true)` and reset it.
+  `test/app_features_test.dart` covers the gating.
+- iOS permission texts and the privacy answers do not mention riders any more.
+
 ## Stack
 
 - Flutter, Riverpod for state, GoRouter-style router in `lib/core/router`.

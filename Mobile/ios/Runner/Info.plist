@@ -49,13 +49,13 @@
 		<key>LSRequiresIPhoneOS</key>
 		<true/>
 		<key>NSCameraUsageDescription</key>
-		<string>ChopNow uses your camera to scan pickup codes, and to take photos of surplus food listings, delivery proof and rider documents.</string>
+		<string>ChopNow uses your camera to scan pickup codes and to take photos of surplus food listings, business documents and problem reports.</string>
 		<key>NSFaceIDUsageDescription</key>
 		<string>ChopNow uses Face ID to securely sign you in without typing your password each time.</string>
 		<key>NSLocationWhenInUseUsageDescription</key>
-		<string>ChopNow uses your location to show surplus food near you, to fill in delivery and shop addresses, and, for riders, to share delivery progress with the customer.</string>
+		<string>ChopNow uses your location to show surplus food near you and to fill in delivery and shop addresses.</string>
 		<key>NSPhotoLibraryUsageDescription</key>
-		<string>ChopNow needs your photo library so you can choose a profile or shop picture, a rider document, or a photo to attach to a report.</string>
+		<string>ChopNow needs your photo library so you can choose a profile or shop picture, a business document, or a photo to attach to a report.</string>
 		<key>UIApplicationSceneManifest</key>
 		<dict>
 			<key>UIApplicationSupportsMultipleScenes</key>

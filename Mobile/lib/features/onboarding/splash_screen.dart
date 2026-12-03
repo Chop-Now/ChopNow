@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/utils/app_features.dart';
+
 import '../../core/providers/auth_provider.dart';
 import '../../core/services/auth_service.dart';
 import '../../ui/cn_tokens.dart';
@@ -62,11 +64,23 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     _navigated = true;
 
     if (auth is AuthAuthenticated) {
+      // An account left on the rider role (the rider app is not in this build)
+      // goes back to the customer role so the app has something to show.
+      if (!AppFeatures.riderApp &&
+          auth.activeRole == 'rider' &&
+          auth.user.roles.contains('consumer')) {
+        try {
+          await ref.read(authProvider.notifier).switchRole('consumer');
+        } catch (_) {
+          // Still lands on the customer home below.
+        }
+        if (!mounted) return;
+      }
       switch (auth.activeRole) {
         case 'business_owner':
           context.go('/business/dashboard');
         case 'rider':
-          context.go('/rider/dashboard');
+          context.go(AppFeatures.riderApp ? '/rider/dashboard' : '/home');
         default:
           context.go('/home');
       }

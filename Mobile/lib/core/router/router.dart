@@ -69,6 +69,7 @@ import '../../features/business/verification/verify_documents_screen.dart';
 import '../../features/business/verification/verify_review_screen.dart';
 import '../../features/business/payouts/vendor_payouts_screen.dart';
 import '../../features/rider/rider_shell.dart';
+import '../utils/app_features.dart';
 import '../../features/rider/home/rider_dashboard_screen.dart';
 import '../../features/rider/home/rider_deliveries_screen.dart';
 import '../../features/rider/home/rider_profile_screen.dart';
@@ -108,6 +109,17 @@ bool _isSignedInAuthFlow(String path) =>
     path == '/auth/verify-email' ||
     path == '/auth/email-verified';
 
+/// Where a rider page is sent when the rider app is not in this build; null
+/// when the page is open (or is not a rider page).
+@visibleForTesting
+String? riderGate(String path) {
+  if (AppFeatures.riderApp) return null;
+  if (path == '/rider' || path.startsWith('/rider/') || path == '/become-rider') {
+    return '/home';
+  }
+  return null;
+}
+
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: '/splash',
@@ -133,6 +145,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (auth is AuthInitial) {
         return path == '/splash' ? null : '/splash';
       }
+
+      // The rider app is not in this build: its pages are closed to everyone.
+      final closed = riderGate(path);
+      if (closed != null) return closed;
 
       // The login stopped working mid-session: say so, before anything else.
       if (auth is AuthUnauthenticated &&
@@ -483,7 +499,7 @@ final routerProvider = Provider<GoRouter>((ref) {
 String _homeForRole(String role) {
   return switch (role) {
     'business_owner' => '/business/dashboard',
-    'rider' => '/rider/dashboard',
+    'rider' => AppFeatures.riderApp ? '/rider/dashboard' : '/home',
     _ => '/home',
   };
 }
