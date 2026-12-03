@@ -188,6 +188,11 @@ void main() {
           if (ex != null) {
             fail(ex is FlutterError ? ex.diagnostics.map((d) => d.toStringDeep()).join('\n') : '$ex');
           }
+          // SNAP=true: one picture per screen at 390 wide, for comparing with the designs.
+          if (const bool.fromEnvironment('SNAP') && size.key == 'stitch_390x844' && scale == 1.0) {
+            await expectLater(find.byType(MaterialApp),
+                matchesGoldenFile('goldens/snap/discovery_${c.name.replaceAll(RegExp(r'[^A-Za-z0-9]+'), '_')}.png'));
+          }
           await closeSocket(tester);
         });
       }

@@ -263,6 +263,11 @@ void main() {
         testWidgets('${c.name} @ ${size.key} text x$scale', (tester) async {
           await c.run(tester, scale, size.value);
           expect(tester.takeException(), isNull);
+          // SNAP=true: one picture per screen at 390 wide, for comparing with the designs.
+          if (const bool.fromEnvironment('SNAP') && size.key == 'stitch_390x844' && scale == 1.0) {
+            await expectLater(find.byType(MaterialApp),
+                matchesGoldenFile('goldens/snap/flow5_${c.name.replaceAll(RegExp(r'[^A-Za-z0-9]+'), '_')}.png'));
+          }
           SocketService().disconnect();
           // Let any countdown that is still running finish.
           await tester.pump(const Duration(minutes: 3));

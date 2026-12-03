@@ -378,6 +378,11 @@ void main() {
         testWidgets('${c.name} @ ${size.key} text x$scale', (tester) async {
           await c.run(tester, scale, Size(size.value.width, 3200));
           expect(tester.takeException(), isNull);
+          // SNAP=true: one picture per screen at 390 wide, for comparing with the designs.
+          if (const bool.fromEnvironment('SNAP') && size.key == 'stitch_390x844' && scale == 1.0) {
+            await expectLater(find.byType(MaterialApp),
+                matchesGoldenFile('goldens/snap/flow8_${c.name.replaceAll(RegExp(r'[^A-Za-z0-9]+'), '_')}.png'));
+          }
           await closeOrderSocket(tester);
         });
       }

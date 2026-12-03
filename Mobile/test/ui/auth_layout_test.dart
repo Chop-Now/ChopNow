@@ -234,6 +234,11 @@ void main() {
           await _settle(tester);
 
           expect(tester.takeException(), isNull);
+          // SNAP=true: one picture per screen at 390 wide, for comparing with the designs.
+          if (const bool.fromEnvironment('SNAP') && size.key == 'stitch_390x844' && scale == 1.0) {
+            await expectLater(find.byType(MaterialApp),
+                matchesGoldenFile('goldens/snap/auth_${c.name.replaceAll(RegExp(r'[^A-Za-z0-9]+'), '_')}.png'));
+          }
 
           // Nothing may poke past the side edges (the 20px margin is part of
           // the design, so content must stay inside the screen).
