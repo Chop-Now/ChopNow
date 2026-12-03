@@ -42,6 +42,115 @@ class VendorOrderCard extends StatelessWidget {
     final created = DateTime.tryParse('${order['createdAt']}');
     final isNew = word == 'Pending';
 
+    if (acceptOpensDetails) {
+      // The order list (design I13): a compact row, the next step as a link.
+      final label = primary.isEmpty
+          ? null
+          : (isNew ? 'View and accept' : vendorActionLabel(primary.first));
+      final cash = vendorPaymentWord(order).toLowerCase().contains('cash');
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onOpen,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(CnRadius.xl),
+            border: Border.all(color: CnColors.hairline),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(orderNumberOf(order),
+                        style: CnText.headlineMd.copyWith(color: CnColors.primaryContainer)),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: isNew ? CnColors.secondaryContainer : Colors.transparent,
+                      borderRadius: BorderRadius.circular(CnRadius.full),
+                      border: isNew ? null : Border.all(color: CnColors.hairline, width: 1.5),
+                    ),
+                    child: Text(isNew ? (cash ? 'Cash' : 'New') : word,
+                        style: CnText.labelMd.copyWith(
+                            fontWeight: FontWeight.w700, color: CnColors.primaryContainer)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text('${customerLabel(order)} · ${itemsSummary(order)}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: CnText.bodyMd.copyWith(color: CnColors.primaryContainer)),
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 10,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text('${groupedNumber(orderEarnings(order))} RWF',
+                      style: CnText.titleSm.copyWith(color: CnColors.primaryContainer)),
+                  Text(vendorPaymentWord(order),
+                      style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant)),
+                  if (pickupCodeOf(order) != null && '${order['status']}' == 'ready_for_pickup')
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: CnColors.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(CnRadius.full),
+                      ),
+                      child: Text('CODE: ${pickupCodeOf(order)}',
+                          style: CnText.labelMd.copyWith(
+                              color: CnColors.primaryContainer, fontWeight: FontWeight.w700)),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 2),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Text('${agoLabel(created, now)} · ${fulfillmentLine(order, now)}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant)),
+                  ),
+                  if (label != null)
+                    Semantics(
+                      button: true,
+                      label: label,
+                      excludeSemantics: true,
+                      onTap: () => isNew ? onOpen() : onAction(primary.first),
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => isNew ? onOpen() : onAction(primary.first),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 44),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const SizedBox(width: 8),
+                              Text(label,
+                                  style: CnText.bodySemibold.copyWith(color: CnColors.primaryContainer)),
+                              const SizedBox(width: 4),
+                              const Icon(Symbols.arrow_forward, size: 16, color: CnColors.primaryContainer),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return Container(
       padding: const EdgeInsets.all(CnSpace.md),
       decoration: BoxDecoration(

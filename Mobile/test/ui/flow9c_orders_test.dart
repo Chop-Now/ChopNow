@@ -199,11 +199,12 @@ void main() {
 
     testWidgets('the card says who, when, how it is paid and what is in it', (t) async {
       await open(t, const VendorOrdersScreen(clock: clock));
-      expect(find.text('Customer: Eric N. • 3 mins ago'), findsOneWidget);
+      expect(find.textContaining('Eric N.'), findsWidgets);
+      expect(find.textContaining('3 mins ago'), findsWidgets);
       expect(find.text('3,240 RWF'), findsWidgets);
       expect(find.text('MoMo Paid'), findsWidgets);
       expect(find.textContaining('2x Artisanal Sourdough'), findsWidgets);
-      expect(find.text('Deliver to KG 11 Ave, Kacyiru'), findsOneWidget);
+      expect(find.textContaining('Deliver to KG 11 Ave, Kacyiru'), findsOneWidget);
       await closeOrderSocket(t);
     });
 
