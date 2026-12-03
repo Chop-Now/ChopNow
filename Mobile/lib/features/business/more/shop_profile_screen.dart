@@ -13,17 +13,16 @@ import '../../../core/models/business_model.dart';
 import '../../../core/providers/business_provider.dart';
 import '../../../core/utils/rwanda_phone.dart';
 import '../../../core/utils/vendor_dashboard.dart' show storeState;
-import '../../../core/utils/vendor_verification.dart' show shopTypeLabelFor;
 import '../../../ui/cn_tokens.dart';
 import '../../../ui/widgets/cn_banner.dart';
 import '../../../ui/widgets/cn_button.dart';
 import '../../../ui/widgets/cn_image.dart';
-import '../../../ui/widgets/cn_phone_input.dart';
 import '../../../ui/widgets/cn_text_field.dart';
-import '../../profile/account_kit.dart';
+import '../../../ui/widgets/cn_top_bar.dart';
+import '../listings/listing_form_kit.dart' show FormLabel;
 import '../dashboard/store_hours_sheet.dart';
 import '../verification/verification_kit.dart' show myShopProvider;
-import '../widgets/vendor_kit.dart';
+import '../widgets/vendor_kit.dart' show VendorLoadFailed;
 
 /// Picks a picture and uploads it as the shop's logo; returns its link, or null
 /// when nothing was picked. Replaceable in tests.
@@ -78,7 +77,7 @@ class _ShopProfileScreenState extends ConsumerState<ShopProfileScreen> {
     _name.text = b.name;
     _description.text = b.description ?? '';
     final p = normalizeRwandaMobile(b.phone);
-    _phone.text = p == null ? (b.phone ?? '') : '${p.substring(3, 6)} ${p.substring(6, 9)} ${p.substring(9)}';
+    _phone.text = p == null ? (b.phone ?? '') : '0${p.substring(3, 6)} ${p.substring(6, 9)} ${p.substring(9)}';
   }
 
   String? get _nameError => _name.text.trim().length < 2 ? 'Enter your shop name.' : null;
@@ -150,10 +149,13 @@ class _ShopProfileScreenState extends ConsumerState<ShopProfileScreen> {
   Widget build(BuildContext context) {
     final async = ref.watch(myShopProvider);
     return Scaffold(
-      backgroundColor: CnColors.surface,
+      backgroundColor: Colors.white,
       body: Column(
         children: [
-          const AccountTopBar(title: 'Shop profile', fallback: '/business/more'),
+          CnTopBar(
+            caption: 'Shop profile',
+            onBack: () => context.canPop() ? context.pop() : context.go('/business/more'),
+          ),
           Expanded(
             child: async.when(
               loading: () => const Center(child: CircularProgressIndicator(color: CnColors.primaryContainer)),
@@ -180,105 +182,104 @@ class _ShopProfileScreenState extends ConsumerState<ShopProfileScreen> {
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.fromLTRB(CnSpace.margin, CnSpace.md, CnSpace.margin, CnSpace.xl),
       children: [
-        Center(
-          child: Semantics(
-            button: true,
-            label: 'Change shop picture',
-            excludeSemantics: true,
-            onTap: _logoBusy ? null : () => _logo(b),
-            child: GestureDetector(
-              onTap: _logoBusy ? null : () => _logo(b),
-              child: SizedBox(
-                width: 112,
-                height: 112,
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: ClipOval(
-                        child: Container(
-                          color: CnColors.primaryFixed,
-                          child: logo != null && logo.isNotEmpty
-                              ? CnImage(logo, icon: Symbols.storefront, iconSize: 44)
-                              : const Icon(Symbols.storefront, size: 44, color: CnColors.primaryContainer),
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      right: 0,
-                      bottom: 0,
+        ClipRRect(
+          borderRadius: BorderRadius.circular(CnRadius.xl),
+          child: SizedBox(
+            height: 150,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                ColoredBox(
+                  color: CnColors.surfaceContainerLow,
+                  child: logo != null && logo.isNotEmpty
+                      ? CnImage(logo, icon: Symbols.storefront, iconSize: 44)
+                      : const Icon(Symbols.storefront, size: 44, color: CnColors.primaryContainer),
+                ),
+                Positioned(
+                  right: 10,
+                  bottom: 10,
+                  child: Semantics(
+                    container: true,
+                    button: true,
+                    label: 'Change shop picture',
+                    excludeSemantics: true,
+                    onTap: _logoBusy ? null : () => _logo(b),
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: _logoBusy ? null : () => _logo(b),
                       child: Container(
-                        width: 36,
-                        height: 36,
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         decoration: BoxDecoration(
-                          color: CnColors.sunnyYellow,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: CnColors.surface, width: 3),
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(CnRadius.full),
+                          border: Border.all(color: CnColors.outlineVariant),
                         ),
                         child: _logoBusy
-                            ? const Padding(
-                                padding: EdgeInsets.all(8),
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
                                 child: CircularProgressIndicator(strokeWidth: 2, color: CnColors.primary),
                               )
-                            : const Icon(Symbols.photo_camera, size: 18, color: CnColors.primary),
+                            : Text('Change shop picture',
+                                style: CnText.labelMd.copyWith(color: CnColors.primary, fontWeight: FontWeight.w700)),
                       ),
                     ),
-                  ],
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
         ),
-        const SizedBox(height: 6),
-        Center(
-          child: Text(shopTypeLabelFor(b.type),
-              style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
-        ),
-        const SizedBox(height: CnSpace.lg),
+        const SizedBox(height: CnSpace.md),
         CnTextField(
           label: 'Shop name',
           controller: _name,
           style: CnFieldStyle.card,
           height: 56,
-          leadingIcon: Symbols.storefront,
           capitalization: TextCapitalization.words,
           textInputAction: TextInputAction.next,
           errorText: _submitted ? _nameError : null,
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: CnSpace.md),
-        Text('Shop phone number', style: CnText.labelLg.copyWith(color: CnColors.onSurface)),
-        const SizedBox(height: 6),
-        CnPhoneInput(controller: _phone, hint: '788 123 456', errorText: _submitted ? _phoneError : null, onChanged: (_) => setState(() {})),
-        const SizedBox(height: CnSpace.md),
-        Row(
-          children: [
-            Expanded(child: Text('About your shop', style: CnText.labelLg.copyWith(color: CnColors.onSurface))),
-            Text('${_description.text.length} / 500', style: CnText.labelSm.copyWith(color: CnColors.onSurfaceVariant)),
-          ],
+        CnTextField(
+          label: 'Shop phone number',
+          controller: _phone,
+          hint: '0788 000 000',
+          style: CnFieldStyle.card,
+          height: 56,
+          keyboardType: TextInputType.phone,
+          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+ ]'))],
+          maxLength: 16,
+          textInputAction: TextInputAction.next,
+          errorText: _submitted ? _phoneError : null,
+          onChanged: (_) => setState(() {}),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: CnSpace.md),
+        FormLabel('About your shop', trailing: '${_description.text.length} / 500'),
         Container(
           decoration: BoxDecoration(
             color: CnColors.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(CnRadius.base),
-            boxShadow: CnShadow.sm,
-            border: _submitted && _descriptionError != null ? Border.all(color: CnColors.orange, width: 2) : null,
+            borderRadius: BorderRadius.circular(CnRadius.lg),
+            border: Border.all(
+                color: _submitted && _descriptionError != null ? CnColors.error : CnColors.outlineVariant,
+                width: _submitted && _descriptionError != null ? 1.5 : 1.2),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
           child: TextField(
             controller: _description,
             minLines: 3,
             maxLines: 6,
             textCapitalization: TextCapitalization.sentences,
             onChanged: (_) => setState(() {}),
-            style: CnText.bodyMd.copyWith(color: CnColors.onSurface),
+            style: CnText.bodyLg.copyWith(color: CnColors.primary),
             decoration: InputDecoration(
               border: InputBorder.none,
               enabledBorder: InputBorder.none,
               focusedBorder: InputBorder.none,
               filled: false,
               hintText: 'Tell customers what you make and what makes your surplus special...',
-              hintStyle: CnText.bodyMd.copyWith(color: CnColors.outline),
+              hintStyle: CnText.bodyLg.copyWith(color: CnColors.outline),
             ),
           ),
         ),
@@ -288,35 +289,50 @@ class _ShopProfileScreenState extends ConsumerState<ShopProfileScreen> {
             child: Text(_descriptionError!, style: CnText.labelMd.copyWith(color: CnColors.error)),
           ),
         const SizedBox(height: CnSpace.md),
-        AccountCard(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        const FormLabel('Address'),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          decoration: BoxDecoration(
+            color: CnColors.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(CnRadius.lg),
+          ),
+          child: Row(
             children: [
-              Row(
-                children: [
-                  const Icon(Symbols.location_on, size: 22, color: CnColors.primaryContainer),
-                  const SizedBox(width: 8),
-                  Text('Address', style: CnText.titleSm.copyWith(color: CnColors.primary)),
-                ],
+              Expanded(
+                child: Text(b.address == null || b.address!.isEmpty ? 'No address on file' : b.address!,
+                    style: CnText.bodyLg.copyWith(color: CnColors.primary)),
               ),
-              const SizedBox(height: 6),
-              Text(b.address == null || b.address!.isEmpty ? 'No address on file' : b.address!,
-                  style: CnText.bodyMd.copyWith(color: CnColors.onSurface)),
-              const SizedBox(height: 6),
-              Text(
-                'Your address and map point were checked when you verified your shop, so they are changed through support.',
-                style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
-              ),
-              CnButton.text(label: 'Contact support', expand: false, onPressed: () => context.push('/contact')),
+              const SizedBox(width: 10),
+              const Icon(Symbols.lock, size: 22, color: CnColors.primary),
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        Semantics(
+          button: true,
+          label: 'Changes go through support. Contact support',
+          excludeSemantics: true,
+          onTap: () => context.push('/contact'),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => context.push('/contact'),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text('Changes go through support · Contact support',
+                    style: CnText.bodySemibold.copyWith(color: CnColors.primary, decoration: TextDecoration.underline)),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
         SettingsRowCard(
           icon: Symbols.schedule,
           title: 'Opening hours',
-          subtitle: state.detail == null ? (b.hours.isEmpty ? 'Not set: shown as open all day' : (state.open ? 'Open now' : 'Closed now')) : '${state.open ? 'Open now' : 'Closed now'} • ${state.detail}',
+          subtitle: state.detail == null
+              ? (b.hours.isEmpty ? 'Not set: shown as open all day' : (state.open ? 'Open now' : 'Closed now'))
+              : '${state.detail} · ${state.open ? 'Open now' : 'Closed now'}',
           onTap: () => showStoreHoursSheet(context, b),
         ),
         if (_problem != null) ...[
@@ -324,13 +340,18 @@ class _ShopProfileScreenState extends ConsumerState<ShopProfileScreen> {
           CnBanner.error(_problem!),
         ],
         const SizedBox(height: CnSpace.lg),
-        CnButton.cta(label: 'Save changes', loading: _busy, onPressed: _busy ? null : () => _save(b)),
+        CnButton.cta(
+          label: 'Save changes',
+          trailing: Symbols.arrow_forward,
+          loading: _busy,
+          onPressed: _busy ? null : () => _save(b),
+        ),
       ],
     );
   }
 }
 
-/// A white tappable row with an icon, a title, a second line and a chevron.
+/// A white hairline tappable row with an icon, a title, a second line and a chevron.
 class SettingsRowCard extends StatelessWidget {
   const SettingsRowCard({super.key, required this.icon, required this.title, required this.subtitle, required this.onTap});
 
@@ -348,28 +369,27 @@ class SettingsRowCard extends StatelessWidget {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onTap,
-          child: AccountCard(
-            padding: const EdgeInsets.all(14),
+          child: Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: CnColors.surfaceContainerLowest,
+              borderRadius: BorderRadius.circular(CnRadius.xl),
+              border: Border.all(color: CnColors.outlineVariant),
+            ),
             child: Row(
               children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: const BoxDecoration(color: CnColors.primaryFixed, shape: BoxShape.circle),
-                  child: Icon(icon, size: 20, color: CnColors.primaryContainer),
-                ),
-                const SizedBox(width: 12),
+                Icon(icon, size: 26, color: CnColors.primary),
+                const SizedBox(width: 16),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(title, style: CnText.bodySemibold.copyWith(color: CnColors.primary)),
-                      Text(subtitle,
-                          style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
+                      Text(title, style: CnText.titleSm.copyWith(color: CnColors.primary)),
+                      Text(subtitle, style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
                     ],
                   ),
                 ),
-                const Icon(Symbols.chevron_right, size: 22, color: CnColors.onSurfaceVariant),
+                const Icon(Symbols.chevron_right, size: 24, color: CnColors.primary),
               ],
             ),
           ),

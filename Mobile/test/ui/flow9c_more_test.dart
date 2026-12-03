@@ -324,7 +324,7 @@ void main() {
       expect(find.text('SHOP PROFILE'), findsOneWidget);
       final fields = t.widgetList<TextField>(find.byType(TextField)).toList();
       expect(fields[0].controller!.text, 'Brioche Artisan Bakery');
-      expect(fields[1].controller!.text, '788 345 678');
+      expect(fields[1].controller!.text, '0788 345 678');
       expect(fields[2].controller!.text, 'Fresh sourdough every morning.');
       expect(find.text('KG 9 Ave, Nyarutarama'), findsOneWidget);
       await closeOrderSocket(t);
@@ -376,8 +376,8 @@ void main() {
 
     testWidgets('an address cannot be edited here and points to support', (t) async {
       await open(t, const ShopProfileScreen(clock: clock));
-      expect(find.textContaining('changed through support'), findsOneWidget);
-      await tapIt(t, find.text('Contact support'));
+      expect(find.textContaining('Changes go through support'), findsOneWidget);
+      await tapIt(t, find.textContaining('Contact support'));
       expect(_nav.last, '/contact');
       await closeOrderSocket(t);
     });
