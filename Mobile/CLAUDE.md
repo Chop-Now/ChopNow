@@ -15,7 +15,7 @@ source of truth now. Facts that are not obvious from the code:
   cream, Pepper for destructive). Shared kit: `CnHeaderPanel`, `CnTopBar`, `CnSheet`/`CnDialog` (+ `showCnChoiceSheet`),
   `CnSwitch`, `CnTextField`, `HairlineCard/Rows` (`features/profile/account_kit.dart`). Every sheet and dialog uses the kit.
 - The rider app stays OFF (`AppFeatures.riderApp`); the frames J1-J7 were deliberately not built. Deliveries are the
-  courier partner's (see below). The Browse map view (C4) is not built (needs tiles and shop coordinates).
+  courier partner's (see below). The Browse map view (C4) IS built (`home/browse_map_screen.dart`, flutter_map + CARTO Voyager tiles; tiles are off under `flutter test` via `mapTilesAllowed`). Shop location during vendor sign-up/verification is a real tap-to-pin map (`ui/widgets/shop_location_map.dart`). Everything opens in-app: legal, help, contact and directions never send a person to the website (`AppLinks.openDirections`; only tel/mailto/sms, the store-update link and the delete-account page for Play stay external). KYC documents are PRIVATE (Cloudinary `authenticated` + signed expiring links, `Backend/utils/kycDocuments.js`; run `Backend/scripts/migrateKycToPrivate.js` for old ones).
 - Order status words: a courier order out for delivery reads "On the way" (`order_display.dart`).
 - Filters sheet (S02) is one scroll: sort chips (all 5 sorts), category, dietary, allergens, fulfilment cards, distance slider,
   Min/Max price boxes (empty = no limit). Search's "Sort by" opens the S12 choice sheet.
@@ -50,7 +50,7 @@ root `CLAUDE.md` for everything in `Mobile/`.
 - **Flow 3 (discovery) rebuilt:** Home, Search (suggestions, results, filters
   sheet, no results), Browse (category tiles), category list, Favourites (+
   empty), vendor store (+ guest "log in to add" sheet), and the consumer
-  bottom bar. **Not done:** the Browse map view (needs real map tiles and shop
+  bottom bar. **Browse map: built later (see top of this file).** Originally not done (needed real map tiles and shop
   coordinates). Facts that are not obvious from the code:
   - The consumer bar is `CnBottomNav` (Home, Browse, Orders, Impact, Profile;
     dark forest bar, yellow active tab). Stitch drew it light on some screens
@@ -646,7 +646,7 @@ endpoints, nothing renamed or retyped), so the web app is unaffected.
 | Dispute photos + ticket number | `POST /disputes/evidence` (images, max 3 x 5 MB, Cloudinary), `evidence` accepts only our Cloudinary https links; `Dispute.ticketNumber` (TKT-XXXXXXXX) | add-photos grid (image_picker), receipt shows the ticket |
 | Review highlights | `Review.tags` from `config/reviewTags.js`, `GET /reviews/tags` | highlight chips ("Fast Delivery" only for delivery orders) |
 | Pickup window on orders | `timeWindow` added to the order listing populate | used first; `orderPickupWindowProvider` is the fallback for an older server |
-| Browse map point | shop `location` added to the listing populate | available for the Browse map view (still to build) |
+| Browse map point | shop `location` added to the listing populate | used by the Browse map view (built) |
 | Badges with dates, Week/Year impact | `GET /analytics/impact/badges` (earned-on date worked out from counted orders, nothing stored), `GET /analytics/impact/series?range=week\|month\|year` (Kigali time) | server badges ("Earned 12 Oct"); Week/Month/Year; both fall back to the old local logic on an older server |
 
 Not built, because they depend on the courier (Moving Man has no tracking or

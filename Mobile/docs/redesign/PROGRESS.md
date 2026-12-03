@@ -68,8 +68,9 @@ Checkpoint 2026-12-01
 - 2026-12-03: rider app switched OFF for this build (AppFeatures.riderApp); courier-delivery screens (E3 tracking, send-out dialogs, delivery buttons) are the delivery experience. Shared CnSheet/CnDialog kit done: every sheet and dialog on it. Vendor: dashboard I7, orders I13 and listings I8 headers/tabs/compact rows done. Still to do: vendor verification I1-I6, create/edit listing I9-I12, scanner/confirm I14-I16, payouts I17, reviews I18, analytics I19, more I20, shop profile I21 to frame fidelity.
 
 Checkpoint 2026-12-03 (final audit pass)
-- Every screen in the design is rebuilt except: J1-J7 (rider app, OFF for this build; the courier flow replaces it) and the C4 Browse
-  map view (needs map tiles and shop coordinates; Browse shows the category tiles).
+- Every screen in the design is rebuilt except: J1-J7 (rider app, OFF for this build; the courier flow replaces it) (C4 Browse map is now
+  built: `browse_map_screen.dart`, flutter_map + CARTO tiles, shop pins from listing `location`). Shop location at vendor sign-up and verification is a
+  tap-to-pin map (`ui/widgets/shop_location_map.dart`); a pin the vendor placed by hand is kept even if the street is typed afterwards.
 - Frame-by-frame visual audit done for A, B, C, D, E, F, G, H, I (vendor), all sheets S01-S19 and dialogs X01-X12. Fixed in the last pass:
   H1 profile hub, H4 settings (+ `CnSwitch`), D3 mobile-money number sheet, E1 orders list ("On the way" status word), I1 add-your-shop,
   S02 filters sheet (5 sort chips, fulfilment cards, distance slider, Min/Max price boxes), S12 search sort opens the choice sheet,

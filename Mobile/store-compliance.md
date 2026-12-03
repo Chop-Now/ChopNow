@@ -17,10 +17,10 @@ Checked 2026-12-03 against the code. Engineering checklist, not legal advice.
 | 11 | Server auth, validation, rate limits | pass | - | `protect`/`authorize` on sensitive routes, global sanitiser, rate limiters (server.js) | - |
 | 12 | Cleartext traffic / backups | pass | - | `usesCleartextTraffic=false`, `allowBackup=false` | - |
 | 13 | Hosts contacted | pass | - | chopnow-backend.onrender.com, www.chopnow.app, Google, Play | Repoint `api.chopnow.app` when DNS is fixed |
-| 14 | KYC documents private | fail | high | Business documents upload as public Cloudinary assets (Mobile/CLAUDE.md, known gap) | Store as `type: authenticated` with signed URLs |
+| 14 | KYC documents private | pass (pending deploy + migration) | high | `Backend/utils/kycDocuments.js`, `cloudinaryUpload.js` privateAsset, `scripts/migrateKycToPrivate.js` | Deploy with the Cloudinary keys set; run the migration (dry run first, with a backup) for documents uploaded before this change |
 | 15 | Device attestation (Play Integrity / App Attest) | not checked | - | Not configured | Optional for launch |
 | 16 | Dependency audit | not checked | - | `flutter pub outdated` is not a vulnerability audit | Run `npm audit` in Backend/Frontend before launch |
 | 17 | Accessibility | pass | - | Layout tests at 6 sizes x text 1.0/1.3, semantics on controls | Screen-reader pass on a real device |
 | 18 | Dark mode | n/a | - | Design is light only; text follows system size (capped 130%) | - |
 
-Result: FAIL until #14 is fixed or accepted (KYC documents are public-by-URL). Everything else blocks nothing.
+Result: PASS once the backend is deployed and the migration has run (#14 is fixed in code). Everything else blocks nothing.
