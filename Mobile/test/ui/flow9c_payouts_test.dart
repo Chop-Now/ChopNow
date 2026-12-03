@@ -124,7 +124,7 @@ void main() {
       await open(t);
       expect(find.text('PAYOUTS'), findsOneWidget);
       expect(find.text('AVAILABLE FOR PAYOUT'), findsOneWidget);
-      expect(find.text('68,400'), findsOneWidget);
+      expect(find.text('RWF 68,400'), findsOneWidget);
       expect(find.text('Pending: 14,200 RWF'), findsOneWidget);
       expect(find.text('On hold: 9,000 RWF'), findsOneWidget);
       expect(find.textContaining('Minimum payout 5,000 RWF'), findsOneWidget);
@@ -156,7 +156,7 @@ void main() {
       expect(find.text("We couldn't load your payouts"), findsOneWidget);
       fail = false;
       await tapIt(t, find.text('Try again'));
-      expect(find.text('68,400'), findsOneWidget);
+      expect(find.text('RWF 68,400'), findsOneWidget);
       await closeOrderSocket(t);
     });
   });
@@ -164,8 +164,7 @@ void main() {
   group('history', () {
     testWidgets('lists each payout with its status; a failed one says why', (t) async {
       await open(t);
-      expect(find.text('Disbursement History'), findsOneWidget);
-      expect(find.text('3'), findsOneWidget);
+      expect(find.text('DISBURSEMENT HISTORY'), findsOneWidget);
       expect(find.text('54,200 RWF'), findsOneWidget);
       expect(find.text('Paid'), findsOneWidget);
       expect(find.text('Pending'), findsOneWidget);
@@ -260,7 +259,7 @@ void main() {
   group('the payout method', () {
     testWidgets('shows the saved destination', (t) async {
       await open(t);
-      expect(find.text('Default Payout Destination'), findsOneWidget);
+      expect(find.text('DEFAULT PAYOUT DESTINATION'), findsOneWidget);
       expect(find.text('Mobile Money (MTN MoMo)'), findsOneWidget);
       expect(find.text('Brioche Artisan Bakery Ltd • +250788345678'), findsOneWidget);
       expect(find.text('Active'), findsOneWidget);

@@ -20,7 +20,11 @@ class VendorTopBar extends ConsumerWidget {
     this.onFilter,
     this.filterLabel = 'Filter options',
     this.filterActive = false,
+    this.bell = true,
   });
+
+  /// Shows the notifications bell when there is no filter button.
+  final bool bell;
 
   final String title;
   final String? subtitle;
@@ -70,7 +74,7 @@ class VendorTopBar extends ConsumerWidget {
               ),
             ),
           )
-        else
+        else if (bell)
           CnHeaderCircle(
             icon: Symbols.notifications,
             label: 'Notifications',
