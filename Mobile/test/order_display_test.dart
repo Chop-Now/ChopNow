@@ -175,7 +175,7 @@ void main() {
         'confirmed': 'Confirmed',
         'preparing': 'Preparing',
         'ready_for_pickup': 'Ready for pickup',
-        'out_for_delivery': 'Out for delivery',
+        'out_for_delivery': 'On the way',
         'completed': 'Completed',
         'cancelled': 'Cancelled',
       };

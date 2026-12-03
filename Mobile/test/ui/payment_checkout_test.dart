@@ -331,9 +331,8 @@ void main() {
       await _tap(tester, find.text('Pay RWF 5,000'));
       expect(find.text('ENTER YOUR MOBILE MONEY NUMBER'), findsOneWidget);
       expect(find.text('You will get a prompt on your phone to approve.'), findsOneWidget);
-      expect(find.text('+250'), findsOneWidget);
       // The profile number is already in the box.
-      expect(find.text('788 000 000'), findsOneWidget);
+      expect(find.text('0788 000 000'), findsOneWidget);
       expect(_to(AppEndpoints.ordersCheckout), isEmpty);
     });
 

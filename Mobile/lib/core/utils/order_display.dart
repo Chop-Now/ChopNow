@@ -23,7 +23,18 @@ String clockLabel(DateTime when) {
 }
 
 const _months = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
 ];
 
 /// "12 Oct" (and the year when it is not this year).
@@ -31,6 +42,27 @@ String dayLabel(DateTime when, DateTime now) {
   final d = when.toLocal();
   final base = '${d.day} ${_months[d.month - 1]}';
   return d.year == now.toLocal().year ? base : '$base ${d.year}';
+}
+
+/// "Thu" for the last six days, otherwise "12 Oct".
+String shortDayLabel(DateTime when, DateTime now) {
+  final d = when.toLocal();
+  final n = now.toLocal();
+  final gap = DateTime(n.year, n.month, n.day)
+      .difference(DateTime(d.year, d.month, d.day))
+      .inDays;
+  if (gap >= 0 && gap < 7) {
+    return const [
+      'Mon',
+      'Tue',
+      'Wed',
+      'Thu',
+      'Fri',
+      'Sat',
+      'Sun'
+    ][d.weekday - 1];
+  }
+  return dayLabel(d, n);
 }
 
 /// "Today, 5:35 pm" / "Yesterday, 6:45 pm" / "12 Oct, 5:15 pm".
@@ -71,7 +103,9 @@ String? closesInLabel(PickupWindow? w, DateTime now) {
   final hours = left.inHours;
   final minutes = left.inMinutes % 60;
   if (hours >= 1) {
-    return minutes == 0 ? 'Closes in ${hours}h' : 'Closes in ${hours}h ${minutes}m';
+    return minutes == 0
+        ? 'Closes in ${hours}h'
+        : 'Closes in ${hours}h ${minutes}m';
   }
   return 'Closes in ${left.inMinutes.clamp(1, 59)}m';
 }
@@ -85,8 +119,12 @@ PickupWindow? overlapOf(Iterable<PickupWindow> windows) {
   for (final w in windows) {
     if (w.from == null && w.until == null) continue;
     any = true;
-    if (w.from != null && (from == null || w.from!.isAfter(from))) from = w.from;
-    if (w.until != null && (until == null || w.until!.isBefore(until))) until = w.until;
+    if (w.from != null && (from == null || w.from!.isAfter(from))) {
+      from = w.from;
+    }
+    if (w.until != null && (until == null || w.until!.isBefore(until))) {
+      until = w.until;
+    }
   }
   return any ? (from: from, until: until) : null;
 }
@@ -144,9 +182,18 @@ extension OrderDisplay on Order {
   String? get shopArea {
     final a = business?['address'];
     if (a is Map) {
-      for (final key in const ['neighborhood', 'neighbourhood', 'sector', 'area', 'street', 'city']) {
+      for (final key in const [
+        'neighborhood',
+        'neighbourhood',
+        'sector',
+        'area',
+        'street',
+        'city'
+      ]) {
         final v = a[key];
-        if (v is String && v.trim().isNotEmpty) return v.split(',').first.trim();
+        if (v is String && v.trim().isNotEmpty) {
+          return v.split(',').first.trim();
+        }
       }
     } else if (a is String && a.trim().isNotEmpty) {
       return a.split(',').first.trim();
@@ -195,6 +242,16 @@ extension OrderDisplay on Order {
   /// "1x Artisanal Sourdough Loaf, 1x Butter Croissants Box".
   String get itemsSummary =>
       items.map((i) => '${i.quantity}x ${i.name}').join(', ');
+
+  /// What a list row calls the order: "Lunch plate x2", or "Lunch plate x2 +1
+  /// more" when it holds other items too.
+  String get listTitle {
+    if (items.isEmpty) return shopName;
+    final first = items.first;
+    final base = '${first.name} x${first.quantity}';
+    final more = items.length - 1;
+    return more > 0 ? '$base +$more more' : base;
+  }
 
   /// The 6-character code a shop checks at the counter.
   String? get pickupCode {
@@ -273,13 +330,14 @@ extension OrderDisplay on Order {
 
   /// What this order is called on a pill.
   String get statusLabel => switch (status) {
-        'pending_payment' || 'pending' =>
+        'pending_payment' ||
+        'pending' =>
           isCash ? 'Waiting for shop' : 'Awaiting payment',
         'paid' => 'Paid',
         'confirmed' => 'Confirmed',
         'preparing' => 'Preparing',
         'ready_for_pickup' => 'Ready for pickup',
-        'out_for_delivery' => 'Out for delivery',
+        'out_for_delivery' => 'On the way',
         'completed' => 'Completed',
         'cancelled' => 'Cancelled',
         _ => status.replaceAll('_', ' '),
@@ -293,8 +351,9 @@ extension OrderDisplay on Order {
         'paid' => 'Paid. Waiting for the shop to confirm.',
         'confirmed' => 'The shop has confirmed your order.',
         'preparing' => 'The shop is getting your order ready.',
-        'ready_for_pickup' =>
-          isDelivery ? 'Your order is ready to go out.' : 'Your order is bagged and waiting!',
+        'ready_for_pickup' => isDelivery
+            ? 'Your order is ready to go out.'
+            : 'Your order is bagged and waiting!',
         'out_for_delivery' => 'Your order is on its way.',
         'completed' => isDelivery ? 'Delivered. Enjoy!' : 'Picked up. Enjoy!',
         'cancelled' => 'This order was cancelled.',
@@ -345,7 +404,8 @@ extension OrderDisplay on Order {
     final v = _impact[key];
     if (v is! num || v <= 0) return null;
     final reversed = _impact['reversedFraction'];
-    final keep = reversed is num ? (1 - reversed.toDouble()).clamp(0.0, 1.0) : 1.0;
+    final keep =
+        reversed is num ? (1 - reversed.toDouble()).clamp(0.0, 1.0) : 1.0;
     final net = v.toDouble() * keep;
     return net > 0 ? net : null;
   }

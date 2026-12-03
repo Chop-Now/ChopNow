@@ -99,6 +99,8 @@ void main() {
   tearDown(FakeSecureStorage.uninstall);
 
   // ───────────────────────── Order history ─────────────────────────
+  Finder _pastTab() => find.byWidgetPredicate((w) => w is Text && (w.data ?? '').startsWith('Past'));
+
   group('Order history - active', () {
     Future<void> openHistory(WidgetTester t) async {
       await pumpOrderScreen(t, OrderHistoryScreen(clock: () => kNow), _nav);
@@ -113,21 +115,18 @@ void main() {
 
       expect(find.text('ORDERS'), findsOneWidget);
       expect(find.text('Active (2)'), findsOneWidget);
-      expect(find.text('Brioche Bakery Kigali'), findsOneWidget);
-      expect(find.text('READY FOR PICKUP'), findsOneWidget);
-      expect(find.text('Pickup Code: KGL482'), findsOneWidget);
-      expect(find.text('Closes in 1h 25m'), findsOneWidget);
+      expect(find.text('Past (1)'), findsOneWidget);
+      expect(find.text('Ready for pickup'), findsOneWidget);
+      expect(find.text('Pickup 1:00 pm – 3:25 pm'), findsOneWidget);
       expect(find.text('View pickup QR & details'), findsOneWidget);
-      expect(find.text('Meze Fresh Kigali'), findsOneWidget);
-      expect(find.text('OUT FOR DELIVERY'), findsOneWidget);
-      expect(find.textContaining('Estimated delivery: 2:15 pm (15 mins away)'), findsOneWidget);
+      expect(find.text('On the way'), findsOneWidget);
+      expect(find.text('Arrives about 2:15 pm'), findsOneWidget);
       expect(find.text('Track live courier'), findsOneWidget);
+      // What the order is, and where it is from.
+      expect(find.text('Artisanal Sourdough Loaf x1 +1 more'), findsWidgets);
+      expect(find.textContaining('BAKERY'), findsWidgets);
       // A past order is not on this tab.
-      expect(find.text('Inzora Rooftop Cafe'), findsNothing);
-      expect(find.text('Bakery'), findsOneWidget);
-      expect(find.text('KG 9 Ave'), findsOneWidget);
-      expect(find.text('Total Paid (MoMo)'), findsNWidgets(2));
-      expect(find.text('4,000 RWF'), findsOneWidget);
+      expect(find.text('Completed'), findsNothing);
       await closeOrderSocket(t);
     });
 
@@ -152,17 +151,18 @@ void main() {
     testWidgets('a preparing order is on the Active tab and shows its pickup window', (t) async {
       _serve(orderJson(status: 'preparing', shop: 'Baso Pâtissier'));
       await openHistory(t);
-      expect(find.text('PREPARING'), findsOneWidget);
-      expect(find.textContaining('Pickup window: 1:00 pm – 3:25 pm'), findsOneWidget);
+      expect(find.text('Preparing'), findsOneWidget);
+      expect(find.text('Pickup 1:00 pm – 3:25 pm'), findsOneWidget);
       expect(find.text('View pickup QR & details'), findsNothing);
+      expect(find.text('View order details'), findsOneWidget);
       await closeOrderSocket(t);
     });
 
     testWidgets('an unpaid mobile-money order offers Complete payment', (t) async {
       _serve(orderJson(status: 'pending_payment', paymentStatus: 'pending'));
       await openHistory(t);
-      expect(find.text('AWAITING PAYMENT'), findsOneWidget);
-      expect(find.text('Total'), findsOneWidget);
+      expect(find.text('Awaiting payment'), findsNWidgets(1));
+      expect(find.text('Mobile Money'), findsOneWidget);
       await tapIt(t, find.text('Complete payment'));
       expect(_nav.last, '/orders/o1');
       await closeOrderSocket(t);
@@ -175,15 +175,15 @@ void main() {
 
       await t.enterText(find.byType(TextField), 'meze');
       await settle(t);
-      expect(find.text('Meze Fresh Kigali'), findsOneWidget);
-      expect(find.text('Brioche Bakery Kigali'), findsNothing);
+      expect(find.text('Track live courier'), findsOneWidget);
+      expect(find.text('View pickup QR & details'), findsNothing);
 
       await t.enterText(find.byType(TextField), 'zzz');
       await settle(t);
       expect(find.text('No orders match'), findsOneWidget);
       await tapIt(t, find.text('Clear filters'));
-      expect(find.text('Brioche Bakery Kigali'), findsOneWidget);
-      expect(find.text('Meze Fresh Kigali'), findsOneWidget);
+      expect(find.text('View pickup QR & details'), findsOneWidget);
+      expect(find.text('Track live courier'), findsOneWidget);
       await closeOrderSocket(t);
     });
 
@@ -216,7 +216,7 @@ void main() {
       failing = false;
       _serve(orderJson());
       await tapIt(t, find.text('Try again'));
-      expect(find.text('Brioche Bakery Kigali'), findsOneWidget);
+      expect(find.text('View pickup QR & details'), findsOneWidget);
       await closeOrderSocket(t);
     });
 
@@ -244,7 +244,7 @@ void main() {
     Future<void> openPast(WidgetTester t) async {
       await pumpOrderScreen(t, OrderHistoryScreen(clock: () => kNow), _nav);
       await settle(t);
-      await tapIt(t, find.text('Past'));
+      await tapIt(t, _pastTab());
     }
 
     void pastOrders() {
@@ -271,33 +271,31 @@ void main() {
       pastOrders();
       await openPast(t);
 
+      expect(find.text('Any time'), findsOneWidget);
       expect(find.text('All statuses'), findsOneWidget);
       expect(find.text('Completed'), findsWidgets);
       expect(find.text('Cancelled'), findsWidgets);
-      expect(find.text('Date range'), findsOneWidget);
-      expect(find.text('Yesterday, 2:00 pm'), findsOneWidget);
-      expect(find.text('1x Garlic Focaccia, 1x Cold Brew Coffee'), findsOneWidget);
-      expect(find.text('2,800 RWF'), findsOneWidget);
-      expect(find.text('Mobile Money'), findsOneWidget);
-      expect(find.text('Cash on pickup'), findsOneWidget);
-      // Unreviewed -> asks; reviewed -> says so.
-      expect(find.text('How was the food from Inzora Rooftop Cafe?'), findsOneWidget);
-      expect(find.text('(You reviewed)'), findsOneWidget);
-      expect(find.text('5.0'), findsOneWidget);
-      expect(find.text('Saved ~1.2 kg CO2'), findsOneWidget);
-      // Cancelled: refund chip, no receipt button.
-      expect(find.text('Refunded 2,400 RWF to Mobile Money'), findsOneWidget);
-      expect(find.text('View details'), findsOneWidget);
+      // The title, then the day and the amount (the first order was yesterday).
+      expect(find.text('Garlic Focaccia x1 +1 more'), findsOneWidget);
+      expect(find.text('Sat · 2,800 RWF'), findsOneWidget);
+      expect(find.text('Artisanal Sourdough Loaf x2'), findsOneWidget);
+      expect(find.text('12 Oct · 3,600 RWF'), findsOneWidget);
+      // Cancelled: the refund is said instead of the amount.
+      expect(find.text('8 Oct · Refunded 2,400 RWF to Mobile Money'), findsOneWidget);
+      // Unreviewed -> Rate order; reviewed -> Reviewed; cancelled -> neither.
+      expect(find.text('Rate order'), findsOneWidget);
+      expect(find.text('Reviewed'), findsOneWidget);
       expect(find.text('Reorder'), findsNWidgets(3));
-      expect(find.byIcon(Symbols.receipt), findsNWidgets(2));
-      expect(find.text("You've rescued 4 meals!"), findsOneWidget);
+      expect(find.text('Receipt'), findsNWidgets(3));
+      expect(find.text('4 MEALS'), findsOneWidget);
       await closeOrderSocket(t);
     });
 
     testWidgets('the Past tab shows its count', (t) async {
       pastOrders();
       await openPast(t);
-      expect(find.text('3'), findsOneWidget);
+      expect(find.text('Past (3)'), findsOneWidget);
+      expect(find.text('Active'), findsOneWidget);
       await closeOrderSocket(t);
     });
 
@@ -305,32 +303,22 @@ void main() {
       pastOrders();
       await openPast(t);
       await tapIt(t, find.text('Cancelled').first);
-      expect(find.text('Simba Supermarket'), findsOneWidget);
-      expect(find.text('Inzora Rooftop Cafe'), findsNothing);
+      expect(find.text('Fresh Organic Apples Bag x1'), findsOneWidget);
+      expect(find.text('Garlic Focaccia x1 +1 more'), findsNothing);
       await tapIt(t, find.text('All statuses'));
-      expect(find.text('Inzora Rooftop Cafe'), findsOneWidget);
+      expect(find.text('Garlic Focaccia x1 +1 more'), findsOneWidget);
       await closeOrderSocket(t);
     });
 
     testWidgets('the date range sheet filters and the chip says what is chosen', (t) async {
       pastOrders();
       await openPast(t);
-      await tapIt(t, find.text('Date range'));
+      await tapIt(t, find.text('Any time'));
       expect(find.text('Last 7 days'), findsOneWidget);
       await tapIt(t, find.text('Last 7 days'));
-      expect(find.text('Inzora Rooftop Cafe'), findsOneWidget);
-      expect(find.text('Brioche Bakery Kigali'), findsNothing);
+      expect(find.text('Garlic Focaccia x1 +1 more'), findsOneWidget);
+      expect(find.text('Artisanal Sourdough Loaf x2'), findsNothing);
       expect(find.text('Last 7 days'), findsOneWidget);
-      await closeOrderSocket(t);
-    });
-
-    testWidgets('tapping a star opens the review with that rating', (t) async {
-      pastOrders();
-      await openPast(t);
-      // The first star is the prompt's icon; the next five are the rating.
-      await tapIt(t, find.byIcon(Symbols.star).at(4));
-      expect(_nav.last, '/orders/a/review');
-      expect(_nav.extra, 4);
       await closeOrderSocket(t);
     });
 
@@ -343,10 +331,10 @@ void main() {
       await closeOrderSocket(t);
     });
 
-    testWidgets('the receipt button and View details open the order', (t) async {
+    testWidgets('the Receipt button opens the order', (t) async {
       pastOrders();
       await openPast(t);
-      await tapIt(t, find.byIcon(Symbols.receipt).first);
+      await tapIt(t, find.text('Receipt').first);
       expect(_nav.last, '/orders/a');
       await closeOrderSocket(t);
     });
@@ -365,7 +353,7 @@ void main() {
       _listings.remove('l2');
       await pumpOrderScreen(t, OrderHistoryScreen(clock: () => kNow), _nav).then((c) async {
         await settle(t);
-        await tapIt(t, find.text('Past'));
+        await tapIt(t, _pastTab());
         await tapIt(t, find.text('Reorder').first);
         await settle(t);
         // Order "a" has l1 and l2.

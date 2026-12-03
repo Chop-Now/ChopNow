@@ -173,7 +173,7 @@ void main() {
     ];
     await pumpOrderScreen(t, OrderHistoryScreen(clock: () => kNow), Nav(), size: size);
     await settle(t);
-    await t.tap(find.text('Past'));
+    await t.tap(find.byWidgetPredicate((w) => w is Text && (w.data ?? '').startsWith('Past')));
   });
 
   snap('03_detail_pickup', const Size(390, 2300), (t, size) async {

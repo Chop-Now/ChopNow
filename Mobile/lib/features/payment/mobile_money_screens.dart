@@ -14,7 +14,6 @@ import '../../ui/widgets/cn_logo.dart';
 import '../../ui/widgets/cn_rings.dart';
 import '../../ui/widgets/cn_banner.dart';
 import '../../ui/widgets/cn_button.dart';
-import '../../ui/widgets/cn_phone_input.dart';
 import 'payment_session.dart';
 import '../../ui/widgets/cn_sheet.dart';
 
@@ -86,7 +85,8 @@ class _NumberSheetState extends ConsumerState<_NumberSheet> {
   void initState() {
     super.initState();
     final start = widget.initialPhone ?? ref.read(currentUserProvider)?.phone;
-    _phone = TextEditingController(text: nationalNumber(start));
+    final national = nationalNumber(start);
+    _phone = TextEditingController(text: national.isEmpty ? '' : '0$national');
   }
 
   @override
@@ -120,8 +120,8 @@ class _NumberSheetState extends ConsumerState<_NumberSheet> {
   @override
   Widget build(BuildContext context) {
     final provider = widget.provider;
-    final lines = widget.summary;
     final total = widget.session.total;
+    final hasError = _problem != null && _problem!.isNotEmpty;
 
     return PopScope(
       canPop: !_busy,
@@ -131,85 +131,110 @@ class _NumberSheetState extends ConsumerState<_NumberSheet> {
         children: [
           Text(
             'You will get a prompt on your phone to approve.',
-            style: CnText.bodyLg.copyWith(color: CnColors.onSurfaceVariant),
+            style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
+          ),
+          const SizedBox(height: 20),
+          Text('Phone number',
+              style: CnText.bodySemibold.copyWith(color: CnColors.primaryContainer)),
+          const SizedBox(height: 10),
+          Container(
+            height: 52,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            alignment: Alignment.centerLeft,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(CnRadius.xl),
+              border: Border.all(
+                  color: hasError ? CnColors.tertiaryContainer : CnColors.outlineVariant,
+                  width: hasError ? 2 : 1.5),
+            ),
+            child: Semantics(
+              textField: true,
+              label: 'Mobile Money phone number',
+              child: TextField(
+                controller: _phone,
+                autofocus: true,
+                keyboardType: TextInputType.phone,
+                textInputAction: TextInputAction.done,
+                autofillHints: const [AutofillHints.telephoneNumberNational],
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'[0-9 +]')),
+                  LengthLimitingTextInputFormatter(16),
+                ],
+                onChanged: (_) {
+                  if (_problem != null) setState(() => _problem = null);
+                },
+                onSubmitted: (_) => _pay(),
+                cursorColor: CnColors.primaryContainer,
+                style: CnText.bodyLg.copyWith(color: CnColors.primaryContainer),
+                decoration: InputDecoration(
+                  isCollapsed: true,
+                  filled: false,
+                  contentPadding: EdgeInsets.zero,
+                  hintText: '0788 123 456',
+                  hintStyle: CnText.bodyLg
+                      .copyWith(color: CnColors.onSurfaceVariant.withValues(alpha: 0.6)),
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                ),
+              ),
+            ),
           ),
           const SizedBox(height: 16),
-          CnPhoneInput(
-            controller: _phone,
-            autofocus: true,
-            semanticLabel: 'Mobile Money phone number',
-            errorText: _problem,
-            onChanged: (_) {
-              if (_problem != null) setState(() => _problem = null);
-            },
-            onSubmitted: (_) => _pay(),
-          ),
-          const SizedBox(height: 14),
           Wrap(
-            spacing: 10,
+            spacing: 12,
             runSpacing: 8,
             children: [
               for (final p in MomoProvider.values)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   decoration: BoxDecoration(
                     color: p == provider ? CnColors.secondaryContainer : Colors.white,
                     borderRadius: BorderRadius.circular(CnRadius.full),
-                    border: p == provider ? null : Border.all(color: CnColors.hairline, width: 1.5),
+                    border: p == provider
+                        ? null
+                        : Border.all(color: CnColors.outlineVariant, width: 1.5),
                   ),
                   child: Text(
                     p == MomoProvider.mtn ? 'MTN 78 / 79' : 'Airtel 72 / 73',
-                    style: CnText.labelLg.copyWith(
+                    style: CnText.labelMd.copyWith(
                         color: CnColors.primaryContainer, fontWeight: FontWeight.w700),
                   ),
                 ),
             ],
           ),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: CnColors.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(CnRadius.base),
-            ),
-            child: Column(
-              children: [
-                for (final l in lines)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(l.label,
-                              style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
-                        ),
-                        Text(l.value,
-                            style: CnText.bodySemibold.copyWith(color: CnColors.primaryContainer)),
-                      ],
-                    ),
-                  ),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text('Total',
-                          style: CnText.bodySemibold.copyWith(color: CnColors.primaryContainer)),
-                    ),
-                    Text(formatRwf(total),
-                        style: CnText.antonCustom(
-                            size: 24, line: 26, color: CnColors.primaryContainer)),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text('A number on the other network is refused.',
-              style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant)),
           const SizedBox(height: 16),
+          hasError
+              ? CnBanner.error(_problem!)
+              : Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  decoration: BoxDecoration(
+                    color: CnColors.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(CnRadius.xl),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Symbols.help, size: 24, color: CnColors.primaryContainer),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Text('A number on the other network is refused.',
+                            style: CnText.bodyMd.copyWith(color: CnColors.primaryContainer)),
+                      ),
+                    ],
+                  ),
+                ),
+          const SizedBox(height: 18),
           CnButton.dark(
             label: 'Pay ${formatRwf(total)}',
             loading: _busy,
             onPressed: _busy ? null : _pay,
+          ),
+          const SizedBox(height: 6),
+          CnInlineLink(
+            label: 'Choose how to pay',
+            style: CnText.bodySemibold.copyWith(decoration: TextDecoration.underline),
+            onTap: _busy ? null : () => Navigator.of(context).pop(false),
           ),
         ],
       ),

@@ -14,7 +14,8 @@ import '../../core/utils/order_filters.dart';
 import '../../ui/cn_tokens.dart';
 import '../../ui/widgets/cn_header_panel.dart';
 import '../../ui/widgets/cn_button.dart';
-import 'widgets/order_kit.dart';
+import '../../ui/widgets/cn_image.dart';
+import '../profile/account_kit.dart' show HairlineCard;
 import '../../ui/widgets/cn_sheet.dart';
 
 /// Order history (Stitch flow 6: "Order history - active" and "- past"):
@@ -79,6 +80,8 @@ class _OrderHistoryScreenState extends ConsumerState<OrderHistoryScreen> {
           Consumer(
             builder: (context, ref, _) {
               final cartCount = ref.watch(cartCountProvider);
+              final orders =
+                  signedIn ? ref.watch(ordersProvider).valueOrNull : null;
               return CnHeaderPanel(
                 logoLeading: true,
                 rings: false,
@@ -97,6 +100,15 @@ class _OrderHistoryScreenState extends ConsumerState<OrderHistoryScreen> {
                 headline: 'Orders',
                 headlineSize: 46,
                 bottomPadding: 20,
+                bottom: signedIn
+                    ? _Tabs(
+                        past: _past,
+                        activeCount:
+                            orders?.where((o) => !o.isPast).length ?? 0,
+                        pastCount: orders?.where((o) => o.isPast).length ?? 0,
+                        onSelect: _showPast,
+                      )
+                    : null,
               );
             },
           ),
@@ -187,49 +199,16 @@ class _Loaded extends ConsumerWidget {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(
-          CnSpace.margin - 4, 16, CnSpace.margin - 4, CnSpace.xl + 24),
+          CnSpace.margin - 4, 20, CnSpace.margin - 4, CnSpace.xl + 24),
       children: [
-        if (onPast)
-          Align(
-            alignment: Alignment.centerRight,
-            child: Semantics(
-              button: true,
-              label: 'Choose a date range',
-              excludeSemantics: true,
-              onTap: state._pickRange,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: state._pickRange,
-                child: Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: CnColors.surfaceContainerLowest,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: CnColors.outlineVariant),
-                  ),
-                  child: const Icon(Symbols.calendar_month,
-                      size: 22, color: CnColors.primaryContainer),
-                ),
-              ),
-            ),
-          ),
-        const SizedBox(height: 8),
         _SearchField(
           controller: state._search,
           canReset: state._hasFilters,
           onChanged: (_) => state._changed(),
           onReset: state._reset,
         ),
-        const SizedBox(height: 16),
-        _Tabs(
-          past: onPast,
-          activeCount: active.length,
-          pastCount: past.length,
-          onSelect: state._showPast,
-        ),
         if (onPast) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           _FilterChips(
             status: state._status,
             range: state._range,
@@ -237,7 +216,7 @@ class _Loaded extends ConsumerWidget {
             onRange: state._pickRange,
           ),
         ],
-        const SizedBox(height: 24),
+        const SizedBox(height: 16),
         if (shown.isEmpty)
           _Empty(
             past: onPast,
@@ -248,14 +227,15 @@ class _Loaded extends ConsumerWidget {
           )
         else
           for (var i = 0; i < shown.length; i++) ...[
-            if (i > 0) SizedBox(height: onPast ? 16 : 24),
-            onPast
-                ? _PastCard(
-                    order: shown[i], now: now, rating: reviews[shown[i].id])
-                : _ActiveCard(order: shown[i], now: now),
+            if (i > 0) const SizedBox(height: 12),
+            _OrderRow(
+              order: shown[i],
+              now: now,
+              rating: reviews[shown[i].id],
+            ),
           ],
         if (onPast && mealsRescued(past) > 0) ...[
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
           _ImpactCard(meals: mealsRescued(past)),
         ],
       ],
@@ -281,24 +261,26 @@ class _SearchField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 48,
-      padding: const EdgeInsets.only(left: 16, right: 8),
+      height: 50,
+      padding: const EdgeInsets.only(left: 16, right: 6),
       decoration: BoxDecoration(
-        color: CnColors.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(CnRadius.full),
-        boxShadow: CnShadow.sm,
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(CnRadius.xl),
+        border: Border.all(color: CnColors.outlineVariant, width: 1.5),
       ),
       child: Row(
         children: [
-          const Icon(Symbols.search, size: 22, color: CnColors.primary),
-          const SizedBox(width: 10),
+          const Icon(Symbols.search,
+              size: 24, color: CnColors.primaryContainer),
+          const SizedBox(width: 12),
           Expanded(
             child: TextField(
               controller: controller,
               onChanged: onChanged,
               textInputAction: TextInputAction.search,
-              style: CnText.bodyMd.copyWith(color: CnColors.onSurface),
-              cursorColor: CnColors.primary,
+              style: CnText.custom(
+                  size: 15, line: 20, color: CnColors.primaryContainer),
+              cursorColor: CnColors.primaryContainer,
               decoration: InputDecoration(
                 isCollapsed: true,
                 border: InputBorder.none,
@@ -309,38 +291,37 @@ class _SearchField extends StatelessWidget {
                 focusedErrorBorder: InputBorder.none,
                 filled: false,
                 hintText: 'Search by vendor',
-                hintStyle: CnText.bodyMd.copyWith(
+                hintStyle: CnText.custom(
+                    size: 15,
+                    line: 20,
                     color: CnColors.onSurfaceVariant.withValues(alpha: 0.7)),
               ),
             ),
           ),
-          Semantics(
-            button: true,
-            label: canReset ? 'Clear search and filters' : 'Filters',
-            excludeSemantics: true,
-            onTap: canReset ? onReset : null,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: canReset ? onReset : null,
-              child: Container(
-                width: 32,
-                height: 32,
-                decoration: const BoxDecoration(
-                  color: CnColors.surfaceContainerLowest,
-                  shape: BoxShape.circle,
-                  boxShadow: CnShadow.sm,
+          if (canReset)
+            Semantics(
+              button: true,
+              label: 'Clear search and filters',
+              excludeSemantics: true,
+              onTap: onReset,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onReset,
+                child: const SizedBox(
+                  width: 40,
+                  height: 40,
+                  child: Icon(Symbols.close,
+                      size: 20, color: CnColors.primaryContainer),
                 ),
-                child: Icon(canReset ? Symbols.close : Symbols.tune,
-                    size: 18, color: CnColors.primary),
               ),
             ),
-          ),
         ],
       ),
     );
   }
 }
 
+/// "Active (2)" and "Past (12)" in the Moringa header.
 class _Tabs extends StatelessWidget {
   const _Tabs({
     required this.past,
@@ -356,14 +337,13 @@ class _Tabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget tab(String label, int count, bool selected, bool badge,
-        VoidCallback onTap) {
-      final fg = selected ? Colors.white : CnColors.primaryContainer;
+    Widget tab(String label, int count, bool selected, VoidCallback onTap) {
+      final text = count > 0 ? '$label ($count)' : label;
       return Expanded(
         child: Semantics(
           button: true,
           selected: selected,
-          label: count > 0 ? '$label, $count' : label,
+          label: text,
           excludeSemantics: true,
           onTap: onTap,
           child: GestureDetector(
@@ -371,47 +351,23 @@ class _Tabs extends StatelessWidget {
             onTap: onTap,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 160),
-              constraints: const BoxConstraints(minHeight: 44),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              height: 40,
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
               decoration: BoxDecoration(
-                color:
-                    selected ? CnColors.primaryContainer : Colors.transparent,
-                borderRadius: BorderRadius.circular(CnRadius.md),
+                color: selected ? CnColors.sunnyYellow : Colors.transparent,
+                borderRadius: BorderRadius.circular(CnRadius.base),
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Flexible(
-                    child: Text(
-                      !badge && count > 0 ? '$label ($count)' : label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: CnText.labelLg
-                          .copyWith(fontWeight: FontWeight.w700, color: fg),
-                    ),
-                  ),
-                  if (badge && count > 0) ...[
-                    const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: selected
-                            ? CnColors.secondaryContainer
-                            : CnColors.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(CnRadius.full),
-                      ),
-                      child: Text(
-                        '$count',
-                        style: CnText.labelSm.copyWith(
-                          color: selected
-                              ? CnColors.onSecondaryContainer
-                              : CnColors.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
+              child: Text(
+                text,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: CnText.labelLg.copyWith(
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: selected
+                      ? CnColors.primaryContainer
+                      : CnColors.inverseOnSurface,
+                ),
               ),
             ),
           ),
@@ -422,14 +378,13 @@ class _Tabs extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: CnColors.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(CnRadius.base),
-        border: Border.all(color: CnColors.outlineVariant),
+        color: CnColors.forestLight,
+        borderRadius: BorderRadius.circular(CnRadius.lg),
       ),
       child: Row(
         children: [
-          tab('Active', activeCount, !past, false, () => onSelect(false)),
-          tab('Past', pastCount, past, true, () => onSelect(true)),
+          tab('Active', activeCount, !past, () => onSelect(false)),
+          tab('Past', pastCount, past, () => onSelect(true)),
         ],
       ),
     );
@@ -453,7 +408,7 @@ class _FilterChips extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget chip(String label, bool selected, VoidCallback onTap,
         {bool menu = false}) {
-      final fg = selected ? CnColors.onPrimary : CnColors.onSurfaceVariant;
+      final fg = selected ? Colors.white : CnColors.primaryContainer;
       return Semantics(
         button: true,
         selected: selected,
@@ -464,567 +419,293 @@ class _FilterChips extends StatelessWidget {
           behavior: HitTestBehavior.opaque,
           onTap: onTap,
           child: Container(
-            constraints: const BoxConstraints(minHeight: 44),
-            alignment: Alignment.center,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              decoration: BoxDecoration(
-                color:
-                    selected ? CnColors.primary : CnColors.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(CnRadius.full),
-                boxShadow: selected ? CnShadow.sm : null,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(label, style: CnText.labelMd.copyWith(color: fg)),
-                  if (menu) ...[
-                    const SizedBox(width: 4),
-                    Icon(Symbols.expand_more, size: 18, color: fg),
-                  ],
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            decoration: BoxDecoration(
+              color: selected ? CnColors.primaryContainer : Colors.white,
+              borderRadius: BorderRadius.circular(CnRadius.full),
+              border: selected
+                  ? null
+                  : Border.all(color: CnColors.outlineVariant, width: 1.5),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(label,
+                    style: CnText.bodySemibold
+                        .copyWith(color: fg, fontWeight: FontWeight.w500)),
+                if (menu) ...[
+                  const SizedBox(width: 6),
+                  Icon(Symbols.expand_more, size: 20, color: fg),
                 ],
-              ),
+              ],
             ),
           ),
         ),
       );
     }
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      clipBehavior: Clip.none,
-      child: Row(
-        children: [
-          chip('All statuses', status == PastStatus.all,
-              () => onStatus(PastStatus.all)),
-          const SizedBox(width: 8),
-          chip('Completed', status == PastStatus.completed,
-              () => onStatus(PastStatus.completed)),
-          const SizedBox(width: 8),
-          chip('Cancelled', status == PastStatus.cancelled,
-              () => onStatus(PastStatus.cancelled)),
-          const SizedBox(width: 8),
-          chip(range == DateRange.any ? 'Date range' : range.label,
-              range != DateRange.any, onRange,
-              menu: true),
-        ],
-      ),
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        chip(range == DateRange.any ? 'Any time' : range.label,
+            range != DateRange.any, onRange,
+            menu: true),
+        chip('All statuses', status == PastStatus.all,
+            () => onStatus(PastStatus.all)),
+        chip('Completed', status == PastStatus.completed,
+            () => onStatus(PastStatus.completed)),
+        chip('Cancelled', status == PastStatus.cancelled,
+            () => onStatus(PastStatus.cancelled)),
+      ],
     );
   }
 }
 
 // ── Cards ────────────────────────────────────────────────────────────────────
 
-/// The shop line every card starts with: picture, name, kind and area, status.
-class _CardHeader extends StatelessWidget {
-  const _CardHeader({required this.order, required this.uppercase});
+/// The status pill of a list row.
+class _StatusPill extends StatelessWidget {
+  const _StatusPill(this.order);
 
   final Order order;
-  final bool uppercase;
 
   @override
   Widget build(BuildContext context) {
-    final kind = order.shopKind;
-    final area = order.shopArea;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ShopAvatar(url: order.photo),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                order.shopName,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: CnText.headlineMd.copyWith(color: CnColors.onSurface),
-              ),
-              const SizedBox(height: 4),
-              Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  if (kind != null || area != null)
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (kind != null)
-                          Text(kind,
-                              style: CnText.labelMd.copyWith(
-                                  color: CnColors.primary,
-                                  fontWeight: FontWeight.w600)),
-                        if (kind != null && area != null)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 6),
-                            child: Text('•',
-                                style: CnText.labelMd.copyWith(
-                                    color: CnColors.onSurfaceVariant)),
-                          ),
-                        if (area != null) ...[
-                          const Icon(Symbols.location_on,
-                              size: 14, color: CnColors.onSurfaceVariant),
-                          const SizedBox(width: 2),
-                          Flexible(
-                            child: Text(area,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: CnText.labelMd.copyWith(
-                                    color: CnColors.onSurfaceVariant)),
-                          ),
-                        ],
-                      ],
-                    ),
-                  OrderStatusPill(order, uppercase: uppercase),
-                ],
-              ),
-            ],
-          ),
+    final (bg, fg, border) = switch (order.status) {
+      'ready_for_pickup' => (
+          CnColors.sunnyYellow,
+          CnColors.primaryContainer,
+          null
         ),
-      ],
-    );
-  }
-}
-
-class _ActiveCard extends ConsumerWidget {
-  const _ActiveCard({required this.order, required this.now});
-
-  final Order order;
-  final DateTime now;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final status = order.status;
-    final window = (order.isDelivery || order.listingIdsKey.isEmpty)
-        ? null
-        : ref.watch(orderPickupWindowProvider(order.listingIdsKey)).valueOrNull;
-    final closes = closesInLabel(window, now);
-    final windowText = windowLabel(window);
-    final eta = order.estimatedDelivery;
-    final minsAway = eta?.difference(now).inMinutes;
-    final code = order.pickupCode;
-    final paidLabel = order.paidByMobileMoney
-        ? '${order.totalLabel} (MoMo)'
-        : order.totalLabel;
-
-    final ready = status == 'ready_for_pickup' && !order.isDelivery;
-    final onTheWay = status == 'out_for_delivery';
-    final needsPayment = order.awaitingPayment;
-
-    void open() => context.push('/orders/${order.id}');
-
-    return Semantics(
-      button: true,
-      label: '${order.shopName}, ${order.statusLabel}',
-      onTap: open,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: open,
-        child: OrderCard(
-          radius: CnRadius.lg,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _CardHeader(order: order, uppercase: true),
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: CnColors.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(CnRadius.base),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      order.itemsSummary,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: CnText.bodySemibold
-                          .copyWith(color: CnColors.onSurface),
-                    ),
-                    const SizedBox(height: 4),
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      spacing: 12,
-                      runSpacing: 2,
-                      children: [
-                        Text('Order ${order.reference}',
-                            style: CnText.labelSm.copyWith(
-                                color: CnColors.onSurfaceVariant,
-                                fontWeight: FontWeight.w500)),
-                        if (order.createdAt != null)
-                          Text(whenLabel(order.createdAt!, now),
-                              style: CnText.labelSm.copyWith(
-                                  color: CnColors.onSurfaceVariant,
-                                  fontWeight: FontWeight.w500)),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 8),
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 12,
-                  children: [
-                    Text(paidLabel,
-                        style: CnText.bodyMd
-                            .copyWith(color: CnColors.onSurfaceVariant)),
-                    Text(rwf(order.total),
-                        style: CnText.priceDisplay
-                            .copyWith(color: CnColors.primary)),
-                  ],
-                ),
-              ),
-              if (ready && code != null) ...[
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: CnColors.primaryContainer.withValues(alpha: 0.10),
-                    borderRadius: BorderRadius.circular(CnRadius.base),
-                  ),
-                  child: Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 12,
-                    runSpacing: 6,
-                    children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Symbols.qr_code_2,
-                              size: 20, color: CnColors.primary),
-                          const SizedBox(width: 8),
-                          Text('Pickup Code: $code',
-                              style: CnText.labelMd.copyWith(
-                                  color: CnColors.primary,
-                                  fontWeight: FontWeight.w700)),
-                        ],
-                      ),
-                      if (closes != null)
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Symbols.schedule,
-                                size: 14, color: CnColors.tertiaryContainer),
-                            const SizedBox(width: 4),
-                            Text(closes,
-                                style: CnText.labelSm.copyWith(
-                                    color: CnColors.tertiaryContainer,
-                                    fontWeight: FontWeight.w600)),
-                          ],
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-              if (!ready &&
-                  !order.isDelivery &&
-                  windowText != null &&
-                  !needsPayment) ...[
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    const Icon(Symbols.access_time,
-                        size: 16, color: CnColors.primary),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text.rich(
-                        TextSpan(
-                          style: CnText.labelMd
-                              .copyWith(color: CnColors.onSurfaceVariant),
-                          children: [
-                            const TextSpan(text: 'Pickup window: '),
-                            TextSpan(
-                              text: windowText,
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.w700),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-              if (onTheWay && eta != null) ...[
-                const SizedBox(height: 12),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: CnColors.surfaceContainerHigh,
-                    borderRadius: BorderRadius.circular(CnRadius.full),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 10,
-                        height: 10,
-                        decoration: const BoxDecoration(
-                          color: CnColors.primary,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text.rich(
-                          TextSpan(
-                            style: CnText.labelMd
-                                .copyWith(color: CnColors.onSurface),
-                            children: [
-                              const TextSpan(text: 'Estimated delivery: '),
-                              TextSpan(
-                                text: clockLabel(eta),
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w800),
-                              ),
-                              if (minsAway != null && minsAway > 0)
-                                TextSpan(text: ' ($minsAway mins away)'),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-              if (ready) ...[
-                const SizedBox(height: 16),
-                CnButton.filled(
-                  label: 'View pickup QR & details',
-                  height: 56,
-                  background: CnColors.secondaryContainer,
-                  foreground: CnColors.onSecondaryContainer,
-                  trailing: Symbols.arrow_forward,
-                  onPressed: open,
-                ),
-              ] else if (onTheWay) ...[
-                const SizedBox(height: 16),
-                CnButton.filled(
-                  label: 'Track live courier',
-                  height: 56,
-                  background: CnColors.surfaceContainerHigh,
-                  foreground: CnColors.primary,
-                  trailing: Symbols.two_wheeler,
-                  onPressed: () => context.push('/orders/${order.id}/tracking'),
-                ),
-              ] else if (needsPayment) ...[
-                const SizedBox(height: 16),
-                CnButton.filled(
-                  label: 'Complete payment',
-                  height: 56,
-                  trailing: Symbols.arrow_forward,
-                  onPressed: open,
-                ),
-              ],
-            ],
-          ),
+      'pending_payment' || 'pending' when !order.isCash => (
+          CnColors.tertiaryContainer,
+          Colors.white,
+          null
+        ),
+      'cancelled' => (CnColors.errorContainer, CnColors.onErrorContainer, null),
+      'completed' => (
+          CnColors.surfaceContainerLow,
+          CnColors.primaryContainer,
+          null
+        ),
+      'out_for_delivery' || 'preparing' || 'confirmed' || 'paid' => (
+          Colors.white,
+          CnColors.primaryContainer,
+          CnColors.outlineVariant
+        ),
+      _ => (CnColors.surfaceContainerLow, CnColors.primaryContainer, null),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(CnRadius.full),
+        border: border == null ? null : Border.all(color: border, width: 1.5),
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 130),
+        child: Text(
+          order.statusLabel,
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style:
+              CnText.labelMd.copyWith(color: fg, fontWeight: FontWeight.w700),
         ),
       ),
     );
   }
 }
 
-class _PastCard extends ConsumerWidget {
-  const _PastCard(
+/// One order in the list: picture, where it is from, what it is, where it is
+/// now, and the next thing to do.
+class _OrderRow extends ConsumerWidget {
+  const _OrderRow(
       {required this.order, required this.now, required this.rating});
 
   final Order order;
   final DateTime now;
 
-  /// The stars the person already gave, or null if they have not reviewed it.
+  /// The stars the person already gave (past orders), else null.
   final int? rating;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final cancelled = order.isCancelled;
-    final co2 = order.co2eKg;
-    final refund = cancelled ? order.refundLabel : null;
+    final status = order.status;
+    final past = order.isPast;
+    final ready = status == 'ready_for_pickup' && !order.isDelivery;
+    final onTheWay = status == 'out_for_delivery';
+    final needsPayment = order.awaitingPayment;
+
+    final window = (past || order.isDelivery || order.listingIdsKey.isEmpty)
+        ? null
+        : ref.watch(orderPickupWindowProvider(order.listingIdsKey)).valueOrNull;
+    final windowText = windowLabel(window);
+    final eta = order.estimatedDelivery;
+
+    final String sub;
+    if (past) {
+      final day =
+          order.createdAt == null ? null : shortDayLabel(order.createdAt!, now);
+      final tail = order.isCancelled
+          ? (order.refundLabel ?? rwf(order.total))
+          : rwf(order.total);
+      sub = day == null ? tail : '$day · $tail';
+    } else if (needsPayment) {
+      sub = order.paymentLabel;
+    } else if (onTheWay && eta != null) {
+      sub = 'Arrives about ${clockLabel(eta)}';
+    } else if (windowText != null && !order.isDelivery) {
+      sub = 'Pickup $windowText';
+    } else {
+      sub = order.statusMessage;
+    }
+
+    final caption =
+        [order.shopKind, order.shopArea].whereType<String>().join(' · ');
 
     void open() => context.push('/orders/${order.id}');
 
+    Widget cta;
+    if (past) {
+      final canRate = order.isCompleted && rating == null;
+      cta = Row(
+        children: [
+          Expanded(
+            child: _RowButton(
+              label: 'Reorder',
+              onTap: () => reorder(context, ref, order, now: now),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(child: _RowButton(label: 'Receipt', onTap: open)),
+          if (canRate) ...[
+            const SizedBox(width: 10),
+            Expanded(
+              child: _RowButton(
+                label: 'Rate order',
+                onTap: () =>
+                    context.push('/orders/${order.id}/review', extra: 0),
+              ),
+            ),
+          ] else if (order.isCompleted) ...[
+            const SizedBox(width: 10),
+            Expanded(child: _RowButton(label: 'Reviewed', onTap: open)),
+          ],
+        ],
+      );
+    } else if (needsPayment) {
+      cta = CnButton.filled(
+        label: 'Complete payment',
+        height: 44,
+        background: CnColors.sunnyYellow,
+        foreground: CnColors.primaryContainer,
+        shadow: const [],
+        textStyle: CnText.bodySemibold.copyWith(fontWeight: FontWeight.w700),
+        onPressed: open,
+      );
+    } else if (onTheWay) {
+      cta = CnButton.filled(
+        background: CnColors.primaryContainer,
+        foreground: Colors.white,
+        shadow: const [],
+        textStyle: CnText.bodySemibold.copyWith(fontWeight: FontWeight.w700),
+        label: 'Track live courier',
+        height: 44,
+        onPressed: () => context.push('/orders/${order.id}/tracking'),
+      );
+    } else if (ready) {
+      cta = CnButton.filled(
+          background: CnColors.primaryContainer,
+          foreground: Colors.white,
+          shadow: const [],
+          textStyle: CnText.bodySemibold.copyWith(fontWeight: FontWeight.w700),
+          label: 'View pickup QR & details',
+          height: 44,
+          onPressed: open);
+    } else {
+      cta = CnButton.filled(
+          background: CnColors.primaryContainer,
+          foreground: Colors.white,
+          shadow: const [],
+          textStyle: CnText.bodySemibold.copyWith(fontWeight: FontWeight.w700),
+          label: 'View order details',
+          height: 44,
+          onPressed: open);
+    }
+
     return Semantics(
-      button: true,
-      label: '${order.shopName}, ${order.statusLabel}',
-      onTap: open,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: open,
-        child: OrderCard(
-          radius: CnRadius.lg,
+      container: true,
+      label: '${order.shopName}, ${order.listTitle}, ${order.statusLabel}',
+      child: HairlineCard(
+        child: Padding(
+          padding: const EdgeInsets.all(14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _CardHeader(order: order, uppercase: false),
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: CnColors.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(CnRadius.base),
-                ),
-                child: Column(
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: open,
+                child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Wrap(
-                      spacing: 12,
-                      runSpacing: 2,
-                      children: [
-                        if (order.createdAt != null)
-                          Text(whenLabel(order.createdAt!, now),
-                              style: CnText.labelSm.copyWith(
-                                  color: CnColors.onSurfaceVariant,
-                                  fontWeight: FontWeight.w500)),
-                        Text(order.reference,
-                            style: CnText.labelSm
-                                .copyWith(color: CnColors.primary)),
-                      ],
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(CnRadius.md),
+                      child: SizedBox(
+                        width: 64,
+                        height: 64,
+                        child: CnImage(order.photo,
+                            icon: Symbols.storefront, iconSize: 28),
+                      ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(order.itemsSummary,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style:
-                            CnText.bodyMd.copyWith(color: CnColors.onSurface)),
-                    const SizedBox(height: 4),
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 12,
-                      runSpacing: 6,
-                      children: [
-                        Text(
-                          rwf(order.total),
-                          style: CnText.priceDisplay.copyWith(
-                            color: cancelled
-                                ? CnColors.onSurfaceVariant
-                                : CnColors.primary,
-                            decoration:
-                                cancelled ? TextDecoration.lineThrough : null,
-                          ),
-                        ),
-                        if (refund != null)
-                          _Chip(
-                            icon: Symbols.currency_exchange,
-                            label: refund,
-                            background:
-                                CnColors.errorContainer.withValues(alpha: 0.6),
-                            foreground: CnColors.onErrorContainer,
-                          )
-                        else if (!cancelled)
-                          _Chip(
-                            icon: order.isCash ? Symbols.payments : null,
-                            dot: !order.isCash,
-                            label: order.isCash
-                                ? order.paymentLabel
-                                : 'Mobile Money',
-                            background: CnColors.surfaceContainerHigh,
-                            foreground: CnColors.onSurfaceVariant,
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              if (order.isCompleted && rating == null) ...[
-                const SizedBox(height: 12),
-                _RatePrompt(order: order),
-              ] else if (order.isCompleted && rating != null) ...[
-                const SizedBox(height: 8),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 12,
-                    runSpacing: 4,
-                    children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(Symbols.star,
-                              size: 16, fill: 1, color: CnColors.secondary),
-                          const SizedBox(width: 4),
-                          Text('$rating.0',
-                              style: CnText.labelSm
-                                  .copyWith(color: CnColors.secondary)),
-                          const SizedBox(width: 4),
-                          Text('(You reviewed)',
-                              style: CnText.labelSm.copyWith(
-                                  color: CnColors.onSurfaceVariant,
-                                  fontWeight: FontWeight.w500)),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  (caption.isEmpty ? order.shopName : caption)
+                                      .toUpperCase(),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: CnText.monoCustom(
+                                    size: 11,
+                                    line: 16,
+                                    tracking: 0.24,
+                                    color: CnColors.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              _StatusPill(order),
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          Text(order.listTitle,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: CnText.titleSm
+                                  .copyWith(color: CnColors.primaryContainer)),
+                          const SizedBox(height: 2),
+                          Text(sub,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: CnText.bodyMd
+                                  .copyWith(color: CnColors.onSurfaceVariant)),
                         ],
                       ),
-                      if (co2 != null)
-                        Text('Saved ~${kgLabel(co2)} CO2',
-                            style: CnText.labelSm.copyWith(
-                                color: CnColors.onSurfaceVariant,
-                                fontWeight: FontWeight.w500)),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  if (cancelled) ...[
-                    Expanded(
-                      child: CnButton.filled(
-                        label: 'View details',
-                        height: 48,
-                        background: CnColors.surfaceContainer,
-                        foreground: CnColors.onSurface,
-                        shadow: const [],
-                        textStyle: CnText.labelLg,
-                        onPressed: open,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                  Expanded(
-                    child: CnButton.filled(
-                      label: 'Reorder',
-                      height: 48,
-                      background: CnColors.primary,
-                      foreground: CnColors.onPrimary,
-                      leading: Symbols.replay,
-                      textStyle: CnText.labelLg,
-                      onPressed: () => reorder(context, ref, order, now: now),
-                    ),
-                  ),
-                  if (!cancelled) ...[
-                    const SizedBox(width: 8),
-                    Semantics(
-                      button: true,
-                      label: 'View receipt',
-                      excludeSemantics: true,
-                      onTap: open,
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: open,
-                        child: Container(
-                          width: 48,
-                          height: 48,
-                          decoration: const BoxDecoration(
-                            color: CnColors.surfaceContainer,
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(Symbols.receipt,
-                              size: 22, color: CnColors.onSurface),
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
               ),
+              const SizedBox(height: 14),
+              cta,
             ],
           ),
         ),
@@ -1033,139 +714,43 @@ class _PastCard extends ConsumerWidget {
   }
 }
 
-class _Chip extends StatelessWidget {
-  const _Chip({
-    required this.label,
-    required this.background,
-    required this.foreground,
-    this.icon,
-    this.dot = false,
-  });
+/// An outlined pill under a past order (Reorder, Receipt, Rate order).
+class _RowButton extends StatelessWidget {
+  const _RowButton({required this.label, required this.onTap});
 
   final String label;
-  final Color background;
-  final Color foreground;
-  final IconData? icon;
-  final bool dot;
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-        decoration: BoxDecoration(
-          color: background,
-          borderRadius: BorderRadius.circular(CnRadius.full),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (dot)
-              Container(
-                width: 8,
-                height: 8,
-                margin: const EdgeInsets.only(right: 4),
-                decoration: const BoxDecoration(
-                  color: CnColors.secondaryContainer,
-                  shape: BoxShape.circle,
-                ),
-              ),
-            if (icon != null) ...[
-              Icon(icon, size: 14, color: foreground),
-              const SizedBox(width: 4),
-            ],
-            Flexible(
-              child: Text(label,
-                  style: CnText.labelSm.copyWith(
-                      color: foreground, fontWeight: FontWeight.w500)),
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        onTap: onTap,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Container(
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(CnRadius.full),
+              border: Border.all(color: CnColors.primaryContainer, width: 1.5),
             ),
-          ],
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: CnText.bodySemibold.copyWith(
+                    color: CnColors.primaryContainer,
+                    fontWeight: FontWeight.w700),
+              ),
+            ),
+          ),
         ),
       );
-}
-
-/// "How was the food from X?" with five stars; tapping one opens the review
-/// with that rating already chosen.
-class _RatePrompt extends StatelessWidget {
-  const _RatePrompt({required this.order});
-
-  final Order order;
-
-  void _rate(BuildContext context, int stars) =>
-      context.push('/orders/${order.id}/review', extra: stars);
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: CnColors.secondaryFixed.withValues(alpha: 0.3),
-        borderRadius: BorderRadius.circular(CnRadius.base),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Icon(Symbols.star,
-                  size: 18, fill: 1, color: CnColors.secondary),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  'How was the food from ${order.shopName}?',
-                  style: CnText.labelMd.copyWith(color: CnColors.onSurface),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Semantics(
-                button: true,
-                label: 'Rate order',
-                excludeSemantics: true,
-                onTap: () => _rate(context, 0),
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => _rate(context, 0),
-                  child: ConstrainedBox(
-                    constraints:
-                        const BoxConstraints(minHeight: 32, minWidth: 44),
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      widthFactor: 1,
-                      child: Text('Rate order',
-                          style: CnText.labelSm
-                              .copyWith(color: CnColors.secondary)),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              for (var i = 1; i <= 5; i++)
-                Semantics(
-                  button: true,
-                  label: i == 1 ? '1 star' : '$i stars',
-                  excludeSemantics: true,
-                  onTap: () => _rate(context, i),
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => _rate(context, i),
-                    child: SizedBox(
-                      width: 40,
-                      height: 40,
-                      child: Icon(Symbols.star,
-                          size: 26,
-                          color: CnColors.secondary.withValues(alpha: 0.6)),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 class _ImpactCard extends StatelessWidget {
@@ -1175,50 +760,49 @@ class _ImpactCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return OrderCard(
-      color: CnColors.surfaceContainerLow,
-      radius: CnRadius.lg,
-      padding: const EdgeInsets.all(20),
-      shadow: const [],
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: CnColors.secondaryContainer.withValues(alpha: 0.4),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(Symbols.eco,
-                size: 24, fill: 1, color: CnColors.onSecondaryContainer),
+    return Semantics(
+      button: true,
+      label: '$meals ${meals == 1 ? 'meal' : 'meals'} rescued. View My Impact',
+      excludeSemantics: true,
+      onTap: () => context.push('/impact'),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => context.push('/impact'),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          decoration: BoxDecoration(
+            color: CnColors.sunnyYellow,
+            borderRadius: BorderRadius.circular(CnRadius.xl),
           ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  "You've rescued $meals ${meals == 1 ? 'meal' : 'meals'}!",
-                  style: CnText.titleSm.copyWith(color: CnColors.onSurface),
+          child: Row(
+            children: [
+              const Icon(Symbols.eco,
+                  size: 30, color: CnColors.primaryContainer),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Total meals rescued through your orders',
+                        style: CnText.bodyMd
+                            .copyWith(color: CnColors.primaryContainer)),
+                    Text('$meals ${meals == 1 ? 'MEAL' : 'MEALS'}',
+                        style: CnText.antonCustom(
+                            size: 28,
+                            line: 30,
+                            color: CnColors.primaryContainer)),
+                  ],
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  'Total meals rescued through your orders.',
-                  style:
-                      CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
-                ),
-                const SizedBox(height: 8),
-                CnInlineLink(
-                  label: 'View My Impact',
-                  trailing: Symbols.arrow_forward,
-                  color: CnColors.secondary,
-                  onTap: () => context.push('/impact'),
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 10),
+              Text('View My Impact',
+                  textAlign: TextAlign.right,
+                  style: CnText.bodySemibold.copyWith(
+                      color: CnColors.primaryContainer,
+                      fontWeight: FontWeight.w700)),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

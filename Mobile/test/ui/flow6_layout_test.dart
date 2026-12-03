@@ -106,7 +106,7 @@ Future<void> _history(
   );
   await settle(t);
   if (past) {
-    await t.tap(find.text('Past'));
+    await t.tap(find.byWidgetPredicate((w) => w is Text && (w.data ?? '').startsWith('Past')));
     await settle(t);
   }
   await act?.call();
@@ -178,7 +178,7 @@ final _cases = <_Case>[
   _Case('history date range sheet', (t, scale, size) async {
     _serve(_long(id: 'a', status: 'completed'));
     await _history(t, scale, size, past: true, act: () async {
-      await t.tap(find.text('Date range'));
+      await t.tap(find.text('Any time'));
     });
   }),
   _Case('history empty', (t, scale, size) => _history(t, scale, size)),
