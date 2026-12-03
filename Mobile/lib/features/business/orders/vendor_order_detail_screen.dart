@@ -14,7 +14,6 @@ import '../../../core/utils/vendor_order_view.dart';
 import '../../../ui/cn_tokens.dart';
 import '../../../ui/widgets/cn_button.dart';
 import '../../profile/account_kit.dart';
-import '../verification/verification_kit.dart' show myShopProvider;
 import '../widgets/vendor_kit.dart';
 import '../widgets/vendor_order_actions.dart';
 import '../../../ui/widgets/cn_sheet.dart';
@@ -69,7 +68,7 @@ class _VendorOrderDetailState extends ConsumerState<VendorOrderDetailScreen> {
     final isNew = tab == 'new';
     final preparing = status == 'confirmed' || status == 'preparing';
     final title = isNew
-        ? 'Order Details'
+        ? 'New Order'
         : preparing
             ? 'Preparing Order'
             : status == 'ready_for_pickup'
@@ -82,7 +81,6 @@ class _VendorOrderDetailState extends ConsumerState<VendorOrderDetailScreen> {
     final actions = vendorActionsFor(o);
     final primary = actions.where((a) => a != VendorAction.decline && a != VendorAction.cancel).toList();
     final secondary = actions.where((a) => a == VendorAction.decline || a == VendorAction.cancel).toList();
-    final shop = ref.watch(myShopProvider).valueOrNull;
     final pricing = o['pricing'] is Map ? Map<String, dynamic>.from(o['pricing'] as Map) : <String, dynamic>{};
     final subtotal = pricing['subtotal'] is num ? pricing['subtotal'] as num : orderEarnings(o);
     final receive = vendorAmount(o);
@@ -115,6 +113,10 @@ class _VendorOrderDetailState extends ConsumerState<VendorOrderDetailScreen> {
       if (mounted) await act(VendorAction.markReady);
     }
 
+    final paid = vendorPaymentWord(o).contains('Paid');
+    final recvText = receive ?? subtotal;
+    final mono = CnText.monoCustom(size: 11, line: 16, tracking: 0.2, color: CnColors.onSurfaceVariant);
+
     return Column(
       children: [
         AccountTopBar(title: title, fallback: '/business/orders'),
@@ -122,37 +124,34 @@ class _VendorOrderDetailState extends ConsumerState<VendorOrderDetailScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(CnSpace.margin, CnSpace.md, CnSpace.margin, CnSpace.md),
             children: [
-              // Status and number.
-              Container(
-                padding: const EdgeInsets.all(CnSpace.md),
-                decoration: BoxDecoration(
-                  color: isNew ? CnColors.secondaryFixed.withValues(alpha: 0.7) : CnColors.primaryFixed.withValues(alpha: 0.6),
-                  borderRadius: BorderRadius.circular(CnRadius.lg),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: const BoxDecoration(color: CnColors.forest, shape: BoxShape.circle),
-                      child: Icon(preparing ? Symbols.skillet : Symbols.receipt_long, size: 22, color: CnColors.sunnyYellow),
+              // Number and status.
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(orderNumberOf(o),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: CnText.antonCustom(size: 36, line: 40, color: CnColors.primary)),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(isNew ? 'New Order' : vendorStatusWord(o),
-                              style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant)),
-                          Text('Order ${orderNumberOf(o)}',
-                              maxLines: 2, overflow: TextOverflow.ellipsis, style: CnText.headlineMd.copyWith(color: CnColors.primary)),
-                        ],
+                  ),
+                  const SizedBox(width: 10),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: isNew ? CnColors.secondaryContainer : CnColors.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(CnRadius.full),
+                        border: isNew ? null : Border.all(color: CnColors.outlineVariant),
                       ),
+                      child: Text(isNew ? 'New' : vendorStatusWord(o),
+                          style: CnText.labelMd.copyWith(color: CnColors.primaryContainer)),
                     ),
-                    Text('${unitsOf(o)} ${unitsOf(o) == 1 ? 'Unit' : 'Units'}',
-                        style: CnText.labelMd.copyWith(color: CnColors.primary)),
-                  ],
-                ),
+                  ),
+                ],
               ),
               if (cancelled) ...[
                 const SizedBox(height: 12),
@@ -175,130 +174,179 @@ class _VendorOrderDetailState extends ConsumerState<VendorOrderDetailScreen> {
               ],
               const SizedBox(height: CnSpace.md),
               // Items, or the packing checklist while preparing.
-              if (preparing) ...[
-                Row(
-                  children: [
-                    const Icon(Symbols.checklist, size: 22, color: CnColors.primaryContainer),
-                    const SizedBox(width: 8),
-                    Expanded(child: Text('Items to Pack', style: CnText.headlineMd.copyWith(color: CnColors.primary))),
-                    Text('${_packed.length} of ${lines.length} Packed',
-                        style: CnText.labelMd.copyWith(color: CnColors.secondary)),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text('Check items as you verify freshness and place them in the bag.',
-                    style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
-                const SizedBox(height: 10),
-                for (final (i, l) in lines.indexed)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: _PackRow(
-                      line: l,
-                      checked: _packed.contains(i),
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        setState(() => _packed.contains(i) ? _packed.remove(i) : _packed.add(i));
-                      },
-                    ),
-                  ),
-              ] else ...[
-                Text('Items', style: CnText.headlineMd.copyWith(color: CnColors.primary)),
-                const SizedBox(height: 10),
+              if (preparing)
                 _Panel(
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Semantics(
+                              header: true,
+                              child: Text('ITEMS TO PACK',
+                                  style: CnText.antonCustom(size: 22, line: 26, color: CnColors.primary)),
+                            ),
+                          ),
+                          Text('${_packed.length} of ${lines.length} Packed',
+                              style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant)),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      for (final (i, l) in lines.indexed)
+                        _PackRow(
+                          line: l,
+                          checked: _packed.contains(i),
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            setState(() => _packed.contains(i) ? _packed.remove(i) : _packed.add(i));
+                          },
+                        ),
+                    ],
+                  ),
+                )
+              else
+                _Panel(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: Text('ITEMS',
+                            style: CnText.antonCustom(size: 22, line: 26, color: CnColors.primary)),
+                      ),
+                      const SizedBox(height: 8),
                       for (final (i, item) in ((o['items'] as List?) ?? const []).indexed) ...[
-                        if (i > 0) const Divider(height: 20),
+                        if (i > 0) const Divider(height: 20, color: CnColors.outlineVariant),
                         _ItemRow(item: item is Map ? Map<String, dynamic>.from(item) : <String, dynamic>{}),
                       ],
                     ],
                   ),
                 ),
-              ],
               if (note != null) ...[
                 const SizedBox(height: 12),
                 _Panel(
-                  color: CnColors.secondaryFixed.withValues(alpha: 0.5),
-                  child: Row(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Symbols.sticky_note_2, size: 22, color: CnColors.primaryContainer),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Customer Note', style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant)),
-                            Text('“$note”', style: CnText.bodyMd.copyWith(color: CnColors.onSurface)),
-                          ],
-                        ),
-                      ),
+                      Text('CUSTOMER NOTE', style: mono),
+                      const SizedBox(height: 6),
+                      Text(note, style: CnText.bodyLg.copyWith(color: CnColors.primary)),
                     ],
                   ),
                 ),
               ],
               const SizedBox(height: 12),
-              _Panel(
-                child: Column(
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _Money('Subtotal (${unitsOf(o)} ${unitsOf(o) == 1 ? 'item' : 'items'})', rwf(subtotal)),
-                    if (receive != null) ...[
-                      const SizedBox(height: 8),
-                      _Money('You receive', rwf(receive), strong: true),
-                    ] else ...[
-                      const SizedBox(height: 8),
-                      _Money('Total', rwf(subtotal), strong: true),
+                    Expanded(
+                      child: _Panel(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(receive != null ? 'YOU RECEIVE' : 'TOTAL', style: mono),
+                            const SizedBox(height: 4),
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(rwf(recvText),
+                                    style: CnText.antonCustom(size: 26, line: 30, color: CnColors.primary)),
+                              ),
+                            ),
+                            Text('Subtotal (${unitsOf(o)} ${unitsOf(o) == 1 ? 'item' : 'items'}) ${rwf(subtotal)}',
+                                style: CnText.labelSm.copyWith(
+                                    color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (!delivery) ...[
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _Panel(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('PICKUP WINDOW', style: mono),
+                              const SizedBox(height: 4),
+                              Text(window == null ? 'No time set' : windowSentence(window, now),
+                                  style: CnText.bodySemibold.copyWith(color: CnColors.primary)),
+                              if (closes != null)
+                                Text(closes,
+                                    style: CnText.labelSm.copyWith(
+                                        color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
+                            ],
+                          ),
+                        ),
+                      ),
                     ],
                   ],
                 ),
               ),
-              const SizedBox(height: 12),
-              // When or where.
-              _Panel(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(delivery ? Symbols.electric_bike : Symbols.schedule, size: 22, color: CnColors.primaryContainer),
-                        const SizedBox(width: 8),
-                        Text(delivery ? 'Delivery' : 'Pickup Window',
-                            style: CnText.titleSm.copyWith(color: CnColors.primary)),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    if (delivery) ...[
+              if (!delivery && status == 'ready_for_pickup' && pickupCodeOf(o) != null) ...[
+                const SizedBox(height: 12),
+                _Panel(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('PICKUP CODE', style: mono),
+                      const SizedBox(height: 4),
+                      Text(pickupCodeOf(o)!,
+                          style: CnText.antonCustom(size: 40, line: 46, tracking: 6, color: CnColors.primary)),
+                      const SizedBox(height: 2),
+                      Text('Customer shows this code to collect.',
+                          style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
+                    ],
+                  ),
+                ),
+              ],
+              if (delivery) ...[
+                const SizedBox(height: 12),
+                _Panel(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('DELIVERY', style: mono),
+                      const SizedBox(height: 6),
                       Text(deliveryAddress(o) ?? 'Delivery address not given',
-                          style: CnText.bodySemibold.copyWith(color: CnColors.primary)),
+                          style: CnText.titleSm.copyWith(color: CnColors.primary)),
                       if (recipientName(o) != null || recipientPhone(o) != null) ...[
                         const SizedBox(height: 10),
-                        Text('Who receives it', style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant)),
                         Row(
                           children: [
+                            Text('Who receives it',
+                                style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
+                            const SizedBox(width: 12),
                             Expanded(
                               child: Text(
                                 [if (recipientName(o) != null) recipientName(o)!, if (recipientPhone(o) != null) recipientPhone(o)!].join(' • '),
-                                style: CnText.bodyMd.copyWith(color: CnColors.onSurface),
+                                textAlign: TextAlign.end,
+                                style: CnText.bodyMd.copyWith(color: CnColors.primary),
                               ),
                             ),
-                            if (recipientPhone(o) != null)
-                              Semantics(
-                                button: true,
-                                label: 'Call recipient',
-                                excludeSemantics: true,
-                                onTap: () => AppLinks.open('tel:${recipientPhone(o)!.replaceAll(' ', '')}'),
-                                child: GestureDetector(
-                                  behavior: HitTestBehavior.opaque,
-                                  onTap: () => AppLinks.open('tel:${recipientPhone(o)!.replaceAll(' ', '')}'),
-                                  child: const SizedBox(width: 44, height: 44, child: Icon(Symbols.call, size: 20, color: CnColors.primaryContainer)),
-                                ),
-                              ),
                           ],
                         ),
+                        if (recipientPhone(o) != null) ...[
+                          const SizedBox(height: 10),
+                          CnButton.filled(
+                            label: 'Call recipient',
+                            height: 44,
+                            background: CnColors.surfaceContainerLow,
+                            foreground: CnColors.primary,
+                            border: CnColors.outlineVariant,
+                            shadow: const [],
+                            textStyle: CnText.labelMd.copyWith(fontWeight: FontWeight.w700),
+                            onPressed: () => AppLinks.open('tel:${recipientPhone(o)!.replaceAll(' ', '')}'),
+                          ),
+                        ],
                       ],
                       if (courierReference(o) != null) ...[
-                        const SizedBox(height: 10),
-                        Text('Courier booking', style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant)),
+                        const SizedBox(height: 12),
+                        Text('COURIER BOOKING', style: mono),
+                        const SizedBox(height: 2),
                         Text(courierReference(o)!, style: CnText.bodySemibold.copyWith(color: CnColors.primary)),
                         const SizedBox(height: 6),
                         Text(
@@ -306,22 +354,10 @@ class _VendorOrderDetailState extends ConsumerState<VendorOrderDetailScreen> {
                           style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
                         ),
                       ],
-                    ] else ...[
-                      Text(window == null ? 'No time set' : windowSentence(window, now),
-                          style: CnText.bodySemibold.copyWith(color: CnColors.primary)),
-                      if (closes != null)
-                        Text(closes, style: CnText.labelMd.copyWith(color: CnColors.secondary)),
                     ],
-                    if (shop != null) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        'Vendor Station: ${shop.name}${shop.address == null ? '' : ' • ${shop.address}'}',
-                        style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
-                      ),
-                    ],
-                  ],
+                  ),
                 ),
-              ),
+              ],
               const SizedBox(height: 12),
               // The customer.
               _Panel(
@@ -363,7 +399,7 @@ class _VendorOrderDetailState extends ConsumerState<VendorOrderDetailScreen> {
                               child: Container(
                                 width: 40,
                                 height: 40,
-                                decoration: const BoxDecoration(color: CnColors.primaryFixed, shape: BoxShape.circle),
+                                decoration: const BoxDecoration(color: CnColors.surfaceContainerLow, shape: BoxShape.circle),
                                 child: const Icon(Symbols.call, size: 20, color: CnColors.primaryContainer),
                               ),
                             ),
@@ -377,42 +413,23 @@ class _VendorOrderDetailState extends ConsumerState<VendorOrderDetailScreen> {
               _Panel(
                 child: Row(
                   children: [
-                    const Icon(Symbols.payments, size: 22, color: CnColors.primaryContainer),
-                    const SizedBox(width: 10),
                     Expanded(
                       child: Text(paymentMethodWord(o), style: CnText.bodySemibold.copyWith(color: CnColors.primary)),
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
-                        color: vendorPaymentWord(o).contains('Paid') ? CnColors.primaryFixed : CnColors.secondaryFixed,
+                        color: paid ? CnColors.surfaceContainerLow : CnColors.secondaryContainer,
                         borderRadius: BorderRadius.circular(CnRadius.full),
                       ),
                       child: Text(
-                        vendorPaymentWord(o).contains('Paid') ? 'Paid' : vendorPaymentWord(o),
-                        style: CnText.labelSm.copyWith(
-                          color: vendorPaymentWord(o).contains('Paid')
-                              ? CnColors.onPrimaryFixedVariant
-                              : CnColors.onSecondaryContainer,
-                        ),
+                        paid ? 'Paid' : vendorPaymentWord(o),
+                        style: CnText.labelMd.copyWith(color: CnColors.primaryContainer),
                       ),
                     ),
                   ],
                 ),
               ),
-              if (!delivery && status == 'ready_for_pickup' && pickupCodeOf(o) != null) ...[
-                const SizedBox(height: 12),
-                _Panel(
-                  child: Row(
-                    children: [
-                      const Icon(Symbols.pin, size: 22, color: CnColors.primaryContainer),
-                      const SizedBox(width: 10),
-                      Expanded(child: Text('Pickup code', style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant))),
-                      Text(pickupCodeOf(o)!, style: CnText.titleSm.copyWith(color: CnColors.primary, letterSpacing: 2)),
-                    ],
-                  ),
-                ),
-              ],
             ],
           ),
         ),
@@ -420,7 +437,7 @@ class _VendorOrderDetailState extends ConsumerState<VendorOrderDetailScreen> {
           DecoratedBox(
             decoration: const BoxDecoration(
               color: CnColors.surface,
-              boxShadow: [BoxShadow(color: Color(0x14000000), blurRadius: 12, offset: Offset(0, -2))],
+              border: Border(top: BorderSide(color: CnColors.outlineVariant)),
             ),
             child: SafeArea(
               top: false,
@@ -434,23 +451,22 @@ class _VendorOrderDetailState extends ConsumerState<VendorOrderDetailScreen> {
                       if (i == 0)
                         CnButton.cta(
                           label: a == VendorAction.markReady ? 'Mark as ready for pickup' : vendorActionLabel(a),
-                          leading: _iconFor(a),
+                          trailing: Symbols.arrow_forward,
                           onPressed: () => a == VendorAction.markReady ? markReady() : act(a),
                         )
                       else
                         CnButton.outlined(
                           label: vendorActionLabel(a),
-                          leading: _iconFor(a),
                           onPressed: () => act(a),
                         ),
                     ],
-                    if (secondary.isNotEmpty)
-                      CnButton.text(
+                    if (secondary.isNotEmpty) ...[
+                      if (primary.isNotEmpty) const SizedBox(height: 10),
+                      CnButton.outlined(
                         label: secondary.first == VendorAction.decline ? 'Decline Order' : 'Cancel order',
-                        leading: Symbols.close,
-                        color: CnColors.error,
                         onPressed: () => act(secondary.first),
                       ),
+                    ],
                   ],
                 ),
               ),
@@ -490,29 +506,9 @@ class _Panel extends StatelessWidget {
         decoration: BoxDecoration(
           color: color ?? CnColors.surfaceContainerLowest,
           borderRadius: BorderRadius.circular(CnRadius.lg),
-          boxShadow: color == null ? CnShadow.sm : null,
+          border: color == null ? Border.all(color: CnColors.outlineVariant) : null,
         ),
         child: child,
-      );
-}
-
-class _Money extends StatelessWidget {
-  const _Money(this.label, this.value, {this.strong = false});
-
-  final String label;
-  final String value;
-  final bool strong;
-
-  @override
-  Widget build(BuildContext context) => Row(
-        children: [
-          Expanded(
-            child: Text(label,
-                style: (strong ? CnText.bodySemibold : CnText.bodyMd)
-                    .copyWith(color: strong ? CnColors.primary : CnColors.onSurfaceVariant)),
-          ),
-          Text(value, style: (strong ? CnText.titleSm : CnText.bodyMd).copyWith(color: CnColors.primary)),
-        ],
       );
 }
 
@@ -564,42 +560,29 @@ class _PackRow extends StatelessWidget {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            constraints: const BoxConstraints(minHeight: 64),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: checked ? CnColors.primaryFixed.withValues(alpha: 0.7) : CnColors.surfaceContainerLowest,
-              borderRadius: BorderRadius.circular(CnRadius.lg),
-              boxShadow: CnShadow.sm,
-            ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
             child: Row(
               children: [
                 AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
-                  width: 28,
-                  height: 28,
+                  width: 24,
+                  height: 24,
                   decoration: BoxDecoration(
                     color: checked ? CnColors.primaryContainer : Colors.transparent,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: checked ? CnColors.primaryContainer : CnColors.outline, width: 2),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: CnColors.primaryContainer, width: 2),
                   ),
-                  child: checked ? const Icon(Symbols.check, size: 18, color: CnColors.onPrimary) : null,
+                  child: checked
+                      ? const Icon(Symbols.check, size: 16, color: CnColors.secondaryContainer)
+                      : null,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('${line.quantity}x ${line.title}',
-                          style: CnText.bodySemibold.copyWith(
-                              color: CnColors.primary,
-                              decoration: checked ? TextDecoration.lineThrough : null)),
-                      if (line.category != null)
-                        Text(categoryName(line.category!),
-                            style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
-                    ],
-                  ),
+                  child: Text('${line.quantity}x ${line.title}',
+                      style: CnText.bodyLg.copyWith(
+                          color: CnColors.primary,
+                          decoration: checked ? TextDecoration.lineThrough : null)),
                 ),
               ],
             ),
@@ -617,13 +600,4 @@ String categoryName(String key) => switch (key) {
       'beverages' => 'Drinks',
       'pantry' => 'Pantry',
       _ => 'Other',
-    };
-
-IconData _iconFor(VendorAction a) => switch (a) {
-      VendorAction.accept => Symbols.check,
-      VendorAction.startPreparing => Symbols.skillet,
-      VendorAction.markReady => Symbols.inventory_2,
-      VendorAction.verifyPickup => Symbols.qr_code_scanner,
-      VendorAction.sendOut => Symbols.local_shipping,
-      _ => Symbols.check_circle,
     };

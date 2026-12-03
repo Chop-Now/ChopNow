@@ -278,14 +278,13 @@ void main() {
     testWidgets('a new order: items, note, totals, window, customer, payment', (t) async {
       _orders = [vOrder(id: 'p1', status: 'paid', note: 'Please pack in a paper bag')];
       await open(t, const VendorOrderDetailScreen(orderId: 'p1', clock: clock));
-      expect(find.text('ORDER DETAILS'), findsOneWidget);
-      expect(find.text('Order #CN-8501'), findsOneWidget);
-      expect(find.text('2 Units'), findsOneWidget);
+      expect(find.text('NEW ORDER'), findsOneWidget);
+      expect(find.text('#CN-8501'), findsOneWidget);
       expect(find.text('Artisanal Sourdough (800g)'), findsOneWidget);
       expect(find.text('Qty: 2 × 1,800 RWF'), findsOneWidget);
-      expect(find.text('“Please pack in a paper bag”'), findsOneWidget);
-      expect(find.text('Subtotal (2 items)'), findsOneWidget);
-      expect(find.text('You receive'), findsOneWidget);
+      expect(find.text('Please pack in a paper bag'), findsOneWidget);
+      expect(find.textContaining('Subtotal (2 items)'), findsOneWidget);
+      expect(find.text('YOU RECEIVE'), findsOneWidget);
       expect(find.text('3,240 RWF'), findsOneWidget);
       expect(find.text('Pickup closes in 2h 15m'), findsOneWidget);
       expect(find.text('Eric Niyonzima'), findsOneWidget);
@@ -351,7 +350,7 @@ void main() {
       ];
       await open(t, const VendorOrderDetailScreen(orderId: 'c1', clock: clock));
       expect(find.text('PREPARING ORDER'), findsOneWidget);
-      expect(find.text('Items to Pack'), findsOneWidget);
+      expect(find.text('ITEMS TO PACK'), findsOneWidget);
       expect(find.text('0 of 2 Packed'), findsOneWidget);
       await tapIt(t, find.text('1x Sourdough Loaf'));
       expect(find.text('1 of 2 Packed'), findsOneWidget);
@@ -403,7 +402,7 @@ void main() {
         return null;
       };
       await open(t, const VendorOrderDetailScreen(orderId: 'far', clock: clock));
-      expect(find.text('Order #CN-FAR'), findsOneWidget);
+      expect(find.text('#CN-FAR'), findsOneWidget);
       await closeOrderSocket(t);
     });
 
