@@ -6,7 +6,6 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/providers/auth_provider.dart';
 import '../../core/providers/orders_provider.dart';
-import '../../core/utils/app_links.dart';
 import '../../core/utils/listing_display.dart';
 import '../../core/utils/rwanda_phone.dart';
 import '../../ui/cn_tokens.dart';
@@ -135,7 +134,8 @@ class _NumberSheetState extends ConsumerState<_NumberSheet> {
           ),
           const SizedBox(height: 20),
           Text('Phone number',
-              style: CnText.bodySemibold.copyWith(color: CnColors.primaryContainer)),
+              style: CnText.bodySemibold
+                  .copyWith(color: CnColors.primaryContainer)),
           const SizedBox(height: 10),
           Container(
             height: 52,
@@ -145,7 +145,9 @@ class _NumberSheetState extends ConsumerState<_NumberSheet> {
               color: Colors.white,
               borderRadius: BorderRadius.circular(CnRadius.xl),
               border: Border.all(
-                  color: hasError ? CnColors.tertiaryContainer : CnColors.outlineVariant,
+                  color: hasError
+                      ? CnColors.tertiaryContainer
+                      : CnColors.outlineVariant,
                   width: hasError ? 2 : 1.5),
             ),
             child: Semantics(
@@ -172,8 +174,8 @@ class _NumberSheetState extends ConsumerState<_NumberSheet> {
                   filled: false,
                   contentPadding: EdgeInsets.zero,
                   hintText: '0788 123 456',
-                  hintStyle: CnText.bodyLg
-                      .copyWith(color: CnColors.onSurfaceVariant.withValues(alpha: 0.6)),
+                  hintStyle: CnText.bodyLg.copyWith(
+                      color: CnColors.onSurfaceVariant.withValues(alpha: 0.6)),
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,
                   focusedBorder: InputBorder.none,
@@ -188,18 +190,23 @@ class _NumberSheetState extends ConsumerState<_NumberSheet> {
             children: [
               for (final p in MomoProvider.values)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   decoration: BoxDecoration(
-                    color: p == provider ? CnColors.secondaryContainer : Colors.white,
+                    color: p == provider
+                        ? CnColors.secondaryContainer
+                        : Colors.white,
                     borderRadius: BorderRadius.circular(CnRadius.full),
                     border: p == provider
                         ? null
-                        : Border.all(color: CnColors.outlineVariant, width: 1.5),
+                        : Border.all(
+                            color: CnColors.outlineVariant, width: 1.5),
                   ),
                   child: Text(
                     p == MomoProvider.mtn ? 'MTN 78 / 79' : 'Airtel 72 / 73',
                     style: CnText.labelMd.copyWith(
-                        color: CnColors.primaryContainer, fontWeight: FontWeight.w700),
+                        color: CnColors.primaryContainer,
+                        fontWeight: FontWeight.w700),
                   ),
                 ),
             ],
@@ -208,18 +215,21 @@ class _NumberSheetState extends ConsumerState<_NumberSheet> {
           hasError
               ? CnBanner.error(_problem!)
               : Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                   decoration: BoxDecoration(
                     color: CnColors.surfaceContainerLow,
                     borderRadius: BorderRadius.circular(CnRadius.xl),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Symbols.help, size: 24, color: CnColors.primaryContainer),
+                      const Icon(Symbols.help,
+                          size: 24, color: CnColors.primaryContainer),
                       const SizedBox(width: 14),
                       Expanded(
                         child: Text('A number on the other network is refused.',
-                            style: CnText.bodyMd.copyWith(color: CnColors.primaryContainer)),
+                            style: CnText.bodyMd
+                                .copyWith(color: CnColors.primaryContainer)),
                       ),
                     ],
                   ),
@@ -233,7 +243,8 @@ class _NumberSheetState extends ConsumerState<_NumberSheet> {
           const SizedBox(height: 6),
           CnInlineLink(
             label: 'Choose how to pay',
-            style: CnText.bodySemibold.copyWith(decoration: TextDecoration.underline),
+            style: CnText.bodySemibold
+                .copyWith(decoration: TextDecoration.underline),
             onTap: _busy ? null : () => Navigator.of(context).pop(false),
           ),
         ],
@@ -263,7 +274,8 @@ class PaymentWaitingScreen extends ConsumerStatefulWidget {
   final PaymentSession session;
 
   @override
-  ConsumerState<PaymentWaitingScreen> createState() => _PaymentWaitingScreenState();
+  ConsumerState<PaymentWaitingScreen> createState() =>
+      _PaymentWaitingScreenState();
 }
 
 class _PaymentWaitingScreenState extends ConsumerState<PaymentWaitingScreen>
@@ -318,7 +330,8 @@ class _PaymentWaitingScreenState extends ConsumerState<PaymentWaitingScreen>
       _retrying = true;
       _retryProblem = null;
     });
-    final error = await s.start(phone: s.phone, provider: provider ?? s.provider);
+    final error =
+        await s.start(phone: s.phone, provider: provider ?? s.provider);
     if (!mounted) return;
     setState(() {
       _retrying = false;
@@ -358,9 +371,7 @@ class _PaymentWaitingScreenState extends ConsumerState<PaymentWaitingScreen>
         ),
         child: Scaffold(
           backgroundColor: CnColors.surface,
-          body: failed
-              ? SafeArea(child: _failed(context))
-              : _waiting(context),
+          body: failed ? SafeArea(child: _failed(context)) : _waiting(context),
         ),
       ),
     );
@@ -393,7 +404,8 @@ class _PaymentWaitingScreenState extends ConsumerState<PaymentWaitingScreen>
                       children: [
                         const Align(
                           alignment: Alignment.centerRight,
-                          child: CnLogoLockup(fontSize: 22, textColor: Colors.white),
+                          child: CnLogoLockup(
+                              fontSize: 22, textColor: Colors.white),
                         ),
                         const SizedBox(height: 18),
                         Center(
@@ -450,13 +462,14 @@ class _PaymentWaitingScreenState extends ConsumerState<PaymentWaitingScreen>
                       ? 'One moment, we are asking ${s.provider.label}.'
                       : 'Approve the payment of ${formatRwf(s.total)} with your Mobile Money PIN.',
                   textAlign: TextAlign.center,
-                  style: CnText.bodyLg.copyWith(color: CnColors.primaryContainer),
+                  style:
+                      CnText.bodyLg.copyWith(color: CnColors.primaryContainer),
                 ),
                 const SizedBox(height: 14),
                 Center(
                   child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 18, vertical: 10),
                     decoration: BoxDecoration(
                       color: CnColors.surfaceContainerLow,
                       borderRadius: BorderRadius.circular(CnRadius.full),
@@ -529,8 +542,11 @@ class _PaymentWaitingScreenState extends ConsumerState<PaymentWaitingScreen>
                     child: Container(
                       width: 40,
                       height: 40,
-                      decoration: const BoxDecoration(color: CnColors.surfaceContainer, shape: BoxShape.circle),
-                      child: const Icon(Symbols.close, size: 20, color: CnColors.onSurfaceVariant),
+                      decoration: const BoxDecoration(
+                          color: CnColors.surfaceContainer,
+                          shape: BoxShape.circle),
+                      child: const Icon(Symbols.close,
+                          size: 20, color: CnColors.onSurfaceVariant),
                     ),
                   ),
                 ),
@@ -551,14 +567,20 @@ class _PaymentWaitingScreenState extends ConsumerState<PaymentWaitingScreen>
                           height: 112,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: CnColors.tertiaryContainer.withValues(alpha: 0.12),
+                            color: CnColors.tertiaryContainer
+                                .withValues(alpha: 0.12),
                             shape: BoxShape.circle,
                           ),
                           child: Container(
                             width: 80,
                             height: 80,
-                            decoration: const BoxDecoration(color: CnColors.tertiaryContainer, shape: BoxShape.circle),
-                            child: const Icon(Symbols.priority_high, size: 44, weight: 700, color: CnColors.onPrimary),
+                            decoration: const BoxDecoration(
+                                color: CnColors.tertiaryContainer,
+                                shape: BoxShape.circle),
+                            child: const Icon(Symbols.priority_high,
+                                size: 44,
+                                weight: 700,
+                                color: CnColors.onPrimary),
                           ),
                         ),
                       ),
@@ -573,7 +595,9 @@ class _PaymentWaitingScreenState extends ConsumerState<PaymentWaitingScreen>
                     Text(
                       subtitle,
                       textAlign: TextAlign.center,
-                      style: CnText.bodyLg.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
+                      style: CnText.bodyLg.copyWith(
+                          color: CnColors.onSurfaceVariant,
+                          fontWeight: FontWeight.w400),
                     ),
                     const SizedBox(height: CnSpace.lg),
                     Container(
@@ -585,16 +609,21 @@ class _PaymentWaitingScreenState extends ConsumerState<PaymentWaitingScreen>
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(Symbols.shopping_bag, size: 24, color: CnColors.primary),
+                          const Icon(Symbols.shopping_bag,
+                              size: 24, color: CnColors.primary),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('Your ChopNow order is saved', style: CnText.labelLg.copyWith(color: CnColors.primary)),
+                                Text('Your ChopNow order is saved',
+                                    style: CnText.labelLg
+                                        .copyWith(color: CnColors.primary)),
                                 Text(
                                   saved,
-                                  style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
+                                  style: CnText.bodyMd.copyWith(
+                                      color: CnColors.onSurfaceVariant,
+                                      fontWeight: FontWeight.w400),
                                 ),
                               ],
                             ),
@@ -636,7 +665,7 @@ class _PaymentWaitingScreenState extends ConsumerState<PaymentWaitingScreen>
                   label: 'Contact support',
                   leading: Symbols.support_agent,
                   style: CnText.labelMd,
-                  onTap: () => AppLinks.open(AppLinks.contact),
+                  onTap: () => context.push('/contact'),
                 ),
               ],
             ),
@@ -646,7 +675,6 @@ class _PaymentWaitingScreenState extends ConsumerState<PaymentWaitingScreen>
     );
   }
 }
-
 
 /// The drawn phone with the amount on its screen.
 class _PhoneArt extends StatelessWidget {

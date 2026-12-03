@@ -8,7 +8,6 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../core/providers/auth_provider.dart';
 import '../../core/services/apple_auth_service.dart';
 import '../../core/services/google_auth_service.dart';
-import '../../core/utils/app_links.dart';
 import '../../core/utils/password_rules.dart';
 import '../../ui/cn_tokens.dart';
 import '../../ui/widgets/cn_banner.dart';
@@ -33,8 +32,7 @@ class CustomerAccountScreen extends ConsumerStatefulWidget {
       _CustomerAccountScreenState();
 }
 
-class _CustomerAccountScreenState
-    extends ConsumerState<CustomerAccountScreen> {
+class _CustomerAccountScreenState extends ConsumerState<CustomerAccountScreen> {
   final _first = TextEditingController();
   final _last = TextEditingController();
   final _email = TextEditingController();
@@ -57,9 +55,9 @@ class _CustomerAccountScreenState
   void initState() {
     super.initState();
     _termsTap = TapGestureRecognizer()
-      ..onTap = () => AppLinks.open(AppLinks.termsOfService);
+      ..onTap = () => context.push('/legal/terms');
     _privacyTap = TapGestureRecognizer()
-      ..onTap = () => AppLinks.open(AppLinks.privacyPolicy);
+      ..onTap = () => context.push('/legal/privacy');
   }
 
   @override
@@ -84,16 +82,17 @@ class _CustomerAccountScreenState
   String? get _emailError {
     if (!_submitted) return null;
     if (_email.text.trim().isEmpty) return 'Please enter your email address.';
-    if (!isValidEmail(_email.text)) return 'Enter a valid email, like name@example.com.';
+    if (!isValidEmail(_email.text)) {
+      return 'Enter a valid email, like name@example.com.';
+    }
     return null;
   }
 
   String? get _passwordError =>
       _submitted ? PasswordRules.problem(_password.text) : null;
-  String? get _confirmError =>
-      _submitted && _confirm.text != _password.text
-          ? 'The passwords do not match.'
-          : null;
+  String? get _confirmError => _submitted && _confirm.text != _password.text
+      ? 'The passwords do not match.'
+      : null;
 
   bool get _formValid =>
       _first.text.trim().length >= 2 &&
@@ -153,7 +152,8 @@ class _CustomerAccountScreenState
           );
     } catch (_) {
       if (mounted) {
-        setState(() => _socialError = 'Apple sign-up failed. Please try again.');
+        setState(
+            () => _socialError = 'Apple sign-up failed. Please try again.');
       }
     } finally {
       if (mounted) setState(() => _appleBusy = false);
@@ -192,7 +192,8 @@ class _CustomerAccountScreenState
   Widget build(BuildContext context) {
     final auth = ref.watch(authProvider);
     final busy = auth is AuthLoading;
-    final serverError = _socialError ?? (auth is AuthError ? auth.message : null);
+    final serverError =
+        _socialError ?? (auth is AuthError ? auth.message : null);
 
     ref.listen<AuthState>(authProvider, (_, next) {
       if (next is AuthAuthenticated) _onSignedIn(next);
@@ -201,7 +202,8 @@ class _CustomerAccountScreenState
     final termsError = _submitted && !_agreed;
 
     return CnFormPage(
-      onBack: () => context.canPop() ? context.pop() : context.go('/auth/register'),
+      onBack: () =>
+          context.canPop() ? context.pop() : context.go('/auth/register'),
       eyebrow: _isRider ? 'Rider' : 'Customer',
       headline: _isRider ? 'Join as a\nrider.' : 'Create your\naccount.',
       headlineSize: 42,

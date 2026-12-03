@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
-import '../../core/utils/app_links.dart';
 import '../../ui/cn_tokens.dart';
 import '../../ui/widgets/cn_button.dart';
 import '../../ui/widgets/cn_hero_photo.dart';
@@ -28,10 +27,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   @override
   void initState() {
     super.initState();
-    _terms = TapGestureRecognizer()
-      ..onTap = () => AppLinks.open(AppLinks.termsOfService);
+    _terms = TapGestureRecognizer()..onTap = () => context.push('/legal/terms');
     _privacy = TapGestureRecognizer()
-      ..onTap = () => AppLinks.open(AppLinks.privacyPolicy);
+      ..onTap = () => context.push('/legal/privacy');
   }
 
   @override

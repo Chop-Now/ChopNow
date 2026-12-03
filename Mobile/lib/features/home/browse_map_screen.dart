@@ -1,6 +1,5 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,21 +8,22 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/models/listing_model.dart';
 import '../../core/utils/listing_display.dart' show formatRwf;
-import '../../core/utils/order_display.dart' show windowLabel;
+import '../../core/utils/order_display.dart' show clockLabel;
 import '../../core/utils/shop_pins.dart';
 import '../../ui/cn_tokens.dart';
 import '../../ui/widgets/cn_button.dart';
+import '../../ui/widgets/cn_logo.dart';
 import 'browse_view_toggle.dart';
-import 'discovery_header.dart';
 import 'discovery_providers.dart';
 import 'filters_sheet.dart';
 
-/// Stitch flow 3: Browse, map view ("Nearby vendors"). Each shop with a real
-/// map point is a pin; the selected one shows its cheapest price, and the card
-/// strip at the bottom has the shop's deals summary and a "View Store" link.
+/// Browse, map view (design frame C4): the shops that have a real map point are
+/// name tags on the map, the person's own spot is a blue dot inside the "food
+/// surplus radius", and the selected shop has one card with a View Store button.
+/// Swipe the card to move to the next shop, or tap a tag.
 ///
-/// Not built from Stitch: the heart on each card (favourites are per deal, not
-/// per shop). Shops the server has no real location for are left off the map.
+/// Shops the server has no real location for are left off the map rather than
+/// drawn in the wrong place.
 class BrowseMapScreen extends ConsumerStatefulWidget {
   const BrowseMapScreen({
     super.key,
@@ -40,38 +40,30 @@ class BrowseMapScreen extends ConsumerStatefulWidget {
 }
 
 const _kigali = LatLng(-1.9441, 30.0619);
-const double _cardWidth = 310;
-const double _cardGap = 12;
 
-/// How tall the card strip is: the card plus its shadow, taller when the
-/// person has made text larger.
+/// How far from the person the shaded "food surplus radius" reaches.
+const double kSurplusRadiusKm = 3;
+
+/// How tall the card area is: the card plus its shadow, taller when the person
+/// has made text larger.
 double stripHeight(BuildContext context) {
   final f = MediaQuery.textScalerOf(context).scale(10) / 10;
-  return 152 + (f - 1) * 100;
+  // Narrow phones wrap the shop's name and deal line onto more lines.
+  final narrow = MediaQuery.sizeOf(context).width < 360 ? 24.0 : 0.0;
+  return 200 + narrow + (f - 1) * 190;
 }
 
-/// The chips along the top, in the order Stitch draws them.
+/// The chips along the top.
 const _chipOrder = [
   'All',
-  'Bakery & Breads',
   'Organic Veggies',
   'Fresh Fruits',
+  'Bakery & Breads',
   'Dairy Products',
   'Instant Food',
   'Drinks',
   'Grains & Cereals',
 ];
-
-IconData _chipIcon(String label) => switch (label) {
-      'Bakery & Breads' => Symbols.bakery_dining,
-      'Organic Veggies' => Symbols.eco,
-      'Fresh Fruits' => Symbols.nutrition,
-      'Dairy Products' => Symbols.egg,
-      'Instant Food' => Symbols.fastfood,
-      'Drinks' => Symbols.coffee,
-      'Grains & Cereals' => Symbols.grain,
-      _ => Symbols.apps,
-    };
 
 IconData shopIcon(String type) => switch (type.toLowerCase()) {
       'bakery' => Symbols.bakery_dining,
@@ -81,30 +73,66 @@ IconData shopIcon(String type) => switch (type.toLowerCase()) {
       _ => Symbols.storefront,
     };
 
+/// The short name on a map tag: the last word of a longer name ("Kimihurura
+/// Bakehouse" -> "Bakehouse"), so tags stay small and do not cover each other.
+String pinTag(String name) {
+  final words = name.trim().split(RegExp(r'\s+'));
+  var tag = words.length > 1 && words.last.length >= 4 ? words.last : name.trim();
+  if (tag.length > 14) tag = '${tag.substring(0, 13)}…';
+  return tag;
+}
+
+/// Two letters for the shop's round badge: "Kimihurura Bakehouse" -> "KB".
+String shopInitials(String name) {
+  final words = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+  if (words.isEmpty) return '?';
+  if (words.length == 1) return words.first.substring(0, 1).toUpperCase();
+  return (words.first.substring(0, 1) + words[1].substring(0, 1)).toUpperCase();
+}
+
+/// "Pickup 6 to 8pm" (or "Pickup 11am to 2pm"), or null when the window is unknown.
+String? pickupSummary(DateTime? from, DateTime? until) {
+  if (until == null) return null;
+  String hour(DateTime d) {
+    final t = clockLabel(d); // "6:00 pm"
+    final parts = t.split(' ');
+    final clock = parts.first.endsWith(':00')
+        ? parts.first.substring(0, parts.first.length - 3)
+        : parts.first;
+    return '$clock${parts.last}';
+  }
+
+  if (from == null) return 'Pickup until ${hour(until)}';
+  final a = hour(from);
+  final b = hour(until);
+  // "6 to 8pm" when both are in the same half of the day.
+  final sameHalf = a.substring(a.length - 2) == b.substring(b.length - 2);
+  return 'Pickup ${sameHalf ? a.substring(0, a.length - 2) : a} to $b';
+}
+
 class _BrowseMapScreenState extends ConsumerState<BrowseMapScreen> {
   final _map = MapController();
-  final _strip = ScrollController();
+  final _cards = PageController();
   int _selected = 0;
   bool _fitted = false;
-  bool _showRadius = false;
 
   @override
   void dispose() {
-    _strip.dispose();
+    _cards.dispose();
     _map.dispose();
     super.dispose();
   }
 
-  void _select(List<ShopPin> pins, int i, {bool moveMap = true, bool scroll = true}) {
+  void _select(List<ShopPin> pins, int i, {bool moveMap = true, bool animateCard = true}) {
     if (i < 0 || i >= pins.length) return;
     setState(() => _selected = i);
     if (moveMap) {
       final z = _map.camera.zoom;
       _map.move(LatLng(pins[i].lat, pins[i].lng), z < 13 ? 14 : z);
     }
-    if (scroll && _strip.hasClients) {
-      _strip.animateTo(
-        (i * (_cardWidth + _cardGap)).clamp(0, _strip.position.maxScrollExtent),
+    if (animateCard && _cards.hasClients && (_cards.page?.round() ?? 0) != i) {
+      _cards.animateToPage(
+        i,
         duration: const Duration(milliseconds: 250),
         curve: Curves.easeOut,
       );
@@ -126,7 +154,7 @@ class _BrowseMapScreenState extends ConsumerState<BrowseMapScreen> {
       } else {
         _map.fitCamera(CameraFit.coordinates(
           coordinates: pts,
-          padding: const EdgeInsets.fromLTRB(96, 200, 96, 240),
+          padding: const EdgeInsets.fromLTRB(70, 230, 70, 260),
           maxZoom: 15,
         ));
       }
@@ -138,6 +166,7 @@ class _BrowseMapScreenState extends ConsumerState<BrowseMapScreen> {
     final async = ref.watch(filteredListingsProvider);
     final me = ref.watch(currentPositionProvider).valueOrNull;
     final category = ref.watch(selectedCategoryProvider);
+    final top = MediaQuery.paddingOf(context).top;
 
     final pins = async.maybeWhen(
       data: (raw) => shopPins(
@@ -146,101 +175,118 @@ class _BrowseMapScreenState extends ConsumerState<BrowseMapScreen> {
       orElse: () => const <ShopPin>[],
     );
     if (pins.isNotEmpty) _fitOnce(pins, me);
-    final selected = pins.isEmpty ? null : pins[_selected.clamp(0, pins.length - 1)];
+    final sel = pins.isEmpty ? 0 : _selected.clamp(0, pins.length - 1);
     final center = me != null ? LatLng(me.lat, me.lng) : _kigali;
+    final cardsHeight = stripHeight(context);
 
     return Scaffold(
-      backgroundColor: CnColors.surface,
-      body: Column(
+      backgroundColor: CnColors.cream,
+      body: Stack(
         children: [
-          const DiscoveryHeader(title: 'Nearby vendors'),
-          Expanded(
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: Semantics(
-                    label: 'Map of nearby vendors',
-                    child: FlutterMap(
-                      mapController: _map,
-                      options: MapOptions(
-                        initialCenter: center,
-                        initialZoom: 13,
-                        minZoom: 8,
-                        maxZoom: 18,
-                        interactionOptions: const InteractionOptions(
-                          flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
-                        ),
-                      ),
-                      children: [
-                        if (widget.showTiles)
-                          TileLayer(
-                            urlTemplate:
-                                'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-                            subdomains: const ['a', 'b', 'c', 'd'],
-                            userAgentPackageName: 'com.chopnow.chopnow',
-                          ),
-                        if (me != null && _showRadius)
-                          CircleLayer(circles: [
-                            CircleMarker(
-                              point: LatLng(me.lat, me.lng),
-                              radius: kMaxDistanceKm * 1000,
-                              useRadiusInMeter: true,
-                              color: CnColors.primaryContainer.withValues(alpha: 0.08),
-                              borderColor: CnColors.primaryContainer.withValues(alpha: 0.5),
-                              borderStrokeWidth: 2,
-                            ),
-                          ]),
-                        MarkerLayer(markers: [
-                          if (me != null)
-                            Marker(
-                              point: LatLng(me.lat, me.lng),
-                              width: 22,
-                              height: 22,
-                              child: const _MeDot(),
-                            ),
-                          for (var i = 0; i < pins.length; i++)
-                            if (i != _selected)
-                              Marker(
-                                point: LatLng(pins[i].lat, pins[i].lng),
-                                width: 44,
-                                height: 44,
-                                child: _Pin(
-                                  pin: pins[i],
-                                  selected: false,
-                                  onTap: () => _select(pins, i),
-                                ),
-                              ),
-                          // Drawn last so the selected pin sits on top.
-                          if (selected != null)
-                            Marker(
-                              point: LatLng(selected.lat, selected.lng),
-                              width: 56,
-                              height: 56,
-                              child: _Pin(
-                                pin: selected,
-                                selected: true,
-                                onTap: () {},
-                              ),
-                            ),
-                        ]),
-                      ],
-                    ),
+          Positioned.fill(
+            child: Semantics(
+              label: 'Map of nearby vendors',
+              child: FlutterMap(
+                mapController: _map,
+                options: MapOptions(
+                  initialCenter: center,
+                  initialZoom: 13,
+                  minZoom: 8,
+                  maxZoom: 18,
+                  backgroundColor: const Color(0xFFEFE5CF),
+                  interactionOptions: const InteractionOptions(
+                    flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
                   ),
                 ),
-                // Search, view switch and category chips.
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                            CnSpace.margin, CnSpace.sm, CnSpace.margin, 0),
-                        child: _SearchPill(
-                          onSearch: () => context.push('/search'),
-                          onFilters: () async {
+                children: [
+                  if (widget.showTiles)
+                    TileLayer(
+                      urlTemplate:
+                          'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+                      subdomains: const ['a', 'b', 'c', 'd'],
+                      userAgentPackageName: 'com.chopnow.chopnow',
+                    ),
+                  if (me != null)
+                    CircleLayer(circles: [
+                      CircleMarker(
+                        point: LatLng(me.lat, me.lng),
+                        radius: kSurplusRadiusKm * 1000,
+                        useRadiusInMeter: true,
+                        color: CnColors.secondaryContainer.withValues(alpha: 0.28),
+                        borderColor: CnColors.primaryContainer.withValues(alpha: 0.45),
+                        borderStrokeWidth: 1.5,
+                      ),
+                    ]),
+                  MarkerLayer(markers: [
+                    if (me != null)
+                      Marker(
+                        point: _southOf(LatLng(me.lat, me.lng), kSurplusRadiusKm),
+                        width: 190,
+                        height: 30,
+                        child: const _RadiusLabel(),
+                      ),
+                    if (me != null)
+                      Marker(
+                        point: LatLng(me.lat, me.lng),
+                        width: 44,
+                        height: 44,
+                        child: const _MeDot(),
+                      ),
+                    for (var i = 0; i < pins.length; i++)
+                      if (i != sel)
+                        Marker(
+                          point: LatLng(pins[i].lat, pins[i].lng),
+                          width: 132,
+                          height: 40,
+                          child: _Tag(
+                            pin: pins[i],
+                            selected: false,
+                            onTap: () => _select(pins, i),
+                          ),
+                        ),
+                    // Drawn last so the selected tag sits on top.
+                    if (pins.isNotEmpty)
+                      Marker(
+                        point: LatLng(pins[sel].lat, pins[sel].lng),
+                        width: 132,
+                        height: 40,
+                        child: _Tag(pin: pins[sel], selected: true, onTap: () {}),
+                      ),
+                  ]),
+                ],
+              ),
+            ),
+          ),
+          // Back, search, filters, category chips, logo and the List | Map switch.
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: Padding(
+              padding: EdgeInsets.only(top: top + 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: CnSpace.margin),
+                    child: Row(
+                      children: [
+                        _CircleButton(
+                          icon: Symbols.chevron_left,
+                          label: 'Back to Browse',
+                          size: 46,
+                          onTap: () =>
+                              context.canPop() ? context.pop() : context.go('/browse'),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(child: _SearchPill(onSearch: () => context.push('/search'))),
+                        const SizedBox(width: 10),
+                        _CircleButton(
+                          icon: Symbols.filter_list,
+                          label: 'Filters',
+                          size: 52,
+                          filled: true,
+                          onTap: () async {
                             var raw = <dynamic>[];
                             try {
                               raw = await ref.read(listingsProvider.future);
@@ -249,96 +295,97 @@ class _BrowseMapScreenState extends ConsumerState<BrowseMapScreen> {
                             showFiltersSheet(context, ref, raw: raw);
                           },
                         ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                            CnSpace.margin, CnSpace.sm, CnSpace.margin, 0),
-                        child: BrowseViewToggle(
-                          mapSelected: true,
-                          translucent: true,
-                          onList: () => context.canPop()
-                              ? context.pop()
-                              : context.go('/browse'),
-                          onMap: () {},
+                      ],
+                    ),
+                  ),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.fromLTRB(
+                        CnSpace.margin, 12, CnSpace.margin, 0),
+                    child: Row(
+                      children: [
+                        for (final label in _chipOrder) ...[
+                          _CategoryChip(
+                            label: label,
+                            selected: label == category,
+                            onTap: () {
+                              ref.read(selectedCategoryProvider.notifier).state = label;
+                              setState(() => _selected = 0);
+                            },
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                        CnSpace.margin, 12, CnSpace.margin, 0),
+                    child: Row(
+                      children: [
+                        const Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: _LogoChip(),
+                          ),
                         ),
-                      ),
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.fromLTRB(
-                            CnSpace.margin, CnSpace.sm, CnSpace.margin, 4),
-                        child: Row(
-                          children: [
-                            for (final label in _chipOrder) ...[
-                              _CategoryChip(
-                                label: label,
-                                selected: label == category,
-                                onTap: () {
-                                  ref.read(selectedCategoryProvider.notifier).state = label;
-                                  setState(() => _selected = 0);
-                                },
-                              ),
-                              const SizedBox(width: 8),
-                            ],
-                          ],
+                        const SizedBox(width: 8),
+                        Flexible(
+                          flex: 2,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: BrowseViewToggle(
+                              mapSelected: true,
+                              translucent: true,
+                              onList: () => context.canPop()
+                                  ? context.pop()
+                                  : context.go('/browse'),
+                              onMap: () {},
+                            ),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                // Map buttons.
-                Positioned(
-                  right: CnSpace.margin,
-                  bottom: stripHeight(context) + 24,
-                  child: Column(
-                    children: [
-                      _RoundButton(
-                        icon: Symbols.my_location,
-                        label: 'Center on my location',
-                        onTap: () {
-                          _map.move(center, me == null ? 13 : 15);
-                          if (me == null) {
-                            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                              content: Text('Turn on location to see where you are.'),
-                              duration: Duration(seconds: 2),
-                            ));
-                          }
-                        },
-                      ),
-                      const SizedBox(height: 10),
-                      _RoundButton(
-                        icon: Symbols.radar,
-                        label: 'Food surplus radius',
-                        active: _showRadius,
-                        onTap: () {
-                          if (me == null) {
-                            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                              content: Text('Turn on location to see your area.'),
-                              duration: Duration(seconds: 2),
-                            ));
-                            return;
-                          }
-                          setState(() => _showRadius = !_showRadius);
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-                // The shop cards, or why there are none.
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: CnSpace.sm,
-                  child: _Bottom(
-                    async: async,
-                    pins: pins,
-                    controller: _strip,
-                    selected: _selected,
-                    now: widget.clock(),
-                    onRetry: () => ref.invalidate(listingsProvider),
-                    onSettled: (i) => _select(pins, i, scroll: false),
-                  ),
-                ),
-              ],
+                ],
+              ),
+            ),
+          ),
+          // Locate button.
+          Positioned(
+            right: CnSpace.margin,
+            bottom: cardsHeight + 16,
+            child: _CircleButton(
+              icon: Symbols.navigation,
+              label: 'Center on my location',
+              size: 52,
+              onTap: () {
+                HapticFeedback.selectionClick();
+                _map.move(center, me == null ? 13 : 15);
+                if (me == null) {
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                    content: Text('Turn on location to see where you are.'),
+                    duration: Duration(seconds: 2),
+                  ));
+                }
+              },
+            ),
+          ),
+          // The shop card, or why there is none.
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 12,
+            height: cardsHeight,
+            child: _Bottom(
+              async: async,
+              pins: pins,
+              controller: _cards,
+              now: widget.clock(),
+              onRetry: () => ref.invalidate(listingsProvider),
+              onPage: (i) => _select(pins, i, animateCard: false),
             ),
           ),
         ],
@@ -347,25 +394,68 @@ class _BrowseMapScreenState extends ConsumerState<BrowseMapScreen> {
   }
 }
 
+/// A point [km] south of [from], where the radius label sits on the circle's edge.
+LatLng _southOf(LatLng from, double km) =>
+    LatLng(from.latitude - km / 111.32, from.longitude);
+
 class _MeDot extends StatelessWidget {
   const _MeDot();
 
   @override
   Widget build(BuildContext context) => Semantics(
         label: 'Your location',
-        child: Container(
-          decoration: BoxDecoration(
-            color: const Color(0xFF2F6BFF),
-            shape: BoxShape.circle,
-            border: Border.all(color: Colors.white, width: 3),
-            boxShadow: CnShadow.sm,
+        child: Center(
+          child: Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.7),
+              borderRadius: BorderRadius.circular(14),
+              boxShadow: CnShadow.sm,
+            ),
+            alignment: Alignment.center,
+            child: Container(
+              width: 22,
+              height: 22,
+              decoration: BoxDecoration(
+                color: const Color(0xFF2F6BFF),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.white, width: 2.5),
+              ),
+            ),
           ),
         ),
       );
 }
 
-class _Pin extends StatelessWidget {
-  const _Pin({required this.pin, required this.selected, required this.onTap});
+class _RadiusLabel extends StatelessWidget {
+  const _RadiusLabel();
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+        child: Center(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.92),
+              borderRadius: BorderRadius.circular(CnRadius.sm),
+              boxShadow: CnShadow.sm,
+            ),
+            child: Text(
+              'FOOD SURPLUS RADIUS',
+              maxLines: 1,
+              softWrap: false,
+              style: CnText.monoCustom(
+                  size: 10, line: 14, tracking: 0.15, color: CnColors.primaryContainer),
+            ),
+          ),
+        ),
+      );
+}
+
+/// A shop's name tag on the map.
+class _Tag extends StatelessWidget {
+  const _Tag({required this.pin, required this.selected, required this.onTap});
 
   final ShopPin pin;
   final bool selected;
@@ -373,22 +463,6 @@ class _Pin extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final size = selected ? 48.0 : 36.0;
-    final circle = Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: selected ? CnColors.secondaryContainer : CnColors.primary,
-        shape: BoxShape.circle,
-        border: Border.all(color: Colors.white, width: 2),
-        boxShadow: CnShadow.md,
-      ),
-      child: Icon(
-        shopIcon(pin.type),
-        size: selected ? 26 : 20,
-        color: selected ? CnColors.onSecondaryContainer : CnColors.onPrimary,
-      ),
-    );
     return Semantics(
       button: true,
       selected: selected,
@@ -398,45 +472,68 @@ class _Pin extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: Stack(
-          alignment: Alignment.center,
-          clipBehavior: Clip.none,
-          children: [
-            circle,
-            if (selected && pin.fromPrice > 0)
-              Positioned(
-                bottom: 52,
-                child: UnconstrainedBox(
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: CnColors.primary,
-                      borderRadius: BorderRadius.circular(CnRadius.full),
-                      boxShadow: CnShadow.md,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: const BoxDecoration(
-                            color: CnColors.secondaryContainer,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Text('from ${formatRwf(pin.fromPrice)}',
-                            softWrap: false,
-                            style: CnText.labelSm
-                                .copyWith(color: CnColors.onPrimary)),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-          ],
+        child: Center(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+            decoration: BoxDecoration(
+              color: selected ? CnColors.secondaryContainer : CnColors.primaryContainer,
+              borderRadius: BorderRadius.circular(CnRadius.md),
+              border: selected
+                  ? Border.all(color: CnColors.primaryContainer, width: 2)
+                  : null,
+              boxShadow: CnShadow.md,
+            ),
+            child: Text(
+              pinTag(pin.name),
+              maxLines: 1,
+              softWrap: false,
+              style: CnText.bodySemibold.copyWith(
+                  color: selected ? CnColors.primaryContainer : Colors.white,
+                  fontWeight: FontWeight.w700),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CircleButton extends StatelessWidget {
+  const _CircleButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.size = 48,
+    this.filled = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final double size;
+
+  /// Yellow, for the filters button.
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: filled ? CnColors.secondaryContainer : Colors.white,
+            shape: BoxShape.circle,
+            boxShadow: CnShadow.md,
+          ),
+          child: Icon(icon, size: 24, color: CnColors.primaryContainer),
         ),
       ),
     );
@@ -444,90 +541,61 @@ class _Pin extends StatelessWidget {
 }
 
 class _SearchPill extends StatelessWidget {
-  const _SearchPill({required this.onSearch, required this.onFilters});
+  const _SearchPill({required this.onSearch});
 
   final VoidCallback onSearch;
-  final VoidCallback onFilters;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(6),
-      decoration: BoxDecoration(
-        color: CnColors.surfaceContainerLowest.withValues(alpha: 0.95),
-        borderRadius: BorderRadius.circular(CnRadius.full),
-        boxShadow: CnShadow.md,
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Semantics(
-              button: true,
-              label: 'Search vendors or food',
-              excludeSemantics: true,
-              onTap: onSearch,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: onSearch,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 44),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: const BoxDecoration(
-                          color: CnColors.surfaceContainerHigh,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Symbols.search,
-                            size: 22, color: CnColors.primary),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          'Search vendors or food...',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: CnText.bodyMd
-                              .copyWith(color: CnColors.onSurfaceVariant),
-                        ),
-                      ),
-                    ],
-                  ),
+    return Semantics(
+      button: true,
+      label: 'Search vendors or food',
+      excludeSemantics: true,
+      onTap: onSearch,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onSearch,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 52),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(CnRadius.full),
+            boxShadow: CnShadow.md,
+          ),
+          child: Row(
+            children: [
+              const Icon(Symbols.search, size: 24, color: CnColors.primaryContainer),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Search vendors or food...',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
                 ),
               ),
-            ),
+            ],
           ),
-          Semantics(
-            button: true,
-            label: 'Filters',
-            excludeSemantics: true,
-            onTap: onFilters,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: onFilters,
-              child: Container(
-                width: 44,
-                height: 44,
-                alignment: Alignment.center,
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: const BoxDecoration(
-                    color: CnColors.surfaceContainer,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(Symbols.tune,
-                      size: 20, color: CnColors.onSurface),
-                ),
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
+}
+
+class _LogoChip extends StatelessWidget {
+  const _LogoChip();
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        decoration: BoxDecoration(
+          color: CnColors.primaryContainer,
+          borderRadius: BorderRadius.circular(CnRadius.full),
+          boxShadow: CnShadow.md,
+        ),
+        child: const CnLogoLockup(fontSize: 22, textColor: Colors.white),
+      );
 }
 
 class _CategoryChip extends StatelessWidget {
@@ -553,28 +621,19 @@ class _CategoryChip extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: Container(
-          constraints: const BoxConstraints(minHeight: 40),
-          padding: const EdgeInsets.symmetric(horizontal: 14),
+          constraints: const BoxConstraints(minHeight: 44),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 20),
           decoration: BoxDecoration(
-            color: selected
-                ? CnColors.primary
-                : CnColors.surfaceContainerLowest.withValues(alpha: 0.95),
+            color: selected ? CnColors.primaryContainer : Colors.white,
             borderRadius: BorderRadius.circular(CnRadius.full),
-            boxShadow: selected ? CnShadow.sm : null,
+            border: selected ? null : Border.all(color: CnColors.hairline, width: 1.5),
+            boxShadow: CnShadow.sm,
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (label != 'All') ...[
-                Icon(_chipIcon(label),
-                    size: 18,
-                    color: selected ? CnColors.sunnyYellow : CnColors.secondary),
-                const SizedBox(width: 6),
-              ],
-              Text(label,
-                  style: CnText.labelMd.copyWith(
-                      color: selected ? CnColors.onPrimary : CnColors.onSurface)),
-            ],
+          child: Text(
+            label,
+            style: CnText.bodySemibold.copyWith(
+                color: selected ? Colors.white : CnColors.primaryContainer),
           ),
         ),
       ),
@@ -582,97 +641,59 @@ class _CategoryChip extends StatelessWidget {
   }
 }
 
-class _RoundButton extends StatelessWidget {
-  const _RoundButton({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.active = false,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final bool active;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: active,
-      label: label,
-      excludeSemantics: true,
-      onTap: onTap,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: active ? CnColors.primary : CnColors.surfaceContainerLowest,
-            shape: BoxShape.circle,
-            boxShadow: CnShadow.md,
-          ),
-          child: Icon(icon,
-              size: 24, color: active ? CnColors.sunnyYellow : CnColors.primary),
-        ),
-      ),
-    );
-  }
-}
-
-/// The strip of shop cards, or a message when there is nothing to show.
+/// The shop cards (one at a time, swipe for the next), or a message when there
+/// is nothing to show.
 class _Bottom extends StatelessWidget {
   const _Bottom({
     required this.async,
     required this.pins,
     required this.controller,
-    required this.selected,
     required this.now,
     required this.onRetry,
-    required this.onSettled,
+    required this.onPage,
   });
 
   final AsyncValue<List<dynamic>> async;
   final List<ShopPin> pins;
-  final ScrollController controller;
-  final int selected;
+  final PageController controller;
   final DateTime now;
   final VoidCallback onRetry;
-  final ValueChanged<int> onSettled;
+  final ValueChanged<int> onPage;
 
   @override
   Widget build(BuildContext context) {
-    Widget message(String title, String body, {bool retry = false}) => Padding(
-          padding: const EdgeInsets.symmetric(horizontal: CnSpace.margin),
-          child: Container(
-            padding: const EdgeInsets.all(CnSpace.md),
-            decoration: BoxDecoration(
-              color: CnColors.surfaceContainerLowest,
-              borderRadius: BorderRadius.circular(CnRadius.lg),
-              boxShadow: CnShadow.md,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title,
-                    style: CnText.titleSm.copyWith(color: CnColors.primary)),
-                const SizedBox(height: 4),
-                Text(body,
-                    style: CnText.bodyMd
-                        .copyWith(color: CnColors.onSurfaceVariant)),
-                if (retry) ...[
-                  const SizedBox(height: CnSpace.sm),
-                  CnButton.filled(
-                    label: 'Try again',
-                    expand: false,
-                    height: 44,
-                    onPressed: onRetry,
-                  ),
+    Widget message(String title, String body, {bool retry = false}) => Align(
+          alignment: Alignment.bottomCenter,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: CnSpace.margin),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(CnSpace.md),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(CnRadius.xl),
+                boxShadow: CnShadow.md,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title,
+                      style: CnText.titleSm.copyWith(color: CnColors.primaryContainer)),
+                  const SizedBox(height: 4),
+                  Text(body,
+                      style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
+                  if (retry) ...[
+                    const SizedBox(height: CnSpace.sm),
+                    CnButton.filled(
+                      label: 'Try again',
+                      expand: false,
+                      height: 44,
+                      onPressed: onRetry,
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         );
@@ -681,32 +702,23 @@ class _Bottom extends StatelessWidget {
       return message('Finding vendors near you...', 'One moment.');
     }
     if (async.hasError && pins.isEmpty) {
-      return message("We couldn't load vendors",
-          'Check your connection and try again.',
+      return message("We couldn't load vendors", 'Check your connection and try again.',
           retry: true);
     }
     if (pins.isEmpty) {
       return message('No vendors on the map yet',
           'No shop with deals right now has a map location. Try another category, or switch to List.');
     }
-    return SizedBox(
-      height: stripHeight(context),
-      child: NotificationListener<ScrollEndNotification>(
-        onNotification: (n) {
-          if (n.metrics.axis != Axis.horizontal) return false;
-          final i = (n.metrics.pixels / (_cardWidth + _cardGap)).round();
-          if (i != selected) onSettled(i);
-          return false;
-        },
-        child: ListView.separated(
-          controller: controller,
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: CnSpace.margin, vertical: 8),
-          itemCount: pins.length,
-          separatorBuilder: (_, __) => const SizedBox(width: _cardGap),
-          itemBuilder: (context, i) => _ShopCard(
+    return PageView.builder(
+      controller: controller,
+      itemCount: pins.length,
+      onPageChanged: onPage,
+      itemBuilder: (context, i) => Align(
+        alignment: Alignment.bottomCenter,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: CnSpace.margin),
+          child: _ShopCard(
             pin: pins[i],
-            active: i == selected,
             now: now,
             onOpen: () => context.push('/business/${pins[i].businessId}/profile'),
           ),
@@ -717,216 +729,87 @@ class _Bottom extends StatelessWidget {
 }
 
 class _ShopCard extends StatelessWidget {
-  const _ShopCard({
-    required this.pin,
-    required this.active,
-    required this.now,
-    required this.onOpen,
-  });
+  const _ShopCard({required this.pin, required this.now, required this.onOpen});
 
   final ShopPin pin;
-  final bool active;
   final DateTime now;
   final VoidCallback onOpen;
 
-  String? _window() {
-    final label = windowLabel((from: pin.from, until: pin.until));
-    if (label == null) return null;
-    final u = pin.until;
-    final today = u != null &&
-        u.toLocal().year == now.year &&
-        u.toLocal().month == now.month &&
-        u.toLocal().day == now.day;
-    return today ? 'Today $label' : label;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final sub = [
-      shopTypeLabel(pin.type),
-      if (pin.area != null) pin.area!,
-    ].join(' • ');
-    final dist = pin.distanceKm == null ? '' : ' (${distanceLabel(pin.distanceKm!)})';
-    final window = _window();
-
-    return Semantics(
-      button: true,
-      label: '${pin.name}. ${dealsLabel(pin.deals)}. View store',
-      excludeSemantics: true,
-      onTap: onOpen,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onOpen,
-        child: Opacity(
-          opacity: active ? 1 : 0.92,
-          child: Container(
-            width: _cardWidth,
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: CnColors.surfaceContainerLowest,
-              borderRadius: BorderRadius.circular(CnRadius.lg),
-              boxShadow: active ? CnShadow.md : CnShadow.sm,
-              border: active
-                  ? Border.all(color: CnColors.secondaryContainer, width: 2)
-                  : null,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
+    final kind = shopTypeLabel(pin.type).toUpperCase();
+    final dist = pin.distanceKm == null ? '' : ' · ${distanceLabel(pin.distanceKm!).toUpperCase()}';
+    final deals = pin.deals == 1 ? '1 deal' : '${pin.deals} deals';
+    final pickup = pickupSummary(pin.from, pin.until);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(CnRadius.xl),
+        boxShadow: CnShadow.md,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  color: CnColors.secondaryContainer,
+                  shape: BoxShape.circle,
+                ),
+                child: Text(
+                  shopInitials(pin.name),
+                  style: CnText.antonCustom(
+                      size: 24, line: 26, color: CnColors.primaryContainer),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _Thumb(pin: pin),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(pin.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: CnText.headlineMd.copyWith(
-                                  fontSize: 17, color: CnColors.onSurface)),
-                          Text('$sub$dist',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: CnText.bodyMd.copyWith(
-                                  color: CnColors.onSurfaceVariant)),
-                          const SizedBox(height: 4),
-                          Row(
-                            children: [
-                              if (pin.rating != null) ...[
-                                const Icon(Symbols.star,
-                                    size: 14, color: CnColors.secondary, fill: 1),
-                                const SizedBox(width: 2),
-                                Text(pin.rating!.toStringAsFixed(1),
-                                    style: CnText.labelSm
-                                        .copyWith(color: CnColors.secondary)),
-                                if (pin.ratingCount > 0)
-                                  Text(' (${pin.ratingCount})',
-                                      style: CnText.labelSm.copyWith(
-                                          color: CnColors.onSurfaceVariant,
-                                          fontWeight: FontWeight.w400)),
-                                if (window != null)
-                                  const Padding(
-                                    padding: EdgeInsets.symmetric(horizontal: 6),
-                                    child: SizedBox(
-                                      width: 4,
-                                      height: 4,
-                                      child: DecoratedBox(
-                                        decoration: BoxDecoration(
-                                          color: CnColors.outlineVariant,
-                                          shape: BoxShape.circle,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                              if (window != null)
-                                Flexible(
-                                  child: Text(window,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: CnText.labelSm.copyWith(
-                                          color: CnColors.onSurfaceVariant,
-                                          fontWeight: FontWeight.w500)),
-                                ),
-                            ],
-                          ),
-                        ],
-                      ),
+                    Text(
+                      '$kind$dist',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: CnText.monoCustom(
+                          size: 11,
+                          line: 16,
+                          tracking: 0.15,
+                          color: CnColors.onSurfaceVariant),
+                    ),
+                    Text(
+                      pin.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: CnText.titleSm.copyWith(
+                          color: CnColors.primaryContainer,
+                          fontSize: 19,
+                          fontWeight: FontWeight.w800),
+                    ),
+                    Text(
+                      [deals, if (pickup != null) pickup].join(' · '),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Flexible(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: CnColors.surfaceContainerLow,
-                          borderRadius: BorderRadius.circular(CnRadius.full),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Symbols.shopping_basket,
-                                size: 16, color: CnColors.primaryContainer),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(dealsLabel(pin.deals),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: CnText.labelSm.copyWith(
-                                      color: CnColors.primaryContainer)),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text('View Store',
-                        style: CnText.labelMd.copyWith(color: CnColors.secondary)),
-                    const Icon(Symbols.arrow_forward,
-                        size: 16, color: CnColors.secondary),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Thumb extends StatelessWidget {
-  const _Thumb({required this.pin});
-
-  final ShopPin pin;
-
-  @override
-  Widget build(BuildContext context) {
-    final fallback = Container(
-      color: CnColors.surfaceContainer,
-      alignment: Alignment.center,
-      child: Icon(shopIcon(pin.type), size: 28, color: CnColors.primary),
-    );
-    final url = pin.photo;
-    return SizedBox(
-      width: 64,
-      height: 64,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(16),
-            child: (url == null || !url.startsWith('http'))
-                ? fallback
-                : Image.network(
-                    url,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => fallback,
-                    loadingBuilder: (_, child, p) => p == null ? child : fallback,
-                  ),
-          ),
-          if (pin.maxDiscount > 0)
-            Positioned(
-              left: 4,
-              top: 4,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                decoration: BoxDecoration(
-                  color: CnColors.tertiary,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Text('-${math.min(pin.maxDiscount, 99)}%',
-                    style: CnText.labelSm.copyWith(color: Colors.white, fontSize: 10)),
               ),
-            ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          CnButton.dark(
+            label: 'View Store',
+            onPressed: onOpen,
+          ),
         ],
       ),
     );

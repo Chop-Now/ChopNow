@@ -62,7 +62,8 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final bizAsync = ref.watch(businessProfileProvider(widget.businessId));
-    final listingsAsync = ref.watch(businessListingsProvider(widget.businessId));
+    final listingsAsync =
+        ref.watch(businessListingsProvider(widget.businessId));
     final now = widget.clock();
 
     return Scaffold(
@@ -87,18 +88,20 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Symbols.cloud_off, size: 48, color: CnColors.outline),
+                    const Icon(Symbols.cloud_off,
+                        size: 48, color: CnColors.outline),
                     const SizedBox(height: 12),
                     Text(
                       'We could not load this shop',
                       textAlign: TextAlign.center,
-                      style: CnText.headlineMd.copyWith(color: CnColors.primary),
+                      style:
+                          CnText.headlineMd.copyWith(color: CnColors.primary),
                     ),
                     const SizedBox(height: 20),
                     CnButton.cta(
                       label: 'Try again',
-                      onPressed: () => ref
-                          .invalidate(businessProfileProvider(widget.businessId)),
+                      onPressed: () => ref.invalidate(
+                          businessProfileProvider(widget.businessId)),
                     ),
                   ],
                 ),
@@ -110,7 +113,8 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
           final biz = Business.fromJson(raw);
           final listings = (listingsAsync.valueOrNull ?? const [])
               .map((e) => Listing.fromJson(e as Map<String, dynamic>))
-              .where((l) => !l.isSoldOut && (l.endsAt == null || l.endsAt!.isAfter(now)))
+              .where((l) =>
+                  !l.isSoldOut && (l.endsAt == null || l.endsAt!.isAfter(now)))
               .toList();
           return Column(
             children: [
@@ -128,7 +132,8 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
                       _Hero(biz: biz, raw: raw, listings: listings, now: now),
                       const SizedBox(height: CnSpace.md),
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: CnSpace.margin - 4),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: CnSpace.margin - 4),
                         child: _Tabs(
                           index: _tab,
                           count: listings.length,
@@ -137,7 +142,8 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
                       ),
                       const SizedBox(height: CnSpace.md),
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(CnSpace.margin - 4, 0, CnSpace.margin - 4, 32),
+                        padding: const EdgeInsets.fromLTRB(
+                            CnSpace.margin - 4, 0, CnSpace.margin - 4, 32),
                         child: _tab == 0
                             ? _Offers(
                                 loading: listingsAsync.isLoading,
@@ -173,7 +179,8 @@ class _Hero extends StatelessWidget {
   final DateTime now;
 
   List<double>? get _coords {
-    final c = raw['location'] is Map ? (raw['location'] as Map)['coordinates'] : null;
+    final c =
+        raw['location'] is Map ? (raw['location'] as Map)['coordinates'] : null;
     if (c is List && c.length >= 2) {
       final list = c.map((e) => (e as num).toDouble()).toList();
       return shopLocationProblem(list) == null ? list : null;
@@ -186,23 +193,29 @@ class _Hero extends StatelessWidget {
     if (ds.isEmpty) return null;
     ds.sort();
     final d = ds.first;
-    return d < 1 ? '${(d * 1000).round()} m away' : '${d.toStringAsFixed(1)} km away';
+    return d < 1
+        ? '${(d * 1000).round()} m away'
+        : '${d.toStringAsFixed(1)} km away';
   }
 
   void _directions() {
     final c = _coords;
-    final dest = c != null
-        ? '${c[1]},${c[0]}'
-        : Uri.encodeComponent('${biz.address ?? biz.name}, Kigali');
-    AppLinks.open('https://www.google.com/maps/dir/?api=1&destination=$dest');
+    AppLinks.openDirections(
+      lat: c?[1],
+      lng: c?[0],
+      label: '${biz.address ?? biz.name}, Kigali',
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final cover = biz.coverImage ??
-        (biz.photos.isNotEmpty ? biz.photos.first : null);
+    final cover =
+        biz.coverImage ?? (biz.photos.isNotEmpty ? biz.photos.first : null);
     final verified = biz.verificationStatus == 'verified';
-    final starts = listings.map((l) => l.availableFrom).whereType<DateTime>().toList()
+    final starts = listings
+        .map((l) => l.availableFrom)
+        .whereType<DateTime>()
+        .toList()
       ..sort();
     final ends = listings.map((l) => l.endsAt).whereType<DateTime>().toList()
       ..sort();
@@ -286,9 +299,7 @@ class _Hero extends StatelessWidget {
                       : context.go('/browse'),
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
-                    onTap: () => canPop
-                        ? context.pop()
-                        : context.go('/browse'),
+                    onTap: () => canPop ? context.pop() : context.go('/browse'),
                     child: Container(
                       width: 44,
                       height: 44,
@@ -594,7 +605,8 @@ class _Hero extends StatelessWidget {
 
 // ── Tabs, offers, about ───────────────────────────────────────────────────────
 class _Tabs extends StatelessWidget {
-  const _Tabs({required this.index, required this.count, required this.onChanged});
+  const _Tabs(
+      {required this.index, required this.count, required this.onChanged});
 
   final int index;
   final int count;
@@ -652,7 +664,8 @@ class _Tabs extends StatelessWidget {
 }
 
 class _Offers extends ConsumerWidget {
-  const _Offers({required this.loading, required this.listings, required this.now});
+  const _Offers(
+      {required this.loading, required this.listings, required this.now});
 
   final bool loading;
   final List<Listing> listings;
@@ -663,7 +676,8 @@ class _Offers extends ConsumerWidget {
     if (loading && listings.isEmpty) {
       return const Padding(
         padding: EdgeInsets.all(24),
-        child: Center(child: CircularProgressIndicator(color: CnColors.primary)),
+        child:
+            Center(child: CircularProgressIndicator(color: CnColors.primary)),
       );
     }
     if (listings.isEmpty) {
@@ -671,14 +685,20 @@ class _Offers extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(vertical: 24),
         child: Column(
           children: [
-            const Icon(Symbols.shopping_basket, size: 48, color: CnColors.outline),
+            const Icon(Symbols.shopping_basket,
+                size: 48, color: CnColors.outline),
             const SizedBox(height: 12),
-            Text('NOTHING ON OFFER RIGHT NOW', textAlign: TextAlign.center, style: CnText.antonCustom(size: 24, line: 26, color: CnColors.primaryContainer)),
+            Text('NOTHING ON OFFER RIGHT NOW',
+                textAlign: TextAlign.center,
+                style: CnText.antonCustom(
+                    size: 24, line: 26, color: CnColors.primaryContainer)),
             const SizedBox(height: 4),
             Text(
               'This shop posts new surplus food most days. Check back soon.',
               textAlign: TextAlign.center,
-              style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
+              style: CnText.bodyMd.copyWith(
+                  color: CnColors.onSurfaceVariant,
+                  fontWeight: FontWeight.w400),
             ),
           ],
         ),
@@ -708,7 +728,8 @@ class _About extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget row(IconData icon, String label, String value, {VoidCallback? onTap, String? action}) {
+    Widget row(IconData icon, String label, String value,
+        {VoidCallback? onTap, String? action}) {
       return Padding(
         padding: const EdgeInsets.only(bottom: 16),
         child: Row(
@@ -717,7 +738,9 @@ class _About extends StatelessWidget {
             Container(
               width: 36,
               height: 36,
-              decoration: BoxDecoration(color: CnColors.primary.withValues(alpha: 0.1), shape: BoxShape.circle),
+              decoration: BoxDecoration(
+                  color: CnColors.primary.withValues(alpha: 0.1),
+                  shape: BoxShape.circle),
               child: Icon(icon, size: 20, color: CnColors.primary),
             ),
             const SizedBox(width: 12),
@@ -725,8 +748,13 @@ class _About extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(label, style: CnText.labelSm.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w500)),
-                  Text(value, style: CnText.bodySemibold.copyWith(color: CnColors.onSurface)),
+                  Text(label,
+                      style: CnText.labelSm.copyWith(
+                          color: CnColors.onSurfaceVariant,
+                          fontWeight: FontWeight.w500)),
+                  Text(value,
+                      style: CnText.bodySemibold
+                          .copyWith(color: CnColors.onSurface)),
                 ],
               ),
             ),
@@ -744,7 +772,10 @@ class _About extends StatelessWidget {
         if ((biz.description ?? '').trim().isNotEmpty) ...[
           Text(
             biz.description!,
-            style: CnText.bodyMd.copyWith(color: CnColors.onSurface, fontWeight: FontWeight.w400, height: 1.6),
+            style: CnText.bodyMd.copyWith(
+                color: CnColors.onSurface,
+                fontWeight: FontWeight.w400,
+                height: 1.6),
           ),
           const SizedBox(height: 20),
         ],
@@ -763,7 +794,8 @@ class _About extends StatelessWidget {
             (phone == null || phone.isEmpty))
           Text(
             'This shop has not added more details yet.',
-            style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
+            style: CnText.bodyMd.copyWith(
+                color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
           ),
       ],
     );

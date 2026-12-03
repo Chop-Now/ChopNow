@@ -624,14 +624,11 @@ class OrderShopCard extends StatelessWidget {
   Future<void> _directions() async {
     final p = order.shopPoint;
     final a = order.shopAddress;
-    final String? target = p != null
-        ? '${p.lat},${p.lng}'
-        : (a == null
-            ? null
-            : Uri.encodeQueryComponent('${order.shopName}, $a'));
-    if (target == null) return;
-    await AppLinks.open(
-        'https://www.google.com/maps/dir/?api=1&destination=$target');
+    await AppLinks.openDirections(
+      lat: p?.lat,
+      lng: p?.lng,
+      label: a == null ? null : '${order.shopName}, $a',
+    );
   }
 
   @override

@@ -619,9 +619,8 @@ class _ShopCard extends ConsumerWidget {
                     label: 'View directions on map',
                     trailing: Symbols.arrow_forward,
                     style: CnText.labelMd,
-                    onTap: () => AppLinks.open(
-                      'https://www.google.com/maps/dir/?api=1&destination='
-                      '${Uri.encodeComponent('${addressText ?? first.businessName}, Kigali')}',
+                    onTap: () => AppLinks.openDirections(
+                      label: '${addressText ?? first.businessName}, Kigali',
                     ),
                   ),
                 ],

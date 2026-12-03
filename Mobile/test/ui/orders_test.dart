@@ -442,7 +442,8 @@ void main() {
       _serve(orderJson());
       await openDetail(t);
       await tapIt(t, find.text('Get directions'));
-      expect(_nav.launched.single, startsWith('https://www.google.com/maps/dir/?api=1&destination='));
+      // The phone's own maps app (a geo: link on Android), never a web page.
+      expect(_nav.launched.single, startsWith('geo:0,0?q='));
       expect(_nav.launched.single, contains('Brioche'));
       await closeOrderSocket(t);
     });
@@ -451,8 +452,8 @@ void main() {
       _serve(orderJson(shopPoint: [30.0619, -1.9441]));
       await openDetail(t);
       await tapIt(t, find.text('Get directions'));
-      expect(_nav.launched.single,
-          'https://www.google.com/maps/dir/?api=1&destination=-1.9441,30.0619');
+      expect(_nav.launched.single, startsWith('geo:0,0?q=-1.9441,30.0619'));
+      expect(_nav.launched.single, isNot(contains('http')));
       await closeOrderSocket(t);
     });
 

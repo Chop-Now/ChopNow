@@ -434,7 +434,8 @@ class _HelpSheet extends ConsumerWidget {
     final hasPhone = phone != null && phone.isNotEmpty;
     final hasEmail = email != null && email.isNotEmpty;
 
-    Widget row(IconData icon, String label, String? detail, VoidCallback onTap) {
+    Widget row(
+        IconData icon, String label, String? detail, VoidCallback onTap) {
       return Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: CnOptionTile(
@@ -451,29 +452,30 @@ class _HelpSheet extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-          if (orderId != null) ...[
-            row(Symbols.flag, 'Report a problem with this order', null, () {
-              Navigator.of(context).pop();
-              parentContext.push('/orders/$orderId/dispute');
-            }),
-            const SizedBox(height: 8),
-          ],
-          if (hasPhone) ...[
-            row(Symbols.call, 'Call support', phone, () {
-              HapticFeedback.lightImpact();
-              AppLinks.open(telUri(phone));
-            }),
-            const SizedBox(height: 8),
-          ],
-          if (hasEmail) ...[
-            row(Symbols.mail, 'Email support', email, () {
-              AppLinks.open('mailto:$email');
-            }),
-            const SizedBox(height: 8),
-          ],
-          row(Symbols.help, 'Help centre', 'Questions and answers', () {
-            AppLinks.open(AppLinks.faq);
+        if (orderId != null) ...[
+          row(Symbols.flag, 'Report a problem with this order', null, () {
+            Navigator.of(context).pop();
+            parentContext.push('/orders/$orderId/dispute');
           }),
+          const SizedBox(height: 8),
+        ],
+        if (hasPhone) ...[
+          row(Symbols.call, 'Call support', phone, () {
+            HapticFeedback.lightImpact();
+            AppLinks.open(telUri(phone));
+          }),
+          const SizedBox(height: 8),
+        ],
+        if (hasEmail) ...[
+          row(Symbols.mail, 'Email support', email, () {
+            AppLinks.open('mailto:$email');
+          }),
+          const SizedBox(height: 8),
+        ],
+        row(Symbols.help, 'Help centre', 'Questions and answers', () {
+          Navigator.of(context).pop();
+          parentContext.push('/help');
+        }),
       ],
     );
   }

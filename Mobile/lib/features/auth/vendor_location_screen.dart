@@ -11,7 +11,6 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/providers/auth_provider.dart';
 import '../../core/providers/business_provider.dart';
-import '../../core/utils/app_links.dart';
 import '../../core/utils/delivery_spot.dart';
 import '../../core/utils/password_rules.dart';
 import '../../ui/cn_tokens.dart';
@@ -141,7 +140,7 @@ class _VendorLocationScreenState extends ConsumerState<VendorLocationScreen> {
   String? _locationNote;
 
   late final TapGestureRecognizer _termsTap = TapGestureRecognizer()
-    ..onTap = () => AppLinks.open(AppLinks.termsOfService);
+    ..onTap = () => context.push('/legal/terms');
 
   @override
   void dispose() {
@@ -154,10 +153,9 @@ class _VendorLocationScreenState extends ConsumerState<VendorLocationScreen> {
   }
 
   // ── Validation ──
-  String? get _addressError =>
-      _submitted && _address.text.trim().length < 3
-          ? 'Please enter your shop address.'
-          : null;
+  String? get _addressError => _submitted && _address.text.trim().length < 3
+      ? 'Please enter your shop address.'
+      : null;
   String? get _emailError {
     if (!_submitted || _accountCreated) return null;
     if (_email.text.trim().isEmpty) return 'Please enter your business email.';
@@ -317,7 +315,8 @@ class _VendorLocationScreenState extends ConsumerState<VendorLocationScreen> {
         : _address.text.trim();
 
     return CnFormPage(
-      onBack: () => context.canPop() ? context.pop() : context.go('/auth/register'),
+      onBack: () =>
+          context.canPop() ? context.pop() : context.go('/auth/register'),
       eyebrow: 'Step 2 of 2 · Final step',
       step: 2,
       stepCount: 2,
@@ -569,8 +568,8 @@ class _StreetMapPainter extends CustomPainter {
     // A green block (park), as in the design.
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        Rect.fromLTWH(size.width * 0.58, size.height * 0.5,
-            size.width * 0.2, size.height * 0.46),
+        Rect.fromLTWH(size.width * 0.58, size.height * 0.5, size.width * 0.2,
+            size.height * 0.46),
         const Radius.circular(24),
       ),
       Paint()..color = CnColors.primaryFixedDim,

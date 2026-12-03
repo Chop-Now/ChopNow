@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/utils/app_links.dart';
 import '../../ui/cn_tokens.dart';
-import '../../ui/widgets/cn_button.dart';
 import '../profile/account_kit.dart';
 import 'legal_content.dart';
 
@@ -14,16 +12,15 @@ import 'legal_content.dart';
 /// text so the two can never disagree. Tapping a heading in the table of
 /// contents scrolls to that section.
 class LegalScreen extends StatefulWidget {
-  const LegalScreen({super.key, required this.doc, required this.webUrl});
+  const LegalScreen({super.key, required this.doc});
 
-  factory LegalScreen.privacy({Key? key}) => LegalScreen(
-      key: key, doc: privacyPolicy, webUrl: AppLinks.privacyPolicy);
+  factory LegalScreen.privacy({Key? key}) =>
+      LegalScreen(key: key, doc: privacyPolicy);
 
-  factory LegalScreen.terms({Key? key}) => LegalScreen(
-      key: key, doc: termsOfService, webUrl: AppLinks.termsOfService);
+  factory LegalScreen.terms({Key? key}) =>
+      LegalScreen(key: key, doc: termsOfService);
 
   final LegalDoc doc;
-  final String webUrl;
 
   @override
   State<LegalScreen> createState() => _LegalScreenState();
@@ -75,7 +72,9 @@ class _LegalScreenState extends State<LegalScreen> {
                     header: true,
                     child: Text(doc.title.toUpperCase(),
                         style: CnText.antonCustom(
-                            size: 50, line: 52, color: CnColors.primaryContainer)),
+                            size: 50,
+                            line: 52,
+                            color: CnColors.primaryContainer)),
                   ),
                   const SizedBox(height: 10),
                   Wrap(
@@ -103,7 +102,8 @@ class _LegalScreenState extends State<LegalScreen> {
                     children: [
                       for (var i = 0; i < doc.sections.length; i++)
                         _TocChip(
-                          label: '${doc.sections[i].number}. ${doc.sections[i].title}',
+                          label:
+                              '${doc.sections[i].number}. ${doc.sections[i].title}',
                           onTap: () => _jump(i),
                         ),
                     ],
@@ -137,14 +137,6 @@ class _LegalScreenState extends State<LegalScreen> {
                         ),
                       ],
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  CnButton.filled(
-                    label: 'Read this on the website',
-                    background: CnColors.surfaceContainerLow,
-                    foreground: CnColors.primaryContainer,
-                    shadow: const [],
-                    onPressed: () => AppLinks.open(widget.webUrl),
                   ),
                 ],
               ),
@@ -184,7 +176,8 @@ class _TocChip extends StatelessWidget {
             ),
             child: Text(label,
                 style: CnText.labelMd.copyWith(
-                    color: CnColors.primaryContainer, fontWeight: FontWeight.w600)),
+                    color: CnColors.primaryContainer,
+                    fontWeight: FontWeight.w600)),
           ),
         ),
       ),
