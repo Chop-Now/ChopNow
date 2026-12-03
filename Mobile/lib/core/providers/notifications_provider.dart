@@ -6,7 +6,9 @@ import '../models/notification_model.dart';
 // ── Notifications list ────────────────────────────────────────────────────────
 final notificationsProvider =
     FutureProvider<List<AppNotification>>((ref) async {
-  final res = await ApiClient.instance.get(AppEndpoints.notifications);
+  // The server returns 20 by default; ask for the last 100 so Orders/Payments tabs fill up.
+  final res = await ApiClient.instance
+      .get(AppEndpoints.notifications, queryParameters: {'limit': 100});
   final data = res.data;
   final List items;
   if (data is List) {
@@ -19,6 +21,18 @@ final notificationsProvider =
   return items
       .map((e) => AppNotification.fromJson(e as Map<String, dynamic>))
       .toList();
+});
+
+// ── One notification, with its order/shop filled in ─────────────────────────
+// The server marks it read when it is opened.
+final notificationDetailProvider =
+    FutureProvider.family<AppNotification, String>((ref, id) async {
+  final res = await ApiClient.instance.get(AppEndpoints.notificationById(id));
+  final data = res.data;
+  final json = data is Map<String, dynamic>
+      ? (data['notification'] ?? data) as Map<String, dynamic>
+      : <String, dynamic>{};
+  return AppNotification.fromJson(json);
 });
 
 // ── Unread count ──────────────────────────────────────────────────────────────
@@ -47,34 +61,14 @@ class NotificationsNotifier extends StateNotifier<List<AppNotification>> {
   }
 
   void markRead(String id) {
-    state = state
-        .map((n) => n.id == id
-            ? AppNotification(
-                id: n.id,
-                title: n.title,
-                body: n.body,
-                type: n.type,
-                isRead: true,
-                createdAt: n.createdAt,
-                metadata: n.metadata)
-            : n)
-        .toList();
+    state = state.map((n) => n.id == id ? n.copyWith(isRead: true) : n).toList();
     _ref.invalidate(unreadCountProvider);
     _fireAndForget(
         ApiClient.instance.put(AppEndpoints.markNotificationRead(id)));
   }
 
   void markAllRead() {
-    state = state
-        .map((n) => AppNotification(
-            id: n.id,
-            title: n.title,
-            body: n.body,
-            type: n.type,
-            isRead: true,
-            createdAt: n.createdAt,
-            metadata: n.metadata))
-        .toList();
+    state = state.map((n) => n.copyWith(isRead: true)).toList();
     _ref.invalidate(unreadCountProvider);
     _fireAndForget(
         ApiClient.instance.put(AppEndpoints.notificationsMarkAllRead));

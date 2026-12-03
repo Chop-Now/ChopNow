@@ -43,3 +43,16 @@ final listingDetailProvider = FutureProvider.family<Listing, String>(
     return Listing.fromJson(json);
   },
 );
+
+// ── "Notify me when available" ────────────────────────────────────────────────
+/// Whether the signed-in person is waiting for [listingId] to come back.
+final notifyMeProvider =
+    FutureProvider.autoDispose.family<bool, String>((ref, listingId) async {
+  try {
+    final response = await ApiClient.instance.get(AppEndpoints.notifyMe(listingId));
+    final data = response.data;
+    return data is Map && data['subscribed'] == true;
+  } catch (_) {
+    return false;
+  }
+});

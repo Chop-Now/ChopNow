@@ -1,3 +1,4 @@
+import '../system/system_state.dart' show SystemEvents;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
@@ -37,13 +38,47 @@ class AuthUnauthenticated extends AuthState {
 
 class AuthError extends AuthState {
   final String message;
-  const AuthError(this.message);
+
+  /// The server's reason code, for example `EMAIL_NOT_VERIFIED`.
+  final String? code;
+  const AuthError(this.message, {this.code});
 }
 
 // ── Auth Notifier ─────────────────────────────────────────────────────────────
+/// A one-off message for the login screen, for example after a password
+/// change signs this device out. The login screen shows it once and clears it.
+final loginNoticeProvider = StateProvider<String?>((ref) => null);
+
+/// True after the server stopped accepting this device's login while the
+/// person was using the app ("Please log in again"). The login screen or the
+/// session-expired screen clears it.
+final sessionExpiredProvider = StateProvider<bool>((ref) => false);
+
 class AuthNotifier extends StateNotifier<AuthState> {
-  AuthNotifier() : super(const AuthInitial()) {
+  AuthNotifier({void Function()? onSessionExpired})
+      : _onSessionExpired = onSessionExpired,
+        super(const AuthInitial()) {
+    SystemEvents.sessionExpired = _sessionExpired;
     _checkExistingAuth();
+  }
+
+  final void Function()? _onSessionExpired;
+
+  /// The API client could not renew the login. Only meaningful while someone
+  /// is signed in (at start-up the normal login screen handles it).
+  void _sessionExpired() {
+    if (state is! AuthAuthenticated) return;
+    SocketService().disconnect();
+    _onSessionExpired?.call();
+    state = const AuthUnauthenticated();
+  }
+
+  @override
+  void dispose() {
+    if (SystemEvents.sessionExpired == _sessionExpired) {
+      SystemEvents.sessionExpired = null;
+    }
+    super.dispose();
   }
 
   /// Clear error state (e.g., when user starts retyping)
@@ -87,7 +122,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
         await BiometricService.saveRefreshToken(refreshToken);
       }
     } on DioException catch (e) {
-      state = AuthError(ApiException.fromDioError(e).message);
+      final failure = ApiException.fromDioError(e);
+      state = AuthError(failure.message, code: failure.code);
     } catch (e) {
       state = AuthError(e.toString());
     }
@@ -203,8 +239,11 @@ class AuthNotifier extends StateNotifier<AuthState> {
     if (state is! AuthAuthenticated) return;
     // 2. Add business_owner role
     try {
-      final res = await ApiClient.instance
-          .post(AppEndpoints.addRole, data: {'role': 'business_owner'});
+      // switchToNew: a person signing up as a vendor must land on the vendor
+      // side. Without it the server keeps them on "consumer" and the router
+      // bounces every /business/* page back to /home.
+      final res = await ApiClient.instance.post(AppEndpoints.addRole,
+          data: {'role': 'business_owner', 'switchToNew': true});
       final user = AppUser.fromJson(_extractUser(res.data));
       final current = state as AuthAuthenticated;
       state = AuthAuthenticated(user: user, token: current.token);
@@ -353,6 +392,45 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
+  /// Step 1 of changing the password: the server checks the current password
+  /// and emails a 6-digit code to the account's address.
+  Future<void> requestPasswordChangeCode(String currentPassword) async {
+    try {
+      await ApiClient.instance.post(AppEndpoints.passwordRequestOtp,
+          data: {'currentPassword': currentPassword});
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  /// Step 2: the emailed code plus the new password. The server then signs
+  /// the account out everywhere (every earlier token stops working), so this
+  /// device signs out too and the person logs in with the new password.
+  Future<void> changePassword({
+    required String code,
+    required String newPassword,
+  }) async {
+    try {
+      await ApiClient.instance.put(AppEndpoints.changePassword,
+          data: {'otp': code, 'newPassword': newPassword});
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+    await logout();
+  }
+
+  /// Deletes the account for good (`DELETE /users/profile`). The server
+  /// refuses with a reason while an order is in progress, which is thrown as
+  /// an [ApiException] for the screen to show. On success this device signs out.
+  Future<void> deleteAccount() async {
+    try {
+      await ApiClient.instance.delete(AppEndpoints.profile);
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+    await logout();
+  }
+
   Future<String> uploadAvatar(String filePath) async {
     try {
       final formData = FormData.fromMap({
@@ -486,7 +564,9 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
 // ── Providers ─────────────────────────────────────────────────────────────────
 final authProvider = StateNotifierProvider<AuthNotifier, AuthState>((ref) {
-  return AuthNotifier();
+  return AuthNotifier(
+    onSessionExpired: () => ref.read(sessionExpiredProvider.notifier).state = true,
+  );
 });
 
 final isAuthenticatedProvider =

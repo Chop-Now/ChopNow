@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:google_sign_in/google_sign_in.dart';
 
 /// GoogleAuthService — wraps google_sign_in to obtain an ID token, mirroring
@@ -13,7 +15,14 @@ class GoogleAuthService {
   static const _serverClientId =
       '369024297315-bopdf7jqbtgcfa6r9visauts8ao07i81.apps.googleusercontent.com';
 
+  /// The iOS OAuth client id (same value as CLIENT_ID in GoogleService-Info.plist
+  /// and `ios.iosClientId` in firebase_options.dart). Passed in code so iOS
+  /// sign-in does not depend on that plist being bundled into the app.
+  static const _iosClientId =
+      '369024297315-vbs41mq0fj07ej14oqm39u6lr7p12f1p.apps.googleusercontent.com';
+
   static final GoogleSignIn _googleSignIn = GoogleSignIn(
+    clientId: Platform.isIOS ? _iosClientId : null,
     serverClientId: _serverClientId,
   );
 

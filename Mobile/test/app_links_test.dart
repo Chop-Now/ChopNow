@@ -10,6 +10,7 @@ void main() {
       AppLinks.termsOfService,
       AppLinks.faq,
       AppLinks.contact,
+      AppLinks.deleteAccount,
     ]) {
       final uri = Uri.parse(url);
       expect(uri.scheme, 'https');
@@ -30,6 +31,7 @@ void main() {
       AppLinks.termsOfService,
       AppLinks.faq,
       AppLinks.contact,
+      AppLinks.deleteAccount,
     ]) {
       final path = Uri.parse(url).path;
       expect(routes.contains('path="$path"'), isTrue,
@@ -54,5 +56,27 @@ void main() {
       }
     }
     expect(offenders, isEmpty);
+  });
+
+  test('the app keeps people in the app: no web pages for legal, help or directions', () {
+    final offenders = <String>[];
+    for (final f in Directory('lib').listSync(recursive: true).whereType<File>()) {
+      if (!f.path.endsWith('.dart') || f.path.endsWith('app_links.dart')) continue;
+      final text = f.readAsStringSync();
+      for (final bad in [
+        'AppLinks.open(AppLinks.privacyPolicy',
+        'AppLinks.open(AppLinks.termsOfService',
+        'AppLinks.open(AppLinks.faq',
+        'AppLinks.open(AppLinks.contact',
+        'AppLinks.open(AppLinks.deleteAccount',
+        'google.com/maps',
+      ]) {
+        if (text.contains(bad)) offenders.add('${f.path}: $bad');
+      }
+    }
+    // rider_delivery.dart still builds a Google Maps link; the rider app is off in this build.
+    offenders.removeWhere((o) => o.contains('rider_delivery.dart'));
+    expect(offenders, isEmpty,
+        reason: 'open the in-app screen instead (/legal/*, /help, /contact) or AppLinks.openDirections');
   });
 }

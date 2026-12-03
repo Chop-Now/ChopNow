@@ -6,14 +6,22 @@ const streamifier = require('streamifier');
  * @param {Buffer} buffer - Image buffer from multer
  * @param {String} folder - Cloudinary folder name
  * @param {String} resourceType - Type of resource (image, video, etc.)
+ * @param {Object} options - { privateAsset: true } stores it as an authenticated (non-public) asset
  * @returns {Promise} - Cloudinary upload result
  */
-const uploadToCloudinary = (buffer, folder = 'chopnow', resourceType = 'auto') => {
+const uploadToCloudinary = (
+  buffer,
+  folder = 'chopnow',
+  resourceType = 'auto',
+  { privateAsset = false } = {}
+) => {
   return new Promise((resolve, reject) => {
     const uploadOptions = {
       folder: folder,
       resource_type: resourceType,
     };
+    // A private asset has no public address: it can only be opened through a signed link.
+    if (privateAsset) uploadOptions.type = 'authenticated';
 
     // Only apply image transformations if it's explicitly an image
     if (resourceType === 'image') {

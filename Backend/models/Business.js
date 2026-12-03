@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const { normalizeRwandaMobile } = require('../utils/phone');
+const { withPresentedDocuments } = require('../utils/kycDocuments');
 const Schema = mongoose.Schema;
 
 const businessSchema = new Schema(
@@ -112,6 +113,12 @@ const businessSchema = new Schema(
           url: {
             type: String,
           },
+          // Private storage details (see utils/kycDocuments.js). Documents saved before the move to
+          // private storage have only `url`.
+          publicId: String,
+          resourceType: String,
+          deliveryType: String,
+          format: String,
           uploadedAt: {
             type: Date,
             default: Date.now,
@@ -223,6 +230,8 @@ const businessSchema = new Schema(
             ret.payoutInfo.swiftCode = '****';
           }
         }
+        // KYC documents leave only as short-lived signed links
+        withPresentedDocuments(ret);
         delete ret.__v;
         return ret;
       },

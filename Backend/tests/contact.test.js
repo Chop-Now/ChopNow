@@ -22,7 +22,30 @@ describe('POST /api/v1/contact', () => {
     expect(emailService.sendContactMessage).toHaveBeenCalledTimes(1);
     const [inbox, payload] = emailService.sendContactMessage.mock.calls[0];
     expect(inbox).toBe('chopnow.app@gmail.com');
-    expect(payload).toEqual(valid);
+    expect(payload).toMatchObject(valid);
+    expect(payload.reference).toMatch(/^MSG-[0-9A-F]{8}$/);
+    expect(res.body.reference).toBe(payload.reference);
+    expect(payload.subject).toBeUndefined();
+    expect(payload.orderNumber).toBeUndefined();
+  });
+
+  it('passes the optional topic and order number to the support inbox, trimmed', async () => {
+    const res = await send({
+      ...valid,
+      subject: '  Payment or Refund Inquiry  ',
+      orderNumber: ' #CN-84920 ',
+    });
+    expect(res.status).toBe(202);
+    const [, payload] = emailService.sendContactMessage.mock.calls[0];
+    expect(payload.subject).toBe('Payment or Refund Inquiry');
+    expect(payload.orderNumber).toBe('#CN-84920');
+  });
+
+  it('caps the optional fields and ignores non-text values', async () => {
+    await send({ ...valid, subject: 'x'.repeat(300), orderNumber: { $gt: '' } });
+    const [, payload] = emailService.sendContactMessage.mock.calls[0];
+    expect(payload.subject).toHaveLength(80);
+    expect(payload.orderNumber).toBeUndefined();
   });
 
   it.each([

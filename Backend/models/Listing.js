@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { DIETARY_TAGS } = require('../config/listingOptions');
 
 const listingSchema = new mongoose.Schema(
   {
@@ -78,7 +79,8 @@ const listingSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['active', 'inactive', 'sold_out', 'expired', 'deleted'],
+      // 'draft' = saved by the shop but not published yet; 'inactive' = paused.
+      enum: ['draft', 'active', 'inactive', 'sold_out', 'expired', 'deleted'],
       default: 'active',
     },
     nutritionalInfo: {
@@ -87,6 +89,26 @@ const listingSchema = new mongoose.Schema(
       carbs: Number,
       fats: Number,
       allergens: [String],
+    },
+    // Dietary tags the shop vouches for. Empty means none stated, not "contains everything".
+    dietary: {
+      type: [{ type: String, enum: DIETARY_TAGS }],
+      default: [],
+    },
+    ingredients: {
+      type: String,
+      trim: true,
+      maxlength: [500, 'Ingredients cannot exceed 500 characters'],
+    },
+    // The most one person may buy of this listing across all their orders. Empty = no limit.
+    limitPerCustomer: {
+      type: Number,
+      min: [1, 'The limit per customer must be at least 1'],
+      max: [100, 'The limit per customer cannot exceed 100'],
+      validate: {
+        validator: (v) => v === null || v === undefined || Number.isInteger(v),
+        message: 'The limit per customer must be a whole number',
+      },
     },
     fulfillment: {
       // Added to match controller

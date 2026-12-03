@@ -288,6 +288,13 @@ const orderSchema = new Schema(
     // Set once the vendor has been reminded that a paid order is waiting for them
     vendorReminderSentAt: { type: Date },
 
+    // Who called the order off and why (only set once it is cancelled).
+    cancellation: {
+      by: { type: String, enum: ['customer', 'vendor', 'admin', 'system'] },
+      reason: { type: String, trim: true, maxlength: 300 },
+      at: { type: Date },
+    },
+
     statusTimestamps: {
       paidAt: {
         type: Date,

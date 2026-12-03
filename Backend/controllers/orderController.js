@@ -21,6 +21,7 @@ const {
 } = require('../utils/emailService');
 
 const { recordOrderImpact } = require('../services/impactService');
+const { notifyBackInStock } = require('../services/stockAlertService');
 const socketManager = require('../socket');
 const { CheckoutError, buildQuote, placeCheckout } = require('../services/checkoutService');
 const courier = require('../services/movingManService');
@@ -258,6 +259,9 @@ const quoteCheckout = async (req, res) => {
       fulfillmentType,
       paymentMethod: payment?.paymentMethod,
       deliveryDetails,
+      // A signed-in customer's limits count what they already bought; a quote
+      // can also be asked for without signing in, which just skips that check.
+      customerId: req.user?._id,
     });
     res.json(quote);
   } catch (error) {
@@ -454,8 +458,8 @@ const getOrders = async (req, res) => {
     const orders = await Order.find(query)
       .populate('customer', 'firstName lastName email phone')
       .populate('business', 'name type address contact phone')
-      .populate('listing', 'title category photos')
-      .populate({ path: 'items.listing', select: 'title category photos pricing' })
+      .populate('listing', 'title category photos timeWindow')
+      .populate({ path: 'items.listing', select: 'title category photos pricing timeWindow' })
       .skip(skip)
       .limit(limit)
       .sort({ createdAt: -1 })
@@ -493,8 +497,11 @@ const getOrderById = async (req, res) => {
     const order = await Order.findById(req.params.id)
       .populate('customer', 'firstName lastName email phone')
       .populate('business', 'name type address contact phone media location')
-      .populate('listing', 'title category photos pricing')
-      .populate({ path: 'items.listing', select: 'title category photos pricing' })
+      .populate('listing', 'title category photos pricing timeWindow')
+      .populate({
+        path: 'items.listing',
+        select: 'title category photos pricing timeWindow',
+      })
       .populate('delivery')
       .lean();
 
@@ -859,12 +866,20 @@ const updateOrderStatus = async (req, res) => {
  */
 const cancelOrderAndRestoreInventory = async (
   order,
-  { requestedBy, reason, fromStatuses = CANCELLABLE_STATUSES, paymentStatus, session } = {}
+  {
+    requestedBy,
+    reason,
+    cancellation,
+    fromStatuses = CANCELLABLE_STATUSES,
+    paymentStatus,
+    session,
+  } = {}
 ) => {
   if (!fromStatuses.includes(order.status)) return false;
 
   const listingId = order.listing._id || order.listing;
   let cancelled = null;
+  const restoredListingIds = [];
 
   const cancelInSession = async (session) => {
     cancelled = null;
@@ -876,7 +891,16 @@ const cancelOrderAndRestoreInventory = async (
         status: { $in: fromStatuses },
         'courier.bookingReference': { $exists: false },
       },
-      { $set: { status: 'cancelled', 'statusTimestamps.cancelledAt': now } },
+      {
+        $set: {
+          status: 'cancelled',
+          'statusTimestamps.cancelledAt': now,
+          // Who called it off and why; automatic cancellations (expiry jobs) are "system".
+          'cancellation.by': cancellation?.by || 'system',
+          'cancellation.at': now,
+          ...(cancellation?.reason ? { 'cancellation.reason': cancellation.reason } : {}),
+        },
+      },
       { new: true, session }
     );
     if (!claimed) return;
@@ -891,6 +915,7 @@ const cancelOrderAndRestoreInventory = async (
     for (const [id, quantity] of quantityByListing) {
       const listing = await Listing.findById(id).session(session);
       if (!listing) continue;
+      restoredListingIds.push(listing._id);
       listing.inventory.quantity += quantity;
       listing.inventory.reserved = Math.max(0, listing.inventory.reserved - quantity);
       if (listing.status === 'sold_out' && listing.inventory.quantity > 0) {
@@ -961,7 +986,10 @@ const cancelOrderAndRestoreInventory = async (
     status: cancelled.status,
     statusTimestamps: cancelled.statusTimestamps,
     payment: cancelled.payment,
+    cancellation: cancelled.cancellation,
   });
+  // The items are back on the shelf: tell anyone who asked to be notified (never blocks).
+  for (const id of restoredListingIds) notifyBackInStock(id);
   return true;
 };
 
@@ -1018,6 +1046,11 @@ const cancelOrder = async (req, res) => {
       reason: byStaff
         ? `Cancelled by ${isVendor ? 'the vendor' : 'ChopNow'}${staffReason ? `: ${staffReason}` : ''}`
         : 'Cancelled by customer',
+      // What the person said (a customer's reason is kept too, not just a shop's)
+      cancellation: {
+        by: byStaff ? (isVendor ? 'vendor' : 'admin') : 'customer',
+        ...(staffReason ? { reason: staffReason } : {}),
+      },
       ...(byStaff ? { fromStatuses: VENDOR_CANCELLABLE_STATUSES } : {}),
     });
     if (!cancelled) {

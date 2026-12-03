@@ -1,17 +1,23 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:geocoding/geocoding.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_symbols_icons/symbols.dart';
+
 import '../../core/models/user_model.dart';
 import '../../core/providers/auth_provider.dart';
-import '../../core/theme/app_colors.dart';
-import '../../shared/widgets/buttons/cn_buttons.dart';
-import '../../shared/widgets/inputs/cn_text_field.dart';
-import '../../shared/widgets/feedback/cn_states.dart';
 import '../../core/utils/delivery_spot.dart';
+import '../../ui/cn_tokens.dart';
+import '../../ui/widgets/cn_button.dart';
+import '../../ui/widgets/cn_sheet.dart';
+import '../../ui/widgets/cn_text_field.dart';
+import '../../ui/widgets/cn_top_bar.dart';
 
+/// My addresses (design H3): saved delivery addresses with Edit and Delete,
+/// and "Add Address" opening the S09 sheet.
 class AddressesScreen extends ConsumerStatefulWidget {
   const AddressesScreen({super.key});
 
@@ -26,39 +32,49 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
     final addresses = user?.addresses ?? [];
 
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text('My Addresses',
-            style: TextStyle(
-                fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
-        backgroundColor: AppColors.surface,
-        foregroundColor: AppColors.textPrimary,
-        elevation: 0,
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showAddressSheet(context),
-        backgroundColor: AppColors.primary,
-        icon: const Icon(Icons.add_location_alt_rounded, color: Colors.white),
-        label: const Text('Add Address',
-            style: TextStyle(color: AppColors.surface, fontWeight: FontWeight.w700)),
-      ),
-      body: addresses.isEmpty
-          ? const CnEmptyState(
-              title: 'No addresses yet',
-              subtitle: 'Add a delivery address to make checkout faster',
-              icon: Icons.location_on_outlined,
-            )
-          : ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: addresses.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 10),
-              itemBuilder: (_, i) => _AddressCard(
-                address: addresses[i],
-                onEdit: () =>
-                    _showAddressSheet(context, existing: addresses[i]),
-                onDelete: () => _deleteAddress(addresses[i].id!),
-              ),
+      backgroundColor: CnColors.surface,
+      body: Column(
+        children: [
+          CnTopBar(
+            caption: 'My addresses',
+            onBack: () =>
+                context.canPop() ? context.pop() : context.go('/profile'),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(
+                  CnSpace.margin - 4, 18, CnSpace.margin - 4, CnSpace.xl),
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text('MY ADDRESSES',
+                      style: CnText.antonCustom(
+                          size: 50,
+                          line: 52,
+                          color: CnColors.primaryContainer)),
+                ),
+                const SizedBox(height: 16),
+                for (final a in addresses) ...[
+                  _AddressCard(
+                    address: a,
+                    onEdit: () => _showAddressSheet(context, existing: a),
+                    onDelete: () => _deleteAddress(a),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                CnButton.dark(
+                  label: 'Add Address',
+                  onPressed: () => _showAddressSheet(context),
+                ),
+                if (addresses.isEmpty) ...[
+                  const SizedBox(height: 16),
+                  const _EmptyAddresses(),
+                ],
+              ],
             ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -72,7 +88,7 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
         return [locations.first.longitude, locations.first.latitude];
       }
     } catch (e) {
-      if (kDebugMode) debugPrint('Geocoding failed for $street, $city: $e');
+      if (kDebugMode) debugPrint('Geocoding failed for a saved address');
     }
     return null;
   }
@@ -84,7 +100,8 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
   ) async {
     bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) {
-      throw Exception('Location services are disabled.');
+      throw Exception(
+          'Location services are off. Turn them on or type the street.');
     }
 
     LocationPermission permission = await Geolocator.checkPermission();
@@ -139,183 +156,176 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
     List<double>? gpsCoords;
     String? gpsStreet;
 
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (ctx) => StatefulBuilder(
-          builder: (ctx, ss) => Padding(
-                padding: EdgeInsets.fromLTRB(
-                    20, 20, 20, MediaQuery.of(context).viewInsets.bottom + 20),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
+    showCnSheet<void>(
+      context,
+      title: existing == null ? 'Add address' : 'Edit address',
+      builder: (_) => StatefulBuilder(
+        builder: (ctx, ss) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            CnButton.outlined(
+              label: 'Autofill GPS',
+              leading: Symbols.my_location,
+              onPressed: isLoading
+                  ? null
+                  : () async {
+                      ss(() {
+                        isLoading = true;
+                        error = null;
+                      });
+                      try {
+                        gpsCoords = await _fillWithCurrentLocation(
+                            streetCtrl, cityCtrl, ss);
+                        gpsStreet = streetCtrl.text;
+                        HapticFeedback.selectionClick();
+                      } catch (e) {
+                        ss(() {
+                          error = e.toString().replaceAll('Exception: ', '');
+                        });
+                      } finally {
+                        ss(() {
+                          isLoading = false;
+                        });
+                      }
+                    },
+            ),
+            const SizedBox(height: 16),
+            CnTextField(
+              label: 'Label',
+              controller: labelCtrl,
+              hint: 'Home, Work, Other…',
+              style: CnFieldStyle.card,
+              height: 56,
+            ),
+            const SizedBox(height: 12),
+            CnTextField(
+              label: 'Street Address',
+              controller: streetCtrl,
+              hint: 'KN 5 Rd, Nyarugenge',
+              style: CnFieldStyle.card,
+              height: 56,
+            ),
+            const SizedBox(height: 12),
+            CnTextField(
+              label: 'City',
+              controller: cityCtrl,
+              hint: 'Kigali',
+              style: CnFieldStyle.card,
+              height: 56,
+            ),
+            if (error != null) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: CnColors.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(CnRadius.base),
+                ),
+                child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(existing == null ? 'Add Address' : 'Edit Address',
-                            style: const TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.textPrimary)),
-                        TextButton.icon(
-                          onPressed: isLoading
-                              ? null
-                              : () async {
-                                  ss(() {
-                                    isLoading = true;
-                                    error = null;
-                                  });
-                                  try {
-                                    gpsCoords = await _fillWithCurrentLocation(
-                                        streetCtrl, cityCtrl, ss);
-                                    gpsStreet = streetCtrl.text;
-                                    HapticFeedback.selectionClick();
-                                  } catch (e) {
-                                    ss(() {
-                                      error = e
-                                          .toString()
-                                          .replaceAll('Exception: ', '');
-                                    });
-                                  } finally {
-                                    ss(() {
-                                      isLoading = false;
-                                    });
-                                  }
-                                },
-                          icon: const Icon(Icons.my_location,
-                              size: 16, color: AppColors.primary),
-                          label: const Text('Autofill GPS',
-                              style: TextStyle(
-                                  color: AppColors.primary,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 13)),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    CnTextField(
-                        label: 'Label',
-                        controller: labelCtrl,
-                        hint: 'Home, Work, Other…'),
-                    const SizedBox(height: 12),
-                    CnTextField(
-                        label: 'Street Address',
-                        controller: streetCtrl,
-                        hint: 'KN 5 Rd, Nyarugenge'),
-                    const SizedBox(height: 12),
-                    CnTextField(
-                        label: 'City', controller: cityCtrl, hint: 'Kigali'),
-                    if (error != null) ...[
-                      const SizedBox(height: 8),
-                      Text(error!,
-                          style: const TextStyle(
-                              color: AppColors.error, fontSize: 13)),
-                    ],
-                    const SizedBox(height: 20),
-                    CnPrimaryButton(
-                      label: existing == null ? 'Add Address' : 'Save Changes',
-                      isLoading: isLoading,
-                      onTap: isLoading
-                          ? null
-                          : () async {
-                              if (streetCtrl.text.trim().isEmpty) {
-                                ss(() {
-                                  error = 'Street address is required';
-                                });
-                                return;
-                              }
-                              ss(() {
-                                isLoading = true;
-                                error = null;
-                              });
-                              try {
-                                final streetVal = streetCtrl.text.trim();
-                                final cityVal = cityCtrl.text.trim().isEmpty
-                                    ? 'Kigali'
-                                    : cityCtrl.text.trim();
-                                // Keep the spot already on file when only the
-                                // label changed; use the GPS point when the
-                                // street is as filled in; otherwise look it up.
-                                final unchanged = existing != null &&
-                                    streetVal == existing.street &&
-                                    cityVal == (existing.city ?? 'Kigali') &&
-                                    deliverySpotProblem(existing.coordinates) ==
-                                        null;
-                                final coords = unchanged
-                                    ? existing.coordinates
-                                    : (gpsCoords != null &&
-                                            streetVal == gpsStreet)
-                                        ? gpsCoords
-                                        : await _resolveCoordinates(
-                                            streetVal, cityVal);
-                                final spotIssue = coords == null
-                                    ? 'We could not find that address on the map. Tap "Autofill GPS" while you are there, or add more detail (street and area).'
-                                    : deliverySpotProblem(coords);
-                                if (spotIssue != null) {
-                                  ss(() {
-                                    error = spotIssue;
-                                    isLoading = false;
-                                  });
-                                  return;
-                                }
-                                final data = {
-                                  'label': labelCtrl.text.trim().isEmpty
-                                      ? 'Home'
-                                      : labelCtrl.text.trim(),
-                                  'street': streetVal,
-                                  'city': cityVal,
-                                  'coordinates': coords,
-                                };
-                                if (existing == null) {
-                                  await ref
-                                      .read(authProvider.notifier)
-                                      .addAddress(data);
-                                } else {
-                                  await ref
-                                      .read(authProvider.notifier)
-                                      .updateAddress(existing.id!, data);
-                                }
-                                HapticFeedback.heavyImpact();
-                                if (ctx.mounted) Navigator.pop(ctx);
-                              } catch (e) {
-                                ss(() {
-                                  error = e
-                                      .toString()
-                                      .replaceAll('Exception: ', '');
-                                  isLoading = false;
-                                });
-                              }
-                            },
+                    const Icon(Symbols.location_on,
+                        size: 22, color: CnColors.primaryContainer),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(error!,
+                          style: CnText.bodyMd
+                              .copyWith(color: CnColors.primaryContainer)),
                     ),
                   ],
                 ),
-              )),
+              ),
+            ],
+            const SizedBox(height: 18),
+            CnButton.dark(
+              label: existing == null ? 'Add Address' : 'Save Changes',
+              loading: isLoading,
+              onPressed: isLoading
+                  ? null
+                  : () async {
+                      if (streetCtrl.text.trim().isEmpty) {
+                        ss(() {
+                          error = 'Street address is required';
+                        });
+                        return;
+                      }
+                      ss(() {
+                        isLoading = true;
+                        error = null;
+                      });
+                      try {
+                        final streetVal = streetCtrl.text.trim();
+                        final cityVal = cityCtrl.text.trim().isEmpty
+                            ? 'Kigali'
+                            : cityCtrl.text.trim();
+                        // Keep the spot already on file when only the label
+                        // changed; use the GPS point when the street is as
+                        // filled in; otherwise look it up.
+                        final unchanged = existing != null &&
+                            streetVal == existing.street &&
+                            cityVal == (existing.city ?? 'Kigali') &&
+                            deliverySpotProblem(existing.coordinates) == null;
+                        final coords = unchanged
+                            ? existing.coordinates
+                            : (gpsCoords != null && streetVal == gpsStreet)
+                                ? gpsCoords
+                                : await _resolveCoordinates(streetVal, cityVal);
+                        final spotIssue = coords == null
+                            ? 'We could not find that address on the map. Tap "Autofill GPS" while you are there, or add more detail (street and area).'
+                            : deliverySpotProblem(coords);
+                        if (spotIssue != null) {
+                          ss(() {
+                            error = spotIssue;
+                            isLoading = false;
+                          });
+                          return;
+                        }
+                        final data = {
+                          'label': labelCtrl.text.trim().isEmpty
+                              ? 'Home'
+                              : labelCtrl.text.trim(),
+                          'street': streetVal,
+                          'city': cityVal,
+                          'coordinates': coords,
+                        };
+                        if (existing == null) {
+                          await ref
+                              .read(authProvider.notifier)
+                              .addAddress(data);
+                        } else {
+                          await ref
+                              .read(authProvider.notifier)
+                              .updateAddress(existing.id!, data);
+                        }
+                        HapticFeedback.heavyImpact();
+                        if (ctx.mounted) Navigator.pop(ctx);
+                      } catch (e) {
+                        ss(() {
+                          error = e.toString().replaceAll('Exception: ', '');
+                          isLoading = false;
+                        });
+                      }
+                    },
+            ),
+          ],
+        ),
+      ),
     );
   }
 
-  Future<void> _deleteAddress(String id) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Delete Address'),
-        content: const Text('Remove this address?'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel')),
-          TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Delete',
-                  style: TextStyle(color: AppColors.error))),
-        ],
-      ),
+  Future<void> _deleteAddress(UserAddress a) async {
+    final confirmed = await showCnConfirm(
+      context,
+      title: 'Remove this address?',
+      message:
+          '${a.street}${a.city != null ? ', ${a.city}' : ''} will be removed from your saved addresses.',
+      cancelLabel: 'Cancel',
+      confirmLabel: 'Delete',
+      destructive: true,
     );
-    if (confirmed == true) {
+    if (confirmed) {
       try {
-        await ref.read(authProvider.notifier).deleteAddress(id);
+        await ref.read(authProvider.notifier).deleteAddress(a.id!);
         HapticFeedback.lightImpact();
       } catch (_) {}
     }
@@ -331,77 +341,174 @@ class _AddressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-            color: address.isDefault ? AppColors.primary : AppColors.border,
-            width: address.isDefault ? 1.5 : 1),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-                color: AppColors.primarySurface,
-                borderRadius: BorderRadius.circular(8)),
-            child: const Icon(Icons.location_on_rounded,
-                color: AppColors.primary, size: 20),
+    final unlocated = deliverySpotProblem(address.coordinates) != null;
+    Widget link(String label, Color color, VoidCallback onTap) => Semantics(
+          button: true,
+          label: '$label ${address.label}',
+          excludeSemantics: true,
+          onTap: onTap,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                widthFactor: 1,
+                child: Text(label,
+                    style: CnText.bodySemibold.copyWith(
+                      color: color,
+                      decoration: TextDecoration.underline,
+                    )),
+              ),
+            ),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-              child: Column(
+        );
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(CnRadius.xl),
+        border: Border.all(color: CnColors.hairline),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(children: [
-                Text(address.label,
-                    style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary)),
-                if (address.isDefault) ...[
-                  const SizedBox(width: 6),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                        color: AppColors.primarySurface,
-                        borderRadius: BorderRadius.circular(100)),
-                    child: const Text('Default',
-                        style: TextStyle(
-                            fontSize: 10,
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.w700)),
+              Container(
+                width: 56,
+                height: 56,
+                decoration: const BoxDecoration(
+                  color: CnColors.surfaceContainerLow,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Symbols.location_on,
+                    size: 28, color: CnColors.primaryContainer),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(address.label,
+                              style: CnText.headlineMd
+                                  .copyWith(color: CnColors.primaryContainer)),
+                        ),
+                        if (address.isDefault)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: CnColors.secondaryContainer,
+                              borderRadius:
+                                  BorderRadius.circular(CnRadius.full),
+                            ),
+                            child: Text('Default',
+                                style: CnText.labelMd.copyWith(
+                                    color: CnColors.primaryContainer,
+                                    fontWeight: FontWeight.w700)),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      address.street +
+                          (address.city != null ? ', ${address.city}' : ''),
+                      style: CnText.bodyLg
+                          .copyWith(color: CnColors.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Padding(
+            padding: const EdgeInsets.only(left: 2),
+            child: Row(
+              children: [
+                link('Edit', CnColors.primaryContainer, onEdit),
+                const SizedBox(width: 22),
+                link('Delete', CnColors.tertiaryContainer, onDelete),
+              ],
+            ),
+          ),
+          if (unlocated) ...[
+            const SizedBox(height: 4),
+            Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFDEADE),
+                borderRadius: BorderRadius.circular(CnRadius.base),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Symbols.location_on,
+                      size: 22, color: CnColors.tertiaryContainer),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'Not located on the map. Tap edit and use the GPS button, or add more detail.',
+                      style: CnText.bodyMd
+                          .copyWith(color: CnColors.tertiaryContainer),
+                    ),
                   ),
                 ],
-              ]),
-              const SizedBox(height: 2),
-              Text(
-                  address.street +
-                      (address.city != null ? ', ${address.city}' : ''),
-                  style: const TextStyle(
-                      fontSize: 13, color: AppColors.textSecondary)),
-              if (deliverySpotProblem(address.coordinates) != null)
-                const Padding(
-                  padding: EdgeInsets.only(top: 4),
-                  child: Text(
-                      'Not located on the map - tap edit and use the GPS button, or add more detail.',
-                      style: TextStyle(fontSize: 12, color: AppColors.error)),
-                ),
-            ],
-          )),
-          IconButton(
-              icon: const Icon(Icons.edit_outlined,
-                  color: AppColors.primary, size: 20),
-              onPressed: onEdit),
-          IconButton(
-              icon: const Icon(Icons.delete_outline_rounded,
-                  color: AppColors.error, size: 20),
-              onPressed: onDelete),
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
+}
+
+class _EmptyAddresses extends StatelessWidget {
+  const _EmptyAddresses();
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(22, 28, 22, 28),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(CnRadius.xl),
+          border: Border.all(color: CnColors.hairline),
+        ),
+        child: Column(
+          children: [
+            Container(
+              width: 104,
+              height: 104,
+              decoration: const BoxDecoration(
+                color: CnColors.surfaceContainerLow,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Symbols.location_on,
+                  size: 52, fill: 1, color: CnColors.primaryContainer),
+            ),
+            const SizedBox(height: 18),
+            Semantics(
+              header: true,
+              child: Text('NO ADDRESSES YET',
+                  textAlign: TextAlign.center,
+                  style: CnText.antonCustom(
+                      size: 32, line: 34, color: CnColors.primaryContainer)),
+            ),
+            const SizedBox(height: 8),
+            Text('Add a delivery address to make checkout faster',
+                textAlign: TextAlign.center,
+                style:
+                    CnText.bodyLg.copyWith(color: CnColors.onSurfaceVariant)),
+          ],
+        ),
+      );
 }

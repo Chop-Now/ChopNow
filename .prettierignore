@@ -15,3 +15,6 @@ Frontend/.vite
 Mobile/ios
 Mobile/android
 Mobile/.dart_tool
+
+# Flutter app: formatted with dart format, not Prettier (see CLAUDE.md)
+Mobile

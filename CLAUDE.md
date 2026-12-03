@@ -123,3 +123,20 @@ token to something outside Tailwind's scale.
   numbers or MoMo PINs ever touch our code — pawaPay handles collection.
 - Uploads go to Cloudinary through the backend (multer in memory, never to
   disk).
+
+## Backend additions made for the mobile app (Nov 2026)
+
+New optional fields and endpoints, all additive (the web app ignores them):
+`Listing.dietary/ingredients/limitPerCustomer`, `?dietary=` and `?fulfillment=`
+list filters, shop `location` on listing responses, `timeWindow` on order
+listings, `StockAlert` (`/listings/:id/notify-me`), `SearchTerm`
+(`/listings/trending`), `Order.cancellation`, `Dispute.ticketNumber` and
+`POST /disputes/evidence`, `Review.tags` (`/reviews/tags`),
+`/analytics/impact/badges` and `/analytics/impact/series`, and `POST /contact`
+accepting optional `subject`/`orderNumber` and returning a `reference`. Vendor additions (Dec 2026, also additive): `Listing.status` may be `draft`
+(`POST /listings` accepts `status: 'draft'`), `GET /analytics/business/series?range=week|month|year`
+(shop sales buckets, `utils/salesSeries.js`), and `order.orderNumber` populated on `GET /reviews/business/:id`. `PlatformSettings.minimumAppVersion` (public via `GET /settings/public`)
+makes older mobile apps show "Update ChopNow". Details and the app
+side are in `Mobile/CLAUDE.md`. Backend tests: run `--runInBand` against a local
+replica-set MongoDB (see there). `$dateTrunc` in the impact series needs
+MongoDB 5.0 or newer.

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/models/notification_payload.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../ui/cn_tokens.dart';
 
 /// Global in-app notification overlay.
 /// Wrap the root MaterialApp.router's builder with this widget so it renders
@@ -130,12 +130,12 @@ class _InAppBannerState extends State<_InAppBanner>
   }
 
   Color get _accentColor => switch (widget.entry.payload.type) {
-        NotificationType.newOrder => AppColors.primary,
-        NotificationType.orderReady => AppColors.success,
-        NotificationType.riderAssigned => AppColors.accent,
-        NotificationType.delivery => AppColors.info,
+        NotificationType.newOrder => CnColors.primaryContainer,
+        NotificationType.orderReady => CnColors.primaryContainer,
+        NotificationType.riderAssigned => CnColors.sunnyYellow,
+        NotificationType.delivery => CnColors.secondary,
         NotificationType.promo => const Color(0xFF9B59B6),
-        _ => AppColors.primary,
+        _ => CnColors.primaryContainer,
       };
 
   @override
@@ -175,8 +175,8 @@ class _InAppBannerState extends State<_InAppBanner>
               borderRadius: BorderRadius.circular(20),
               gradient: LinearGradient(
                 colors: [
-                  AppColors.darkSurface.withValues(alpha: 0.97),
-                  AppColors.darkBackground.withValues(alpha: 0.97),
+                  CnColors.forest.withValues(alpha: 0.97),
+                  CnColors.forest.withValues(alpha: 0.97),
                 ],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,

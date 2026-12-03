@@ -4,6 +4,31 @@ const { uploadMultipleToCloudinary } = require('../utils/cloudinaryUpload');
 const logger = require('../utils/logger');
 const { isAdminUser } = require('../utils/roles');
 const { friendlyDbError } = require('../utils/dbErrors');
+const { DIETARY_TAGS, FULFILLMENT_VALUES } = require('../config/listingOptions');
+const { recordSearch, trendingTerms } = require('../services/searchTermService');
+const { notifyBackInStock } = require('../services/stockAlertService');
+
+/**
+ * Adds the optional ?dietary= (all listed tags must match) and ?fulfillment= filters
+ * to a listings query. Returns an error message for a value we do not know, else null.
+ * `fulfillment=pickup` keeps everything: every listing can be collected.
+ */
+const applyExtraFilters = (query, { dietary, fulfillment }) => {
+  if (dietary) {
+    const tags = String(dietary)
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean);
+    const unknown = tags.find((t) => !DIETARY_TAGS.includes(t));
+    if (unknown) return `Unknown dietary tag: ${unknown}`;
+    if (tags.length) query.dietary = { $all: tags };
+  }
+  if (fulfillment) {
+    if (!FULFILLMENT_VALUES.includes(fulfillment)) return `Unknown fulfillment: ${fulfillment}`;
+    if (fulfillment === 'delivery') query.fulfillment = 'delivery';
+  }
+  return null;
+};
 
 /**
  * @desc    Create a new listing
@@ -23,6 +48,10 @@ const createListing = async (req, res) => {
       fulfillment,
       nutritionalInfo, // Added
       images, // Added
+      dietary,
+      ingredients,
+      limitPerCustomer,
+      status,
     } = req.body;
 
     // Validation
@@ -67,6 +96,11 @@ const createListing = async (req, res) => {
       fulfillment,
       nutritionalInfo,
       images,
+      dietary,
+      ingredients,
+      limitPerCustomer,
+      // A shop may save a listing as a draft; anything else starts live.
+      ...(status === 'draft' ? { status: 'draft' } : {}),
     });
 
     // Update business stats
@@ -114,7 +148,11 @@ const getListings = async (req, res) => {
     // Text search
     if (search) {
       query.$text = { $search: search };
+      recordSearch(search); // for "trending searches"; never blocks or breaks the search
     }
+
+    const filterError = applyExtraFilters(query, req.query);
+    if (filterError) return res.status(400).json({ message: filterError });
 
     // Only apply the time window filter for the default/public "active now" view.
     // If a caller explicitly requests a status (e.g. inactive/expired/all), don't filter by time window
@@ -126,7 +164,7 @@ const getListings = async (req, res) => {
     }
 
     const listings = await Listing.find(query)
-      .populate('business', 'name type address media')
+      .populate('business', 'name type address media location rating')
       .skip(skip)
       .limit(limit)
       .sort({ createdAt: -1 })
@@ -210,13 +248,16 @@ const getNearbyListings = async (req, res) => {
 
     if (category) query.category = category;
 
+    const filterError = applyExtraFilters(query, req.query);
+    if (filterError) return res.status(400).json({ message: filterError });
+
     // Only show listings within time window
     const now = new Date();
     query['timeWindow.availableFrom'] = { $lte: now };
     query['timeWindow.availableUntil'] = { $gt: now };
 
     const listings = await Listing.find(query)
-      .populate('business', 'name type address media')
+      .populate('business', 'name type address media location rating')
       .skip(skip)
       .limit(limit)
       .sort({ createdAt: -1 })
@@ -245,6 +286,23 @@ const getNearbyListings = async (req, res) => {
 };
 
 /**
+ * @desc    The most searched words lately (a word needs at least 3 searches to appear)
+ * @route   GET /api/listings/trending
+ * @access  Public
+ */
+const getTrendingSearches = async (req, res) => {
+  try {
+    const limit = parseInt(req.query.limit) || 8;
+    res.json({ terms: await trendingTerms({ limit }) });
+  } catch (error) {
+    logger.error({ err: error }, 'Trending searches error');
+    res.status(500).json({
+      message: process.env.NODE_ENV === 'production' ? 'Internal server error' : error.message,
+    });
+  }
+};
+
+/**
  * @desc    Get listing by ID
  * @route   GET /api/listings/:id
  * @access  Public
@@ -253,7 +311,7 @@ const getListingById = async (req, res) => {
   try {
     const listing = await Listing.findById(req.params.id).populate(
       'business',
-      'name type address contact media deliverySettings'
+      'name type address contact media deliverySettings location'
     );
 
     if (!listing) {
@@ -296,6 +354,9 @@ const updateListing = async (req, res) => {
       return res.status(403).json({ message: 'Not authorized to update this listing' });
     }
 
+    // Remember whether it could be bought before this edit, to tell people waiting for it.
+    const wasOnOffer = listing.isAvailable();
+
     // Update fields
     const allowedUpdates = [
       'title',
@@ -308,6 +369,9 @@ const updateListing = async (req, res) => {
       'status',
       'nutritionalInfo',
       'images',
+      'dietary',
+      'ingredients',
+      'limitPerCustomer',
     ];
 
     // Sub-objects are merged, not replaced: the edit form sends e.g. { pricing: { price } }
@@ -343,6 +407,9 @@ const updateListing = async (req, res) => {
     }
 
     await listing.save();
+
+    // Back on offer after being out: tell everyone who asked to be notified (never blocks the edit).
+    if (!wasOnOffer && listing.isAvailable()) notifyBackInStock(listing._id);
 
     res.json(listing);
   } catch (error) {
@@ -483,4 +550,5 @@ module.exports = {
   deleteListing,
   uploadPhotos,
   getListingsByBusiness,
+  getTrendingSearches,
 };

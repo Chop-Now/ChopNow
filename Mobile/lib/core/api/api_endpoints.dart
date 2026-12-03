@@ -14,6 +14,7 @@ class AppEndpoints {
   static const String sendOtp = '/users/send-otp';
   static const String verifyOtp = '/users/verify-otp';
   static const String forgotPassword = '/users/forgot-password';
+  static const String verifyResetOtp = '/users/verify-reset-otp';
   static const String resetPassword = '/users/reset-password';
   static const String refreshToken = '/users/refresh-token';
   static const String verifyEmail = '/users/verify-email';
@@ -35,6 +36,8 @@ class AppEndpoints {
   // ── Listings ──────────────────────────────────────────────────────────────
   static const String listings = '/listings';
   static const String nearbyListings = '/listings/nearby';
+  static const String trendingSearches = '/listings/trending';
+  static String notifyMe(String listingId) => '/listings/$listingId/notify-me';
   static String listingById(String id) => '/listings/$id';
   static String listingPhotos(String id) => '/listings/$id/photos';
   static String listingsByBusiness(String bId) => '/listings/business/$bId';
@@ -55,7 +58,6 @@ class AppEndpoints {
   // Multi-vendor checkout: price a cart, then place it (one order per vendor).
   static const String ordersQuote = '/orders/quote';
   static const String ordersCheckout = '/orders/checkout';
-  static const String myOrders = '/orders/my';
   static String orderById(String id) => '/orders/$id';
   static String orderStatus(String id) => '/orders/$id/status';
   static String cancelOrder(String id) => '/orders/$id/cancel';
@@ -72,33 +74,38 @@ class AppEndpoints {
 
   // ── Reviews ───────────────────────────────────────────────────────────────
   static const String reviews = '/reviews';
-  static String reviewByOrder(String id) => '/reviews/order/$id';
+  static const String myReviews = '/reviews/my/list';
 
   // ── Favorites ─────────────────────────────────────────────────────────────
   static const String favorites = '/favorites';
   static const String toggleFavorite = '/favorites/toggle';
-  static String favoriteBusiness(String id) => '/favorites/$id';
 
   // ── Notifications ─────────────────────────────────────────────────────────
+  static const String contact = '/contact';
   static const String notifications = '/notifications';
   static const String notificationsMarkAllRead = '/notifications/read-all';
   static const String notificationsUnreadCount = '/notifications/unread/count';
+  static String notificationById(String id) => '/notifications/$id';
   static String markNotificationRead(String id) => '/notifications/$id/read';
   static String deleteNotification(String id) => '/notifications/$id';
 
   // ── Disputes ─────────────────────────────────────────────────────────────
   static const String disputes = '/disputes';
+  static const String disputeEvidence = '/disputes/evidence';
   static String disputeById(String id) => '/disputes/$id';
 
   // ── Analytics ────────────────────────────────────────────────────────────
-  static const String analytics = '/analytics';
   static const String userImpact = '/analytics/impact/my';
+  static const String impactMethodology = '/analytics/impact/methodology';
+  static const String impactBadges = '/analytics/impact/badges';
+  static const String impactSeries = '/analytics/impact/series';
   static const String businessAnalytics = '/analytics/business/overview';
+  static const String businessSalesSeries = '/analytics/business/series';
 
   // ── Payouts ──────────────────────────────────────────────────────────────
-  static const String payouts = '/payouts';
   static const String payoutsMe = '/payouts/me';
   static const String payoutsRequest = '/payouts/request';
+  static const String payoutsLedger = '/payouts/ledger';
 
   // ── Settings ─────────────────────────────────────────────────────────────
   static const String settings = '/settings';

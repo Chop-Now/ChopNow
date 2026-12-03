@@ -1,3 +1,4 @@
+import '../system/system_state.dart' show SystemEvents;
 import 'package:dio/dio.dart';
 import '../utils/constants.dart';
 import '../services/auth_service.dart';
@@ -39,42 +40,91 @@ class ApiClient {
           return handler.next(options);
         },
         onError: (error, handler) async {
+          // A hosting server that has been asleep takes 30-50 s to wake, so the first
+          // read after a quiet spell can time out while it is still starting. Reads are
+          // safe to repeat: try a timed-out GET once more before giving up. (Writes are
+          // never repeated here: a payment or order must not be sent twice.)
+          if (error.requestOptions.method == 'GET' &&
+              error.requestOptions.extra['retriedAfterTimeout'] != true &&
+              (error.type == DioExceptionType.connectionTimeout ||
+                  error.type == DioExceptionType.receiveTimeout)) {
+            try {
+              error.requestOptions.extra['retriedAfterTimeout'] = true;
+              return handler.resolve(await dio.fetch(error.requestOptions));
+            } on DioException catch (e) {
+              return handler.next(e);
+            }
+          }
+
+          // Tell the app what the server (or the network) is saying, so it can
+          // show the maintenance or offline screen instead of a bare error.
+          final body = error.response?.data;
+          if (error.response?.statusCode == 503 &&
+              body is Map &&
+              body['maintenanceMode'] == true) {
+            SystemEvents.maintenance?.call();
+          } else if (error.response == null &&
+              (error.type == DioExceptionType.connectionError ||
+                  error.type == DioExceptionType.connectionTimeout)) {
+            SystemEvents.unreachable?.call();
+          }
+
           // 401 → try refresh token → retry
           if (error.response?.statusCode == 401) {
-            try {
-              final refreshToken = await AuthService.getRefreshToken();
-              if (refreshToken != null) {
+            // A request that carried a token: if it cannot be renewed the
+            // person was signed out and has to log in again.
+            final hadToken =
+                error.requestOptions.headers['Authorization'] != null;
+            final refreshToken = await AuthService.getRefreshToken();
+            String? newToken;
+            // The server said the refresh token is no good (not just that the
+            // network failed): the person really is signed out.
+            var rejected = refreshToken == null;
+            if (refreshToken != null) {
+              try {
                 final refreshDio = Dio(
                   BaseOptions(baseUrl: AppConstants.apiBaseUrl),
-                );
+                )..httpClientAdapter = dio.httpClientAdapter;
                 final response = await refreshDio.post(
                   AppEndpoints.refreshToken,
                   data: {'refreshToken': refreshToken},
                 );
-                final newToken = response.data['token'] as String?;
-                if (newToken != null) {
-                  await AuthService.saveAccessToken(newToken);
-                  // M27: the socket authenticates once, at connect time
-                  // (see Backend/socket.js's io.use() middleware) - without
-                  // this, it keeps running under the token that was just
-                  // refreshed (i.e. one we already know is stale/expiring),
-                  // until it happens to drop and reconnect for some
-                  // unrelated reason. reconnectWithToken (not a plain
-                  // disconnect+connect) preserves room memberships across
-                  // the reconnect - see socket_service.dart.
-                  if (SocketService().isConnected) {
-                    SocketService().reconnectWithToken(newToken);
-                  }
-                  // Retry original request with new token
-                  error.requestOptions.headers['Authorization'] =
-                      'Bearer $newToken';
-                  final retryResponse = await dio.fetch(error.requestOptions);
-                  return handler.resolve(retryResponse);
-                }
+                newToken = response.data['token'] as String?;
+                rejected = newToken == null;
+              } on DioException catch (e) {
+                final code = e.response?.statusCode;
+                rejected = code == 401 || code == 403;
+              } catch (_) {
+                rejected = false;
               }
-            } catch (_) {
-              // Refresh failed → clear auth and let error propagate
+            }
+            if (newToken != null) {
+              await AuthService.saveAccessToken(newToken);
+              // M27: the socket authenticates once, at connect time
+              // (see Backend/socket.js's io.use() middleware) - without
+              // this, it keeps running under the token that was just
+              // refreshed (i.e. one we already know is stale/expiring),
+              // until it happens to drop and reconnect for some
+              // unrelated reason. reconnectWithToken (not a plain
+              // disconnect+connect) preserves room memberships across
+              // the reconnect - see socket_service.dart.
+              if (SocketService().isConnected) {
+                SocketService().reconnectWithToken(newToken);
+              }
+              // Retry the original request with the new token. If THAT fails
+              // (a real error from the server), the person is still signed in.
+              error.requestOptions.headers['Authorization'] =
+                  'Bearer $newToken';
+              try {
+                final retryResponse = await dio.fetch(error.requestOptions);
+                return handler.resolve(retryResponse);
+              } on DioException catch (e) {
+                return handler.next(e);
+              }
+            }
+            if (rejected && hadToken) {
               await AuthService.clearAll();
+              SystemEvents.sessionExpired?.call();
             }
           }
           return handler.next(error);

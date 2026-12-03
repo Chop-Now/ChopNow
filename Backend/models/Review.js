@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const logger = require('../utils/logger');
 const Schema = mongoose.Schema;
+const { REVIEW_TAG_IDS, MAX_REVIEW_TAGS } = require('../config/reviewTags');
 
 const reviewSchema = new Schema(
   {
@@ -39,6 +40,13 @@ const reviewSchema = new Schema(
       type: String,
       trim: true,
       maxlength: [500, 'Comment cannot exceed 500 characters'],
+    },
+
+    // What the customer chose to highlight (see config/reviewTags.js)
+    tags: {
+      type: [{ type: String, enum: REVIEW_TAG_IDS }],
+      default: undefined,
+      validate: [(v) => !v || v.length <= MAX_REVIEW_TAGS, `At most ${MAX_REVIEW_TAGS} tags`],
     },
 
     // Business Response

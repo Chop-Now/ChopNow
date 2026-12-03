@@ -19,6 +19,23 @@ class Business {
   final Map<String, dynamic>? stats;
   final Map<String, dynamic>? payoutInfo;
 
+  /// The shop's map point as the server stores it: [longitude, latitude].
+  final List<double>? locationCoords;
+
+  /// How many verification documents are on file, and when the application
+  /// was sent in.
+  final int documentCount;
+  final DateTime? submittedAt;
+
+  /// What the reviewer said: why it was not approved, what is still needed, or
+  /// a welcome note on approval.
+  final String? rejectionReason;
+  final String? infoRequestMessage;
+  final String? approvalMessage;
+
+  /// Opening hours, one entry per weekday the shop has set.
+  final List<DayHours> hours;
+
   const Business({
     required this.id,
     required this.name,
@@ -38,6 +55,13 @@ class Business {
     this.balance = 0.0,
     this.stats,
     this.payoutInfo,
+    this.locationCoords,
+    this.documentCount = 0,
+    this.submittedAt,
+    this.rejectionReason,
+    this.infoRequestMessage,
+    this.approvalMessage,
+    this.hours = const [],
   });
 
   bool get isPending => verificationStatus == 'pending';
@@ -49,6 +73,22 @@ class Business {
   bool get isUnverified => verificationStatus == 'unverified';
 
   factory Business.fromJson(Map<String, dynamic> json) {
+    final verification =
+        json['verification'] is Map ? json['verification'] as Map : const {};
+    String? text(dynamic v) {
+      final t = v?.toString().trim();
+      return (t == null || t.isEmpty) ? null : t;
+    }
+
+    List<double>? coords;
+    final rawCoords = json['location'] is Map ? json['location']['coordinates'] : null;
+    if (rawCoords is List &&
+        rawCoords.length >= 2 &&
+        rawCoords[0] is num &&
+        rawCoords[1] is num) {
+      coords = [(rawCoords[0] as num).toDouble(), (rawCoords[1] as num).toDouble()];
+    }
+
     // Address can be a string or a structured object (e.g. { street, city, text })
     String? addressStr;
     if (json['address'] != null) {
@@ -95,6 +135,19 @@ class Business {
       payoutInfo: json['payoutInfo'] is Map
           ? Map<String, dynamic>.from(json['payoutInfo'] as Map)
           : null,
+      locationCoords: coords,
+      documentCount:
+          verification['documents'] is List ? (verification['documents'] as List).length : 0,
+      submittedAt: DateTime.tryParse('${verification['submittedAt']}'),
+      rejectionReason: text(verification['rejectionReason']),
+      infoRequestMessage: text(verification['infoRequestMessage']),
+      approvalMessage: text(verification['approvalMessage']),
+      hours: json['businessHours'] is List
+          ? [
+              for (final h in json['businessHours'] as List)
+                if (h is Map) DayHours.fromJson(Map<String, dynamic>.from(h)),
+            ]
+          : const [],
     );
   }
 
@@ -106,5 +159,40 @@ class Business {
         if (phone != null) 'phone': phone,
         if (email != null) 'email': email,
         if (payoutInfo != null) 'payoutInfo': payoutInfo,
+      };
+}
+
+
+/// One weekday's opening hours: "Monday 08:00 to 20:00", or closed.
+class DayHours {
+  const DayHours({required this.day, this.from, this.to, this.closed = false});
+
+  /// English day name, as the server stores it ("Monday").
+  final String day;
+
+  /// "HH:mm" or null when not set.
+  final String? from;
+  final String? to;
+  final bool closed;
+
+  factory DayHours.fromJson(Map<String, dynamic> j) {
+    String? t(dynamic v) {
+      final s = v?.toString().trim();
+      return (s == null || s.isEmpty) ? null : s;
+    }
+
+    return DayHours(
+      day: '${j['day']}',
+      from: t(j['from']),
+      to: t(j['to']),
+      closed: j['closed'] == true,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'day': day,
+        if (from != null) 'from': from,
+        if (to != null) 'to': to,
+        'closed': closed,
       };
 }

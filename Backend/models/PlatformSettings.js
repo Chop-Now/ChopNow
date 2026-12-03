@@ -24,6 +24,14 @@ const platformSettingsSchema = new mongoose.Schema(
       type: String,
       default: '+250 794 758 542',
     },
+    // The oldest mobile app version still allowed to run ("1.2.0"). Empty = no minimum. Older apps
+    // show "Update ChopNow" instead of working against an API they no longer understand.
+    minimumAppVersion: {
+      type: String,
+      default: '',
+      trim: true,
+      match: [/^(\d+\.\d+\.\d+)?$/, 'Use a version like 1.2.0'],
+    },
 
     // Commission & Payout Settings
     platformFeePercent: {
@@ -169,6 +177,7 @@ platformSettingsSchema.statics.updateSettings = async function (updates, adminId
     'supportEmail',
     'supportPhone',
     'courierHelpPhone',
+    'minimumAppVersion',
     'platformFeePercent',
     'minimumWithdrawal',
     'payoutHoldDays',

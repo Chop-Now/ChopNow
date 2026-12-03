@@ -1,0 +1,3 @@
+tags:
+  golden:
+    skip: "Visual snapshots: run with --run-skipped --tags golden"

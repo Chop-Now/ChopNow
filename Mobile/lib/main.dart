@@ -10,6 +10,7 @@ import 'core/theme/app_theme.dart';
 import 'core/router/router.dart';
 import 'core/services/notification_service.dart';
 import 'shared/widgets/notifications/in_app_notification_overlay.dart';
+import 'features/system/system_flows.dart';
 
 // H18: without this, a crash in the field is invisible to the team - it
 // just looks like a user "the app closed" report with no stack trace, no
@@ -20,6 +21,18 @@ import 'shared/widgets/notifications/in_app_notification_overlay.dart';
 void main() async {
   runZonedGuarded(() async {
     WidgetsFlutterBinding.ensureInitialized();
+
+    // The bundled fonts are under the SIL Open Font License, which asks for
+    // its text to ship with the app: show it in the licences screen.
+    LicenseRegistry.addLicense(() async* {
+      yield LicenseEntryWithLineBreaks(
+        const ['Anton, Inter, JetBrains Mono, Poppins'],
+        await rootBundle.loadString('assets/licenses/fonts-OFL.txt'),
+      );
+    });
+
+    // A screen that fails to build shows a kind message, not a grey box.
+    ErrorWidget.builder = friendlyErrorWidget;
 
     // ── 1. Initialize Firebase ────────────────────────────────────────────────
     await Firebase.initializeApp(
@@ -85,14 +98,26 @@ class ChopNowApp extends ConsumerWidget {
     return MaterialApp.router(
       title: 'ChopNow',
       debugShowCheckedModeBanner: false,
+      // The approved design is light only; there is no dark variant.
       theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
-      themeMode: ThemeMode.system,
+      themeMode: ThemeMode.light,
       routerConfig: router,
       builder: (context, child) {
+        // Respect the person's text-size setting but cap it at 130% so the
+        // layouts built for the design stay intact on very large settings.
+        final media = MediaQuery.of(context);
+        final capped = media.textScaler.clamp(
+          minScaleFactor: 0.9,
+          maxScaleFactor: 1.3,
+        );
         // Wrap the entire app in the premium in-app notification overlay
-        return NotificationOverlayWrapper(
-          child: child ?? const SizedBox.shrink(),
+        return MediaQuery(
+          data: media.copyWith(textScaler: capped),
+          child: SystemGate(
+            child: NotificationOverlayWrapper(
+              child: child ?? const SizedBox.shrink(),
+            ),
+          ),
         );
       },
     );

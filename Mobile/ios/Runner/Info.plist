@@ -7,7 +7,7 @@
 		<key>CFBundleDevelopmentRegion</key>
 		<string>$(DEVELOPMENT_LANGUAGE)</string>
 		<key>CFBundleDisplayName</key>
-		<string>Chopnow</string>
+		<string>ChopNow</string>
 		<key>CFBundleExecutable</key>
 		<string>$(EXECUTABLE_NAME)</string>
 		<key>CFBundleIdentifier</key>
@@ -40,19 +40,22 @@
 			<string>https</string>
 			<string>tel</string>
 			<string>mailto</string>
+			<string>sms</string>
 			<string>googlemaps</string>
 			<string>waze</string>
 		</array>
+		<key>ITSAppUsesNonExemptEncryption</key>
+		<false/>
 		<key>LSRequiresIPhoneOS</key>
 		<true/>
 		<key>NSCameraUsageDescription</key>
-		<string>ChopNow needs access to your camera to take photos of surplus food listings.</string>
+		<string>ChopNow uses your camera to scan pickup codes and to take photos of surplus food listings, business documents and problem reports.</string>
 		<key>NSFaceIDUsageDescription</key>
 		<string>ChopNow uses Face ID to securely sign you in without typing your password each time.</string>
 		<key>NSLocationWhenInUseUsageDescription</key>
-		<string>ChopNow needs access to your location to autofill store and delivery addresses.</string>
+		<string>ChopNow uses your location to show surplus food near you and to fill in delivery and shop addresses.</string>
 		<key>NSPhotoLibraryUsageDescription</key>
-		<string>ChopNow needs access to your photo library to pick images for your business profile and food listings.</string>
+		<string>ChopNow needs your photo library so you can choose a profile or shop picture, a business document, or a photo to attach to a report.</string>
 		<key>UIApplicationSceneManifest</key>
 		<dict>
 			<key>UIApplicationSupportsMultipleScenes</key>

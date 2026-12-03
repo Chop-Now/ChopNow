@@ -26,6 +26,7 @@ const { isAdminUser } = require('../utils/roles');
 const { friendlyDbError } = require('../utils/dbErrors');
 const { missingForApproval } = require('../utils/businessReadiness');
 const { normalizeRwandaMobile } = require('../utils/phone');
+const { KYC_FOLDER, withPresentedDocuments } = require('../utils/kycDocuments');
 
 // Fields that must never reach the public business endpoints (payout details, KYC
 // documents, reviewer notes). `.lean()` skips the model's toJSON masking, so they are
@@ -41,6 +42,8 @@ const stripPrivateBusinessFields = (business) => {
 
 // Same masking as the Business model's toJSON, for lean results shown to owners/admins.
 const maskPayoutInfo = (business) => {
+  // Lean documents skip the model's toJSON: KYC links are signed here for owner/admin responses
+  withPresentedDocuments(business);
   if (business?.payoutInfo) {
     const info = { ...business.payoutInfo };
     if (info.accountNumber) info.accountNumber = '****' + String(info.accountNumber).slice(-4);
@@ -622,11 +625,17 @@ const uploadKYC = async (req, res) => {
       const isPDF = file.mimetype === 'application/pdf';
       const resourceType = isPDF ? 'auto' : 'image';
 
-      // Upload to Cloudinary
-      const result = await uploadToCloudinary(file.buffer, 'chopnow/businesses/kyc', resourceType);
+      // Upload to Cloudinary as a private asset: identity documents must not have a public address
+      const result = await uploadToCloudinary(file.buffer, KYC_FOLDER, resourceType, {
+        privateAsset: true,
+      });
 
       uploadedDocuments.push({
-        url: result.secure_url,
+        url: result.secure_url, // not openable by itself; clients get a signed link instead
+        publicId: result.public_id,
+        resourceType: result.resource_type,
+        deliveryType: 'authenticated',
+        format: result.format,
         uploadedAt: new Date(),
       });
     }
@@ -688,7 +697,7 @@ const uploadKYC = async (req, res) => {
       message: alreadyApproved
         ? 'Document uploaded successfully.'
         : 'KYC documents uploaded successfully. Verification is pending.',
-      verification: business.verification,
+      verification: business.toJSON().verification,
       documentsUploaded: uploadedDocuments.length,
     });
   } catch (error) {
@@ -717,7 +726,7 @@ const getMyBusinesses = async (req, res) => {
     ]);
 
     res.json({
-      businesses,
+      businesses: businesses.map((b) => withPresentedDocuments(b)),
       currentPage: page,
       totalPages: Math.ceil(total / limit),
       total,
@@ -817,6 +826,9 @@ const getPendingBusinesses = async (req, res) => {
       .lean();
 
     const total = await Business.countDocuments(query);
+
+    // .lean() skips the model's toJSON, so the document links are signed here
+    businesses.forEach((b) => withPresentedDocuments(b));
 
     res.json({
       businesses,

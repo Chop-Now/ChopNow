@@ -41,13 +41,8 @@ class NotificationService {
       // ── 1. Background handler ───────────────────────────────────────────────
       FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
 
-      // ── 2. Request permissions (iOS requires explicit ask) ──────────────────
-      await _messaging.requestPermission(
-        alert: true,
-        badge: true,
-        sound: true,
-        provisional: false,
-      );
+      // ── 2. Permission: NOT asked here. The "Stay in the loop" screen asks
+      //       (askPermission below) so the phone's prompt comes with a reason.
 
       // ── 3. Android foreground presentation options ──────────────────────────
       await _messaging.setForegroundNotificationPresentationOptions(
@@ -59,7 +54,7 @@ class NotificationService {
       // ── 4. Get & cache the FCM token ─────────────────────────────────────────
       try {
         _fcmToken = await _messaging.getToken();
-        if (kDebugMode) debugPrint('FCM Token: $_fcmToken');
+        if (kDebugMode) debugPrint('FCM token obtained (${_fcmToken?.length ?? 0} chars)');
       } catch (e) {
         if (kDebugMode) debugPrint('Failed to get FCM token: $e');
       }
@@ -85,7 +80,7 @@ class NotificationService {
         });
       }
     } else if (kDebugMode) {
-      debugPrint('Skipping FCM setup on iOS (no Push Notifications entitlement).');
+      if (kDebugMode) debugPrint('Skipping FCM setup on iOS (no Push Notifications entitlement).');
     }
 
     // ── 9. Initialize local notifications ────────────────────────────────────
@@ -94,6 +89,31 @@ class NotificationService {
     // ── 10. Listen for local notification taps ────────────────────────────────
     LocalNotificationService.instance.tapStream
         .listen(_handleLocalNotificationTap);
+  }
+
+  /// Where notification permission stands, without asking. On iOS (no push
+  /// yet) and when it cannot be read this says "authorized" so nobody is nagged.
+  Future<AuthorizationStatus> permissionStatus() async {
+    if (!_fcmSupported) return AuthorizationStatus.authorized;
+    try {
+      return (await _messaging.getNotificationSettings()).authorizationStatus;
+    } catch (_) {
+      return AuthorizationStatus.authorized;
+    }
+  }
+
+  /// Shows the phone's own permission prompt. True when notifications are allowed.
+  Future<bool> askPermission() async {
+    if (!_fcmSupported) return false;
+    try {
+      final s = await _messaging.requestPermission(alert: true, badge: true, sound: true, provisional: false);
+      final ok = s.authorizationStatus == AuthorizationStatus.authorized ||
+          s.authorizationStatus == AuthorizationStatus.provisional;
+      if (ok) await registerToken();
+      return ok;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Registers the FCM token with the ChopNow backend so the server can push
@@ -208,7 +228,7 @@ class LocalNotificationService {
 
   Future<void> initialize() async {
     const androidSettings =
-        AndroidInitializationSettings('@mipmap/ic_launcher');
+        AndroidInitializationSettings('@drawable/ic_stat_chopnow');
     const iosSettings = DarwinInitializationSettings(
       requestAlertPermission: false,
       requestBadgePermission: false,
@@ -255,7 +275,7 @@ class LocalNotificationService {
           channelDescription: _channelDesc,
           importance: Importance.high,
           priority: Priority.high,
-          icon: '@mipmap/ic_launcher',
+          icon: '@drawable/ic_stat_chopnow',
           styleInformation: BigTextStyleInformation(notification.body ?? ''),
         ),
         iOS: const DarwinNotificationDetails(

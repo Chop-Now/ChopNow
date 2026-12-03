@@ -97,8 +97,38 @@ const normalizeLines = (items) => {
  *
  * @returns {Promise<{vendors: Array, totals: object, options: object}>}
  */
+/**
+ * How many of each limited listing this person already has in orders that are
+ * not cancelled (unpaid ones count: their stock is held for them).
+ * Returns Map<listingId, quantity>.
+ */
+const quantitiesAlreadyBought = async (customerId, listings) => {
+  const limitedIds = listings.filter((l) => l.limitPerCustomer).map((l) => l._id);
+  if (!customerId || limitedIds.length === 0) return new Map();
+  const rows = await Order.aggregate([
+    {
+      $match: {
+        customer: new mongoose.Types.ObjectId(String(customerId)),
+        status: { $ne: 'cancelled' },
+        'items.listing': { $in: limitedIds },
+      },
+    },
+    { $unwind: '$items' },
+    { $match: { 'items.listing': { $in: limitedIds } } },
+    { $group: { _id: '$items.listing', quantity: { $sum: '$items.quantity' } } },
+  ]);
+  return new Map(rows.map((r) => [String(r._id), r.quantity]));
+};
+
 const buildQuote = async (
-  { items, fulfillmentType, paymentMethod, deliveryDetails, requireDeliveryLocation = false },
+  {
+    items,
+    fulfillmentType,
+    paymentMethod,
+    deliveryDetails,
+    requireDeliveryLocation = false,
+    customerId,
+  },
   settings
 ) => {
   if (!['pickup', 'delivery'].includes(fulfillmentType)) {
@@ -118,6 +148,7 @@ const buildQuote = async (
     'name status address location'
   );
   const listingById = new Map(listings.map((l) => [String(l._id), l]));
+  const alreadyBought = await quantitiesAlreadyBought(customerId, listings);
 
   const problems = [];
   const vendorsById = new Map();
@@ -138,6 +169,20 @@ const buildQuote = async (
         message: `Only ${listing.inventory.quantity} of "${title}" left`,
       });
       continue;
+    }
+    // A shop may cap how many one person can buy: counted across all their orders for it.
+    if (listing.limitPerCustomer) {
+      const already = alreadyBought.get(listingId) || 0;
+      if (already + quantity > listing.limitPerCustomer) {
+        problems.push({
+          listing: listingId,
+          message:
+            already > 0
+              ? `You can buy at most ${listing.limitPerCustomer} of "${title}" and you already have ${already}`
+              : `You can buy at most ${listing.limitPerCustomer} of "${title}" per person`,
+        });
+        continue;
+      }
     }
     if (fulfillmentType === 'delivery' && listing.fulfillment !== 'delivery') {
       problems.push({ listing: listingId, message: `"${title}" is pickup only` });
@@ -318,6 +363,7 @@ const placeCheckout = async ({
     paymentMethod,
     deliveryDetails,
     requireDeliveryLocation: true,
+    customerId,
   });
   const normalizedDelivery =
     fulfillmentType === 'delivery' ? normalizeDeliveryDetails(deliveryDetails) : undefined;

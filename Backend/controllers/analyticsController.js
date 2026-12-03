@@ -1,3 +1,8 @@
+const {
+  RANGES: SALES_RANGES,
+  windowFor: salesWindowFor,
+  buildSalesSeries,
+} = require('../utils/salesSeries');
 const Order = require('../models/Order');
 const { REAL_ORDERS } = require('../utils/orderFilters');
 const Business = require('../models/Business');
@@ -1660,6 +1665,52 @@ const runTestDataPurge = async (req, res) => {
   }
 };
 
+/**
+ * @desc    The shop's sales over time: this week, this month or the last 12 months
+ * @route   GET /api/analytics/business/series?range=week|month|year
+ * @access  Private (business owner, manager, admin)
+ */
+const getBusinessSalesSeries = async (req, res) => {
+  try {
+    const range = req.query.range || 'week';
+    if (!SALES_RANGES.includes(range)) {
+      return res.status(400).json({ message: 'range must be week, month or year' });
+    }
+    const business = await Business.findOne({ owner: req.user._id }).select('_id name').lean();
+    if (!business) {
+      return res.status(404).json({ message: 'Business not found' });
+    }
+
+    const now = new Date();
+    const { start, end } = salesWindowFor(range, now);
+    // An order counts on the day it completed; an old one with no completion
+    // time counts on the day it was placed.
+    const orders = await Order.find({
+      business: business._id,
+      status: 'completed',
+      $or: [
+        { 'statusTimestamps.completedAt': { $gte: start, $lt: end } },
+        {
+          'statusTimestamps.completedAt': { $exists: false },
+          createdAt: { $gte: start, $lt: end },
+        },
+      ],
+    })
+      .select(
+        'status createdAt statusTimestamps.completedAt pricing.subtotal pricing.vendorAmount impact'
+      )
+      .limit(50000)
+      .lean();
+
+    res.json({ ...buildSalesSeries(orders, range, now), shopName: business.name });
+  } catch (error) {
+    logger.error({ err: error }, 'Business sales series error');
+    res.status(500).json({
+      message: process.env.NODE_ENV === 'production' ? 'Internal server error' : error.message,
+    });
+  }
+};
+
 module.exports = {
   getAdminDeliveries,
   exportAdminDeliveries,
@@ -1668,6 +1719,7 @@ module.exports = {
   runTestDataPurge,
   getPlatformOverview,
   getBusinessOverview,
+  getBusinessSalesSeries,
   getImpactLeaderboard,
   getMyImpact,
   getRecentActivity,
