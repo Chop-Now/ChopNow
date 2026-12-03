@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -8,7 +9,9 @@ import '../../../core/providers/business_provider.dart';
 import '../../../core/utils/vendor_verification.dart';
 import '../../../ui/cn_tokens.dart';
 import '../../../ui/widgets/cn_button.dart';
-import '../../profile/account_kit.dart';
+import '../../../ui/widgets/cn_header_panel.dart';
+import '../../../ui/widgets/cn_logo.dart';
+import '../../../ui/widgets/cn_rings.dart';
 import 'verification_kit.dart';
 import 'verification_state.dart';
 
@@ -25,7 +28,8 @@ class ApplicationStatusScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: CnColors.surface,
       body: shop.when(
-        loading: () => const Center(child: CircularProgressIndicator(color: CnColors.primaryContainer)),
+        loading: () => const Center(
+            child: CircularProgressIndicator(color: CnColors.primaryContainer)),
         error: (_, __) => ListView(
           padding: const EdgeInsets.all(CnSpace.margin),
           children: [
@@ -45,15 +49,18 @@ class ApplicationStatusScreen extends ConsumerWidget {
         ),
         data: (b) {
           if (b == null) {
-            WidgetsBinding.instance.addPostFrameCallback((_) => context.go('/business/verify'));
+            WidgetsBinding.instance
+                .addPostFrameCallback((_) => context.go('/business/verify'));
             return const SizedBox.shrink();
           }
           switch (stageOf(b)) {
             case VerificationStage.approved:
-              WidgetsBinding.instance.addPostFrameCallback((_) => context.go('/business/dashboard'));
+              WidgetsBinding.instance.addPostFrameCallback(
+                  (_) => context.go('/business/dashboard'));
               return const SizedBox.shrink();
             case VerificationStage.details:
-              WidgetsBinding.instance.addPostFrameCallback((_) => context.go('/business/verify'));
+              WidgetsBinding.instance
+                  .addPostFrameCallback((_) => context.go('/business/verify'));
               return const SizedBox.shrink();
             case VerificationStage.pending:
               return _Pending(shop: b, now: clock());
@@ -75,111 +82,112 @@ class _Pending extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sent = shop.submittedAt;
-    return SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(CnSpace.margin, CnSpace.sm, CnSpace.margin, CnSpace.xl),
-        children: [
-          Row(
+    return Column(
+      children: [
+        CnHeaderPanel(
+          onBack: () => goToCustomerApp(context, ref),
+          eyebrow: 'Application under review',
+          headline: 'Application pending review.',
+          headlineSize: 43,
+          bottomPadding: 28,
+        ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(
+                CnSpace.margin, CnSpace.lg, CnSpace.margin, CnSpace.xl),
             children: [
-              Expanded(
-                child: Text('Application Status',
-                    style: CnText.titleSm.copyWith(color: CnColors.primary)),
-              ),
-              Semantics(
-                button: true,
-                label: 'Close and return to home',
-                excludeSemantics: true,
-                onTap: () => goToCustomerApp(context, ref),
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => goToCustomerApp(context, ref),
-                  child: const SizedBox(
-                    width: 48,
-                    height: 48,
-                    child: Icon(Symbols.close, size: 24, color: CnColors.primary),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: CnSpace.lg),
-          const Center(
-            child: _PulseIcon(icon: Symbols.hourglass_top),
-          ),
-          const SizedBox(height: CnSpace.lg),
-          Center(
-            child: Text('APPLICATION UNDER REVIEW',
-                style: CnText.labelSm.copyWith(color: CnColors.secondary)),
-          ),
-          const SizedBox(height: 6),
-          Text('APPLICATION PENDING REVIEW',
-              textAlign: TextAlign.center,
-              style: CnText.headlineLg.copyWith(color: CnColors.primary)),
-          const SizedBox(height: 8),
-          Text('We will notify you in the app once reviewed.',
-              textAlign: TextAlign.center,
-              style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
-          const SizedBox(height: CnSpace.lg),
-          AccountCard(
-            color: CnColors.surfaceContainerLow,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+              _StatusCard(
+                borderColor: CnColors.hairline,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Reference ID',
-                        style: CnText.labelMd.copyWith(
-                            color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text('#${applicationReference(shop.id)}',
-                          textAlign: TextAlign.end,
-                          style: CnText.bodySemibold.copyWith(color: CnColors.primary)),
+                    Row(
+                      children: [
+                        Container(
+                          width: 52,
+                          height: 52,
+                          decoration: const BoxDecoration(
+                              color: CnColors.secondaryContainer,
+                              shape: BoxShape.circle),
+                          child: const Icon(Symbols.schedule,
+                              size: 28, color: CnColors.primaryContainer),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('REFERENCE ID',
+                                  style: CnText.monoCustom(
+                                      size: 11,
+                                      line: 16,
+                                      tracking: 0.2,
+                                      color: CnColors.onSurfaceVariant)),
+                              Text(applicationReference(shop.id),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: CnText.titleSm.copyWith(
+                                      color: CnColors.primaryContainer,
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.w700)),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-                const Divider(height: 24),
-                Row(
-                  children: [
-                    const Icon(Symbols.storefront, size: 20, color: CnColors.primaryContainer),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(shop.name,
-                          style: CnText.titleSm.copyWith(color: CnColors.onSurface)),
+                    const SizedBox(height: 14),
+                    Text('We will notify you in the app once reviewed.',
+                        style: CnText.bodyMd
+                            .copyWith(color: CnColors.onSurfaceVariant)),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        const Icon(Symbols.storefront,
+                            size: 20, color: CnColors.primaryContainer),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(shop.name,
+                              style: CnText.titleSm
+                                  .copyWith(color: CnColors.onSurface)),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-                if (shop.address != null && shop.address!.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      const Icon(Symbols.location_on, size: 16, color: CnColors.onSurfaceVariant),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(shop.address!,
-                            style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
+                    if (shop.address != null && shop.address!.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          const Icon(Symbols.location_on,
+                              size: 16, color: CnColors.onSurfaceVariant),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(shop.address!,
+                                style: CnText.bodyMd.copyWith(
+                                    color: CnColors.onSurfaceVariant)),
+                          ),
+                        ],
                       ),
                     ],
-                  ),
-                ],
-                if (sent != null) ...[
-                  const SizedBox(height: 6),
-                  Text(submittedLabel(sent, now),
-                      style: CnText.labelMd.copyWith(
-                          color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
-                ],
-              ],
-            ),
+                    if (sent != null) ...[
+                      const SizedBox(height: 6),
+                      Text(submittedLabel(sent, now),
+                          style: CnText.labelMd.copyWith(
+                              color: CnColors.onSurfaceVariant,
+                              fontWeight: FontWeight.w400)),
+                    ],
+                    const SizedBox(height: 18),
+                    CnButton.dark(
+                      label: 'Back to home',
+                      onPressed: () => goToCustomerApp(context, ref),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: CnSpace.md),
+              const SupportLine(),
+            ],
           ),
-          const SizedBox(height: CnSpace.lg),
-          CnButton.filled(
-            label: 'Back to home',
-            onPressed: () => goToCustomerApp(context, ref),
-          ),
-          const SizedBox(height: CnSpace.md),
-          const SupportLine(),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -195,105 +203,112 @@ class _NeedsAction extends ConsumerWidget {
     final asksForInfo = shop.infoRequestMessage != null;
     return Column(
       children: [
-        const AccountTopBar(title: 'Application Status', fallback: '/home'),
+        CnHeaderPanel(
+          onBack: () => goToCustomerApp(context, ref),
+          eyebrow: 'Application status',
+          bottomPadding: 20,
+        ),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(CnSpace.margin, CnSpace.lg, CnSpace.margin, CnSpace.xl),
+            padding: const EdgeInsets.fromLTRB(
+                CnSpace.margin, CnSpace.lg, CnSpace.margin, CnSpace.xl),
             children: [
-              Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: CnColors.errorContainer,
-                    borderRadius: BorderRadius.circular(CnRadius.full),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Symbols.warning, size: 16, color: CnColors.onErrorContainer),
-                      const SizedBox(width: 6),
-                      Text('ACTION REQUIRED',
-                          style: CnText.labelSm.copyWith(color: CnColors.onErrorContainer)),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: CnSpace.md),
-              Text(asksForInfo ? 'We need a little more' : 'Application not approved',
-                  textAlign: TextAlign.center,
-                  style: CnText.headlineLg.copyWith(color: CnColors.primary)),
-              const SizedBox(height: 8),
-              Text(
-                asksForInfo
-                    ? 'ChopNow needs more information before approving your business.'
-                    : "We couldn't verify your business documents with the files provided.",
-                textAlign: TextAlign.center,
-                style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
-              ),
-              if (reason != null) ...[
-                const SizedBox(height: CnSpace.lg),
-                AccountCard(
-                  color: CnColors.surfaceContainerLow,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            width: 36,
-                            height: 36,
-                            alignment: Alignment.center,
-                            decoration: const BoxDecoration(
-                                color: CnColors.forest, shape: BoxShape.circle),
-                            child: Text('CK',
-                                style: CnText.labelMd.copyWith(color: CnColors.sunnyYellow)),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text('Message from reviewer',
-                                    style: CnText.labelMd.copyWith(color: CnColors.primary)),
-                                Text('ChopNow Compliance • Ref #${applicationReference(shop.id)}',
-                                    style: CnText.labelSm.copyWith(
-                                        color: CnColors.onSurfaceVariant,
-                                        fontWeight: FontWeight.w500)),
-                              ],
-                            ),
-                          ),
-                        ],
+              _StatusCard(
+                borderColor: CnColors.tertiaryContainer,
+                borderWidth: 2.5,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('ACTION REQUIRED',
+                        style: CnText.monoCustom(
+                            size: 11,
+                            line: 16,
+                            tracking: 0.2,
+                            color: CnColors.tertiaryContainer)),
+                    const SizedBox(height: 6),
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        asksForInfo
+                            ? 'WE NEED A LITTLE MORE'
+                            : 'APPLICATION NOT APPROVED',
+                        style: CnText.antonCustom(
+                            size: 34,
+                            line: 36,
+                            color: CnColors.primaryContainer),
                       ),
-                      const SizedBox(height: 12),
-                      Text('“$reason”',
-                          style: CnText.bodyMd.copyWith(
-                              color: CnColors.onSurface, fontStyle: FontStyle.italic)),
-                    ],
-                  ),
-                ),
-              ],
-              const SizedBox(height: CnSpace.md),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(Symbols.check_circle, size: 18, color: CnColors.primaryContainer, fill: 1),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Your business details and store information are saved. Only re-upload the requested document.',
-                      style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 8),
+                    Text(
+                      asksForInfo
+                          ? 'ChopNow needs more information before approving your business.'
+                          : "We couldn't verify your business documents with the files provided.",
+                      style: CnText.bodyMd
+                          .copyWith(color: CnColors.onSurfaceVariant),
+                    ),
+                    if (reason != null) ...[
+                      const SizedBox(height: 14),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: CnColors.surfaceContainerLow,
+                          borderRadius: BorderRadius.circular(CnRadius.base),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('MESSAGE FROM REVIEWER',
+                                style: CnText.monoCustom(
+                                    size: 11,
+                                    line: 16,
+                                    tracking: 0.2,
+                                    color: CnColors.onSurfaceVariant)),
+                            const SizedBox(height: 6),
+                            Text(reason,
+                                style: CnText.bodyLg.copyWith(
+                                    color: CnColors.primaryContainer)),
+                            const SizedBox(height: 8),
+                            Text('Ref #${applicationReference(shop.id)}',
+                                style: CnText.monoCustom(
+                                    size: 11,
+                                    line: 16,
+                                    tracking: 0.1,
+                                    color: CnColors.onSurfaceVariant)),
+                          ],
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 14),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(Symbols.check_circle,
+                            size: 18,
+                            color: CnColors.primaryContainer,
+                            fill: 1),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Your business details and store information are saved. Only re-upload the requested document.',
+                            style: CnText.bodyMd
+                                .copyWith(color: CnColors.onSurfaceVariant),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    CnButton.cta(
+                      label: 'Update my details',
+                      trailing: Symbols.arrow_forward,
+                      onPressed: () => context.go('/business/verify'),
+                    ),
+                    const SizedBox(height: CnSpace.sm),
+                    const Center(
+                        child: SupportLine(prefix: 'Need assistance?')),
+                  ],
+                ),
               ),
-              const SizedBox(height: CnSpace.lg),
-              CnButton.filled(
-                label: 'Update my details',
-                trailing: Symbols.arrow_forward,
-                onPressed: () => context.go('/business/verify'),
-              ),
-              const SizedBox(height: CnSpace.md),
-              const SupportLine(prefix: 'Need assistance?'),
             ],
           ),
         ),
@@ -302,68 +317,44 @@ class _NeedsAction extends ConsumerWidget {
   }
 }
 
-/// The hourglass in a softly pulsing ring.
-class _PulseIcon extends StatefulWidget {
-  const _PulseIcon({required this.icon});
+/// The white rounded card of designs I5: a hairline (or Pepper) border.
+class _StatusCard extends StatelessWidget {
+  const _StatusCard({
+    required this.child,
+    required this.borderColor,
+    this.borderWidth = 1.5,
+  });
 
-  final IconData icon;
-
-  @override
-  State<_PulseIcon> createState() => _PulseIconState();
-}
-
-class _PulseIconState extends State<_PulseIcon> with SingleTickerProviderStateMixin {
-  late final AnimationController _c =
-      AnimationController(vsync: this, duration: const Duration(seconds: 2))..repeat(reverse: true);
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
+  final Widget child;
+  final Color borderColor;
+  final double borderWidth;
 
   @override
   Widget build(BuildContext context) {
-    final reduce = MediaQuery.of(context).disableAnimations;
-    return AnimatedBuilder(
-      animation: _c,
-      builder: (context, child) {
-        final t = reduce ? 0.0 : _c.value;
-        return Container(
-          width: 112 + 8 * t,
-          height: 112 + 8 * t,
-          decoration: BoxDecoration(
-            color: CnColors.secondaryContainer.withValues(alpha: 0.25 + 0.1 * t),
-            shape: BoxShape.circle,
-          ),
-          child: child,
-        );
-      },
-      child: Center(
-        child: Container(
-          width: 80,
-          height: 80,
-          decoration: const BoxDecoration(color: CnColors.forest, shape: BoxShape.circle),
-          child: Icon(widget.icon, size: 40, color: CnColors.sunnyYellow),
-        ),
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(CnRadius.xl),
+        border: Border.all(color: borderColor, width: borderWidth),
       ),
+      child: child,
     );
   }
 }
 
-/// Stitch flow 9A: "You are approved". Shown once, then on to the dashboard.
+/// Design I6: "You are approved". Shown once, then on to the dashboard.
 class VendorApprovedScreen extends ConsumerWidget {
   const VendorApprovedScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final shop = ref.watch(myShopProvider).valueOrNull;
-    final type = shopTypeLabelFor(shop?.type);
-    final area = shop?.address?.split(',').first.trim();
     const steps = [
-      ('Create your first surplus batch', 'Set rescue prices, quantities, and daily pickup windows.'),
-      ('Set up your store hours & pickup location', 'Confirm where customers can collect surplus orders.'),
-      ('Receive and verify customer orders', 'Simply hand over reserved items to customers on arrival.'),
+      (Symbols.sell, 'Set rescue prices, quantities and pickup windows'),
+      (Symbols.schedule, 'Set up store hours and pickup location'),
+      (Symbols.qr_code_2, 'Receive and verify customer orders'),
     ];
 
     Future<void> done() async {
@@ -371,146 +362,163 @@ class VendorApprovedScreen extends ConsumerWidget {
       if (context.mounted) context.go('/business/dashboard');
     }
 
+    final top = MediaQuery.of(context).padding.top;
     return Scaffold(
-      backgroundColor: CnColors.forest,
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(CnSpace.margin, CnSpace.lg, CnSpace.margin, CnSpace.xl),
+      backgroundColor: Colors.white,
+      body: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: CnHeaderPanel.overlay(CnHeaderTone.yellow),
+        child: Column(
           children: [
-            Text('ChopNow Vendor',
-                textAlign: TextAlign.center,
-                style: CnText.titleSm.copyWith(color: CnColors.sunnyYellow)),
-            const SizedBox(height: CnSpace.lg),
-            TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0.6, end: 1),
-              duration: const Duration(milliseconds: 500),
-              curve: Curves.elasticOut,
-              builder: (context, v, child) => Transform.scale(scale: v, child: child),
-              child: Center(
-                child: Container(
-                  width: 96,
-                  height: 96,
-                  decoration: const BoxDecoration(
-                      color: CnColors.secondaryContainer, shape: BoxShape.circle),
-                  child: const Icon(Symbols.check_circle, size: 56, color: CnColors.primary, fill: 1),
-                ),
-              ),
-            ),
-            const SizedBox(height: CnSpace.md),
-            Center(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                decoration: BoxDecoration(
-                  color: CnColors.onPrimary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(CnRadius.full),
-                ),
-                child: Text('VERIFIED VENDOR',
-                    style: CnText.labelSm.copyWith(color: CnColors.sunnyYellow)),
-              ),
-            ),
-            const SizedBox(height: CnSpace.md),
-            Text('YOU ARE APPROVED',
-                textAlign: TextAlign.center,
-                style: CnText.displayMd.copyWith(color: CnColors.onPrimary)),
-            const SizedBox(height: 4),
-            Text('You can now list surplus food',
-                textAlign: TextAlign.center,
-                style: CnText.bodyLg.copyWith(color: CnColors.onPrimaryContainer)),
-            if (shop?.approvalMessage != null) ...[
-              const SizedBox(height: 8),
-              Text(shop!.approvalMessage!,
-                  textAlign: TextAlign.center,
-                  style: CnText.bodyMd.copyWith(color: CnColors.onPrimaryContainer)),
-            ],
-            const SizedBox(height: CnSpace.lg),
-            AccountCard(
-              color: CnColors.onPrimary.withValues(alpha: 0.08),
-              shadow: const [],
-              child: Row(
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: const BoxDecoration(
-                        color: CnColors.secondaryContainer, shape: BoxShape.circle),
-                    child: Icon(shopTypeIcon(shop?.type ?? ''), size: 24, color: CnColors.primary),
+            Stack(
+              children: [
+                const Positioned.fill(
+                  child: ColoredBox(
+                    color: CnColors.secondaryContainer,
+                    child: CnRings(
+                      centerX: 0.13,
+                      centerY: 0.9,
+                      color: CnColors.primaryContainer,
+                      rings: [(105, 0.2)],
+                    ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
+                ),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                      22, top + (top > 0 ? 12 : 24), 22, 28),
+                  child: SizedBox(
+                    width: double.infinity,
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Ready to rescue',
-                            style: CnText.labelSm.copyWith(color: CnColors.sunnyYellow)),
-                        Text(shop?.name ?? 'Your business',
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: CnText.titleSm.copyWith(color: CnColors.onPrimary)),
-                        Text(area == null || area.isEmpty ? type : '$type • $area',
-                            style: CnText.labelMd.copyWith(
-                                color: CnColors.onPrimaryContainer, fontWeight: FontWeight.w400)),
+                        const CnLogoLockup(
+                          fontSize: 23,
+                          markColor: CnColors.primaryContainer,
+                          textColor: CnColors.primaryContainer,
+                        ),
+                        const SizedBox(height: 28),
+                        TweenAnimationBuilder<double>(
+                          tween: Tween(begin: 0.6, end: 1),
+                          duration: const Duration(milliseconds: 500),
+                          curve: Curves.elasticOut,
+                          builder: (context, v, child) =>
+                              Transform.scale(scale: v, child: child),
+                          child: Container(
+                            width: 90,
+                            height: 90,
+                            decoration: const BoxDecoration(
+                                color: CnColors.primaryContainer,
+                                shape: BoxShape.circle),
+                            child: const Icon(Symbols.shield,
+                                size: 44, color: CnColors.secondaryContainer),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Text('VERIFIED VENDOR',
+                            style: CnText.monoCustom(
+                                size: 11,
+                                line: 16,
+                                tracking: 0.24,
+                                color: CnColors.primaryContainer)),
+                        const SizedBox(height: 6),
+                        Semantics(
+                          header: true,
+                          child: Text('YOU ARE\nAPPROVED.',
+                              textAlign: TextAlign.center,
+                              style: CnText.antonCustom(
+                                  size: 56,
+                                  line: 54,
+                                  color: CnColors.primaryContainer)),
+                        ),
+                        const SizedBox(height: 10),
+                        Text('You can now list surplus food.',
+                            textAlign: TextAlign.center,
+                            style: CnText.titleSm.copyWith(
+                                color: CnColors.primaryContainer,
+                                fontWeight: FontWeight.w600)),
+                        if (shop != null) ...[
+                          const SizedBox(height: 4),
+                          Text(shop.name,
+                              textAlign: TextAlign.center,
+                              style: CnText.labelMd.copyWith(
+                                  color: CnColors.primaryContainer,
+                                  fontWeight: FontWeight.w400)),
+                        ],
+                        if (shop?.approvalMessage != null) ...[
+                          const SizedBox(height: 6),
+                          Text(shop!.approvalMessage!,
+                              textAlign: TextAlign.center,
+                              style: CnText.bodyMd
+                                  .copyWith(color: CnColors.primaryContainer)),
+                        ],
                       ],
                     ),
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(height: CnSpace.lg),
-            Row(
-              children: [
-                const Icon(Symbols.bolt, size: 20, color: CnColors.sunnyYellow),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text('What you can do right now:',
-                      style: CnText.titleSm.copyWith(color: CnColors.onPrimary)),
                 ),
               ],
             ),
-            const SizedBox(height: CnSpace.sm),
-            for (var i = 0; i < steps.length; i++)
-              TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0, end: 1),
-                duration: Duration(milliseconds: 350 + i * 120),
-                curve: Curves.easeOut,
-                builder: (context, v, child) => Opacity(
-                  opacity: v,
-                  child: Transform.translate(offset: Offset(0, 12 * (1 - v)), child: child),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        width: 28,
-                        height: 28,
-                        alignment: Alignment.center,
-                        decoration: const BoxDecoration(
-                            color: CnColors.sunnyYellow, shape: BoxShape.circle),
-                        child: Text('${i + 1}',
-                            style: CnText.labelMd.copyWith(color: CnColors.ink)),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(steps[i].$1,
-                                style: CnText.bodySemibold.copyWith(color: CnColors.onPrimary)),
-                            Text(steps[i].$2,
-                                style: CnText.bodyMd.copyWith(color: CnColors.onPrimaryContainer)),
-                          ],
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(
+                    CnSpace.margin, CnSpace.lg, CnSpace.margin, CnSpace.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: Text('WHAT YOU CAN DO RIGHT NOW',
+                          style: CnText.antonCustom(
+                              size: 26,
+                              line: 30,
+                              color: CnColors.primaryContainer)),
+                    ),
+                    const SizedBox(height: CnSpace.md),
+                    for (var i = 0; i < steps.length; i++)
+                      TweenAnimationBuilder<double>(
+                        tween: Tween(begin: 0, end: 1),
+                        duration: Duration(milliseconds: 350 + i * 120),
+                        curve: Curves.easeOut,
+                        builder: (context, v, child) => Opacity(
+                          opacity: v,
+                          child: Transform.translate(
+                              offset: Offset(0, 12 * (1 - v)), child: child),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 46,
+                                height: 46,
+                                decoration: const BoxDecoration(
+                                    color: CnColors.surfaceContainerLow,
+                                    shape: BoxShape.circle),
+                                child: Icon(steps[i].$1,
+                                    size: 24, color: CnColors.primaryContainer),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Text(steps[i].$2,
+                                    style: CnText.bodyLg.copyWith(
+                                        color: CnColors.primaryContainer,
+                                        fontWeight: FontWeight.w500)),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ],
-                  ),
+                  ],
                 ),
               ),
-            const SizedBox(height: CnSpace.md),
-            CnButton.filled(
-              label: 'Go to my dashboard',
-              trailing: Symbols.arrow_forward,
-              onPressed: done,
+            ),
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                    CnSpace.margin, 0, CnSpace.margin, CnSpace.md),
+                child: CnButton.dark(
+                  label: 'Go to my dashboard',
+                  onPressed: done,
+                ),
+              ),
             ),
           ],
         ),
