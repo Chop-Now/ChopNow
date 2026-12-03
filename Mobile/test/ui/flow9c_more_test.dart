@@ -123,23 +123,23 @@ void main() {
       await open(t, const VendorReviewsScreen(clock: clock));
       expect(find.text('CUSTOMER REVIEWS'), findsOneWidget);
       expect(find.text('4.3'), findsOneWidget); // (5+5+4+3)/4 = 4.25 -> 4.3
-      expect(find.text('4 verified reviews'), findsOneWidget);
-      expect(find.text('50%'), findsOneWidget); // five-star share
-      expect(find.text('All (4)'), findsOneWidget);
-      expect(find.text('With comments (3)'), findsOneWidget);
+      expect(find.text('4 reviews'), findsOneWidget);
       expect(find.text('Warm and crisp!'), findsOneWidget);
-      expect(find.text('Order #CN-2841'), findsOneWidget);
-      expect(find.text('Aline'), findsOneWidget);
+      expect(find.textContaining('Aline · #CN-2841'), findsOneWidget);
       await closeOrderSocket(t);
     });
 
-    testWidgets('With comments hides the star-only reviews', (t) async {
-      _reviews = [review('r1', 5, comment: 'Lovely', name: 'Aline'), review('r2', 4, name: 'Grace')];
+    testWidgets('a review shows the highlights the customer picked', (t) async {
+      _reviews = [
+        {
+          ...review('r1', 4, comment: 'Lovely', name: 'Aline'),
+          'tags': ['fresh_delicious', 'great_value', 'something_new']
+        }
+      ];
       await open(t, const VendorReviewsScreen(clock: clock));
-      expect(find.text('Grace'), findsOneWidget);
-      await tapIt(t, find.text('With comments (1)'));
-      expect(find.text('Grace'), findsNothing);
-      expect(find.text('Aline'), findsOneWidget);
+      expect(find.text('Fresh & Delicious'), findsOneWidget);
+      expect(find.text('Great Value'), findsOneWidget);
+      expect(find.text('something_new'), findsNothing);
       await closeOrderSocket(t);
     });
 
@@ -187,7 +187,7 @@ void main() {
     testWidgets('an existing reply is shown and can be edited', (t) async {
       _reviews = [review('r1', 5, comment: 'Lovely', reply: 'Thank you so much!')];
       await open(t, const VendorReviewsScreen(clock: clock));
-      expect(find.text('Your reply'), findsOneWidget);
+      expect(find.text('YOUR REPLY'), findsOneWidget);
       expect(find.text('Thank you so much!'), findsOneWidget);
       await tapIt(t, find.text('Edit reply'));
       expect(t.widget<TextField>(find.byType(TextField)).controller!.text, 'Thank you so much!');
@@ -197,7 +197,6 @@ void main() {
     testWidgets('no reviews yet says so', (t) async {
       await open(t, const VendorReviewsScreen(clock: clock));
       expect(find.text('No reviews yet'), findsOneWidget);
-      expect(find.text('All (0)'), findsOneWidget);
       await closeOrderSocket(t);
     });
 

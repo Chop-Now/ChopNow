@@ -133,3 +133,12 @@ String? replyProblem(String text) {
 /// A starting line for the reply box: a thank-you for good ratings, an
 /// apology for low ones.
 String replyHint(Json r) => ratingOf(r) >= 4 ? 'Write a kind public response...' : 'Apologize or clarify...';
+
+/// The words for a highlight a customer picked ("fresh_delicious" ->
+/// "Fresh & Delicious"); null for one this app does not know.
+String? reviewTagLabel(String id) => const {
+      'fresh_delicious': 'Fresh & Delicious',
+      'fast_delivery': 'Fast Delivery',
+      'great_packaging': 'Great Packaging',
+      'great_value': 'Great Value',
+    }[id];

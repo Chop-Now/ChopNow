@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../core/api/api_client.dart';
@@ -13,7 +14,7 @@ import '../../../core/utils/vendor_reviews.dart';
 import '../../../ui/cn_tokens.dart';
 import '../../../ui/widgets/cn_banner.dart';
 import '../../../ui/widgets/cn_button.dart';
-import '../../profile/account_kit.dart';
+import '../../../ui/widgets/cn_top_bar.dart';
 import '../widgets/vendor_kit.dart';
 
 /// The shop's reviews and how many there are in all.
@@ -43,8 +44,6 @@ class VendorReviewsScreen extends ConsumerStatefulWidget {
 }
 
 class _VendorReviewsScreenState extends ConsumerState<VendorReviewsScreen> {
-  bool _onlyComments = false;
-
   Future<void> _refresh() async {
     ref.invalidate(vendorReviewsProvider);
     await ref.read(vendorReviewsProvider.future);
@@ -58,14 +57,17 @@ class _VendorReviewsScreenState extends ConsumerState<VendorReviewsScreen> {
       backgroundColor: CnColors.surface,
       body: Column(
         children: [
-          const AccountTopBar(title: 'Customer Reviews', fallback: '/business/more'),
+          CnTopBar(
+            caption: 'Customer reviews',
+            onBack: () => context.canPop() ? context.pop() : context.go('/business/more'),
+          ),
           Expanded(
             child: async.when(
               loading: () => const Center(child: CircularProgressIndicator(color: CnColors.primaryContainer)),
               error: (_, __) => VendorLoadFailed(what: 'your reviews', onRetry: () => ref.invalidate(vendorReviewsProvider)),
               data: (data) {
                 final summary = summarize(data.reviews, total: data.total);
-                final shown = shownReviews(data.reviews, onlyComments: _onlyComments);
+                final shown = shownReviews(data.reviews, onlyComments: false);
                 return RefreshIndicator(
                   color: CnColors.primaryContainer,
                   onRefresh: _refresh,
@@ -75,39 +77,9 @@ class _VendorReviewsScreenState extends ConsumerState<VendorReviewsScreen> {
                     padding: const EdgeInsets.fromLTRB(CnSpace.margin, CnSpace.md, CnSpace.margin, CnSpace.xl),
                     children: [
                       _SummaryCard(summary: summary),
-                      const SizedBox(height: CnSpace.sm),
-                      SizedBox(
-                        height: 48,
-                        child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: [
-                              Padding(
-                                padding: const EdgeInsets.only(right: 8),
-                                child: _Chip(
-                                  label: 'All (${summary.count})',
-                                  selected: !_onlyComments,
-                                  onTap: () => setState(() => _onlyComments = false),
-                                ),
-                              ),
-                              _Chip(
-                                label: 'With comments (${summary.withComments})',
-                                selected: _onlyComments,
-                                onTap: () => setState(() => _onlyComments = true),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: CnSpace.sm),
+                      const SizedBox(height: 12),
                       if (data.reviews.isEmpty)
                         const _Empty()
-                      else if (shown.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 32),
-                          child: Text('No reviews with comments yet.',
-                              textAlign: TextAlign.center, style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
-                        )
                       else
                         for (final r in shown)
                           Padding(
@@ -126,24 +98,54 @@ class _VendorReviewsScreenState extends ConsumerState<VendorReviewsScreen> {
   }
 }
 
+/// Yellow stars with a Moringa outline; unrated ones are outlined only.
 class _Stars extends StatelessWidget {
-  const _Stars({required this.average, this.size = 20});
+  const _Stars({required this.rating});
 
-  final double average;
-  final double size;
+  final int rating;
 
   @override
-  Widget build(BuildContext context) {
-    final s = starsFor(average);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var i = 0; i < s.full; i++) Icon(Symbols.star, size: size, fill: 1, color: CnColors.sunnyYellow),
-        if (s.half) Icon(Symbols.star_half, size: size, fill: 1, color: CnColors.sunnyYellow),
-        for (var i = 0; i < s.empty; i++) Icon(Symbols.star, size: size, color: CnColors.outlineVariant),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Semantics(
+        label: '$rating out of 5 stars',
+        excludeSemantics: true,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 1; i <= 5; i++)
+              Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: i <= rating
+                    ? const Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Icon(Symbols.star, size: 24, fill: 1, color: CnColors.primaryContainer),
+                          Icon(Symbols.star, size: 19, fill: 1, color: CnColors.sunnyYellow),
+                        ],
+                      )
+                    : const Icon(Symbols.star, size: 24, color: CnColors.primaryContainer),
+              ),
+          ],
+        ),
+      );
+}
+
+/// White hairline card used by every block on this screen (design I18).
+class _Card extends StatelessWidget {
+  const _Card({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(22),
+        decoration: BoxDecoration(
+          color: CnColors.surfaceContainerLowest,
+          borderRadius: BorderRadius.circular(CnRadius.xl),
+          border: Border.all(color: CnColors.outlineVariant),
+        ),
+        child: child,
+      );
 }
 
 class _SummaryCard extends StatelessWidget {
@@ -152,109 +154,60 @@ class _SummaryCard extends StatelessWidget {
   final ReviewSummary summary;
 
   @override
-  Widget build(BuildContext context) => AccountCard(
-        padding: const EdgeInsets.all(CnSpace.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) => _Card(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(summary.count == 0 ? '–' : summary.average.toStringAsFixed(1),
-                    style: CnText.displayLg.copyWith(color: CnColors.primary)),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _Stars(average: summary.average),
-                        const SizedBox(height: 2),
-                        Text('${summary.count} verified ${summary.count == 1 ? 'review' : 'reviews'}',
-                            style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
-                      ],
-                    ),
-                  ),
-                ),
+                    style: CnText.antonCustom(size: 72, line: 72, color: CnColors.primary)),
+                Text('${summary.count} ${summary.count == 1 ? 'review' : 'reviews'}',
+                    style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
               ],
             ),
-            const SizedBox(height: CnSpace.md),
-            for (var i = 5; i >= 1; i--)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 3),
-                child: Row(
-                  children: [
-                    SizedBox(width: 14, child: Text('$i', style: CnText.labelMd.copyWith(color: CnColors.onSurface))),
-                    const Icon(Symbols.star, size: 14, fill: 1, color: CnColors.sunnyYellow),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(CnRadius.full),
-                        child: TweenAnimationBuilder<double>(
-                          tween: Tween(begin: 0, end: (summary.percent[i] ?? 0) / 100),
-                          duration: const Duration(milliseconds: 600),
-                          curve: Curves.easeOutCubic,
-                          builder: (context, v, _) => LinearProgressIndicator(
-                            value: v,
-                            minHeight: 8,
-                            backgroundColor: CnColors.surfaceContainer,
-                            valueColor: const AlwaysStoppedAnimation(CnColors.primaryContainer),
+            const SizedBox(width: 18),
+            Expanded(
+              child: Column(
+                children: [
+                  for (var i = 5; i >= 1; i--)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        children: [
+                          SizedBox(
+                              width: 22,
+                              child: Text('$i', style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant))),
+                          Expanded(
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(CnRadius.full),
+                              child: TweenAnimationBuilder<double>(
+                                tween: Tween(begin: 0, end: _fraction(summary.percent[i] ?? 0)),
+                                duration: const Duration(milliseconds: 600),
+                                curve: Curves.easeOutCubic,
+                                builder: (context, v, _) => LinearProgressIndicator(
+                                  value: v,
+                                  minHeight: 12,
+                                  backgroundColor: CnColors.surfaceContainerLow,
+                                  valueColor: const AlwaysStoppedAnimation(CnColors.primaryContainer),
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
+                        ],
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    SizedBox(
-                      width: 40,
-                      child: Text('${summary.percent[i] ?? 0}%',
-                          textAlign: TextAlign.right, style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant)),
-                    ),
-                  ],
-                ),
+                ],
               ),
+            ),
           ],
         ),
       );
-}
 
-class _Chip extends StatelessWidget {
-  const _Chip({required this.label, required this.selected, required this.onTap});
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-        button: true,
-        selected: selected,
-        label: label,
-        excludeSemantics: true,
-        onTap: onTap,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () {
-            HapticFeedback.selectionClick();
-            onTap();
-          },
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44),
-            child: Center(
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                decoration: BoxDecoration(
-                  color: selected ? CnColors.forest : CnColors.surfaceContainerLowest,
-                  borderRadius: BorderRadius.circular(CnRadius.full),
-                  border: Border.all(color: selected ? CnColors.forest : CnColors.outlineVariant),
-                ),
-                child: Text(label, style: CnText.labelMd.copyWith(color: selected ? CnColors.onPrimary : CnColors.primary)),
-              ),
-            ),
-          ),
-        ),
-      );
+  /// A star level with any reviews always shows at least a dot.
+  static double _fraction(num percent) => percent <= 0 ? 0 : (percent / 100).clamp(0.04, 1).toDouble();
 }
 
 class _ReviewCard extends ConsumerStatefulWidget {
@@ -311,122 +264,122 @@ class _ReviewCardState extends ConsumerState<_ReviewCard> {
     final r = widget.review;
     final reply = replyOf(r);
     final when = reviewWhen(DateTime.tryParse('${r['createdAt']}'), widget.now);
-    final order = reviewOrderLabel(r);
+    final order = reviewOrderLabel(r)?.replaceFirst('Order ', '');
+    final tags = [
+      for (final t in (r['tags'] is List ? r['tags'] as List : const []))
+        if (reviewTagLabel('$t') != null) reviewTagLabel('$t')!,
+    ];
+    final meta = [reviewerName(r), if (order != null) order, if (when.isNotEmpty) when].join(' · ');
 
-    return AccountCard(
-      padding: const EdgeInsets.all(14),
+    return _Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(color: CnColors.forest, shape: BoxShape.circle),
-                child: Text(reviewerInitial(r), style: CnText.titleSm.copyWith(color: CnColors.onPrimary)),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(reviewerName(r), maxLines: 1, overflow: TextOverflow.ellipsis, style: CnText.titleSm.copyWith(color: CnColors.primary)),
-                    Text(when, style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
-                  ],
-                ),
-              ),
-              _Stars(average: ratingOf(r).toDouble(), size: 16),
-            ],
-          ),
+          _Stars(rating: ratingOf(r)),
           if (hasComment(r)) ...[
-            const SizedBox(height: 10),
-            Text(commentOf(r), style: CnText.bodyMd.copyWith(color: CnColors.onSurface)),
+            const SizedBox(height: 16),
+            Text(commentOf(r), style: CnText.bodyLg.copyWith(color: CnColors.primary)),
           ],
-          if (order != null) ...[
-            const SizedBox(height: 8),
-            Text(order, style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
+          if (tags.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                for (final t in tags)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    decoration: BoxDecoration(
+                        color: CnColors.surfaceContainerLow, borderRadius: BorderRadius.circular(CnRadius.full)),
+                    child: Text(t, style: CnText.bodySemibold.copyWith(color: CnColors.primary)),
+                  ),
+              ],
+            ),
           ],
+          const SizedBox(height: 14),
+          Text(meta, style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
           if (reply != null && !_open) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 14),
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: CnColors.primaryFixed.withValues(alpha: 0.55),
-                borderRadius: BorderRadius.circular(CnRadius.base),
+                color: CnColors.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(CnRadius.lg),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      const Icon(Symbols.reply, size: 16, color: CnColors.primaryContainer),
-                      const SizedBox(width: 6),
-                      Text('Your reply', style: CnText.labelMd.copyWith(color: CnColors.primaryContainer)),
-                    ],
-                  ),
+                  Text('YOUR REPLY',
+                      style: CnText.monoCustom(size: 11, line: 16, tracking: 0.24, color: CnColors.onSurfaceVariant)),
                   const SizedBox(height: 4),
-                  Text(reply, style: CnText.bodyMd.copyWith(color: CnColors.onSurface)),
+                  Text(reply, style: CnText.bodyLg.copyWith(color: CnColors.primary)),
+                  const SizedBox(height: 4),
+                  _ReplyLink(label: 'Edit reply', onTap: _openReply),
                 ],
               ),
             ),
-          ],
-          if (!_open)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: CnButton.text(
-                label: reply == null ? 'Reply' : 'Edit reply',
-                leading: Symbols.reply,
-                expand: false,
-                onPressed: () => setState(() {
-                  _open = true;
-                  _reply.text = reply ?? '';
-                  _problem = null;
-                }),
-              ),
-            )
+          ] else if (!_open)
+            _ReplyLink(label: 'Reply', onTap: _openReply)
           else ...[
+            const SizedBox(height: 10),
+            Text('Reply', style: CnText.titleSm.copyWith(color: CnColors.primary)),
             const SizedBox(height: 10),
             Container(
               decoration: BoxDecoration(
-                color: CnColors.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(CnRadius.base),
-                border: _problem != null ? Border.all(color: CnColors.orange, width: 2) : null,
+                color: CnColors.surfaceContainerLowest,
+                borderRadius: BorderRadius.circular(CnRadius.lg),
+                border: Border.all(
+                    color: _problem != null ? CnColors.error : CnColors.outlineVariant,
+                    width: _problem != null ? 1.5 : 1.2),
               ),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               child: TextField(
                 controller: _reply,
-                minLines: 2,
-                maxLines: 5,
+                minLines: 3,
+                maxLines: 6,
                 maxLength: kMaxReply,
                 enabled: !_busy,
                 textCapitalization: TextCapitalization.sentences,
                 onChanged: (_) => setState(() => _problem = null),
-                style: CnText.bodyMd.copyWith(color: CnColors.onSurface),
+                style: CnText.bodyLg.copyWith(color: CnColors.primary),
                 decoration: InputDecoration(
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,
                   focusedBorder: InputBorder.none,
                   filled: false,
                   hintText: replyHint(r),
-                  hintStyle: CnText.bodyMd.copyWith(color: CnColors.outline),
+                  hintStyle: CnText.bodyLg.copyWith(color: CnColors.outline),
+                  counterStyle: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant),
                 ),
               ),
             ),
             if (_problem != null) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               CnBanner.error(_problem!),
             ],
-            const SizedBox(height: 8),
-            Wrap(
-              alignment: WrapAlignment.end,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
+            const SizedBox(height: 12),
+            Row(
               children: [
-                CnButton.text(label: 'Cancel', expand: false, onPressed: _busy ? null : () => setState(() => _open = false)),
-                CnButton.filled(label: 'Send Reply', expand: false, height: 44, loading: _busy, onPressed: _busy ? null : _send),
+                Expanded(
+                  child: CnButton.dark(
+                    label: 'Send Reply',
+                    trailing: null,
+                    loading: _busy,
+                    onPressed: _busy ? null : _send,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: CnButton.filled(
+                    label: 'Cancel',
+                    background: CnColors.surfaceContainerLow,
+                    foreground: CnColors.primary,
+                    border: CnColors.outlineVariant,
+                    shadow: const [],
+                    onPressed: _busy ? null : () => setState(() => _open = false),
+                  ),
+                ),
               ],
             ),
           ],
@@ -434,6 +387,40 @@ class _ReviewCardState extends ConsumerState<_ReviewCard> {
       ),
     );
   }
+
+  void _openReply() => setState(() {
+        _open = true;
+        _reply.text = replyOf(widget.review) ?? '';
+        _problem = null;
+      });
+}
+
+class _ReplyLink extends StatelessWidget {
+  const _ReplyLink({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        onTap: onTap,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(label,
+                  style: CnText.titleSm
+                      .copyWith(color: CnColors.primary, decoration: TextDecoration.underline)),
+            ),
+          ),
+        ),
+      );
 }
 
 class _Empty extends StatelessWidget {
