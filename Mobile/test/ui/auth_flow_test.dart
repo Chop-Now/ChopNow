@@ -14,6 +14,7 @@ import 'package:chopnow/features/auth/verify_email_screen.dart';
 import 'package:chopnow/ui/widgets/cn_password_widgets.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_dio_adapter.dart';
@@ -557,6 +558,34 @@ void main() {
         'type': 'Point',
         'coordinates': [30.1, -1.95],
       });
+    });
+
+    testAuth('tapping the map moves the pin, and that point is what the shop gets',
+        (tester) async {
+      _handler = happyPath();
+      await _pumpApp(
+        tester,
+        screen: screen(
+          geocode: (_) async => throw StateError('should not look up'),
+        ),
+        marks: const ['/auth/verify-email'],
+      );
+      // No pin until a spot is chosen.
+      expect(find.text('Pin appears here'), findsOneWidget);
+      await tester.tap(find.byType(FlutterMap));
+      await tester.pump(const Duration(milliseconds: 600)); // the map waits for a double tap
+      expect(find.text('Tap the map to move the pin'), findsOneWidget);
+      expect(find.text('Your shop'), findsOneWidget);
+
+      await fillAccount(tester);
+      await _tapText(tester, 'Create vendor account');
+      await tester.pump(const Duration(seconds: 1));
+
+      final address = (_calls.last.data as Map)['address'] as Map;
+      final point = (address['location'] as Map)['coordinates'] as List;
+      // The middle of the map is Kigali.
+      expect(point[0], closeTo(30.06, 0.05));
+      expect(point[1], closeTo(-1.94, 0.05));
     });
 
     testAuth('a refused sign-up shows the reason and makes no shop',

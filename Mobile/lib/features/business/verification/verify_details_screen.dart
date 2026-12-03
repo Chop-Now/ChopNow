@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -16,6 +17,7 @@ import '../../../core/utils/vendor_verification.dart';
 import '../../../ui/cn_tokens.dart';
 import '../../../ui/widgets/cn_banner.dart';
 import '../../../ui/widgets/cn_button.dart';
+import '../../../ui/widgets/shop_location_map.dart';
 import '../../../ui/widgets/cn_text_field.dart';
 import 'verification_kit.dart';
 import 'verification_state.dart';
@@ -104,6 +106,34 @@ class _VerifyDetailsScreenState extends ConsumerState<VerifyDetailsScreen> {
     } finally {
       if (mounted) setState(() => _locating = false);
     }
+  }
+
+  /// The person tapped the map: the pin moves there, if that is a real place in Rwanda.
+  void _pickOnMap(LatLng at) {
+    final coords = [at.longitude, at.latitude];
+    final issue = shopLocationProblem(coords);
+    HapticFeedback.selectionClick();
+    if (issue != null) {
+      setState(() => _problem = issue);
+      return;
+    }
+    setState(() => _problem = null);
+    ref
+        .read(verificationDraftProvider.notifier)
+        .setPlace(address: _address.text.trim(), coords: coords);
+  }
+
+  /// A typed address puts the pin on the map so it can be checked.
+  Future<void> _showTypedAddress() async {
+    final text = _address.text.trim();
+    final d = ref.read(verificationDraftProvider);
+    if (text.length < 3 || (d.coords != null && d.coordsFor == text)) return;
+    final found = await ref.read(shopLocatorProvider).lookup(text);
+    if (!mounted || found == null || _address.text.trim() != text) return;
+    if (shopLocationProblem(found) != null) return;
+    ref
+        .read(verificationDraftProvider.notifier)
+        .setPlace(address: text, coords: found);
   }
 
   Future<void> _continue(Business shop) async {
@@ -310,6 +340,13 @@ class _VerifyDetailsScreenState extends ConsumerState<VerifyDetailsScreen> {
             ref.read(verificationDraftProvider.notifier).setAddress(v);
             setState(() {});
           },
+          onSubmitted: (_) => _showTypedAddress(),
+        ),
+        const SizedBox(height: 12),
+        ShopLocationMap(
+          point: d.coords == null ? null : LatLng(d.coords![1], d.coords![0]),
+          addressLabel: _address.text.trim().isEmpty ? null : _address.text.trim(),
+          onPick: _pickOnMap,
         ),
         const SizedBox(height: 12),
         Container(

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geocoding/geocoding.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -18,6 +19,7 @@ import '../../ui/widgets/cn_banner.dart';
 import '../../ui/widgets/cn_button.dart';
 import '../../ui/widgets/cn_form_page.dart';
 import '../../ui/widgets/cn_text_field.dart';
+import '../../ui/widgets/shop_location_map.dart';
 import 'vendor_business_screen.dart';
 import 'verify_email_screen.dart';
 
@@ -132,6 +134,9 @@ class _VendorLocationScreenState extends ConsumerState<VendorLocationScreen> {
   List<double>? _coords;
   String? _coordsFor;
 
+  /// The person put the pin there themselves, so typing the street afterwards must not move it.
+  bool _pinPlaced = false;
+
   bool _submitted = false;
   bool _busy = false;
   bool _locating = false;
@@ -196,6 +201,7 @@ class _VendorLocationScreenState extends ConsumerState<VendorLocationScreen> {
       if (!mounted) return;
       setState(() {
         _coords = fix.coordinates;
+        _pinPlaced = false;
         if (fix.address.isNotEmpty) _address.text = fix.address;
         _coordsFor = _address.text.trim();
         _locationNote = fix.address.isEmpty
@@ -212,6 +218,39 @@ class _VendorLocationScreenState extends ConsumerState<VendorLocationScreen> {
     } finally {
       if (mounted) setState(() => _locating = false);
     }
+  }
+
+  /// The person tapped the map: the pin moves there, if that is a real place in Rwanda.
+  void _pickOnMap(LatLng at) {
+    final coords = [at.longitude, at.latitude];
+    final issue = shopLocationProblem(coords);
+    HapticFeedback.selectionClick();
+    setState(() {
+      if (issue != null) {
+        _locationNote = issue;
+        return;
+      }
+      _coords = coords;
+      _pinPlaced = true;
+      _coordsFor = _address.text.trim();
+      _locationNote = _address.text.trim().length < 3
+          ? 'Pin set. Add your street name so riders can find you.'
+          : null;
+    });
+  }
+
+  /// A typed address puts the pin on the map, so the vendor can check it.
+  Future<void> _showTypedAddress() async {
+    final text = _address.text.trim();
+    if (text.length < 3 || (_coords != null && _coordsFor == text)) return;
+    final found = await widget.geocode(text);
+    if (!mounted || found == null || _address.text.trim() != text) return;
+    if (shopLocationProblem(found) != null) return;
+    setState(() {
+      _coords = found;
+      _pinPlaced = false;
+      _coordsFor = text;
+    });
   }
 
   Future<void> _submit() async {
@@ -251,12 +290,14 @@ class _VendorLocationScreenState extends ConsumerState<VendorLocationScreen> {
       }
 
       // 2. Where the shop is: a point only when a real one was found.
-      final coords = await pickShopLocation(
-        current: _coords,
-        currentFor: _coordsFor,
-        typedAddress: _address.text,
-        lookup: widget.geocode,
-      );
+      final coords = _pinPlaced && _coords != null
+          ? _coords
+          : await pickShopLocation(
+              current: _coords,
+              currentFor: _coordsFor,
+              typedAddress: _address.text,
+              lookup: widget.geocode,
+            );
 
       final data = {
         'name': widget.draft.businessName,
@@ -326,7 +367,11 @@ class _VendorLocationScreenState extends ConsumerState<VendorLocationScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _MapCard(address: addressChip, located: _coords != null),
+          ShopLocationMap(
+            point: _coords == null ? null : LatLng(_coords![1], _coords![0]),
+            addressLabel: addressChip,
+            onPick: _pickOnMap,
+          ),
           const SizedBox(height: 12),
           _LocateButton(loading: _locating, onTap: _useCurrentLocation),
           const SizedBox(height: 22),
@@ -339,6 +384,7 @@ class _VendorLocationScreenState extends ConsumerState<VendorLocationScreen> {
             autofillHints: const [AutofillHints.fullStreetAddress],
             errorText: _addressError,
             onChanged: (_) => setState(() {}),
+            onSubmitted: (_) => _showTypedAddress(),
           ),
           if (_locationNote != null) ...[
             const SizedBox(height: 12),
@@ -495,108 +541,4 @@ class _LocateButton extends StatelessWidget {
       ),
     );
   }
-}
-
-/// The map preview: a drawn street map with a "Your shop" tag. It is a picture
-/// of where the shop will appear, not a live map; the address is read out to
-/// screen readers.
-class _MapCard extends StatelessWidget {
-  const _MapCard({required this.address, required this.located});
-
-  final String address;
-  final bool located;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      label: located
-          ? 'Map preview. Your shop location is set to $address'
-          : 'Map preview. Address: $address',
-      excludeSemantics: true,
-      child: Container(
-        height: 150,
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(CnRadius.lg),
-        ),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            const CustomPaint(painter: _StreetMapPainter()),
-            Align(
-              alignment: const Alignment(0.1, -0.35),
-              child: Container(
-                height: 32,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: BoxDecoration(
-                  color: CnColors.secondaryContainer,
-                  borderRadius: BorderRadius.circular(CnRadius.full),
-                  border:
-                      Border.all(color: CnColors.primaryContainer, width: 2),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Your shop',
-                      style: CnText.labelMd.copyWith(
-                        color: CnColors.primaryContainer,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _StreetMapPainter extends CustomPainter {
-  const _StreetMapPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()..color = CnColors.surfaceContainerHigh,
-    );
-
-    // A green block (park), as in the design.
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(size.width * 0.58, size.height * 0.5, size.width * 0.2,
-            size.height * 0.46),
-        const Radius.circular(24),
-      ),
-      Paint()..color = CnColors.primaryFixedDim,
-    );
-
-    final minor = Paint()
-      ..color = Colors.white
-      ..strokeWidth = 7
-      ..strokeCap = StrokeCap.round;
-    final major = Paint()
-      ..color = Colors.white
-      ..strokeWidth = 12
-      ..strokeCap = StrokeCap.round;
-
-    // Streets.
-    canvas.drawLine(Offset(0, size.height * 0.74),
-        Offset(size.width, size.height * 0.5), major);
-    canvas.drawLine(Offset(size.width * 0.18, size.height * 0.62),
-        Offset(size.width * 0.9, size.height * 0.42), minor);
-    canvas.drawLine(Offset(size.width * 0.74, 0),
-        Offset(size.width * 0.8, size.height), major);
-    canvas.drawLine(Offset(size.width * 0.5, size.height * 0.55),
-        Offset(size.width * 0.58, size.height), minor);
-    canvas.drawLine(Offset(0, size.height * 0.08),
-        Offset(size.width * 0.5, size.height * 0.02), minor);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
