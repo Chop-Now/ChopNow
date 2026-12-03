@@ -58,7 +58,6 @@ class AppEndpoints {
   // Multi-vendor checkout: price a cart, then place it (one order per vendor).
   static const String ordersQuote = '/orders/quote';
   static const String ordersCheckout = '/orders/checkout';
-  static const String myOrders = '/orders/my';
   static String orderById(String id) => '/orders/$id';
   static String orderStatus(String id) => '/orders/$id/status';
   static String cancelOrder(String id) => '/orders/$id/cancel';
@@ -76,12 +75,10 @@ class AppEndpoints {
   // ── Reviews ───────────────────────────────────────────────────────────────
   static const String reviews = '/reviews';
   static const String myReviews = '/reviews/my/list';
-  static String reviewByOrder(String id) => '/reviews/order/$id';
 
   // ── Favorites ─────────────────────────────────────────────────────────────
   static const String favorites = '/favorites';
   static const String toggleFavorite = '/favorites/toggle';
-  static String favoriteBusiness(String id) => '/favorites/$id';
 
   // ── Notifications ─────────────────────────────────────────────────────────
   static const String contact = '/contact';
@@ -98,7 +95,6 @@ class AppEndpoints {
   static String disputeById(String id) => '/disputes/$id';
 
   // ── Analytics ────────────────────────────────────────────────────────────
-  static const String analytics = '/analytics';
   static const String userImpact = '/analytics/impact/my';
   static const String impactMethodology = '/analytics/impact/methodology';
   static const String impactBadges = '/analytics/impact/badges';
@@ -107,7 +103,6 @@ class AppEndpoints {
   static const String businessSalesSeries = '/analytics/business/series';
 
   // ── Payouts ──────────────────────────────────────────────────────────────
-  static const String payouts = '/payouts';
   static const String payoutsMe = '/payouts/me';
   static const String payoutsRequest = '/payouts/request';
   static const String payoutsLedger = '/payouts/ledger';
