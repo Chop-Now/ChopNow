@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,9 +15,9 @@ import '../../../core/utils/vendor_listing.dart';
 import '../../../ui/cn_tokens.dart';
 import '../../../ui/widgets/cn_banner.dart';
 import '../../../ui/widgets/cn_button.dart';
+import '../../../ui/widgets/cn_image.dart';
 import '../../../ui/widgets/cn_text_field.dart';
 import '../../profile/account_kit.dart';
-import '../verification/verification_kit.dart' show myShopProvider;
 import 'listing_form_kit.dart';
 import 'listing_form_state.dart';
 import '../../../ui/widgets/cn_sheet.dart';
@@ -47,7 +49,7 @@ class EditListingScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(vendorListingProvider(listingId));
     return Scaffold(
-      backgroundColor: CnColors.surface,
+      backgroundColor: Colors.white,
       body: async.when(
         loading: () => const Column(children: [
           AccountTopBar(title: 'Edit Listing', fallback: '/business/listings'),
@@ -107,6 +109,7 @@ class _EditForm extends ConsumerStatefulWidget {
 
 class _EditFormState extends ConsumerState<_EditForm> {
   late final TextEditingController _name;
+  late final TextEditingController _description;
   late final TextEditingController _original;
   late final TextEditingController _offer;
   late int _stock;
@@ -130,6 +133,7 @@ class _EditFormState extends ConsumerState<_EditForm> {
     super.initState();
     final l = widget.listing;
     _name = TextEditingController(text: '${l['title']}');
+    _description = TextEditingController(text: '${l['description'] ?? ''}');
     _original = TextEditingController(text: '${originalPriceOf(l).round()}');
     _offer = TextEditingController(text: '${offerPriceOf(l).round()}');
     _stock = widget.relist ? 0 : stockOf(l);
@@ -154,6 +158,7 @@ class _EditFormState extends ConsumerState<_EditForm> {
   @override
   void dispose() {
     _name.dispose();
+    _description.dispose();
     _original.dispose();
     _offer.dispose();
     super.dispose();
@@ -237,6 +242,7 @@ class _EditFormState extends ConsumerState<_EditForm> {
       if (_photo != null) await service.replacePhoto(_id, _photo!.path);
       await service.update(_id, {
         'title': _name.text.trim(),
+        if (_description.text.trim().isNotEmpty) 'description': _description.text.trim(),
         'pricing': {
           'price': int.parse(_offer.text.replaceAll(RegExp(r'[ ,]'), '')),
           'originalPrice': int.parse(_original.text.replaceAll(RegExp(r'[ ,]'), '')),
@@ -304,7 +310,6 @@ class _EditFormState extends ConsumerState<_EditForm> {
   Widget build(BuildContext context) {
     final l = widget.listing;
     final now = widget.clock();
-    final shop = ref.watch(myShopProvider).valueOrNull;
     final original = int.tryParse(_original.text.replaceAll(RegExp(r'[ ,]'), '')) ?? 0;
     final offer = int.tryParse(_offer.text.replaceAll(RegExp(r'[ ,]'), '')) ?? 0;
     final off = discountPercent(original, offer);
@@ -324,51 +329,74 @@ class _EditFormState extends ConsumerState<_EditForm> {
     final relist = widget.relist;
     final live = !_isDraft && !_paused && !_soldOut && !relist;
 
+    final status = _isDraft
+        ? 'draft'
+        : _paused
+            ? 'paused'
+            : _soldOut
+                ? 'sold_out'
+                : 'active';
+    void pick(String v) => setState(() {
+          _paused = v == 'paused';
+          _soldOut = v == 'sold_out';
+        });
+
     return Column(
       children: [
         AccountTopBar(
           title: relist ? 'Relist Listing' : 'Edit Listing',
           fallback: '/business/listings',
-          trailing: TopBarTextAction(label: relist ? 'Relist' : (_isDraft ? 'Save draft' : 'Save'), onTap: _busy ? null : _save),
         ),
         Expanded(
           child: ListView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: const EdgeInsets.fromLTRB(CnSpace.margin, CnSpace.md, CnSpace.margin, CnSpace.xl),
+            padding: const EdgeInsets.fromLTRB(CnSpace.margin, CnSpace.md + 4, CnSpace.margin, CnSpace.xl),
             children: [
-              if (shop != null)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(
-                      color: CnColors.surfaceContainer, borderRadius: BorderRadius.circular(CnRadius.full)),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Symbols.store, size: 16, color: CnColors.onSurfaceVariant),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(shop.name,
-                            maxLines: 1, overflow: TextOverflow.ellipsis, style: CnText.labelMd.copyWith(color: CnColors.primary)),
-                      ),
-                    ],
-                  ),
-                ),
-              const SizedBox(height: CnSpace.md),
               if (relist) ...[
                 const CnBanner.success('Put this batch back on sale: say how many you have now and set a new pickup window.'),
                 const SizedBox(height: CnSpace.md),
               ],
-              ProductPhotoCard(photo: _photo, url: Listing.fromJson(l).firstPhoto, onTake: _takePhoto),
+              Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(CnRadius.md),
+                    child: SizedBox(
+                      width: 76,
+                      height: 76,
+                      child: _photo != null
+                          ? Image.file(File(_photo!.path),
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => const ColoredBox(
+                                  color: CnColors.surfaceContainer,
+                                  child: Icon(Symbols.image, color: CnColors.outlineVariant)))
+                          : CnImage(Listing.fromJson(l).firstPhoto),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(_name.text.trim().isEmpty ? '${l['title']}' : _name.text.trim(),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: CnText.titleSm.copyWith(color: CnColors.primary)),
+                        CnInlineLink(
+                          label: 'Replace photo',
+                          style: CnText.bodySemibold.copyWith(decoration: TextDecoration.underline),
+                          onTap: _takePhoto,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
               const SizedBox(height: CnSpace.md),
-              Text(categoryLabel('${l['category']}'),
-                  style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
-              const SizedBox(height: 4),
               CnTextField(
                 label: 'Product name',
                 controller: _name,
                 style: CnFieldStyle.card,
                 height: 56,
-                leadingIcon: Symbols.bakery_dining,
                 capitalization: TextCapitalization.sentences,
                 errorText: p.name,
                 maxLength: 200,
@@ -411,139 +439,122 @@ class _EditFormState extends ConsumerState<_EditForm> {
                 const SizedBox(height: 8),
                 DiscountPill(original: original, offer: offer, unit: unit),
               ],
-              const SizedBox(height: CnSpace.lg),
-              _Card(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              const SizedBox(height: CnSpace.md),
+              const FormLabel('Description'),
+              Container(
+                decoration: BoxDecoration(
+                  color: CnColors.surfaceContainerLowest,
+                  borderRadius: BorderRadius.circular(CnRadius.md),
+                  border: Border.all(color: CnColors.outlineVariant),
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                child: TextField(
+                  controller: _description,
+                  minLines: 2,
+                  maxLines: 5,
+                  maxLength: 500,
+                  textCapitalization: TextCapitalization.sentences,
+                  style: CnText.bodyLg.copyWith(color: CnColors.onSurface),
+                  decoration: InputDecoration(
+                    isCollapsed: true,
+                    counterText: '',
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    filled: false,
+                    hintText: 'Describe your product',
+                    hintStyle: CnText.bodyLg.copyWith(color: CnColors.outline),
+                  ),
+                ),
+              ),
+              if (!relist) ...[
+                const SizedBox(height: CnSpace.lg),
+                Semantics(
+                  header: true,
+                  child: Text('LISTING STATUS',
+                      style: CnText.antonCustom(size: 24, line: 28, color: CnColors.primary)),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
                   children: [
-                    Row(
-                      children: [
-                        const Icon(Symbols.visibility, size: 22, color: CnColors.primaryContainer),
-                        const SizedBox(width: 8),
-                        Text('Listing Status', style: CnText.titleSm.copyWith(color: CnColors.primary)),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      _isDraft
-                          ? 'Draft • Not visible to customers'
-                          : _paused
-                              ? 'Paused • Hidden from customers'
-                              : _soldOut
-                                  ? 'Sold out • Shown as sold out'
-                                  : relist
-                                      ? 'Will be live once you relist'
-                                      : 'Active • Visible to customers',
-                      style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
-                    ),
-                    if (!_isDraft && !relist) ...[
-                      const Divider(height: 24),
-                      _SwitchRow(
-                        icon: Symbols.block,
-                        title: 'Mark as Sold out',
-                        sub: 'Turn on when your surplus batch has sold out in your physical store.',
-                        value: _soldOut,
-                        onChanged: (v) => setState(() {
-                          _soldOut = v;
-                          if (v) _paused = false;
-                        }),
-                      ),
-                      const SizedBox(height: 8),
-                      _SwitchRow(
-                        icon: Symbols.pause_circle,
-                        title: 'Pause listing',
-                        sub: 'Hide it from customers for now. You can turn it back on any time.',
-                        value: _paused,
-                        onChanged: (v) => setState(() {
-                          _paused = v;
-                          if (v) _soldOut = false;
-                        }),
-                      ),
+                    if (_isDraft)
+                      ToggleChip(label: 'Draft', on: true, onTap: () {})
+                    else ...[
+                      ToggleChip(label: 'Active', on: status == 'active', onTap: () => pick('active')),
+                      ToggleChip(label: 'Paused', on: status == 'paused', onTap: () => pick('paused')),
+                      ToggleChip(label: 'Sold out', on: status == 'sold_out', onTap: () => pick('sold_out')),
                     ],
                   ],
                 ),
-              ),
-              const SizedBox(height: CnSpace.md),
-              Text('Adjust Available Stock', style: CnText.headlineMd.copyWith(color: CnColors.primary)),
-              const SizedBox(height: 8),
-              _Card(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+                if (!_isDraft) ...[
+                  const SizedBox(height: 12),
+                  _Card(
+                    child: Column(
                       children: [
-                        const Icon(Symbols.inventory_2, size: 22, color: CnColors.primaryContainer),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('Live Inventory', style: CnText.titleSm.copyWith(color: CnColors.primary)),
-                              Text("Today's scheduled collection",
-                                  style: CnText.labelMd.copyWith(
-                                      color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
-                            ],
-                          ),
+                        _SwitchRow(
+                          title: 'Mark as Sold out',
+                          sub: 'Shown as sold out',
+                          value: _soldOut,
+                          onChanged: (v) => setState(() {
+                            _soldOut = v;
+                            if (v) _paused = false;
+                          }),
+                        ),
+                        const Divider(height: 24, color: CnColors.outlineVariant),
+                        _SwitchRow(
+                          title: 'Pause listing',
+                          sub: 'Hidden from customers',
+                          value: _paused,
+                          onChanged: (v) => setState(() {
+                            _paused = v;
+                            if (v) _soldOut = false;
+                          }),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 12),
-                    Center(
-                      child: Column(
-                        children: [
-                          QuantityStepper(
-                            value: _stock,
-                            decreaseLabel: 'Decrease stock',
-                            increaseLabel: 'Increase stock',
-                            onChanged: (v) => setState(() {
-                              _stock = v;
-                              if (v > 0 && _status == 'sold_out') _soldOut = false;
-                            }),
-                          ),
-                          Text(plain ? 'remaining' : '$unit remaining',
-                              style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant)),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text("Stock available for today's pickup window",
-                        style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
-                  ],
-                ),
-              ),
-              const SizedBox(height: CnSpace.md),
+                  ),
+                ],
+              ],
+              const SizedBox(height: CnSpace.lg),
               Row(
                 children: [
-                  Expanded(child: Text('Pickup Window', style: CnText.headlineMd.copyWith(color: CnColors.primary))),
-                  CnButton.text(label: 'Edit', expand: false, onPressed: _editWindow),
+                  Expanded(
+                    child: Text('Adjust Available Stock',
+                        style: CnText.bodySemibold.copyWith(color: CnColors.primary)),
+                  ),
+                  const SizedBox(width: 12),
+                  QuantityStepper(
+                    value: _stock,
+                    decreaseLabel: 'Decrease stock',
+                    increaseLabel: 'Increase stock',
+                    onChanged: (v) => setState(() {
+                      _stock = v;
+                      if (v > 0 && _status == 'sold_out') _soldOut = false;
+                    }),
+                  ),
                 ],
               ),
-              _Card(
-                child: Row(
-                  children: [
-                    const Icon(Symbols.timelapse, size: 24, color: CnColors.primaryContainer),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('${kigaliClockUpper(w.from)} – ${kigaliClockUpper(w.until)}',
-                              style: CnText.titleSm.copyWith(color: CnColors.primary)),
-                          Text(
-                            live || _isDraft || _soldOut
-                                ? (w.until.isAfter(now)
-                                    ? 'Closes in ${_dur(w.until.difference(now))} • ${untilLabel(w.until, now)}'
-                                    : 'This window has ended')
-                                : untilLabel(w.until, now),
-                            style: CnText.labelMd.copyWith(
-                                color: w.until.isAfter(now) ? CnColors.onSurfaceVariant : CnColors.error,
-                                fontWeight: FontWeight.w400),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+              const SizedBox(height: 6),
+              Text(plain ? 'remaining' : '$unit remaining',
+                  style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
+              const SizedBox(height: CnSpace.md),
+              const FormLabel('Pickup Window'),
+              PickerBox(
+                value: '${kigaliClockUpper(w.from)} to ${kigaliClockUpper(w.until)}'.toLowerCase(),
+                onTap: _editWindow,
+                semanticsLabel: 'Pickup window, ${kigaliClockUpper(w.from)} to ${kigaliClockUpper(w.until)}. Edit',
+              ),
+              const SizedBox(height: 6),
+              Text(
+                live || _isDraft || _soldOut
+                    ? (w.until.isAfter(now)
+                        ? 'Closes in ${_dur(w.until.difference(now))} • ${untilLabel(w.until, now)}'
+                        : 'This window has ended')
+                    : untilLabel(w.until, now),
+                style: CnText.labelMd.copyWith(
+                    color: w.until.isAfter(now) ? CnColors.onSurfaceVariant : CnColors.error,
+                    fontWeight: FontWeight.w400),
               ),
               if (_problem != null) ...[
                 const SizedBox(height: CnSpace.md),
@@ -553,29 +564,34 @@ class _EditFormState extends ConsumerState<_EditForm> {
               if (_isDraft) ...[
                 CnButton.cta(
                   label: 'Publish listing',
-                  trailing: Symbols.rocket_launch,
+                  trailing: Symbols.arrow_forward,
                   loading: _busy,
                   onPressed: _busy ? null : () => _save(publish: true),
                 ),
                 const SizedBox(height: 10),
-                CnButton.outlined(label: 'Save draft', onPressed: _busy ? null : _save),
-              ] else
+                _cream('Save draft', _busy ? null : _save),
+              ] else ...[
                 CnButton.cta(
                   label: relist ? 'Relist now' : 'Save changes',
-                  trailing: Symbols.check_circle,
+                  trailing: Symbols.arrow_forward,
                   loading: _busy,
                   onPressed: _busy ? null : _save,
                 ),
-              const SizedBox(height: CnSpace.md),
+                if (!relist) ...[
+                  const SizedBox(height: 10),
+                  _cream('Relist now', _busy ? null : () => context.push('/business/listings/$_id/edit?relist=1')),
+                ],
+              ],
+              const SizedBox(height: CnSpace.sm),
               Center(
-                child: CnButton.text(
+                child: CnInlineLink(
                   label: 'Delete listing',
-                  leading: Symbols.delete,
-                  color: CnColors.error,
-                  expand: false,
-                  onPressed: _busy ? null : _delete,
+                  color: CnColors.tertiaryContainer,
+                  style: CnText.bodySemibold.copyWith(decoration: TextDecoration.underline),
+                  onTap: _busy ? null : _delete,
                 ),
               ),
+              const SizedBox(height: 4),
               Text(
                 'Deleting will remove this listing from customer discovery. Active orders will still need to be fulfilled.',
                 textAlign: TextAlign.center,
@@ -587,6 +603,15 @@ class _EditFormState extends ConsumerState<_EditForm> {
       ],
     );
   }
+
+  Widget _cream(String label, VoidCallback? onTap) => CnButton.filled(
+        label: label,
+        background: CnColors.surfaceContainerLow,
+        foreground: CnColors.primary,
+        border: CnColors.outlineVariant,
+        shadow: const [],
+        onPressed: onTap,
+      );
 }
 
 String _dur(Duration d) {
@@ -608,17 +633,16 @@ class _Card extends StatelessWidget {
         padding: const EdgeInsets.all(CnSpace.md),
         decoration: BoxDecoration(
           color: CnColors.surfaceContainerLowest,
-          borderRadius: BorderRadius.circular(CnRadius.lg),
-          boxShadow: CnShadow.sm,
+          borderRadius: BorderRadius.circular(CnRadius.md),
+          border: Border.all(color: CnColors.outlineVariant),
         ),
         child: child,
       );
 }
 
 class _SwitchRow extends StatelessWidget {
-  const _SwitchRow({required this.icon, required this.title, required this.sub, required this.value, required this.onChanged});
+  const _SwitchRow({required this.title, required this.sub, required this.value, required this.onChanged});
 
-  final IconData icon;
   final String title;
   final String sub;
   final bool value;
@@ -627,8 +651,6 @@ class _SwitchRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
         children: [
-          Icon(icon, size: 22, color: CnColors.onSurfaceVariant),
-          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -646,7 +668,7 @@ class _SwitchRow extends StatelessWidget {
               value: value,
               onChanged: onChanged,
               activeThumbColor: CnColors.primaryContainer,
-              activeTrackColor: CnColors.primaryFixed,
+              activeTrackColor: CnColors.secondaryContainer,
             ),
           ),
         ],

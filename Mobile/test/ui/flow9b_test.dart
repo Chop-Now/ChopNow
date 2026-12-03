@@ -700,7 +700,7 @@ void main() {
     testWidgets('loads the listing with its status, stock and window', (t) async {
       await open(t, const EditListingScreen(listingId: 'l1', clock: clock));
       expect(find.text('EDIT LISTING'), findsOneWidget);
-      expect(find.text('Active • Visible to customers'), findsOneWidget);
+      expect(find.text('LISTING STATUS'), findsOneWidget);
       expect(find.text('4'), findsOneWidget);
       expect(find.text('loaves remaining'), findsOneWidget);
       expect(find.textContaining('Closes in 2h 15m'), findsOneWidget);
@@ -722,7 +722,6 @@ void main() {
     testWidgets('Mark as Sold out sets that status', (t) async {
       await open(t, const EditListingScreen(listingId: 'l1', clock: clock));
       await tapIt(t, find.bySemanticsLabel('Mark as Sold out'));
-      expect(find.text('Sold out • Shown as sold out'), findsOneWidget);
       await tapIt(t, find.text('Save changes'));
       expect((_sent('PUT', AppEndpoints.listingById('l1')).single.data as Map)['status'], 'sold_out');
       await closeOrderSocket(t);
@@ -732,7 +731,6 @@ void main() {
       await open(t, const EditListingScreen(listingId: 'l1', clock: clock));
       await tapIt(t, find.bySemanticsLabel('Mark as Sold out'));
       await tapIt(t, find.bySemanticsLabel('Pause listing'));
-      expect(find.text('Paused • Hidden from customers'), findsOneWidget);
       await tapIt(t, find.text('Save changes'));
       expect((_sent('PUT', AppEndpoints.listingById('l1')).single.data as Map)['status'], 'inactive');
       await closeOrderSocket(t);
@@ -804,7 +802,7 @@ void main() {
     testWidgets('a draft can be published from its edit screen', (t) async {
       _listings = [vListing('d1', 'Draft Cake', status: 'draft', qty: 3)];
       await open(t, const EditListingScreen(listingId: 'd1', clock: clock));
-      expect(find.text('Draft • Not visible to customers'), findsOneWidget);
+      expect(find.text('Draft'), findsOneWidget);
       await tapIt(t, find.text('Publish listing'));
       final body = _sent('PUT', AppEndpoints.listingById('d1')).single.data as Map;
       expect(body['status'], 'active');
