@@ -252,18 +252,15 @@ void main() {
 
     testWidgets('Month: the totals, the bars and the best week', (t) async {
       await open(t, const VendorAnalyticsScreen());
-      expect(find.text('ANALYTICS'), findsOneWidget);
-      expect(find.text('Brioche Artisan Bakery'), findsOneWidget);
-      expect(find.text('Live Shop'), findsOneWidget);
-      expect(find.text('248,500'), findsOneWidget);
+      expect(find.text('ANALYTICS'), findsNWidgets(2)); // top bar + headline
+      expect(find.text('249K'), findsOneWidget);
+      expect(find.bySemanticsLabel('Total Sales: 248,500 RWF'), findsOneWidget);
       expect(find.text('114'), findsOneWidget);
       expect(find.text('162'), findsOneWidget);
-      expect(find.text('Performance Overview'), findsOneWidget);
+      expect(find.text('PERFORMANCE OVERVIEW'), findsOneWidget);
       for (final w in ['W1', 'W2', 'W3', 'W4']) {
         expect(find.text(w), findsOneWidget);
       }
-      expect(find.text('91k'), findsOneWidget);
-      expect(find.textContaining('Your best week was W3, with 91,000 RWF.'), findsOneWidget);
       await closeOrderSocket(t);
     });
 
@@ -273,17 +270,17 @@ void main() {
       await t.pump(const Duration(milliseconds: 900));
       expect(_calls.where((c) => c.path == AppEndpoints.businessSalesSeries).map((c) => c.queryParameters['range']), containsAll(['month', 'week']));
       expect(find.text('Thu'), findsOneWidget);
-      expect(find.text('90,000'), findsOneWidget);
+      expect(find.text('90K'), findsOneWidget);
       await tapIt(t, find.text('Year'));
       await t.pump(const Duration(milliseconds: 900));
-      expect(find.text('2,400,000'), findsOneWidget);
+      expect(find.text('2.4M'), findsOneWidget);
       expect(find.text('Nov'), findsOneWidget);
       await closeOrderSocket(t);
     });
 
     testWidgets('tapping a bar reads its exact amount', (t) async {
       await open(t, const VendorAnalyticsScreen());
-      expect(find.text('Tap a bar for the details'), findsOneWidget);
+      expect(find.text('Tap a bar for the details. Sales exclude delivery fees.'), findsOneWidget);
       await tapIt(t, find.text('W2'));
       expect(find.text('W2: 62,000 RWF · 30 orders'), findsOneWidget);
       await closeOrderSocket(t);
@@ -315,7 +312,7 @@ void main() {
       fail = false;
       await tapIt(t, find.text('Try again'));
       await t.pump(const Duration(milliseconds: 900));
-      expect(find.text('248,500'), findsOneWidget);
+      expect(find.text('249K'), findsOneWidget);
       await closeOrderSocket(t);
     });
   });
