@@ -158,7 +158,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
         header: true,
         child: Text('CHANGE PASSWORD',
             style: CnText.antonCustom(
-                size: 50, line: 52, color: CnColors.primaryContainer)),
+                size: 38, line: 40, color: CnColors.primaryContainer)),
       ),
       const SizedBox(height: 14),
       Container(

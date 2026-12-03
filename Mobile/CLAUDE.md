@@ -3,6 +3,25 @@
 This file is a living list of project-specific facts and conventions for this
 Flutter app. Keep entries short and factual. Update it whenever corrected.
 
+## Moringa redesign (Dec 2026) — current UI, supersedes the Stitch notes below
+
+The whole UI was rebuilt again to the designer's 118 PNG frames (`docs/redesign/ref/<ID>.png`;
+log, measurements and workflow in `docs/redesign/PROGRESS.md`; branch `feature/moringa-redesign`,
+old UI tagged `pre-moringa-redesign`). Where the flow notes below say "Stitch", the frames are the
+source of truth now. Facts that are not obvious from the code:
+
+- Fonts are Anton (UPPERCASE headlines and prices, no emoji), Inter (body) and JetBrains Mono (eyebrows);
+  Poppins only for the logo wordmark. Tokens are still `lib/ui/cn_tokens.dart` (forest `#0B3B2C`, Now Yellow,
+  cream, Pepper for destructive). Shared kit: `CnHeaderPanel`, `CnTopBar`, `CnSheet`/`CnDialog` (+ `showCnChoiceSheet`),
+  `CnSwitch`, `CnTextField`, `HairlineCard/Rows` (`features/profile/account_kit.dart`). Every sheet and dialog uses the kit.
+- The rider app stays OFF (`AppFeatures.riderApp`); the frames J1-J7 were deliberately not built. Deliveries are the
+  courier partner's (see below). The Browse map view (C4) is not built (needs tiles and shop coordinates).
+- Order status words: a courier order out for delivery reads "On the way" (`order_display.dart`).
+- Filters sheet (S02) is one scroll: sort chips (all 5 sorts), category, dietary, allergens, fulfilment cards, distance slider,
+  Min/Max price boxes (empty = no limit). Search's "Sort by" opens the S12 choice sheet.
+- Layout tests write comparison PNGs only with `--dart-define=SNAP=true --update-goldens` (gitignored `test/ui/goldens/snap/`);
+  sheets sit at the bottom and dialogs in the middle of the tall test surface, so crop there when comparing.
+
 ## Design system (complete rebrand, in progress)
 
 The app is being rebuilt screen by screen to match the approved Stitch design
