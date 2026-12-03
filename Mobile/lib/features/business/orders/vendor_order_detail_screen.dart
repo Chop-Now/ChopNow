@@ -295,7 +295,7 @@ class _VendorOrderDetailState extends ConsumerState<VendorOrderDetailScreen> {
                       Text('PICKUP CODE', style: mono),
                       const SizedBox(height: 4),
                       Text(pickupCodeOf(o)!,
-                          style: CnText.antonCustom(size: 40, line: 46, tracking: 6, color: CnColors.primary)),
+                          style: CnText.antonCustom(size: 40, line: 46, tracking: 0.12, color: CnColors.primary)),
                       const SizedBox(height: 2),
                       Text('Customer shows this code to collect.',
                           style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),

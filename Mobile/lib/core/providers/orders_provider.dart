@@ -66,8 +66,11 @@ final orderPickupWindowProvider =
 });
 
 // ── Single order detail ───────────────────────────────────────────────────────
+// autoDispose: the shop moves an order on (confirmed, ready, completed) while
+// the person is elsewhere, so an order is read again each time it is opened
+// rather than kept for the whole session.
 final orderDetailProvider =
-    FutureProvider.family<Order, String>((ref, id) async {
+    FutureProvider.autoDispose.family<Order, String>((ref, id) async {
   final response = await ApiClient.instance.get(AppEndpoints.orderById(id));
   final data = response.data;
   final json = data is Map<String, dynamic>

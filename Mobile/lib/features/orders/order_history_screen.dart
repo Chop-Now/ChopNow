@@ -36,6 +36,19 @@ class _OrderHistoryScreenState extends ConsumerState<OrderHistoryScreen> {
   DateRange _range = DateRange.any;
 
   @override
+  void initState() {
+    super.initState();
+    // The list is kept for the whole session, so an order the shop has moved
+    // on (ready, completed) would still read as it did when last loaded.
+    // Read it again each time the tab is opened.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && ref.read(authProvider) is AuthAuthenticated) {
+        ref.invalidate(ordersProvider);
+      }
+    });
+  }
+
+  @override
   void dispose() {
     _search.dispose();
     super.dispose();
