@@ -70,8 +70,14 @@ Map<String, dynamic> vOrder({
       'orderNumber': number,
       'status': status,
       'fulfillmentType': type,
-      'createdAt': (created ?? kNow.subtract(const Duration(minutes: 3))).toUtc().toIso8601String(),
-      'customer': {'firstName': customer, 'lastName': 'Niyonzima', 'phone': '+250 788 456 789'},
+      'createdAt': (created ?? kNow.subtract(const Duration(minutes: 3)))
+          .toUtc()
+          .toIso8601String(),
+      'customer': {
+        'firstName': customer,
+        'lastName': 'Niyonzima',
+        'phone': '+250 788 456 789'
+      },
       'items': items ??
           [
             {
@@ -82,27 +88,40 @@ Map<String, dynamic> vOrder({
                 'title': 'Artisanal Sourdough (800g)',
                 'category': 'baked-goods',
                 'timeWindow': {
-                  'availableFrom': kNow.subtract(const Duration(hours: 1)).toUtc().toIso8601String(),
-                  'availableUntil': kNow.add(const Duration(hours: 2, minutes: 15)).toUtc().toIso8601String(),
+                  'availableFrom': kNow
+                      .subtract(const Duration(hours: 1))
+                      .toUtc()
+                      .toIso8601String(),
+                  'availableUntil': kNow
+                      .add(const Duration(hours: 2, minutes: 15))
+                      .toUtc()
+                      .toIso8601String(),
                 },
               },
             },
           ],
       'payment': {'paymentMethod': method, 'paymentStatus': payment},
-      'pricing': {'subtotal': subtotal, 'total': subtotal, if (vendorAmount != null) 'vendorAmount': vendorAmount},
+      'pricing': {
+        'subtotal': subtotal,
+        'total': subtotal,
+        if (vendorAmount != null) 'vendorAmount': vendorAmount
+      },
       if (type == 'pickup') 'pickupDetails': {'pickupCode': 'A1B2C3'},
       if (type == 'delivery')
         'deliveryDetails': {
-          'address': address ?? {'street': 'KG 11 Ave, Kacyiru', 'city': 'Kigali'},
+          'address':
+              address ?? {'street': 'KG 11 Ave, Kacyiru', 'city': 'Kigali'},
           'recipientName': 'Amina Uwase',
           'recipientPhone': '+250788123456',
           if (note != null) 'instructions': note,
         },
       if (note != null && type == 'pickup') 'notes': {'customerNotes': note},
-      if (courierRef != null) 'courier': {'provider': 'moving_man', 'bookingReference': courierRef},
+      if (courierRef != null)
+        'courier': {'provider': 'moving_man', 'bookingReference': courierRef},
     };
 
-Iterable<RequestOptions> _sent(String method, String path) => _calls.where((c) => c.method == method && c.path == path);
+Iterable<RequestOptions> _sent(String method, String path) =>
+    _calls.where((c) => c.method == method && c.path == path);
 
 const _marks = [
   '/business/orders',
@@ -117,7 +136,8 @@ const _marks = [
 
 DateTime clock() => kNow;
 
-Future<ProviderContainer> open(WidgetTester t, Widget screen, {Size size = const Size(390, 3200)}) async {
+Future<ProviderContainer> open(WidgetTester t, Widget screen,
+    {Size size = const Size(390, 3200)}) async {
   final c = await pumpOrderScreen(
     t,
     screen,
@@ -155,10 +175,17 @@ void main() {
     _calls = installFakeApi(extra: (o) async {
       final custom = await _override?.call(o);
       if (custom != null) return custom;
-      if (o.method == 'GET' && o.path == AppEndpoints.myBusinesses) return FakeResponse(200, {'businesses': [_shop]});
-      if (o.method == 'GET' && o.path == AppEndpoints.orders) return FakeResponse(200, {'orders': _orders});
+      if (o.method == 'GET' && o.path == AppEndpoints.myBusinesses) {
+        return FakeResponse(200, {
+          'businesses': [_shop]
+        });
+      }
+      if (o.method == 'GET' && o.path == AppEndpoints.orders) {
+        return FakeResponse(200, {'orders': _orders});
+      }
       if (o.method == 'GET' && o.path == '${AppEndpoints.settings}/public') {
-        return const FakeResponse(200, {'courierHelpPhone': '+250 781 727 394'});
+        return const FakeResponse(
+            200, {'courierHelpPhone': '+250 781 727 394'});
       }
       return null;
     });
@@ -170,15 +197,30 @@ void main() {
     setUp(() {
       _orders = [
         vOrder(id: 'p1', number: 'CN-8501', status: 'paid'),
-        vOrder(id: 'p2', number: 'CN-8502', status: 'paid', type: 'delivery', customer: 'Keza', created: kNow.subtract(const Duration(minutes: 7))),
-        vOrder(id: 'c1', number: 'CN-8499', status: 'preparing', customer: 'Diane'),
-        vOrder(id: 'r1', number: 'CN-8495', status: 'ready_for_pickup', customer: 'Jean'),
+        vOrder(
+            id: 'p2',
+            number: 'CN-8502',
+            status: 'paid',
+            type: 'delivery',
+            customer: 'Keza',
+            created: kNow.subtract(const Duration(minutes: 7))),
+        vOrder(
+            id: 'c1',
+            number: 'CN-8499',
+            status: 'preparing',
+            customer: 'Diane'),
+        vOrder(
+            id: 'r1',
+            number: 'CN-8495',
+            status: 'ready_for_pickup',
+            customer: 'Jean'),
         vOrder(id: 'h1', number: 'CN-8400', status: 'completed'),
         vOrder(id: 'u1', number: 'CN-9999', status: 'pending_payment'),
       ];
     });
 
-    testWidgets('tabs carry counts, and an order awaiting payment is not shown', (t) async {
+    testWidgets('tabs carry counts, and an order awaiting payment is not shown',
+        (t) async {
       await open(t, const VendorOrdersScreen(clock: clock));
       expect(find.text('Pending 2'), findsOneWidget);
       expect(find.text('Preparing 1'), findsOneWidget);
@@ -188,35 +230,46 @@ void main() {
       await closeOrderSocket(t);
     });
 
-    testWidgets("a new order's button reads View and accept and opens the details", (t) async {
+    testWidgets(
+        "a new order's button reads View and accept and opens the details",
+        (t) async {
       await open(t, const VendorOrdersScreen(clock: clock));
       expect(find.text('#CN-8501'), findsOneWidget);
       await tapIt(t, find.text('View and accept').first);
       expect(_nav.last, '/business/orders/p2');
-      expect(_sent('PUT', AppEndpoints.orderStatus('p2')), isEmpty, reason: 'viewing is not accepting');
+      expect(_sent('PUT', AppEndpoints.orderStatus('p2')), isEmpty,
+          reason: 'viewing is not accepting');
       await closeOrderSocket(t);
     });
 
-    testWidgets('the card says who, when, how it is paid and what is in it', (t) async {
+    testWidgets('the card says who, when, how it is paid and what is in it',
+        (t) async {
       await open(t, const VendorOrdersScreen(clock: clock));
       expect(find.textContaining('Eric N.'), findsWidgets);
       expect(find.textContaining('3 mins ago'), findsWidgets);
       expect(find.text('3,240 RWF'), findsWidgets);
       expect(find.text('MoMo Paid'), findsWidgets);
       expect(find.textContaining('2x Artisanal Sourdough'), findsWidgets);
-      expect(find.textContaining('Deliver to KG 11 Ave, Kacyiru'), findsOneWidget);
+      expect(
+          find.textContaining('Deliver to KG 11 Ave, Kacyiru'), findsOneWidget);
       await closeOrderSocket(t);
     });
 
-    testWidgets('Preparing tab: Mark Ready for Pickup sets the status', (t) async {
+    testWidgets('Preparing tab: Mark Ready for Pickup sets the status',
+        (t) async {
       await open(t, const VendorOrdersScreen(clock: clock));
       await tapIt(t, find.text('Preparing 1'));
       await tapIt(t, find.text('Mark Ready for Pickup'));
-      expect((_sent('PUT', AppEndpoints.orderStatus('c1')).single.data as Map)['status'], 'ready_for_pickup');
+      expect(
+          (_sent('PUT', AppEndpoints.orderStatus('c1')).single.data
+              as Map)['status'],
+          'ready_for_pickup');
       await closeOrderSocket(t);
     });
 
-    testWidgets('Ready tab shows the code, and Verify pickup opens the scanner for that order', (t) async {
+    testWidgets(
+        'Ready tab shows the code, and Verify pickup opens the scanner for that order',
+        (t) async {
       await open(t, const VendorOrdersScreen(clock: clock));
       await tapIt(t, find.text('Ready 1'));
       expect(find.text('CODE: A1B2C3'), findsOneWidget);
@@ -225,7 +278,9 @@ void main() {
       await closeOrderSocket(t);
     });
 
-    testWidgets('search by number or customer; the filter keeps pickup or delivery', (t) async {
+    testWidgets(
+        'search by number or customer; the filter keeps pickup or delivery',
+        (t) async {
       await open(t, const VendorOrdersScreen(clock: clock));
       await t.enterText(find.byType(TextField), 'keza');
       await settle(t);
@@ -263,7 +318,9 @@ void main() {
 
     testWidgets('a failed load offers Try again', (t) async {
       var fail = true;
-      _override = (o) async => (fail && o.path == AppEndpoints.orders) ? const FakeResponse(500, {'message': 'down'}) : null;
+      _override = (o) async => (fail && o.path == AppEndpoints.orders)
+          ? const FakeResponse(500, {'message': 'down'})
+          : null;
       await open(t, const VendorOrdersScreen(clock: clock));
       expect(find.text("We couldn't load your orders"), findsOneWidget);
       fail = false;
@@ -275,8 +332,11 @@ void main() {
 
   // ───────────────────────── Order details ─────────────────────────
   group('Order details', () {
-    testWidgets('a new order: items, note, totals, window, customer, payment', (t) async {
-      _orders = [vOrder(id: 'p1', status: 'paid', note: 'Please pack in a paper bag')];
+    testWidgets('a new order: items, note, totals, window, customer, payment',
+        (t) async {
+      _orders = [
+        vOrder(id: 'p1', status: 'paid', note: 'Please pack in a paper bag')
+      ];
       await open(t, const VendorOrderDetailScreen(orderId: 'p1', clock: clock));
       expect(find.text('NEW ORDER'), findsOneWidget);
       expect(find.text('#CN-8501'), findsOneWidget);
@@ -296,11 +356,16 @@ void main() {
       _orders = [vOrder(id: 'p1', status: 'paid')];
       await open(t, const VendorOrderDetailScreen(orderId: 'p1', clock: clock));
       await tapIt(t, find.text('Accept order'));
-      expect((_sent('PUT', AppEndpoints.orderStatus('p1')).single.data as Map)['status'], 'confirmed');
+      expect(
+          (_sent('PUT', AppEndpoints.orderStatus('p1')).single.data
+              as Map)['status'],
+          'confirmed');
       await closeOrderSocket(t);
     });
 
-    testWidgets('Decline asks for a reason and uses the cancel route, not the status route', (t) async {
+    testWidgets(
+        'Decline asks for a reason and uses the cancel route, not the status route',
+        (t) async {
       _orders = [vOrder(id: 'p1', status: 'paid')];
       _override = (o) async {
         if (o.method == 'PUT' && o.path == AppEndpoints.cancelOrder('p1')) {
@@ -332,20 +397,32 @@ void main() {
 
     testWidgets("the server's refusal is shown in its own words", (t) async {
       _orders = [vOrder(id: 'p1', status: 'paid')];
-      _override = (o) async => o.method == 'PUT' && o.path == AppEndpoints.orderStatus('p1')
-          ? const FakeResponse(400, {'message': 'This order was already cancelled'})
-          : null;
+      _override = (o) async =>
+          o.method == 'PUT' && o.path == AppEndpoints.orderStatus('p1')
+              ? const FakeResponse(
+                  400, {'message': 'This order was already cancelled'})
+              : null;
       await open(t, const VendorOrderDetailScreen(orderId: 'p1', clock: clock));
       await tapIt(t, find.text('Accept order'));
       expect(find.text('This order was already cancelled'), findsOneWidget);
       await closeOrderSocket(t);
     });
 
-    testWidgets('an accepted order shows the packing checklist and can be started', (t) async {
+    testWidgets(
+        'an accepted order shows the packing checklist and can be started',
+        (t) async {
       _orders = [
         vOrder(id: 'c1', status: 'confirmed', items: [
-          {'quantity': 1, 'unitPrice': 1800, 'listing': {'title': 'Sourdough Loaf', 'category': 'baked-goods'}},
-          {'quantity': 1, 'unitPrice': 1500, 'listing': {'title': 'Cinnamon Bun', 'category': 'baked-goods'}},
+          {
+            'quantity': 1,
+            'unitPrice': 1800,
+            'listing': {'title': 'Sourdough Loaf', 'category': 'baked-goods'}
+          },
+          {
+            'quantity': 1,
+            'unitPrice': 1500,
+            'listing': {'title': 'Cinnamon Bun', 'category': 'baked-goods'}
+          },
         ])
       ];
       await open(t, const VendorOrderDetailScreen(orderId: 'c1', clock: clock));
@@ -355,11 +432,15 @@ void main() {
       await tapIt(t, find.text('1x Sourdough Loaf'));
       expect(find.text('1 of 2 Packed'), findsOneWidget);
       await tapIt(t, find.text('Start preparing'));
-      expect((_sent('PUT', AppEndpoints.orderStatus('c1')).single.data as Map)['status'], 'preparing');
+      expect(
+          (_sent('PUT', AppEndpoints.orderStatus('c1')).single.data
+              as Map)['status'],
+          'preparing');
       await closeOrderSocket(t);
     });
 
-    testWidgets('Mark as ready checks the bag first, and only a yes sends it', (t) async {
+    testWidgets('Mark as ready checks the bag first, and only a yes sends it',
+        (t) async {
       _orders = [vOrder(id: 'c1', status: 'preparing')];
       await open(t, const VendorOrderDetailScreen(orderId: 'c1', clock: clock));
       await tapIt(t, find.text('Mark as ready for pickup'));
@@ -368,11 +449,16 @@ void main() {
       expect(_calls.where((c) => c.method == 'PUT'), isEmpty);
       await tapIt(t, find.text('2x Artisanal Sourdough (800g)'));
       await tapIt(t, find.text('Mark as ready for pickup'));
-      expect((_sent('PUT', AppEndpoints.orderStatus('c1')).single.data as Map)['status'], 'ready_for_pickup');
+      expect(
+          (_sent('PUT', AppEndpoints.orderStatus('c1')).single.data
+              as Map)['status'],
+          'ready_for_pickup');
       await closeOrderSocket(t);
     });
 
-    testWidgets('a ready pickup order shows its code and asks to verify, never to send out', (t) async {
+    testWidgets(
+        'a ready pickup order shows its code and asks to verify, never to send out',
+        (t) async {
       _orders = [vOrder(id: 'r1', status: 'ready_for_pickup')];
       await open(t, const VendorOrderDetailScreen(orderId: 'r1', clock: clock));
       expect(find.text('READY FOR PICKUP'), findsOneWidget);
@@ -383,12 +469,15 @@ void main() {
       await closeOrderSocket(t);
     });
 
-    testWidgets('a finished order has no buttons; a cancelled one says why', (t) async {
+    testWidgets('a finished order has no buttons; a cancelled one says why',
+        (t) async {
       _orders = [
-        vOrder(id: 'd1', status: 'cancelled')..['cancellation'] = {'by': 'vendor', 'reason': 'Out of stock'},
+        vOrder(id: 'd1', status: 'cancelled')
+          ..['cancellation'] = {'by': 'vendor', 'reason': 'Out of stock'},
       ];
       await open(t, const VendorOrderDetailScreen(orderId: 'd1', clock: clock));
-      expect(find.text('This order was cancelled: Out of stock'), findsOneWidget);
+      expect(
+          find.text('This order was cancelled: Out of stock'), findsOneWidget);
       expect(find.text('Accept order'), findsNothing);
       expect(find.text('Cancel order'), findsNothing);
       await closeOrderSocket(t);
@@ -397,18 +486,23 @@ void main() {
     testWidgets('an order not in the list is fetched', (t) async {
       _override = (o) async {
         if (o.method == 'GET' && o.path == AppEndpoints.orderById('far')) {
-          return FakeResponse(200, {'order': vOrder(id: 'far', status: 'paid', number: 'CN-FAR')});
+          return FakeResponse(200,
+              {'order': vOrder(id: 'far', status: 'paid', number: 'CN-FAR')});
         }
         return null;
       };
-      await open(t, const VendorOrderDetailScreen(orderId: 'far', clock: clock));
+      await open(
+          t, const VendorOrderDetailScreen(orderId: 'far', clock: clock));
       expect(find.text('#CN-FAR'), findsOneWidget);
       await closeOrderSocket(t);
     });
 
     testWidgets('an order that cannot be found offers Try again', (t) async {
-      _override = (o) async => o.path == AppEndpoints.orderById('nope') ? const FakeResponse(404, {'message': 'x'}) : null;
-      await open(t, const VendorOrderDetailScreen(orderId: 'nope', clock: clock));
+      _override = (o) async => o.path == AppEndpoints.orderById('nope')
+          ? const FakeResponse(404, {'message': 'x'})
+          : null;
+      await open(
+          t, const VendorOrderDetailScreen(orderId: 'nope', clock: clock));
       expect(find.text("We couldn't load this order"), findsOneWidget);
       await closeOrderSocket(t);
     });
@@ -416,7 +510,9 @@ void main() {
 
   // ─────────────────────── Courier deliveries ───────────────────────
   group('a courier delivery', () {
-    testWidgets('is sent out (not completed with a pickup code), after a warning that books a rider', (t) async {
+    testWidgets(
+        'is sent out (not completed with a pickup code), after a warning that books a rider',
+        (t) async {
       _orders = [vOrder(id: 'd1', status: 'confirmed', type: 'delivery')];
       await open(t, const VendorOrderDetailScreen(orderId: 'd1', clock: clock));
       expect(find.text('Verify pickup'), findsNothing);
@@ -425,23 +521,31 @@ void main() {
       expect(find.textContaining('can no longer be cancelled'), findsOneWidget);
       expect(_calls.where((c) => c.method == 'PUT'), isEmpty);
       await tapIt(t, find.text('Book the rider'));
-      expect((_sent('PUT', AppEndpoints.orderStatus('d1')).single.data as Map)['status'], 'out_for_delivery');
-      expect(find.textContaining('courier rider has been booked'), findsWidgets);
+      expect(
+          (_sent('PUT', AppEndpoints.orderStatus('d1')).single.data
+              as Map)['status'],
+          'out_for_delivery');
+      expect(
+          find.textContaining('courier rider has been booked'), findsWidgets);
       await closeOrderSocket(t);
     });
 
-    testWidgets("a courier that cannot take the order shows the server's reason", (t) async {
+    testWidgets(
+        "a courier that cannot take the order shows the server's reason",
+        (t) async {
       _orders = [vOrder(id: 'd1', status: 'confirmed', type: 'delivery')];
       _override = (o) async => o.method == 'PUT'
           ? const FakeResponse(422, {
-              'message': 'Our courier could not take this order right now. Please try again in a few minutes.',
+              'message':
+                  'Our courier could not take this order right now. Please try again in a few minutes.',
               'code': 'COURIER_BOOKING_FAILED',
             })
           : null;
       await open(t, const VendorOrderDetailScreen(orderId: 'd1', clock: clock));
       await tapIt(t, find.text('Send out for delivery'));
       await tapIt(t, find.text('Book the rider'));
-      expect(find.textContaining('courier could not take this order'), findsOneWidget);
+      expect(find.textContaining('courier could not take this order'),
+          findsOneWidget);
       await closeOrderSocket(t);
     });
 
@@ -456,30 +560,52 @@ void main() {
     });
 
     testWidgets('an address stored as plain text still shows', (t) async {
-      _orders = [vOrder(id: 'd1', status: 'confirmed', type: 'delivery', address: 'KG 11 Ave, Kigali')];
+      _orders = [
+        vOrder(
+            id: 'd1',
+            status: 'confirmed',
+            type: 'delivery',
+            address: 'KG 11 Ave, Kigali')
+      ];
       await open(t, const VendorOrderDetailScreen(orderId: 'd1', clock: clock));
       expect(find.text('KG 11 Ave, Kigali'), findsOneWidget);
       await closeOrderSocket(t);
     });
 
-    testWidgets('on its way with a rider booked: shows the reference and help line, offers no buttons', (t) async {
-      _orders = [vOrder(id: 'd1', status: 'out_for_delivery', type: 'delivery', courierRef: 'MM-2026-0042')];
+    testWidgets(
+        'on its way with a rider booked: shows the reference and help line, offers no buttons',
+        (t) async {
+      _orders = [
+        vOrder(
+            id: 'd1',
+            status: 'out_for_delivery',
+            type: 'delivery',
+            courierRef: 'MM-2026-0042')
+      ];
       await open(t, const VendorOrderDetailScreen(orderId: 'd1', clock: clock));
       expect(find.text('MM-2026-0042'), findsOneWidget);
       expect(find.textContaining('+250 781 727 394'), findsOneWidget);
-      expect(find.textContaining('ChopNow marks this order delivered'), findsOneWidget);
+      expect(find.textContaining('ChopNow marks this order delivered'),
+          findsOneWidget);
       expect(find.text('Mark delivered'), findsNothing);
       expect(find.text('Cancel order'), findsNothing);
       await closeOrderSocket(t);
     });
 
-    testWidgets("on its way with NO courier (the shop's own rider): the shop can mark it delivered", (t) async {
-      _orders = [vOrder(id: 'd1', status: 'out_for_delivery', type: 'delivery')];
+    testWidgets(
+        "on its way with NO courier (the shop's own rider): the shop can mark it delivered",
+        (t) async {
+      _orders = [
+        vOrder(id: 'd1', status: 'out_for_delivery', type: 'delivery')
+      ];
       await open(t, const VendorOrderDetailScreen(orderId: 'd1', clock: clock));
       await tapIt(t, find.text('Mark delivered'));
       expect(find.text('MARK AS DELIVERED?'), findsOneWidget);
       await tapIt(t, find.text('Delivered'));
-      expect((_sent('PUT', AppEndpoints.orderStatus('d1')).single.data as Map)['status'], 'completed');
+      expect(
+          (_sent('PUT', AppEndpoints.orderStatus('d1')).single.data
+              as Map)['status'],
+          'completed');
       await closeOrderSocket(t);
     });
   });
@@ -493,7 +619,9 @@ void main() {
 
     setUp(() {
       _override = (o) async {
-        if (o.method == 'POST' && (o.path == AppEndpoints.verifyPickupDirect || o.path == AppEndpoints.verifyPickup('r1'))) {
+        if (o.method == 'POST' &&
+            (o.path == AppEndpoints.verifyPickupDirect ||
+                o.path == AppEndpoints.verifyPickup('r1'))) {
           final code = (o.data as Map)['code'];
           if (code == 'A1B2C3') {
             return const FakeResponse(200, {
@@ -504,7 +632,9 @@ void main() {
           return const FakeResponse(400, {'message': 'Invalid pickup code'});
         }
         if (o.method == 'GET' && o.path == AppEndpoints.orderById('r1')) {
-          return FakeResponse(200, {'order': vOrder(id: 'r1', status: 'completed', customer: 'Jean')});
+          return FakeResponse(200, {
+            'order': vOrder(id: 'r1', status: 'completed', customer: 'Jean')
+          });
         }
         return null;
       };
@@ -521,11 +651,16 @@ void main() {
       await closeOrderSocket(t);
     });
 
-    testWidgets('a typed code (any case) confirms, then goes to Pickup Confirmed with the customer', (t) async {
+    testWidgets(
+        'a typed code (any case) confirms, then goes to Pickup Confirmed with the customer',
+        (t) async {
       await open(t, const VerifyPickupScreen());
       await typeCode(t, 'a1b2c3');
       await tapIt(t, find.text('Confirm pickup'));
-      expect((_sent('POST', AppEndpoints.verifyPickupDirect).single.data as Map)['code'], 'A1B2C3');
+      expect(
+          (_sent('POST', AppEndpoints.verifyPickupDirect).single.data
+              as Map)['code'],
+          'A1B2C3');
       expect(_nav.last, '/business/orders/pickup-confirmed');
       expect(((_nav.extra as Map)['order'] as Map)['customer'], isA<Map>());
       await closeOrderSocket(t);
@@ -540,7 +675,8 @@ void main() {
       await closeOrderSocket(t);
     });
 
-    testWidgets("a wrong code says so in the server's words and stays", (t) async {
+    testWidgets("a wrong code says so in the server's words and stays",
+        (t) async {
       await open(t, const VerifyPickupScreen());
       await typeCode(t, 'ZZZZZZ');
       await tapIt(t, find.text('Confirm pickup'));
@@ -549,7 +685,8 @@ void main() {
       await closeOrderSocket(t);
     });
 
-    testWidgets('scanning a QR with a pickup code confirms it straight away', (t) async {
+    testWidgets('scanning a QR with a pickup code confirms it straight away',
+        (t) async {
       await open(t, const VerifyPickupScreen());
       _scanner.onCode!('a1b2c3');
       await settle(t);
@@ -558,7 +695,9 @@ void main() {
       await closeOrderSocket(t);
     });
 
-    testWidgets('a QR that is not a pickup code is explained and nothing is sent', (t) async {
+    testWidgets(
+        'a QR that is not a pickup code is explained and nothing is sent',
+        (t) async {
       await open(t, const VerifyPickupScreen());
       _scanner.onCode!('https://example.com/menu');
       await settle(t);
@@ -572,11 +711,13 @@ void main() {
       _galleryPick = '/tmp/q.png';
       _scanner.imageText = null;
       await tapIt(t, find.bySemanticsLabel('Upload from gallery'));
-      expect(find.text("We couldn't find a QR code in that picture."), findsOneWidget);
+      expect(find.text("We couldn't find a QR code in that picture."),
+          findsOneWidget);
       await closeOrderSocket(t);
     });
 
-    testWidgets('a QR picked from the gallery is read and confirmed', (t) async {
+    testWidgets('a QR picked from the gallery is read and confirmed',
+        (t) async {
       await open(t, const VerifyPickupScreen());
       _galleryPick = '/tmp/q.png';
       _scanner.imageText = 'A1B2C3';
@@ -602,26 +743,31 @@ void main() {
 
   // ───────────────────────── Pickup confirmed ─────────────────────────
   group('Pickup confirmed', () {
-    Map<String, dynamic> done() => vOrder(id: 'r1', status: 'completed', customer: 'Jean')
-      ..['pickupDetails'] = {'pickupCode': 'A1B2C3', 'pickedUpAt': kNow.toUtc().toIso8601String()}
-      ..['impact'] = {'kg': 1.5, 'co2e': 3.75, 'meals': 2};
+    Map<String, dynamic> done() =>
+        vOrder(id: 'r1', status: 'completed', customer: 'Jean')
+          ..['pickupDetails'] = {
+            'pickupCode': 'A1B2C3',
+            'pickedUpAt': kNow.toUtc().toIso8601String()
+          }
+          ..['impact'] = {'kg': 1.5, 'co2e': 3.75, 'meals': 2};
 
     testWidgets('shows who, when, what, payment and the impact', (t) async {
-      await open(t, PickupConfirmedScreen(order: done(), code: 'A1B2C3', clock: clock));
-      expect(find.text('PICKUP CONFIRMED'), findsOneWidget);
-      expect(find.text('Order #CN-8501 was successfully handed over to Jean Niyonzima.'), findsOneWidget);
-      expect(find.text('Customer • A1B2C3'), findsOneWidget);
-      expect(find.text('Verified ✓'), findsOneWidget);
+      await open(t,
+          PickupConfirmedScreen(order: done(), code: 'A1B2C3', clock: clock));
+      expect(find.text('PICKUP\nCONFIRMED.'), findsOneWidget);
+      expect(find.text('#CN-8501'), findsOneWidget);
+      expect(find.text('Jean Niyonzima · Verified'), findsOneWidget);
       expect(find.textContaining('Today at'), findsOneWidget);
       expect(find.text('2x Artisanal Sourdough (800g)'), findsOneWidget);
-      expect(find.text('Mobile Money • Paid'), findsOneWidget);
-      expect(find.text('1.5 kg food rescued • 3.75 kg CO2e avoided'), findsOneWidget);
+      expect(find.text('Mobile Money'), findsOneWidget);
+      expect(find.text('1.5 kg food and 3.75 kg CO2e saved'), findsOneWidget);
       await closeOrderSocket(t);
     });
 
     testWidgets('with only a bare reply it still reads well', (t) async {
       await open(t, const PickupConfirmedScreen(order: {}, code: 'A1B2C3'));
-      expect(find.text('The order was handed over to the customer.'), findsOneWidget);
+      expect(find.text('The order was handed over to the customer.'),
+          findsOneWidget);
       expect(find.textContaining('IMPACT'), findsNothing);
       await closeOrderSocket(t);
     });
