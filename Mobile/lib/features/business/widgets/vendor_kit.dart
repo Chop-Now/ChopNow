@@ -12,10 +12,26 @@ import '../../../ui/widgets/cn_button.dart';
 /// the bell on a Moringa panel, then the screen name in Anton with an optional
 /// line of support text.
 class VendorTopBar extends ConsumerWidget {
-  const VendorTopBar({super.key, required this.title, this.subtitle});
+  const VendorTopBar({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.search,
+    this.onFilter,
+    this.filterLabel = 'Filter options',
+    this.filterActive = false,
+  });
 
   final String title;
   final String? subtitle;
+
+  /// A search pill drawn inside the panel (design I8, I13).
+  final Widget? search;
+
+  /// When set, a yellow filter circle replaces the bell.
+  final VoidCallback? onFilter;
+  final String filterLabel;
+  final bool filterActive;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -24,19 +40,185 @@ class VendorTopBar extends ConsumerWidget {
       logoLeading: true,
       rings: false,
       trailing: [
-        CnHeaderCircle(
-          icon: Symbols.notifications,
-          label: 'Notifications',
-          badge: unread,
-          onTap: () => context.push('/notifications'),
-        ),
+        if (onFilter != null)
+          Semantics(
+            button: true,
+            label: filterLabel,
+            excludeSemantics: true,
+            onTap: onFilter,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onFilter,
+              child: SizedBox(
+                width: 48,
+                height: 48,
+                child: Center(
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: const BoxDecoration(
+                      color: CnColors.secondaryContainer,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      filterActive ? Symbols.filter_alt : Symbols.filter_list,
+                      size: 24,
+                      color: CnColors.primaryContainer,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          )
+        else
+          CnHeaderCircle(
+            icon: Symbols.notifications,
+            label: 'Notifications',
+            badge: unread,
+            onTap: () => context.push('/notifications'),
+          ),
       ],
       headline: title,
-      headlineSize: 40,
+      headlineSize: 44,
       subtitle: subtitle,
+      bottom: search,
       bottomPadding: 20,
     );
   }
+}
+
+/// The cream search pill inside a vendor header.
+class VendorSearchBar extends StatelessWidget {
+  const VendorSearchBar({
+    super.key,
+    required this.controller,
+    required this.hint,
+    required this.onChanged,
+  });
+
+  final TextEditingController controller;
+  final String hint;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        height: 52,
+        padding: const EdgeInsets.only(left: 16),
+        decoration: BoxDecoration(
+          color: CnColors.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(CnRadius.md),
+        ),
+        child: Row(
+          children: [
+            const Icon(Symbols.search, size: 22, color: CnColors.primaryContainer),
+            const SizedBox(width: 10),
+            Expanded(
+              child: TextField(
+                controller: controller,
+                onChanged: onChanged,
+                textInputAction: TextInputAction.search,
+                style: CnText.bodyMd.copyWith(color: CnColors.primaryContainer),
+                decoration: InputDecoration(
+                  isCollapsed: true,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  filled: false,
+                  hintText: hint,
+                  hintStyle: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
+                ),
+              ),
+            ),
+            if (controller.text.isNotEmpty)
+              Semantics(
+                button: true,
+                label: 'Clear search',
+                excludeSemantics: true,
+                onTap: () {
+                  controller.clear();
+                  onChanged('');
+                },
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
+                    controller.clear();
+                    onChanged('');
+                  },
+                  child: const SizedBox(
+                    width: 48,
+                    height: 52,
+                    child: Icon(Symbols.close, size: 20, color: CnColors.primaryContainer),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
+}
+
+/// Text tabs with a yellow underline on the open one: "Pending 3".
+class VendorTabs extends StatelessWidget {
+  const VendorTabs({
+    super.key,
+    required this.labels,
+    required this.counts,
+    required this.selected,
+    required this.onSelect,
+  });
+
+  final List<String> labels;
+  final List<int> counts;
+  final int selected;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: CnColors.hairline)),
+        ),
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: CnSpace.margin - 8),
+          child: Row(
+            children: [
+              for (var i = 0; i < labels.length; i++)
+                Semantics(
+                  button: true,
+                  selected: i == selected,
+                  label: '${labels[i]}, ${counts[i]}',
+                  excludeSemantics: true,
+                  onTap: () => onSelect(i),
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => onSelect(i),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 52, minWidth: 44),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          border: Border(
+                            bottom: BorderSide(
+                              color: i == selected ? CnColors.secondaryContainer : Colors.transparent,
+                              width: 4,
+                            ),
+                          ),
+                        ),
+                        child: Text(
+                          '${labels[i]} ${counts[i]}',
+                          style: CnText.bodyMd.copyWith(
+                            color: CnColors.primaryContainer,
+                            fontWeight: i == selected ? FontWeight.w700 : FontWeight.w400,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
 }
 
 class VendorBarIcon extends StatelessWidget {

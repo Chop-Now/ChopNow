@@ -70,9 +70,15 @@ class _VendorListingsScreenState extends ConsumerState<VendorListingsScreen> {
       floatingActionButton: _NewListingFab(onTap: () => startNewListing(context, ref)),
       body: Column(
         children: [
-          const VendorTopBar(
+          VendorTopBar(
             title: 'Listings',
-            subtitle: 'Manage your active and upcoming surplus food batches',
+            onFilter: _sortSheet,
+            filterLabel: 'Sort listings',
+            search: VendorSearchBar(
+              controller: _search,
+              hint: 'Search listings by name, category...',
+              onChanged: (_) => setState(() {}),
+            ),
           ),
           Expanded(
             child: listings.when(
@@ -92,40 +98,26 @@ class _VendorListingsScreenState extends ConsumerState<VendorListingsScreen> {
     final empty = counts[ListingTab.all] == 0;
     final area = shop?.address?.split(',').first.trim();
 
-    return RefreshIndicator(
-      color: CnColors.primaryContainer,
-      onRefresh: _refresh,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: const EdgeInsets.fromLTRB(CnSpace.margin, CnSpace.md, CnSpace.margin, 110),
-        children: [
-          if (!empty) _SearchBar(controller: _search, onChanged: (_) => setState(() {}), onTune: _sortSheet),
-          if (!empty) const SizedBox(height: 4),
-          SizedBox(
-            height: 48,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (final t in ListingTab.values)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: VendorChip(
-                        label: t.label,
-                        count: counts[t] ?? 0,
-                        selected: _tab == t,
-                        onTap: () {
-                          HapticFeedback.selectionClick();
-                          setState(() => _tab = t);
-                        },
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: CnSpace.sm),
+    return Column(
+      children: [
+        VendorTabs(
+          labels: [for (final t in ListingTab.values) t.label],
+          counts: [for (final t in ListingTab.values) counts[t] ?? 0],
+          selected: ListingTab.values.indexOf(_tab),
+          onSelect: (i) {
+            HapticFeedback.selectionClick();
+            setState(() => _tab = ListingTab.values[i]);
+          },
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            color: CnColors.primaryContainer,
+            onRefresh: _refresh,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.fromLTRB(CnSpace.margin - 4, CnSpace.md, CnSpace.margin - 4, 110),
+              children: [
           if (empty)
             const _EmptyState()
           else if (shown.isEmpty)
@@ -151,8 +143,11 @@ class _VendorListingsScreenState extends ConsumerState<VendorListingsScreen> {
               ),
           const SizedBox(height: CnSpace.md),
           const VendorFooterCard(),
-        ],
-      ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -192,77 +187,6 @@ class _NewListingFab extends StatelessWidget {
               ],
             ),
           ),
-        ),
-      );
-}
-
-class _SearchBar extends StatelessWidget {
-  const _SearchBar({required this.controller, required this.onChanged, required this.onTune});
-
-  final TextEditingController controller;
-  final ValueChanged<String> onChanged;
-  final VoidCallback onTune;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        height: 52,
-        padding: const EdgeInsets.only(left: 14),
-        decoration: BoxDecoration(
-          color: CnColors.surfaceContainerLowest,
-          borderRadius: BorderRadius.circular(CnRadius.full),
-          boxShadow: CnShadow.sm,
-        ),
-        child: Row(
-          children: [
-            const Icon(Symbols.search, size: 22, color: CnColors.onSurfaceVariant),
-            const SizedBox(width: 8),
-            Expanded(
-              child: TextField(
-                controller: controller,
-                onChanged: onChanged,
-                textInputAction: TextInputAction.search,
-                style: CnText.bodyMd.copyWith(color: CnColors.onSurface),
-                decoration: InputDecoration(
-                  isCollapsed: true,
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  filled: false,
-                  hintText: 'Search listings by name, category...',
-                  hintStyle: CnText.bodyMd.copyWith(color: CnColors.outline),
-                ),
-              ),
-            ),
-            if (controller.text.isNotEmpty)
-              Semantics(
-                button: true,
-                label: 'Clear search',
-                excludeSemantics: true,
-                onTap: () {
-                  controller.clear();
-                  onChanged('');
-                },
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () {
-                    controller.clear();
-                    onChanged('');
-                  },
-                  child: const SizedBox(width: 44, height: 52, child: Icon(Symbols.close, size: 20, color: CnColors.onSurfaceVariant)),
-                ),
-              ),
-            Semantics(
-              button: true,
-              label: 'Sort listings',
-              excludeSemantics: true,
-              onTap: onTune,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: onTune,
-                child: const SizedBox(width: 48, height: 52, child: Icon(Symbols.tune, size: 22, color: CnColors.primary)),
-              ),
-            ),
-          ],
         ),
       );
 }

@@ -68,7 +68,16 @@ class _VendorOrdersScreenState extends ConsumerState<VendorOrdersScreen> {
       backgroundColor: CnColors.surface,
       body: Column(
         children: [
-          const VendorTopBar(title: 'Orders', subtitle: 'Live sync with your customers'),
+          VendorTopBar(
+            title: 'Orders',
+            onFilter: _filterSheet,
+            filterActive: _filter != _Fulfillment.all,
+            search: VendorSearchBar(
+              controller: _search,
+              hint: 'Search by order # or customer...',
+              onChanged: (_) => setState(() {}),
+            ),
+          ),
           Expanded(
             child: orders.when(
               loading: () => const Center(child: CircularProgressIndicator(color: CnColors.primaryContainer)),
@@ -100,102 +109,29 @@ class _VendorOrdersScreenState extends ConsumerState<VendorOrdersScreen> {
       ];
     }
 
-    return RefreshIndicator(
-      color: CnColors.primaryContainer,
-      onRefresh: _refresh,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: const EdgeInsets.fromLTRB(CnSpace.margin, CnSpace.md, CnSpace.margin, CnSpace.xl),
-        children: [
-          Container(
-            height: 52,
-            padding: const EdgeInsets.only(left: 14),
-            decoration: BoxDecoration(
-              color: CnColors.surfaceContainerLowest,
-              borderRadius: BorderRadius.circular(CnRadius.full),
-              boxShadow: CnShadow.sm,
-            ),
-            child: Row(
+    return Column(
+      children: [
+        VendorTabs(
+          labels: [for (final t in OrdersTab.values) t.label],
+          counts: [for (final t in OrdersTab.values) counts[t] ?? 0],
+          selected: OrdersTab.values.indexOf(_tab),
+          onSelect: (i) {
+            HapticFeedback.selectionClick();
+            setState(() {
+              _tab = OrdersTab.values[i];
+              _tabChosen = true;
+            });
+          },
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            color: CnColors.primaryContainer,
+            onRefresh: _refresh,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.fromLTRB(CnSpace.margin - 4, CnSpace.md, CnSpace.margin - 4, CnSpace.xl),
               children: [
-                const Icon(Symbols.search, size: 22, color: CnColors.onSurfaceVariant),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextField(
-                    controller: _search,
-                    onChanged: (_) => setState(() {}),
-                    textInputAction: TextInputAction.search,
-                    style: CnText.bodyMd.copyWith(color: CnColors.onSurface),
-                    decoration: InputDecoration(
-                      isCollapsed: true,
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      filled: false,
-                      hintText: 'Search by order # or customer...',
-                      hintStyle: CnText.bodyMd.copyWith(color: CnColors.outline),
-                    ),
-                  ),
-                ),
-                if (_search.text.isNotEmpty)
-                  Semantics(
-                    button: true,
-                    label: 'Clear search',
-                    excludeSemantics: true,
-                    onTap: () => setState(_search.clear),
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => setState(_search.clear),
-                      child: const SizedBox(width: 44, height: 52, child: Icon(Symbols.close, size: 20, color: CnColors.onSurfaceVariant)),
-                    ),
-                  ),
-                Semantics(
-                  button: true,
-                  label: 'Filter options',
-                  excludeSemantics: true,
-                  onTap: _filterSheet,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: _filterSheet,
-                    child: SizedBox(
-                      width: 48,
-                      height: 52,
-                      child: Icon(Symbols.tune,
-                          size: 22, color: _filter == _Fulfillment.all ? CnColors.primary : CnColors.orange),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 4),
-          SizedBox(
-            height: 48,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (final t in OrdersTab.values)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: VendorChip(
-                        label: t.label,
-                        count: counts[t] ?? 0,
-                        selected: _tab == t,
-                        onTap: () {
-                          HapticFeedback.selectionClick();
-                          setState(() {
-                            _tab = t;
-                            _tabChosen = true;
-                          });
-                        },
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: CnSpace.sm),
           if (shown.isEmpty)
             _Empty(
               tab: _tab,
@@ -217,8 +153,11 @@ class _VendorOrdersScreenState extends ConsumerState<VendorOrdersScreen> {
                   onOpen: () => context.push('/business/orders/${o['_id'] ?? o['id']}'),
                 ),
               ),
-        ],
-      ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -240,15 +179,28 @@ class _Empty extends StatelessWidget {
             OrdersTab.ready => (Symbols.shopping_bag, 'Nothing waiting for pickup', 'Orders you mark ready wait here for the customer.'),
             OrdersTab.history => (Symbols.history, 'No past orders yet', 'Completed and cancelled orders are kept here.'),
           };
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 48),
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(22, 28, 22, 28),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(CnRadius.xl),
+        border: Border.all(color: CnColors.hairline),
+      ),
       child: Column(
         children: [
-          Icon(icon, size: 48, color: CnColors.outline),
-          const SizedBox(height: 12),
-          Text(title, textAlign: TextAlign.center, style: CnText.headlineMd.copyWith(color: CnColors.primary)),
-          const SizedBox(height: 6),
-          Text(body, textAlign: TextAlign.center, style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
+          Container(
+            width: 96,
+            height: 96,
+            decoration: const BoxDecoration(color: CnColors.surfaceContainerLow, shape: BoxShape.circle),
+            child: Icon(icon, size: 46, color: CnColors.primaryContainer),
+          ),
+          const SizedBox(height: 16),
+          Text(title.toUpperCase(),
+              textAlign: TextAlign.center,
+              style: CnText.antonCustom(size: 30, line: 32, color: CnColors.primaryContainer)),
+          const SizedBox(height: 8),
+          Text(body, textAlign: TextAlign.center, style: CnText.bodyLg.copyWith(color: CnColors.onSurfaceVariant)),
           if (searching) ...[
             const SizedBox(height: 16),
             CnButton.outlined(label: 'Clear search and filter', expand: false, onPressed: onClear),

@@ -238,7 +238,7 @@ void main() {
       expect(find.text('#CN-8501'), findsOneWidget);
       await t.enterText(find.byType(TextField), 'zzz');
       await settle(t);
-      expect(find.text('No orders match'), findsOneWidget);
+      expect(find.text('NO ORDERS MATCH'), findsOneWidget);
       await tapIt(t, find.text('Clear search and filter'));
       expect(find.text('#CN-8502'), findsOneWidget);
       await closeOrderSocket(t);
@@ -254,9 +254,9 @@ void main() {
     testWidgets('empty tabs say what will appear', (t) async {
       _orders = [];
       await open(t, const VendorOrdersScreen(clock: clock));
-      expect(find.text('No new orders'), findsOneWidget);
+      expect(find.text('NO NEW ORDERS'), findsOneWidget);
       await tapIt(t, find.text('History 0'));
-      expect(find.text('No past orders yet'), findsOneWidget);
+      expect(find.text('NO PAST ORDERS YET'), findsOneWidget);
       await closeOrderSocket(t);
     });
 
