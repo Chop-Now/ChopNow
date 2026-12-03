@@ -738,7 +738,7 @@ class _WindowSheetState extends State<_WindowSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const FormLabel('From time'),
+                      const FormLabel('From'),
                       PickerBox(value: _from.label, onTap: () => _time(true), semanticsLabel: 'From time, ${_from.label}'),
                     ],
                   ),
@@ -748,7 +748,7 @@ class _WindowSheetState extends State<_WindowSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const FormLabel('To time'),
+                      const FormLabel('To'),
                       PickerBox(value: _to.label, onTap: () => _time(false), semanticsLabel: 'To time, ${_to.label}'),
                     ],
                   ),

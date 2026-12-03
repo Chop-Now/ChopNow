@@ -6,6 +6,7 @@ import 'package:chopnow/features/business/listings/listing_published_screen.dart
 import 'package:chopnow/features/business/listings/listings_screen.dart';
 import 'package:chopnow/features/business/listings/new_listing_step1_screen.dart';
 import 'package:chopnow/features/business/listings/new_listing_step2_screen.dart';
+import 'package:chopnow/features/business/listings/listing_form_kit.dart' show PickerBox;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -185,6 +186,17 @@ final _cases = <_Case>[
     await _show(t, const EditListingScreen(listingId: 'l1', clock: clock), s, z);
     await t.enterText(find.byType(TextField).at(2), '99999');
     await t.tap(find.text('Save changes'));
+    await settle(t);
+  }),
+  _Case('category sheet', (t, s, z) async {
+    await _show(t, const NewListingStep1Screen(), s, z);
+    await t.tap(find.text('Select a category'));
+    await settle(t);
+  }),
+  _Case('pickup window sheet', (t, s, z) async {
+    _listings = [vListing('l1', 'Sourdough')];
+    await _show(t, const EditListingScreen(listingId: 'l1', clock: clock), s, z);
+    await t.tap(find.byType(PickerBox).first);
     await settle(t);
   }),
   _Case('store hours sheet', (t, s, z) async {
