@@ -297,7 +297,6 @@ void main() {
 
     testWidgets('a card says price, discount, stock and when it closes', (t) async {
       await open(t, const VendorListingsScreen(clock: clock));
-      expect(find.text('-60%'), findsWidgets);
       expect(find.text('1,800 RWF'), findsWidgets);
       expect(find.text('4,500 RWF'), findsWidgets);
       expect(find.text('4 loaves left'), findsWidgets);
@@ -354,7 +353,7 @@ void main() {
 
     testWidgets('Relist opens the listing in relist mode', (t) async {
       await open(t, const VendorListingsScreen(clock: clock));
-      await tapIt(t, find.text('Relist').first);
+      await tapIt(t, find.text('Relist').at(2));
       expect(_nav.last, '/business/listings/l3/edit');
       await closeOrderSocket(t);
     });
