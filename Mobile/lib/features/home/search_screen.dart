@@ -9,6 +9,7 @@ import '../../core/utils/listing_display.dart';
 import '../../ui/cn_tokens.dart';
 import '../../ui/widgets/cn_top_bar.dart';
 import '../../ui/widgets/cn_button.dart';
+import '../../ui/widgets/cn_sheet.dart';
 import '../listings/listing_detail_screen.dart' show dietaryLabel;
 import '../../ui/widgets/cn_listing_cards.dart';
 import 'discovery_providers.dart';
@@ -103,9 +104,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final filters = ref.watch(listingFiltersProvider);
     final listings = ref.watch(listingsProvider);
     final filtered = ref.watch(filteredListingsProvider);
-    final results = query.trim().isNotEmpty ||
-        category != 'All' ||
-        filters.narrows;
+    final results =
+        query.trim().isNotEmpty || category != 'All' || filters.narrows;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -121,7 +121,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               controller: _controller,
               focus: _focus,
               onBack: _leave,
-              onChanged: (v) => ref.read(searchQueryProvider.notifier).state = v,
+              onChanged: (v) =>
+                  ref.read(searchQueryProvider.notifier).state = v,
               onSubmitted: (v) => _setQuery(v, remember: true),
               onClear: () => _setQuery(''),
             ),
@@ -154,7 +155,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       ],
                       data: (raw) => _results(
                         context,
-                        raw.map((e) => Listing.fromJson(e as Map<String, dynamic>)).toList(),
+                        raw
+                            .map((e) =>
+                                Listing.fromJson(e as Map<String, dynamic>))
+                            .toList(),
                         query: query,
                         category: category,
                         filters: filters,
@@ -236,7 +240,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     }
 
     final q = query.trim();
-    final countText = items.length == 1 ? '1 RESULT' : '${items.length} RESULTS';
+    final countText =
+        items.length == 1 ? '1 RESULT' : '${items.length} RESULTS';
     return [
       Row(
         children: [
@@ -290,13 +295,15 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       if (f.maxDistance < kMaxDistanceKm)
         _ChipData(
           label: 'Distance: < ${f.maxDistance.round()} km',
-          onClose: () => notifier.state = f.copyWith(maxDistance: kMaxDistanceKm),
+          onClose: () =>
+              notifier.state = f.copyWith(maxDistance: kMaxDistanceKm),
         ),
       if (f.minPrice > 0 || f.maxPrice < kMaxPrice)
         _ChipData(
           label:
               '${formatRwf(f.minPrice).replaceFirst('RWF ', '')}–${formatRwf(f.maxPrice).replaceFirst('RWF ', '')} RWF',
-          onClose: () => notifier.state = f.copyWith(minPrice: 0, maxPrice: kMaxPrice),
+          onClose: () =>
+              notifier.state = f.copyWith(minPrice: 0, maxPrice: kMaxPrice),
         ),
       for (final d in f.dietary)
         _ChipData(
@@ -313,7 +320,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         _ChipData(
           label: 'No $a',
           onClose: () => notifier.state = f.copyWith(
-            selectedAllergens: f.selectedAllergens.where((x) => x != a).toList(),
+            selectedAllergens:
+                f.selectedAllergens.where((x) => x != a).toList(),
           ),
         ),
     ];
@@ -347,7 +355,8 @@ class _SearchHeader extends StatelessWidget {
       child: ColoredBox(
         color: CnColors.forest,
         child: Padding(
-          padding: EdgeInsets.fromLTRB(20, inset + (inset > 0 ? 8 : 14), 20, 18),
+          padding:
+              EdgeInsets.fromLTRB(20, inset + (inset > 0 ? 8 : 14), 20, 18),
           child: Column(
             children: [
               const SizedBox(height: 4),
@@ -474,7 +483,8 @@ class _Suggestions extends ConsumerWidget {
 
     // What people really searched for lately (the server counts it); nothing
     // is shown until enough people have searched for the same words.
-    final titles = ref.watch(trendingSearchesProvider).valueOrNull ?? const <String>[];
+    final titles =
+        ref.watch(trendingSearchesProvider).valueOrNull ?? const <String>[];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -536,7 +546,8 @@ class _Suggestions extends ConsumerWidget {
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(CnRadius.full),
-                        border: Border.all(color: CnColors.hairline, width: 1.5),
+                        border:
+                            Border.all(color: CnColors.hairline, width: 1.5),
                       ),
                       child: Text(t,
                           style: CnText.bodyLg
@@ -588,9 +599,9 @@ class _RecentChip extends StatelessWidget {
                   const SizedBox(width: 8),
                   Flexible(
                     child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: CnText.bodyLg
                           .copyWith(color: CnColors.primaryContainer),
                     ),
@@ -837,49 +848,46 @@ class _SortMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PopupMenuButton<ListingSort>(
-      tooltip: 'Change sort filter',
-      initialValue: value,
-      onSelected: onChanged,
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(CnRadius.base),
-        side: const BorderSide(color: CnColors.hairline),
-      ),
-      itemBuilder: (_) => [
-        for (final s in ListingSort.values)
-          PopupMenuItem(
-            value: s,
-            height: 48,
-            child: Text(
-              s.label,
-              style: CnText.labelLg.copyWith(
-                color: CnColors.primaryContainer,
-                fontWeight: s == value ? FontWeight.w800 : FontWeight.w500,
-              ),
-            ),
+    Future<void> open() async {
+      final picked = await showCnChoiceSheet<ListingSort>(
+        context,
+        title: 'Sort by',
+        options: [for (final s in ListingSort.values) (s, s.label)],
+        selected: value,
+      );
+      if (picked != null) onChanged(picked);
+    }
+
+    return Semantics(
+      button: true,
+      label: 'Change sort order, now ${value.label}',
+      excludeSemantics: true,
+      onTap: open,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: open,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(CnRadius.md),
+            border: Border.all(color: CnColors.hairline),
           ),
-      ],
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 48),
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(CnRadius.md),
-          border: Border.all(color: CnColors.hairline),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Sort by: ${value.label}',
-              style: CnText.labelLg.copyWith(
-                  color: CnColors.primaryContainer, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(width: 4),
-            const Icon(Symbols.keyboard_arrow_down,
-                size: 20, color: CnColors.primaryContainer),
-          ],
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Sort by: ${value.label}',
+                style: CnText.labelLg.copyWith(
+                    color: CnColors.primaryContainer,
+                    fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(width: 4),
+              const Icon(Symbols.keyboard_arrow_down,
+                  size: 20, color: CnColors.primaryContainer),
+            ],
+          ),
         ),
       ),
     );
