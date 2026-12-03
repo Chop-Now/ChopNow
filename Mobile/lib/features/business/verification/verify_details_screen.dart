@@ -16,9 +16,7 @@ import '../../../core/utils/vendor_verification.dart';
 import '../../../ui/cn_tokens.dart';
 import '../../../ui/widgets/cn_banner.dart';
 import '../../../ui/widgets/cn_button.dart';
-import '../../../ui/widgets/cn_phone_input.dart';
 import '../../../ui/widgets/cn_text_field.dart';
-import '../../profile/account_kit.dart';
 import 'verification_kit.dart';
 import 'verification_state.dart';
 
@@ -27,7 +25,8 @@ class VerifyDetailsScreen extends ConsumerStatefulWidget {
   const VerifyDetailsScreen({super.key});
 
   @override
-  ConsumerState<VerifyDetailsScreen> createState() => _VerifyDetailsScreenState();
+  ConsumerState<VerifyDetailsScreen> createState() =>
+      _VerifyDetailsScreenState();
 }
 
 class _VerifyDetailsScreenState extends ConsumerState<VerifyDetailsScreen> {
@@ -66,10 +65,11 @@ class _VerifyDetailsScreenState extends ConsumerState<VerifyDetailsScreen> {
     final c = normalizeRwandaMobile(stored);
     if (c == null) return stored;
     final n = c.substring(3);
-    return '${n.substring(0, 3)} ${n.substring(3, 6)} ${n.substring(6)}';
+    return '0${n.substring(0, 3)} ${n.substring(3, 6)} ${n.substring(6)}';
   }
 
-  ({String? type, String? name, String? phone, String? location}) _errors(VerificationDraft d) =>
+  ({String? type, String? name, String? phone, String? location}) _errors(
+          VerificationDraft d) =>
       detailsProblems(
         type: d.type,
         name: _name.text,
@@ -88,12 +88,19 @@ class _VerifyDetailsScreenState extends ConsumerState<VerifyDetailsScreen> {
       final issue = shopLocationProblem(here.coords);
       if (issue != null) throw issue;
       if (!mounted) return;
-      final address = here.address.isEmpty ? _address.text.trim() : here.address;
+      final address =
+          here.address.isEmpty ? _address.text.trim() : here.address;
       _address.text = address;
-      ref.read(verificationDraftProvider.notifier).setPlace(address: address, coords: here.coords);
+      ref
+          .read(verificationDraftProvider.notifier)
+          .setPlace(address: address, coords: here.coords);
       HapticFeedback.selectionClick();
     } catch (e) {
-      if (mounted) setState(() => _problem = e is String ? e : "We couldn't find your location. Type the address instead.");
+      if (mounted) {
+        setState(() => _problem = e is String
+            ? e
+            : "We couldn't find your location. Type the address instead.");
+      }
     } finally {
       if (mounted) setState(() => _locating = false);
     }
@@ -110,7 +117,12 @@ class _VerifyDetailsScreenState extends ConsumerState<VerifyDetailsScreen> {
     });
     final d = ref.read(verificationDraftProvider);
     final e = _errors(d);
-    if (e.type != null || e.name != null || e.phone != null || e.location != null) return;
+    if (e.type != null ||
+        e.name != null ||
+        e.phone != null ||
+        e.location != null) {
+      return;
+    }
 
     setState(() => _busy = true);
     try {
@@ -129,9 +141,14 @@ class _VerifyDetailsScreenState extends ConsumerState<VerifyDetailsScreen> {
       }
       if (mounted) context.push('/business/verify/documents');
     } on DioException catch (err) {
-      if (mounted) setState(() => _problem = ApiException.fromDioError(err).message);
+      if (mounted) {
+        setState(() => _problem = ApiException.fromDioError(err).message);
+      }
     } catch (_) {
-      if (mounted) setState(() => _problem = "We couldn't save your details. Please try again.");
+      if (mounted) {
+        setState(() =>
+            _problem = "We couldn't save your details. Please try again.");
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -140,10 +157,11 @@ class _VerifyDetailsScreenState extends ConsumerState<VerifyDetailsScreen> {
   @override
   Widget build(BuildContext context) {
     final shop = ref.watch(myShopProvider);
-    ref.listen<VerificationDraft>(verificationDraftProvider, (_, next) => _fill(next));
+    ref.listen<VerificationDraft>(
+        verificationDraftProvider, (_, next) => _fill(next));
 
     return Scaffold(
-      backgroundColor: CnColors.surface,
+      backgroundColor: Colors.white,
       body: Column(
         children: [
           const VerifyPanel(
@@ -155,12 +173,15 @@ class _VerifyDetailsScreenState extends ConsumerState<VerifyDetailsScreen> {
           Expanded(
             child: shop.when(
               loading: () => const Center(
-                  child: CircularProgressIndicator(color: CnColors.primaryContainer)),
-              error: (_, __) => _Retry(onRetry: () => ref.invalidate(myBusinessesProvider)),
+                  child: CircularProgressIndicator(
+                      color: CnColors.primaryContainer)),
+              error: (_, __) =>
+                  _Retry(onRetry: () => ref.invalidate(myBusinessesProvider)),
               data: (b) {
                 if (b == null) return const _NoShop();
                 final stage = stageOf(b);
-                if (stage != VerificationStage.details && stage != VerificationStage.needsAction) {
+                if (stage != VerificationStage.details &&
+                    stage != VerificationStage.needsAction) {
                   WidgetsBinding.instance.addPostFrameCallback((_) {
                     if (!mounted) return;
                     context.go(stage == VerificationStage.approved
@@ -185,24 +206,16 @@ class _VerifyDetailsScreenState extends ConsumerState<VerifyDetailsScreen> {
 
   Widget _form(Business shop) {
     final d = ref.watch(verificationDraftProvider);
-    final e = _submitted ? _errors(d) : (type: null, name: null, phone: null, location: null);
+    final e = _submitted
+        ? _errors(d)
+        : (type: null, name: null, phone: null, location: null);
     final options = shopTypeOptions(shop.type);
 
     return ListView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: const EdgeInsets.fromLTRB(CnSpace.margin - 4, CnSpace.md + 4, CnSpace.margin - 4, CnSpace.xl),
+      padding: const EdgeInsets.fromLTRB(
+          CnSpace.margin - 4, CnSpace.md + 4, CnSpace.margin - 4, CnSpace.xl),
       children: [
-        Text('Provide your Kigali business information to begin listing surplus food.',
-            style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
-        const SizedBox(height: CnSpace.lg),
-        Row(
-          children: [
-            Expanded(child: Text('Business type', style: CnText.labelLg.copyWith(color: CnColors.onSurface))),
-            Text('Select one',
-                style: CnText.labelSm.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w500)),
-          ],
-        ),
-        const SizedBox(height: 8),
         for (var i = 0; i < options.length; i += 2)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
@@ -216,7 +229,9 @@ class _VerifyDetailsScreenState extends ConsumerState<VerifyDetailsScreen> {
                       selected: d.type == options[i].key,
                       onTap: () {
                         HapticFeedback.selectionClick();
-                        ref.read(verificationDraftProvider.notifier).setType(options[i].key);
+                        ref
+                            .read(verificationDraftProvider.notifier)
+                            .setType(options[i].key);
                       },
                     ),
                   ),
@@ -228,7 +243,9 @@ class _VerifyDetailsScreenState extends ConsumerState<VerifyDetailsScreen> {
                             selected: d.type == options[i + 1].key,
                             onTap: () {
                               HapticFeedback.selectionClick();
-                              ref.read(verificationDraftProvider.notifier).setType(options[i + 1].key);
+                              ref
+                                  .read(verificationDraftProvider.notifier)
+                                  .setType(options[i + 1].key);
                             },
                           )
                         : const SizedBox.shrink(),
@@ -245,102 +262,74 @@ class _VerifyDetailsScreenState extends ConsumerState<VerifyDetailsScreen> {
           hint: 'e.g. Simba Supermarket Kimironko',
           style: CnFieldStyle.card,
           height: 56,
-          leadingIcon: Symbols.storefront,
           textInputAction: TextInputAction.next,
           capitalization: TextCapitalization.words,
           errorText: e.name,
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: CnSpace.md),
-        Text('Business phone number', style: CnText.labelLg.copyWith(color: CnColors.onSurface)),
-        const SizedBox(height: 6),
-        CnPhoneInput(
+        CnTextField(
+          label: 'Business phone number',
           controller: _phone,
-          hint: '788 000 000',
-          errorText: e.phone,
+          hint: '0788 000 000',
+          style: CnFieldStyle.card,
+          height: 56,
+          keyboardType: TextInputType.phone,
+          inputFormatters: [
+            FilteringTextInputFormatter.allow(RegExp(r'[0-9+ ]'))
+          ],
+          maxLength: 16,
           textInputAction: TextInputAction.next,
+          errorText: e.phone,
           onChanged: (_) => setState(() {}),
         ),
-        const SizedBox(height: 6),
-        Row(
-          children: [
-            const Icon(Symbols.verified_user, size: 14, color: CnColors.onSurfaceVariant),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text('Used for order and payout notifications',
-                  style: CnText.labelSm.copyWith(
-                      color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w500)),
-            ),
-          ],
-        ),
         const SizedBox(height: CnSpace.lg),
-        Text('Business location in Kigali',
-            style: CnText.labelLg.copyWith(color: CnColors.onSurface)),
-        const SizedBox(height: 8),
-        AccountCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        Semantics(
+          header: true,
+          child: Text('BUSINESS LOCATION IN KIGALI',
+              style: CnText.antonCustom(
+                  size: 22, line: 26, color: CnColors.primary)),
+        ),
+        const SizedBox(height: 12),
+        CnButton.outlined(
+          label: 'Use my current location',
+          loading: _locating,
+          onPressed: _locating ? null : _useMyLocation,
+        ),
+        const SizedBox(height: CnSpace.md),
+        CnTextField(
+          label: 'Address',
+          controller: _address,
+          hint: 'KG 9 Ave, House 14, Nyarutarama',
+          style: CnFieldStyle.card,
+          height: 56,
+          focusNode: _addressFocus,
+          textInputAction: TextInputAction.done,
+          errorText: e.location,
+          onChanged: (v) {
+            ref.read(verificationDraftProvider.notifier).setAddress(v);
+            setState(() {});
+          },
+        ),
+        const SizedBox(height: 12),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(
+            color: CnColors.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(CnRadius.md),
+          ),
+          child: Row(
             children: [
-              Row(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: const BoxDecoration(
-                        color: CnColors.primaryFixed, shape: BoxShape.circle),
-                    child: const Icon(Symbols.store, size: 22, color: CnColors.primaryContainer),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          d.coords != null ? 'Location set on the map' : 'Where customers collect',
-                          style: CnText.titleSm.copyWith(color: CnColors.primary),
-                        ),
-                        Text(
-                          d.coords != null
-                              ? 'Customers and couriers will find you here'
-                              : 'Set it with GPS or type the address',
-                          style: CnText.labelMd.copyWith(
-                              color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (d.coords != null)
-                    const Icon(Symbols.check_circle, size: 22, color: CnColors.primaryContainer, fill: 1),
-                ],
-              ),
-              const SizedBox(height: 12),
-              CnTextField(
-                label: 'Address',
-                controller: _address,
-                hint: 'KG 9 Ave, House 14, Nyarutarama',
-                style: CnFieldStyle.pill,
-                height: 52,
-                horizontalPadding: 16,
-                leadingIcon: Symbols.place,
-                focusNode: _addressFocus,
-                textInputAction: TextInputAction.done,
-                errorText: e.location,
-                onChanged: (v) {
-                  ref.read(verificationDraftProvider.notifier).setAddress(v);
-                  setState(() {});
-                },
-              ),
-              const SizedBox(height: 12),
-              CnButton.outlined(
-                label: 'Use my current location',
-                leading: Symbols.my_location,
-                loading: _locating,
-                onPressed: _locating ? null : _useMyLocation,
-              ),
-              Center(
-                child: CnButton.text(
-                  label: 'Or enter address manually',
-                  onPressed: () => _addressFocus.requestFocus(),
+              Icon(d.coords != null ? Symbols.check : Symbols.info,
+                  size: 20, color: CnColors.primary),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  d.coords != null
+                      ? 'Location set on the map.'
+                      : 'Use your location or type the address.',
+                  style: CnText.bodyMd.copyWith(color: CnColors.onSurface),
                 ),
               ),
             ],
@@ -358,19 +347,14 @@ class _VerifyDetailsScreenState extends ConsumerState<VerifyDetailsScreen> {
           onPressed: _busy ? null : () => _continue(shop),
           textStyle: CnText.labelLg,
         ),
-        const SizedBox(height: 8),
-        Center(
-          child: Text('Next you will upload a business certificate',
-              style: CnText.labelMd.copyWith(
-                  color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
-        ),
       ],
     );
   }
 }
 
 class _TypeCard extends StatelessWidget {
-  const _TypeCard({required this.option, required this.selected, required this.onTap});
+  const _TypeCard(
+      {required this.option, required this.selected, required this.onTap});
 
   final ShopTypeOption option;
   final bool selected;
@@ -392,9 +376,16 @@ class _TypeCard extends StatelessWidget {
           curve: Curves.easeOut,
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: selected ? CnColors.primary : CnColors.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(CnRadius.base),
-            boxShadow: selected ? CnShadow.md : CnShadow.sm,
+            color: selected
+                ? CnColors.surfaceContainerLow
+                : CnColors.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(CnRadius.lg),
+            border: Border.all(
+              color: selected
+                  ? CnColors.primaryContainer
+                  : CnColors.outlineVariant,
+              width: selected ? 2 : 1,
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -408,22 +399,28 @@ class _TypeCard extends StatelessWidget {
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
-                      color: selected ? CnColors.primaryContainer : CnColors.surfaceContainer,
-                      shape: BoxShape.circle,
+                      color: selected
+                          ? CnColors.primaryContainer
+                          : CnColors.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(CnRadius.md - 2),
                     ),
                     child: Icon(shopTypeIcon(option.key),
                         size: 22,
-                        color: selected ? CnColors.secondaryFixed : CnColors.primary),
+                        color: selected
+                            ? CnColors.secondaryContainer
+                            : CnColors.primary),
                   ),
                   AnimatedScale(
                     duration: const Duration(milliseconds: 220),
                     scale: selected ? 1 : 0,
                     child: Container(
-                      width: 20,
-                      height: 20,
+                      width: 24,
+                      height: 24,
                       decoration: const BoxDecoration(
-                          color: CnColors.secondary, shape: BoxShape.circle),
-                      child: const Icon(Symbols.check, size: 14, color: CnColors.onPrimary),
+                          color: CnColors.secondaryContainer,
+                          shape: BoxShape.circle),
+                      child: const Icon(Symbols.check,
+                          size: 16, color: CnColors.primaryContainer),
                     ),
                   ),
                 ],
@@ -433,14 +430,13 @@ class _TypeCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(option.label,
-                      style: CnText.titleSm.copyWith(
-                          color: selected ? CnColors.onPrimary : CnColors.onSurface)),
+                      style: CnText.titleSm.copyWith(color: CnColors.primary)),
+                  const SizedBox(height: 2),
                   Text(option.subtitle,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: CnText.labelSm.copyWith(
-                          color: selected ? CnColors.onPrimaryContainer : CnColors.onSurfaceVariant,
-                          fontWeight: FontWeight.w500)),
+                      style: CnText.bodyMd
+                          .copyWith(color: CnColors.onSurfaceVariant)),
                 ],
               ),
             ],
@@ -460,7 +456,8 @@ class _FieldError extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(left: 8, top: 6),
         child: Text(text,
-            style: CnText.labelSm.copyWith(color: CnColors.error, fontWeight: FontWeight.w500)),
+            style: CnText.labelSm
+                .copyWith(color: CnColors.error, fontWeight: FontWeight.w500)),
       );
 }
 
@@ -482,7 +479,9 @@ class _Retry extends StatelessWidget {
               textAlign: TextAlign.center,
               style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
           const SizedBox(height: 24),
-          Center(child: CnButton.filled(label: 'Try again', expand: false, onPressed: onRetry)),
+          Center(
+              child: CnButton.filled(
+                  label: 'Try again', expand: false, onPressed: onRetry)),
         ],
       );
 }
@@ -495,7 +494,8 @@ class _NoShop extends StatelessWidget {
         padding: const EdgeInsets.all(CnSpace.margin),
         children: [
           const SizedBox(height: 60),
-          const Icon(Symbols.storefront, size: 56, color: CnColors.primaryContainer),
+          const Icon(Symbols.storefront,
+              size: 56, color: CnColors.primaryContainer),
           const SizedBox(height: 16),
           Text('ADD YOUR SHOP FIRST',
               textAlign: TextAlign.center,

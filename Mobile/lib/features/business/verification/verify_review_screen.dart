@@ -11,7 +11,6 @@ import '../../../ui/cn_tokens.dart';
 import '../../../ui/widgets/cn_banner.dart';
 import '../../../ui/widgets/cn_button.dart';
 import '../../../ui/widgets/cn_password_widgets.dart' show CnCheckBox;
-import '../../profile/account_kit.dart';
 import 'verification_kit.dart';
 import 'verification_state.dart';
 
@@ -76,15 +75,11 @@ class _VerifyReviewScreenState extends ConsumerState<VerifyReviewScreen> {
               padding: const EdgeInsets.fromLTRB(
                   CnSpace.margin - 4, CnSpace.md + 4, CnSpace.margin - 4, CnSpace.xl),
               children: [
-                Text('Please check all details before submitting. We will notify you in the app once reviewed.',
-                    style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
-                const SizedBox(height: CnSpace.lg),
-                AccountCard(
+                _ReviewCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _SectionTitle(
-                        icon: Symbols.storefront,
                         title: 'Business Information',
                         editLabel: 'Edit Business Information',
                         onEdit: () => context.go('/business/verify'),
@@ -94,7 +89,6 @@ class _VerifyReviewScreenState extends ConsumerState<VerifyReviewScreen> {
                       _Row(
                         label: 'Business Type',
                         value: shopTypeLabelFor(d.type),
-                        icon: shopTypeIcon(d.type ?? ''),
                       ),
                       _Row(
                         label: 'Phone',
@@ -103,18 +97,16 @@ class _VerifyReviewScreenState extends ConsumerState<VerifyReviewScreen> {
                       _Row(
                         label: 'Location',
                         value: d.address.trim().isEmpty ? 'Set on the map' : d.address.trim(),
-                        icon: Symbols.location_on,
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(height: CnSpace.md),
-                AccountCard(
+                _ReviewCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _SectionTitle(
-                        icon: Symbols.description,
                         title: 'Uploaded Documents',
                         editLabel: 'Edit Uploaded Documents',
                         onEdit: () => context.push('/business/verify/documents'),
@@ -126,23 +118,15 @@ class _VerifyReviewScreenState extends ConsumerState<VerifyReviewScreen> {
                       else
                         Row(
                           children: [
-                            Container(
-                              width: 40,
-                              height: 40,
-                              decoration: const BoxDecoration(
-                                  color: CnColors.surfaceContainer, shape: BoxShape.circle),
-                              child: Icon(isPdf(d.document!.name) ? Symbols.policy : Symbols.image,
-                                  size: 20, color: CnColors.primary),
-                            ),
+                            Icon(isPdf(d.document!.name) ? Symbols.receipt_long : Symbols.image,
+                                size: 22, color: CnColors.primary),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Text(d.document!.name,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: CnText.bodySemibold.copyWith(color: CnColors.onSurface)),
+                                  style: CnText.bodySemibold.copyWith(color: CnColors.primary)),
                             ),
-                            const Icon(Symbols.check_circle,
-                                size: 22, color: CnColors.primaryContainer, fill: 1),
                           ],
                         ),
                     ],
@@ -186,11 +170,13 @@ class _VerifyReviewScreenState extends ConsumerState<VerifyReviewScreen> {
                   onPressed: (_confirmed && d.document != null && !_busy) ? _submit : null,
                   textStyle: CnText.labelLg,
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 8),
                 Center(
-                  child: CnButton.text(
+                  child: CnInlineLink(
                     label: 'Save and exit for now',
-                    onPressed: _busy
+                    style: CnText.bodySemibold
+                        .copyWith(decoration: TextDecoration.underline),
+                    onTap: _busy
                         ? null
                         : () async {
                             ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
@@ -211,15 +197,32 @@ class _VerifyReviewScreenState extends ConsumerState<VerifyReviewScreen> {
   }
 }
 
+/// The white hairline card of design I4.
+class _ReviewCard extends StatelessWidget {
+  const _ReviewCard({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: CnColors.surfaceContainerLowest,
+          borderRadius: BorderRadius.circular(CnRadius.lg),
+          border: Border.all(color: CnColors.outlineVariant),
+        ),
+        child: child,
+      );
+}
+
 class _SectionTitle extends StatelessWidget {
   const _SectionTitle({
-    required this.icon,
     required this.title,
     required this.editLabel,
     required this.onEdit,
   });
 
-  final IconData icon;
   final String title;
   final String editLabel;
   final VoidCallback onEdit;
@@ -227,9 +230,13 @@ class _SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
         children: [
-          Icon(icon, size: 20, color: CnColors.primaryContainer),
-          const SizedBox(width: 8),
-          Expanded(child: Text(title, style: CnText.titleSm.copyWith(color: CnColors.primary))),
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text(title.toUpperCase(),
+                  style: CnText.antonCustom(size: 22, line: 26, color: CnColors.primary)),
+            ),
+          ),
           Semantics(
             button: true,
             label: editLabel,
@@ -242,7 +249,9 @@ class _SectionTitle extends StatelessWidget {
                 constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
                 child: Center(
                   child: Text('Edit',
-                      style: CnText.labelMd.copyWith(color: CnColors.secondary)),
+                      style: CnText.bodySemibold.copyWith(
+                          color: CnColors.primary,
+                          decoration: TextDecoration.underline)),
                 ),
               ),
             ),
@@ -252,34 +261,28 @@ class _SectionTitle extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  const _Row({required this.label, required this.value, this.icon});
+  const _Row({required this.label, required this.value});
 
   final String label;
   final String value;
-  final IconData? icon;
 
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 10),
-        child: Column(
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label,
-                style: CnText.labelSm.copyWith(
-                    color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w500)),
-            const SizedBox(height: 2),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (icon != null) ...[
-                  Icon(icon, size: 18, color: CnColors.primary),
-                  const SizedBox(width: 6),
-                ],
-                Expanded(
-                  child: Text(value,
-                      style: CnText.bodySemibold.copyWith(color: CnColors.onSurface)),
-                ),
-              ],
+            Flexible(
+              flex: 4,
+              child: Text(label,
+                  style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              flex: 6,
+              child: Text(value,
+                  textAlign: TextAlign.end,
+                  style: CnText.bodyMd.copyWith(color: CnColors.primary)),
             ),
           ],
         ),

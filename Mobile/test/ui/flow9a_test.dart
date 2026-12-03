@@ -11,7 +11,6 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_symbols_icons/symbols.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/discovery_kit.dart';
@@ -136,9 +135,9 @@ void main() {
       expect(find.text('Bakery'), findsOneWidget);
       final fields = t.widgetList<TextField>(find.byType(TextField)).toList();
       expect(fields[0].controller!.text, 'Brioche Artisan Bakery Ltd');
-      expect(fields[1].controller!.text, '788 345 678');
+      expect(fields[1].controller!.text, '0788 345 678');
       expect(fields[2].controller!.text, 'KG 9 Ave, House 14, Nyarutarama');
-      expect(find.text('Location set on the map'), findsOneWidget);
+      expect(find.text('Location set on the map.'), findsOneWidget);
       await closeOrderSocket(t);
     });
 
@@ -182,7 +181,7 @@ void main() {
       await open(t, const VerifyDetailsScreen());
       await tapIt(t, find.text('Use my current location'));
       expect(t.widgetList<TextField>(find.byType(TextField)).toList()[2].controller!.text, 'KG 7 Ave, Kacyiru');
-      expect(find.text('Location set on the map'), findsOneWidget);
+      expect(find.text('Location set on the map.'), findsOneWidget);
       await closeOrderSocket(t);
     });
 
@@ -196,10 +195,10 @@ void main() {
 
     testWidgets('typing a new address drops the old pin', (t) async {
       await open(t, const VerifyDetailsScreen());
-      expect(find.text('Location set on the map'), findsOneWidget);
+      expect(find.text('Location set on the map.'), findsOneWidget);
       await t.enterText(find.byType(TextField).at(2), 'KN 5 Rd, Nyamirambo');
       await t.pump();
-      expect(find.text('Location set on the map'), findsNothing);
+      expect(find.text('Location set on the map.'), findsNothing);
       await closeOrderSocket(t);
     });
 
@@ -245,8 +244,8 @@ void main() {
       _nextDoc = const PickedDoc(path: '/tmp/license.pdf', name: 'trading_license_2024.pdf', bytes: 2516582);
       await tapIt(t, find.text('Select from Device'));
       expect(find.text('trading_license_2024.pdf'), findsOneWidget);
-      expect(find.text('2.4 MB • Uploaded'), findsOneWidget);
-      expect(find.text('Ready'), findsOneWidget);
+      expect(find.text('2.4 MB · Uploaded'), findsOneWidget);
+      expect(find.text('Replace certificate'), findsOneWidget);
 
       await tapIt(t, find.text('Continue to Step 3'));
       expect(_nav.last, '/business/verify/review');
@@ -270,13 +269,13 @@ void main() {
       await open(t, const VerifyDocumentsScreen());
       _nextDoc = null;
       await tapIt(t, find.text('Select from Device'));
-      expect(find.text('Uploaded Certificate'), findsNothing);
+      expect(find.text('Replace certificate'), findsNothing);
 
       _nextDoc = const PickedDoc(path: '/tmp/a.pdf', name: 'first.pdf', bytes: 1000);
       await tapIt(t, find.text('Select from Device'));
       expect(find.text('first.pdf'), findsOneWidget);
       _nextDoc = const PickedDoc(path: '/tmp/b.png', name: 'second.png', bytes: 2000);
-      await tapIt(t, find.byIcon(Symbols.sync));
+      await tapIt(t, find.text('Replace certificate'));
       expect(find.text('second.png'), findsOneWidget);
       expect(find.text('first.pdf'), findsNothing);
       await closeOrderSocket(t);

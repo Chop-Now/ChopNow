@@ -10,7 +10,6 @@ import '../../../core/utils/vendor_verification.dart';
 import '../../../ui/cn_tokens.dart';
 import '../../../ui/widgets/cn_banner.dart';
 import '../../../ui/widgets/cn_button.dart';
-import '../../profile/account_kit.dart';
 import 'verification_kit.dart';
 import 'verification_state.dart';
 import '../../../ui/widgets/cn_sheet.dart';
@@ -101,7 +100,7 @@ class _VerifyDocumentsScreenState extends ConsumerState<VerifyDocumentsScreen> {
     final doc = ref.watch(verificationDraftProvider.select((d) => d.document));
 
     return Scaffold(
-      backgroundColor: CnColors.surface,
+      backgroundColor: Colors.white,
       body: Column(
         children: [
           const VerifyPanel(
@@ -115,12 +114,9 @@ class _VerifyDocumentsScreenState extends ConsumerState<VerifyDocumentsScreen> {
               padding: const EdgeInsets.fromLTRB(
                   CnSpace.margin - 4, CnSpace.md + 4, CnSpace.margin - 4, CnSpace.xl),
               children: [
-                Text('Business license, Tax registration certificate or Trading license',
-                    style: CnText.titleSm.copyWith(color: CnColors.onSurface)),
-                const SizedBox(height: 4),
-                Text('Upload an official Rwandan document to verify your business.',
-                    style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
-                const SizedBox(height: CnSpace.lg),
+                Text('One of: business license, tax registration certificate or trading license.',
+                    style: CnText.bodyLg.copyWith(color: CnColors.onSurfaceVariant)),
+                const SizedBox(height: CnSpace.md),
                 Semantics(
                   button: true,
                   label: 'Choose a file',
@@ -129,46 +125,53 @@ class _VerifyDocumentsScreenState extends ConsumerState<VerifyDocumentsScreen> {
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: _choose,
-                    child: Container(
-                      padding: const EdgeInsets.all(CnSpace.lg),
-                      decoration: BoxDecoration(
-                        color: CnColors.surfaceContainerLow,
-                        borderRadius: BorderRadius.circular(CnRadius.lg),
-                        border: Border.all(
-                            color: CnColors.outlineVariant, width: 2, style: BorderStyle.solid),
+                    child: CustomPaint(
+                      foregroundPainter: const _DashedBorder(
+                        color: CnColors.outlineVariant,
+                        radius: CnRadius.lg,
                       ),
-                      child: Column(
-                        children: [
-                          Container(
-                            width: 64,
-                            height: 64,
-                            decoration: const BoxDecoration(
-                                color: CnColors.primaryFixed, shape: BoxShape.circle),
-                            child: const Icon(Symbols.cloud_upload,
-                                size: 32, color: CnColors.primaryContainer),
-                          ),
-                          const SizedBox(height: 12),
-                          Text('Browse files',
-                              style: CnText.titleSm.copyWith(color: CnColors.primary)),
-                          const SizedBox(height: 2),
-                          Text('Accepted formats: PDF, PNG, JPG up to 10MB',
-                              textAlign: TextAlign.center,
-                              style: CnText.labelMd.copyWith(
-                                  color: CnColors.onSurfaceVariant,
-                                  fontWeight: FontWeight.w400)),
-                          const SizedBox(height: 16),
-                          CnButton.filled(
-                            label: 'Select from Device',
-                            leading: Symbols.add_circle,
-                            height: 48,
-                            expand: false,
-                            loading: _picking,
-                            onPressed: _picking ? null : _choose,
-                          ),
-                        ],
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: CnSpace.lg, vertical: 40),
+                        decoration: BoxDecoration(
+                          color: CnColors.surfaceContainerLow.withValues(alpha: 0.6),
+                          borderRadius: BorderRadius.circular(CnRadius.lg),
+                        ),
+                        child: Column(
+                          children: [
+                            const Icon(Symbols.image,
+                                size: 40, color: CnColors.primary),
+                            const SizedBox(height: 12),
+                            Text('Choose a file',
+                                style: CnText.titleSm.copyWith(color: CnColors.primary)),
+                            const SizedBox(height: 4),
+                            Text('PDF, PNG, JPG up to 10 MB',
+                                textAlign: TextAlign.center,
+                                style: CnText.labelMd.copyWith(
+                                    color: CnColors.onSurfaceVariant,
+                                    fontWeight: FontWeight.w400)),
+                          ],
+                        ),
                       ),
                     ),
                   ),
+                ),
+                const SizedBox(height: CnSpace.md),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _CreamButton(
+                          label: 'Browse files',
+                          onTap: _picking ? null : _choose),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _CreamButton(
+                          label: 'Select from Device',
+                          onTap: _picking ? null : _choose),
+                    ),
+                  ],
                 ),
                 if (_problem != null) ...[
                   const SizedBox(height: CnSpace.md),
@@ -189,24 +192,26 @@ class _VerifyDocumentsScreenState extends ConsumerState<VerifyDocumentsScreen> {
                           ),
                         ),
                 ),
-                const SizedBox(height: CnSpace.lg),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Padding(
-                      padding: EdgeInsets.only(top: 2),
-                      child: Icon(Symbols.verified_user, size: 16, color: CnColors.onSurfaceVariant),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'We use your document only to verify your business. '
-                        'We will notify you in the app once reviewed.',
-                        style: CnText.labelMd.copyWith(
-                            color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
+                const SizedBox(height: CnSpace.md),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  decoration: BoxDecoration(
+                    color: CnColors.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(CnRadius.md),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Symbols.shield, size: 20, color: CnColors.primary),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'We use your document only to verify your business.',
+                          style: CnText.bodyMd.copyWith(color: CnColors.onSurface),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
                 const SizedBox(height: CnSpace.lg),
                 CnButton.cta(
@@ -233,46 +238,25 @@ class _Uploaded extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AccountCard(
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: CnColors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(CnRadius.lg),
+        border: Border.all(color: CnColors.outlineVariant),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Flexible(
-                child: Text('Uploaded Certificate',
-                    style: CnText.titleSm.copyWith(color: CnColors.primary)),
-              ),
-              const SizedBox(width: 8),
-              const Spacer(),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                decoration: BoxDecoration(
-                  color: CnColors.primaryFixed,
-                  borderRadius: BorderRadius.circular(CnRadius.full),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Symbols.check_circle, size: 14, color: CnColors.primaryContainer, fill: 1),
-                    const SizedBox(width: 4),
-                    Text('Ready',
-                        style: CnText.labelSm.copyWith(color: CnColors.onPrimaryFixedVariant)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
+                width: 48,
+                height: 48,
                 decoration: const BoxDecoration(
-                    color: CnColors.surfaceContainer, shape: BoxShape.circle),
-                child: Icon(isPdf(doc.name) ? Symbols.description : Symbols.image,
-                    size: 22, color: CnColors.primary),
+                    color: CnColors.secondaryContainer, shape: BoxShape.circle),
+                child: Icon(isPdf(doc.name) ? Symbols.receipt_long : Symbols.image,
+                    size: 24, color: CnColors.primaryContainer),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -282,24 +266,23 @@ class _Uploaded extends StatelessWidget {
                     Text(doc.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: CnText.bodySemibold.copyWith(color: CnColors.onSurface)),
-                    Row(
-                      children: [
-                        const Icon(Symbols.check_circle, size: 14, color: CnColors.secondary, fill: 1),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text('${fileSizeLabel(doc.bytes)} • Uploaded',
-                              style: CnText.labelSm.copyWith(
-                                  color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w500)),
-                        ),
-                      ],
-                    ),
+                        style: CnText.bodySemibold.copyWith(color: CnColors.primary)),
+                    Text('${fileSizeLabel(doc.bytes)} · Uploaded',
+                        style: CnText.labelMd.copyWith(
+                            color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
                   ],
                 ),
               ),
-              if (!isPdf(doc.name))
-                _IconTap(icon: Symbols.visibility, label: 'Preview certificate', onTap: onPreview),
-              _IconTap(icon: Symbols.sync, label: 'Replace certificate', onTap: onReplace),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              if (!isPdf(doc.name)) ...[
+                Expanded(child: _CreamButton(label: 'Preview certificate', onTap: onPreview)),
+                const SizedBox(width: 10),
+              ],
+              Expanded(child: _CreamButton(label: 'Replace certificate', onTap: onReplace)),
             ],
           ),
         ],
@@ -308,27 +291,52 @@ class _Uploaded extends StatelessWidget {
   }
 }
 
-class _IconTap extends StatelessWidget {
-  const _IconTap({required this.icon, required this.label, required this.onTap});
+/// A cream pill button with a hairline border (design I3).
+class _CreamButton extends StatelessWidget {
+  const _CreamButton({required this.label, required this.onTap});
 
-  final IconData icon;
   final String label;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-        button: true,
+  Widget build(BuildContext context) => CnButton.filled(
         label: label,
-        excludeSemantics: true,
-        onTap: onTap,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          child: SizedBox(
-            width: 44,
-            height: 44,
-            child: Icon(icon, size: 22, color: CnColors.primaryContainer),
-          ),
-        ),
+        height: 48,
+        background: CnColors.surfaceContainerLow,
+        foreground: CnColors.primary,
+        border: CnColors.outlineVariant,
+        shadow: const [],
+        textStyle: CnText.labelMd.copyWith(fontWeight: FontWeight.w700),
+        onPressed: onTap,
       );
+}
+
+/// The dashed outline of the upload tile.
+class _DashedBorder extends CustomPainter {
+  const _DashedBorder({required this.color, required this.radius});
+
+  final Color color;
+  final double radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+    final path = Path()
+      ..addRRect(RRect.fromRectAndRadius(
+          Offset.zero & size, Radius.circular(radius)));
+    for (final m in path.computeMetrics()) {
+      var d = 0.0;
+      while (d < m.length) {
+        canvas.drawPath(m.extractPath(d, d + 8), paint);
+        d += 14;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedBorder old) =>
+      old.color != color || old.radius != radius;
 }
