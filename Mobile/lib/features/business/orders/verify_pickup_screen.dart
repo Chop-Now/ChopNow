@@ -12,14 +12,16 @@ import '../../../ui/cn_tokens.dart';
 import '../../../ui/widgets/cn_banner.dart';
 import '../../../ui/widgets/cn_button.dart';
 import '../../../ui/widgets/cn_code_input.dart';
-import '../../profile/account_kit.dart';
+import '../../../ui/widgets/cn_logo.dart';
+import '../../../ui/widgets/cn_top_bar.dart';
 import 'pickup_scanner.dart';
 
 /// Picks a picture to read a QR from. Replaceable in tests.
 typedef GalleryPicker = Future<String?> Function();
 
 final galleryPickerProvider = Provider<GalleryPicker>((ref) {
-  return () async => (await ImagePicker().pickImage(source: ImageSource.gallery))?.path;
+  return () async =>
+      (await ImagePicker().pickImage(source: ImageSource.gallery))?.path;
 });
 
 /// Stitch flow 9C: Verify Pickup. Scan the customer's QR, or type the 6
@@ -59,7 +61,9 @@ class _VerifyPickupScreenState extends ConsumerState<VerifyPickupScreen> {
     if (_busy) return;
     final c = pickupCodeFromScan(raw);
     if (c == null) {
-      if (_problem == null) setState(() => _problem = "That QR isn't a ChopNow pickup code.");
+      if (_problem == null) {
+        setState(() => _problem = "That QR isn't a ChopNow pickup code.");
+      }
       return;
     }
     _code.text = c;
@@ -73,7 +77,8 @@ class _VerifyPickupScreenState extends ConsumerState<VerifyPickupScreen> {
       final text = await _scanner.fromImage(path);
       if (!mounted) return;
       if (text == null) {
-        setState(() => _problem = "We couldn't find a QR code in that picture.");
+        setState(
+            () => _problem = "We couldn't find a QR code in that picture.");
       } else {
         _scanned(text);
       }
@@ -103,7 +108,9 @@ class _VerifyPickupScreenState extends ConsumerState<VerifyPickupScreen> {
     final service = ref.read(vendorOrderServiceProvider);
     try {
       final id = widget.orderId;
-      var order = id != null ? await service.verifyPickup(id, code) : await service.verifyPickupCode(code);
+      var order = id != null
+          ? await service.verifyPickup(id, code)
+          : await service.verifyPickupCode(code);
       final orderId = '${order?['_id'] ?? order?['id'] ?? id ?? ''}';
       // The server's reply is not fully filled in: read the order for the
       // customer and items.
@@ -111,142 +118,201 @@ class _VerifyPickupScreenState extends ConsumerState<VerifyPickupScreen> {
       HapticFeedback.heavyImpact();
       ref.invalidate(vendorOrdersProvider);
       if (!mounted) return;
-      context.go('/business/orders/pickup-confirmed', extra: {'order': order ?? <String, dynamic>{}, 'code': code});
+      context.go('/business/orders/pickup-confirmed',
+          extra: {'order': order ?? <String, dynamic>{}, 'code': code});
     } on ApiException catch (e) {
       HapticFeedback.mediumImpact();
       if (mounted) setState(() => _problem = e.message);
     } catch (_) {
-      if (mounted) setState(() => _problem = "We couldn't check that code. Please try again.");
+      if (mounted) {
+        setState(
+            () => _problem = "We couldn't check that code. Please try again.");
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
+  void _back(BuildContext context) =>
+      context.canPop() ? context.pop() : context.go('/business/orders');
+
   @override
   Widget build(BuildContext context) {
     final ready = isCompletePickupCode(cleanPickupCode(_code.text));
+    final top = MediaQuery.of(context).padding.top;
     return Scaffold(
-      backgroundColor: CnColors.surface,
-      body: Column(
-        children: [
-          const AccountTopBar(title: 'Verify Pickup', fallback: '/business/orders'),
-          Expanded(
-            child: ListView(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.fromLTRB(CnSpace.margin, CnSpace.md, CnSpace.margin, CnSpace.xl),
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(CnRadius.lg),
-                  child: SizedBox(
-                    height: 300,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        _scanner.view(_scanned),
-                        const IgnorePointer(child: _Frame()),
-                        Positioned(
-                          top: 12,
-                          left: 12,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                                color: const Color(0x99000000), borderRadius: BorderRadius.circular(CnRadius.full)),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
+      backgroundColor: Colors.white,
+      body: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: CnTopBar.overlay,
+        child: SingleChildScrollView(
+          physics: const ClampingScrollPhysics(),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ColoredBox(
+                color: CnColors.forestDark,
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(CnSpace.margin,
+                      top + (top > 0 ? 8 : 16), CnSpace.margin, 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Semantics(
+                            button: true,
+                            label: 'Go back',
+                            excludeSemantics: true,
+                            onTap: () => _back(context),
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => _back(context),
+                              child: Container(
+                                width: 44,
+                                height: 44,
+                                decoration: const BoxDecoration(
+                                    color: Colors.white,
+                                    shape: BoxShape.circle),
+                                child: const Icon(Symbols.chevron_left,
+                                    size: 26, color: CnColors.primaryContainer),
+                              ),
+                            ),
+                          ),
+                          const Spacer(),
+                          const CnLogoLockup(
+                              fontSize: 22, textColor: Colors.white),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(CnRadius.xl),
+                        child: ColoredBox(
+                          color: CnColors.inverseSurface,
+                          child: SizedBox(
+                            height: 280,
+                            child: Stack(
+                              fit: StackFit.expand,
                               children: [
-                                Container(
-                                    width: 8,
-                                    height: 8,
-                                    decoration: const BoxDecoration(color: CnColors.sunnyYellow, shape: BoxShape.circle)),
-                                const SizedBox(width: 6),
-                                Text('CAMERA ACTIVE', style: CnText.labelSm.copyWith(color: Colors.white)),
+                                _scanner.view(_scanned),
+                                const IgnorePointer(child: _Frame()),
+                                Positioned(
+                                  top: 12,
+                                  left: 12,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 12, vertical: 6),
+                                    decoration: BoxDecoration(
+                                        color: CnColors.sunnyYellow,
+                                        borderRadius: BorderRadius.circular(
+                                            CnRadius.full)),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Container(
+                                            width: 8,
+                                            height: 8,
+                                            decoration: const BoxDecoration(
+                                                color:
+                                                    CnColors.primaryContainer,
+                                                shape: BoxShape.circle)),
+                                        const SizedBox(width: 6),
+                                        Text('CAMERA ACTIVE',
+                                            style: CnText.labelMd.copyWith(
+                                                color:
+                                                    CnColors.primaryContainer,
+                                                fontWeight: FontWeight.w700)),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                Positioned(
+                                  top: 4,
+                                  right: 4,
+                                  child: _RoundIcon(
+                                      icon: _torch
+                                          ? Symbols.flash_off
+                                          : Symbols.local_fire_department,
+                                      label: 'Toggle flashlight',
+                                      onTap: _flash),
+                                ),
                               ],
                             ),
                           ),
                         ),
-                        Positioned(
-                          top: 4,
-                          right: 4,
-                          child: Row(
-                            children: [
-                              _RoundIcon(
-                                  icon: _torch ? Symbols.flash_off : Symbols.flash_on,
-                                  label: 'Toggle flashlight',
-                                  onTap: _flash),
-                              _RoundIcon(icon: Symbols.photo_library, label: 'Upload from gallery', onTap: _gallery),
-                            ],
-                          ),
-                        ),
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          bottom: 14,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(Symbols.qr_code_scanner, size: 18, color: Colors.white),
-                              const SizedBox(width: 8),
-                              Flexible(
-                                child: Text('Align customer QR code inside frame',
-                                    textAlign: TextAlign.center,
-                                    style: CnText.labelMd.copyWith(color: Colors.white)),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(height: 18),
+                      Text('Align customer QR code inside frame',
+                          textAlign: TextAlign.center,
+                          style: CnText.bodySemibold
+                              .copyWith(color: CnColors.inverseOnSurface)),
+                      const SizedBox(height: 14),
+                      CnButton.outlined(
+                        label: 'Upload from gallery',
+                        leading: Symbols.image,
+                        color: CnColors.inverseOnSurface,
+                        borderColor: CnColors.forestLight,
+                        onPressed: _busy ? null : _gallery,
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: CnSpace.lg),
-                Row(
-                  children: [
-                    const Expanded(child: Divider()),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      child: Text('Or enter code manually',
-                          style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant)),
-                    ),
-                    const Expanded(child: Divider()),
-                  ],
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                    CnSpace.margin, CnSpace.lg, CnSpace.margin, CnSpace.lg),
+                child: SafeArea(
+                  top: false,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: Text('OR ENTER CODE MANUALLY',
+                            style: CnText.antonCustom(
+                                size: 28, line: 32, color: CnColors.primary)),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                          '6-Character Pickup Code. The customer shows it under their QR.',
+                          style: CnText.bodyMd
+                              .copyWith(color: CnColors.onSurfaceVariant)),
+                      const SizedBox(height: 16),
+                      CnCodeInput(
+                        controller: _code,
+                        alphanumeric: true,
+                        autofocus: false,
+                        hasError: _problem != null,
+                        enabled: !_busy,
+                        semanticLabel: '6 character pickup code',
+                        onChanged: (_) => setState(() => _problem = null),
+                      ),
+                      if (_problem != null) ...[
+                        const SizedBox(height: 14),
+                        CnBanner.error(_problem!),
+                      ],
+                      const SizedBox(height: 24),
+                      CnButton.cta(
+                        label: 'Confirm pickup',
+                        trailing: Symbols.arrow_forward,
+                        loading: _busy,
+                        onPressed: (_busy || !ready) ? null : _confirm,
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: CnSpace.md),
-                Text('6-Character Pickup Code', style: CnText.labelLg.copyWith(color: CnColors.onSurface)),
-                const SizedBox(height: 8),
-                CnCodeInput(
-                  controller: _code,
-                  alphanumeric: true,
-                  autofocus: false,
-                  hasError: _problem != null,
-                  enabled: !_busy,
-                  semanticLabel: '6 character pickup code',
-                  onChanged: (_) => setState(() => _problem = null),
-                ),
-                const SizedBox(height: 8),
-                Text('The customer shows this under their QR code.',
-                    style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
-                if (_problem != null) ...[
-                  const SizedBox(height: CnSpace.md),
-                  CnBanner.error(_problem!),
-                ],
-                const SizedBox(height: CnSpace.lg),
-                CnButton.cta(
-                  label: 'Confirm pickup',
-                  leading: Symbols.verified,
-                  loading: _busy,
-                  onPressed: (_busy || !ready) ? null : _confirm,
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 }
 
 class _RoundIcon extends StatelessWidget {
-  const _RoundIcon({required this.icon, required this.label, required this.onTap});
+  const _RoundIcon(
+      {required this.icon, required this.label, required this.onTap});
 
   final IconData icon;
   final String label;
@@ -268,7 +334,10 @@ class _RoundIcon extends StatelessWidget {
               child: Container(
                 width: 38,
                 height: 38,
-                decoration: const BoxDecoration(color: Color(0x99000000), shape: BoxShape.circle),
+                decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border:
+                        Border.all(color: CnColors.forestLight, width: 1.5)),
                 child: Icon(icon, size: 20, color: Colors.white),
               ),
             ),
@@ -284,8 +353,8 @@ class _Frame extends StatelessWidget {
   @override
   Widget build(BuildContext context) => const Center(
         child: SizedBox(
-          width: 190,
-          height: 190,
+          width: 200,
+          height: 200,
           child: CustomPaint(painter: _CornerPainter()),
         ),
       );
@@ -300,18 +369,28 @@ class _CornerPainter extends CustomPainter {
       ..color = CnColors.sunnyYellow
       ..style = PaintingStyle.stroke
       ..strokeWidth = 4
-      ..strokeCap = StrokeCap.round;
-    const l = 34.0;
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    const l = 44.0, r = 10.0;
     final w = size.width, h = size.height;
-    canvas
-      ..drawLine(const Offset(0, l), const Offset(0, 0), p)
-      ..drawLine(const Offset(0, 0), const Offset(l, 0), p)
-      ..drawLine(Offset(w - l, 0), Offset(w, 0), p)
-      ..drawLine(Offset(w, 0), Offset(w, l), p)
-      ..drawLine(Offset(0, h - l), Offset(0, h), p)
-      ..drawLine(Offset(0, h), Offset(l, h), p)
-      ..drawLine(Offset(w - l, h), Offset(w, h), p)
-      ..drawLine(Offset(w, h), Offset(w, h - l), p);
+    final path = Path()
+      ..moveTo(0, l)
+      ..lineTo(0, r)
+      ..quadraticBezierTo(0, 0, r, 0)
+      ..lineTo(l, 0)
+      ..moveTo(w - l, 0)
+      ..lineTo(w - r, 0)
+      ..quadraticBezierTo(w, 0, w, r)
+      ..lineTo(w, l)
+      ..moveTo(0, h - l)
+      ..lineTo(0, h - r)
+      ..quadraticBezierTo(0, h, r, h)
+      ..lineTo(l, h)
+      ..moveTo(w - l, h)
+      ..lineTo(w - r, h)
+      ..quadraticBezierTo(w, h, w, h - r)
+      ..lineTo(w, h - l);
+    canvas.drawPath(path, p);
   }
 
   @override

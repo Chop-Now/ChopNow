@@ -512,7 +512,7 @@ void main() {
 
     testWidgets('Confirm is off until all 6 characters are in', (t) async {
       await open(t, const VerifyPickupScreen());
-      expect(find.text('VERIFY PICKUP'), findsOneWidget);
+      expect(find.text('OR ENTER CODE MANUALLY'), findsOneWidget);
       expect(find.text('CAMERA ACTIVE'), findsOneWidget);
       await typeCode(t, 'A1B2');
       await t.tap(find.text('Confirm pickup'));
