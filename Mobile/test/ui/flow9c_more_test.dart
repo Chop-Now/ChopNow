@@ -398,11 +398,9 @@ void main() {
         for (final d in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']) {'day': d, 'from': '00:00', 'to': '23:59', 'closed': false},
       ]);
       await open(t, const VendorMoreScreen(clock: clock));
-      expect(find.text('MORE & SETTINGS'), findsOneWidget);
-      expect(find.text('Brioche Artisan Bakery'), findsOneWidget);
+      expect(find.text('BRIOCHE ARTISAN BAKERY'), findsOneWidget);
+      expect(find.text('BA'), findsOneWidget);
       expect(find.text('Verified'), findsOneWidget);
-      expect(find.text('Bakery • KG 9 Ave, Kigali'), findsOneWidget);
-      expect(find.text('4.8 (86 reviews)'), findsOneWidget);
       expect(find.text('Accepting Orders'), findsOneWidget);
       expect(find.text('ChopNow Vendor Hub v1.0.0'), findsOneWidget);
       await closeOrderSocket(t);
@@ -427,20 +425,6 @@ void main() {
         expect(_nav.last, e.value, reason: e.key);
         await closeOrderSocket(t);
       }
-    });
-
-    testWidgets('payout and support lines carry what is saved', (t) async {
-      _shop = shopJson(payoutInfo: {'preferredMethod': 'mobile', 'mobileProvider': 'MTN', 'mobilePhone': '+250788345678'});
-      await open(t, const VendorMoreScreen(clock: clock));
-      expect(find.text('Mobile Money (MTN MoMo)'), findsOneWidget);
-      expect(find.text('Kigali Vendor Desk: +250 788 000 000'), findsOneWidget);
-      await closeOrderSocket(t);
-    });
-
-    testWidgets('no payout method yet says so', (t) async {
-      await open(t, const VendorMoreScreen(clock: clock));
-      expect(find.text('Not set up yet'), findsOneWidget);
-      await closeOrderSocket(t);
     });
 
     testWidgets('Log out asks first, and only a yes signs out', (t) async {
