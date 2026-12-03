@@ -13,7 +13,8 @@ import '../../../ui/widgets/cn_sheet.dart';
 
 /// Pieces shared by the new-listing steps and the edit screen (Stitch flow 9B).
 
-/// A small bold label above a form control, with an optional red star.
+/// A small bold label above a form control (designs I9-I12). [required] is
+/// kept for the call sites that mark it, but the design draws no star.
 class FormLabel extends StatelessWidget {
   const FormLabel(this.text, {super.key, this.required = false, this.trailing});
 
@@ -23,17 +24,20 @@ class FormLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 6),
+        padding: const EdgeInsets.only(bottom: 8),
         child: Row(
           children: [
             Expanded(
-              child: Text.rich(TextSpan(children: [
-                TextSpan(text: text),
-                if (required) const TextSpan(text: ' *', style: TextStyle(color: CnColors.orange)),
-              ]), style: CnText.labelLg.copyWith(color: CnColors.onSurface)),
+              child: Text(text,
+                  style: CnText.bodySemibold.copyWith(color: CnColors.primary)),
             ),
             if (trailing != null)
-              Text(trailing!, style: CnText.labelSm.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w500)),
+              Text(trailing!,
+                  style: CnText.monoCustom(
+                      size: 11,
+                      line: 16,
+                      tracking: 0.1,
+                      color: CnColors.onSurfaceVariant)),
           ],
         ),
       );
@@ -52,7 +56,9 @@ class FieldError extends StatelessWidget {
           children: [
             const Icon(Symbols.error, size: 16, color: CnColors.error),
             const SizedBox(width: 6),
-            Expanded(child: Text(text, style: CnText.labelMd.copyWith(color: CnColors.error))),
+            Expanded(
+                child: Text(text,
+                    style: CnText.labelMd.copyWith(color: CnColors.error))),
           ],
         ),
       );
@@ -88,19 +94,23 @@ class PickerBox extends StatelessWidget {
           behavior: HitTestBehavior.opaque,
           onTap: onTap,
           child: Container(
-            constraints: const BoxConstraints(minHeight: 56),
+            constraints: const BoxConstraints(minHeight: 52),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             decoration: BoxDecoration(
               color: CnColors.surfaceContainerLowest,
-              borderRadius: BorderRadius.circular(CnRadius.base),
-              boxShadow: CnShadow.sm,
-              border: error ? Border.all(color: CnColors.orange, width: 2) : null,
+              borderRadius: BorderRadius.circular(CnRadius.md),
+              border: Border.all(
+                  color: error ? CnColors.error : CnColors.outlineVariant,
+                  width: error ? 1.5 : 1),
             ),
             child: Row(
               children: [
                 Expanded(
                   child: Text(value ?? hint,
-                      style: CnText.bodyMd.copyWith(color: value == null ? CnColors.outline : CnColors.onSurface)),
+                      style: CnText.bodyLg.copyWith(
+                          color: value == null
+                              ? CnColors.outline
+                              : CnColors.onSurface)),
                 ),
                 Icon(icon, size: 22, color: CnColors.onSurfaceVariant),
               ],
@@ -165,7 +175,11 @@ class ProductPhotoCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: CnColors.surfaceContainerLow,
                   borderRadius: BorderRadius.circular(CnRadius.lg),
-                  border: Border.all(color: error != null ? CnColors.orange : CnColors.outlineVariant, width: 2),
+                  border: Border.all(
+                      color: error != null
+                          ? CnColors.error
+                          : CnColors.outlineVariant,
+                      width: error != null ? 1.5 : 1),
                 ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -173,25 +187,32 @@ class ProductPhotoCard extends StatelessWidget {
                     Container(
                       width: 56,
                       height: 56,
-                      decoration: const BoxDecoration(color: CnColors.primaryFixed, shape: BoxShape.circle),
-                      child: const Icon(Symbols.photo_camera, size: 28, color: CnColors.primaryContainer),
+                      decoration: const BoxDecoration(
+                          color: CnColors.secondaryContainer,
+                          shape: BoxShape.circle),
+                      child: const Icon(Symbols.photo_camera,
+                          size: 28, color: CnColors.primaryContainer),
                     ),
                     const SizedBox(height: 10),
-                    Text('Take product photo', style: CnText.titleSm.copyWith(color: CnColors.primary)),
+                    Text('Take product photo',
+                        style:
+                            CnText.titleSm.copyWith(color: CnColors.primary)),
                     const SizedBox(height: 2),
                     Text('Photos are taken live with your camera',
                         textAlign: TextAlign.center,
-                        style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
+                        style: CnText.labelMd.copyWith(
+                            color: CnColors.onSurfaceVariant,
+                            fontWeight: FontWeight.w400)),
                   ],
                 ),
               ),
             ),
           )
-        else
+        else ...[
           ClipRRect(
             borderRadius: BorderRadius.circular(CnRadius.lg),
             child: SizedBox(
-              height: 190,
+              height: 180,
               width: double.infinity,
               child: Stack(
                 fit: StackFit.expand,
@@ -201,57 +222,40 @@ class ProductPhotoCard extends StatelessWidget {
                         fit: BoxFit.cover,
                         errorBuilder: (_, __, ___) => const ColoredBox(
                             color: CnColors.surfaceContainer,
-                            child: Center(child: Icon(Symbols.image, size: 40, color: CnColors.outlineVariant))))
+                            child: Center(
+                                child: Icon(Symbols.image,
+                                    size: 40, color: CnColors.outlineVariant))))
                   else
                     CnImage(url),
                   Positioned(
-                    right: 8,
-                    top: 8,
-                    child: Row(
+                    left: 10,
+                    right: 10,
+                    bottom: 10,
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
                       children: [
-                        _RoundAction(icon: Symbols.edit, label: 'Replace photo', onTap: onTake),
-                        if (onRemove != null) ...[
-                          const SizedBox(width: 8),
-                          _RoundAction(icon: Symbols.delete, label: 'Delete photo', onTap: onRemove!),
-                        ],
+                        _PhotoPill(label: 'Replace photo', onTap: onTake),
+                        if (onRemove != null)
+                          _PhotoPill(label: 'Delete photo', onTap: onRemove!),
                       ],
                     ),
                   ),
-                  if (photo != null)
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        color: const Color(0x99000000),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(photo!.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: CnText.labelMd.copyWith(color: Colors.white)),
-                            ),
-                            Text(photo!.sizeLabel, style: CnText.labelSm.copyWith(color: Colors.white)),
-                          ],
-                        ),
-                      ),
-                    ),
                 ],
               ),
             ),
           ),
+        ],
         if (error != null) FieldError(error!),
       ],
     );
   }
 }
 
-class _RoundAction extends StatelessWidget {
-  const _RoundAction({required this.icon, required this.label, required this.onTap});
+/// A white pill on the photo: "Replace photo", "Delete photo".
+class _PhotoPill extends StatelessWidget {
+  const _PhotoPill({required this.label, required this.onTap});
 
-  final IconData icon;
   final String label;
   final VoidCallback onTap;
 
@@ -262,20 +266,36 @@ class _RoundAction extends StatelessWidget {
         excludeSemantics: true,
         onTap: onTap,
         child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onTap: onTap,
-          child: Container(
-            width: 44,
-            height: 44,
-            decoration: const BoxDecoration(color: Color(0xE6FFFFFF), shape: BoxShape.circle),
-            child: Icon(icon, size: 20, color: CnColors.primary),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Center(
+              widthFactor: 1,
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(CnRadius.full),
+                ),
+                child: Text(label,
+                    style: CnText.labelMd.copyWith(color: CnColors.primary)),
+              ),
+            ),
           ),
         ),
       );
 }
 
-/// The "Discount 60%  You save customers 2,700 RWF per loaf" pill.
+/// "You save customers 2,700 RWF per loaf" with the Pepper "-60% OFF" chip
+/// (design I9).
 class DiscountPill extends StatelessWidget {
-  const DiscountPill({super.key, required this.original, required this.offer, required this.unit});
+  const DiscountPill(
+      {super.key,
+      required this.original,
+      required this.offer,
+      required this.unit});
 
   final num original;
   final num offer;
@@ -286,34 +306,43 @@ class DiscountPill extends StatelessWidget {
     final off = discountPercent(original, offer);
     final save = savingPerUnit(original, offer);
     if (off == null || save == null) return const SizedBox.shrink();
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: CnColors.primaryFixed.withValues(alpha: 0.7),
-        borderRadius: BorderRadius.circular(CnRadius.base),
-      ),
-      child: Row(
-        children: [
-          const Icon(Symbols.local_offer, size: 20, color: CnColors.primaryContainer),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Discount $off%', style: CnText.titleSm.copyWith(color: CnColors.primary)),
-                Text('You save customers ${groupedNumber(save)} RWF per ${unitSingular(unit)}',
-                    style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
-              ],
+    return Semantics(
+      label:
+          'Discount $off%. You save customers ${groupedNumber(save)} RWF per ${unitSingular(unit)}',
+      child: ExcludeSemantics(
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                'You save customers ${groupedNumber(save)} RWF per ${unitSingular(unit)}',
+                style: CnText.labelMd.copyWith(
+                    color: CnColors.onSurfaceVariant,
+                    fontWeight: FontWeight.w400),
+              ),
             ),
-          ),
-        ],
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: CnColors.tertiaryContainer,
+                borderRadius: BorderRadius.circular(CnRadius.sm),
+              ),
+              child: Text('-$off% OFF',
+                  style: CnText.monoCustom(
+                      size: 11,
+                      line: 14,
+                      weight: FontWeight.w700,
+                      tracking: 0.1,
+                      color: Colors.white)),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
-/// A round minus / count / round plus stepper.
+/// A bordered minus / count / plus stepper (designs I9, I12).
 class QuantityStepper extends StatelessWidget {
   const QuantityStepper({
     super.key,
@@ -333,38 +362,52 @@ class QuantityStepper extends StatelessWidget {
   final String increaseLabel;
 
   @override
-  Widget build(BuildContext context) => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _StepButton(
-            icon: Symbols.remove,
-            label: decreaseLabel,
-            enabled: value > min,
-            onTap: () {
-              HapticFeedback.selectionClick();
-              onChanged(value - 1);
-            },
-          ),
-          SizedBox(
-            width: 56,
-            child: Text('$value',
-                textAlign: TextAlign.center, style: CnText.headlineMd.copyWith(color: CnColors.primary)),
-          ),
-          _StepButton(
-            icon: Symbols.add,
-            label: increaseLabel,
-            enabled: value < max,
-            onTap: () {
-              HapticFeedback.selectionClick();
-              onChanged(value + 1);
-            },
-          ),
-        ],
+  Widget build(BuildContext context) => Container(
+        height: 56,
+        decoration: BoxDecoration(
+          color: CnColors.surfaceContainerLowest,
+          borderRadius: BorderRadius.circular(CnRadius.md),
+          border: Border.all(color: CnColors.outlineVariant),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _StepButton(
+              icon: Symbols.remove,
+              label: decreaseLabel,
+              enabled: value > min,
+              onTap: () {
+                HapticFeedback.selectionClick();
+                onChanged(value - 1);
+              },
+            ),
+            ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 36),
+              child: Text('$value',
+                  textAlign: TextAlign.center,
+                  style: CnText.antonCustom(
+                      size: 24, line: 28, color: CnColors.primary)),
+            ),
+            _StepButton(
+              icon: Symbols.add,
+              label: increaseLabel,
+              enabled: value < max,
+              onTap: () {
+                HapticFeedback.selectionClick();
+                onChanged(value + 1);
+              },
+            ),
+          ],
+        ),
       );
 }
 
 class _StepButton extends StatelessWidget {
-  const _StepButton({required this.icon, required this.label, required this.enabled, required this.onTap});
+  const _StepButton(
+      {required this.icon,
+      required this.label,
+      required this.enabled,
+      required this.onTap});
 
   final IconData icon;
   final String label;
@@ -382,19 +425,11 @@ class _StepButton extends StatelessWidget {
           onTap: enabled ? onTap : null,
           behavior: HitTestBehavior.opaque,
           child: SizedBox(
-            width: 48,
-            height: 48,
-            child: Center(
-              child: Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: enabled ? CnColors.primaryFixed : CnColors.surfaceContainer,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, size: 22, color: enabled ? CnColors.primaryContainer : CnColors.outlineVariant),
-              ),
-            ),
+            width: 44,
+            height: 56,
+            child: Icon(icon,
+                size: 22,
+                color: enabled ? CnColors.primary : CnColors.outlineVariant),
           ),
         ),
       );
@@ -402,7 +437,8 @@ class _StepButton extends StatelessWidget {
 
 /// A tappable on/off chip used for dietary tags.
 class ToggleChip extends StatelessWidget {
-  const ToggleChip({super.key, required this.label, required this.on, required this.onTap});
+  const ToggleChip(
+      {super.key, required this.label, required this.on, required this.onTap});
 
   final String label;
   final bool on;
@@ -427,20 +463,25 @@ class ToggleChip extends StatelessWidget {
               widthFactor: 1,
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 decoration: BoxDecoration(
                   color: on ? CnColors.forest : CnColors.surfaceContainerLowest,
                   borderRadius: BorderRadius.circular(CnRadius.full),
-                  border: Border.all(color: on ? CnColors.forest : CnColors.outlineVariant),
+                  border: Border.all(
+                      color: on ? CnColors.forest : CnColors.outlineVariant),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (on) ...[
-                      const Icon(Symbols.check, size: 16, color: CnColors.onPrimary),
-                      const SizedBox(width: 4),
-                    ],
-                    Text(label, style: CnText.labelMd.copyWith(color: on ? CnColors.onPrimary : CnColors.primary)),
+                    Flexible(
+                      child: Text(label,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: CnText.labelMd.copyWith(
+                              color:
+                                  on ? CnColors.onPrimary : CnColors.primary)),
+                    ),
                   ],
                 ),
               ),
@@ -451,7 +492,8 @@ class ToggleChip extends StatelessWidget {
 }
 
 /// Opens the clock and returns the pick as a Kigali-style time of day.
-Future<TimeOfDayLite?> pickTime(BuildContext context, TimeOfDayLite initial) async {
+Future<TimeOfDayLite?> pickTime(
+    BuildContext context, TimeOfDayLite initial) async {
   final t = await showTimePicker(
     context: context,
     initialTime: TimeOfDay(hour: initial.hour, minute: initial.minute),
@@ -460,16 +502,18 @@ Future<TimeOfDayLite?> pickTime(BuildContext context, TimeOfDayLite initial) asy
 }
 
 /// Opens the calendar for the pickup day (today up to 30 days ahead).
-Future<DateTime?> pickDay(BuildContext context, DateTime now, DateTime? current) {
+Future<DateTime?> pickDay(
+    BuildContext context, DateTime now, DateTime? current) {
   return showDatePicker(
     context: context,
     initialDate: current ?? now,
-    firstDate: DateTime(now.year, now.month, now.day).subtract(const Duration(days: 0)),
+    firstDate: DateTime(now.year, now.month, now.day)
+        .subtract(const Duration(days: 0)),
     lastDate: now.add(const Duration(days: 30)),
   );
 }
 
 /// A calendar pick is a local date; this turns it into a moment on the same
 /// calendar day in Kigali (noon, so the day cannot slip across midnight).
-DateTime kigaliNoon(DateTime pickedLocalDate) =>
-    DateTime.utc(pickedLocalDate.year, pickedLocalDate.month, pickedLocalDate.day, 10);
+DateTime kigaliNoon(DateTime pickedLocalDate) => DateTime.utc(
+    pickedLocalDate.year, pickedLocalDate.month, pickedLocalDate.day, 10);

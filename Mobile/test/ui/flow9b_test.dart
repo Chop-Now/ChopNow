@@ -408,8 +408,8 @@ void main() {
       _nextPhoto = const TakenPhoto(path: '/tmp/none.jpg', name: 'sourdough_batch_04.jpg', bytes: 1887436);
       await open(t, const NewListingStep1Screen());
       await tapIt(t, find.text('Take product photo'));
-      expect(find.text('sourdough_batch_04.jpg'), findsOneWidget);
-      expect(find.text('1.8 MB'), findsOneWidget);
+      expect(find.text('Replace photo'), findsOneWidget);
+      expect(find.text('Delete photo'), findsOneWidget);
       await tapIt(t, find.bySemanticsLabel('Delete photo'));
       expect(find.text('Take product photo'), findsOneWidget);
       await closeOrderSocket(t);
@@ -430,7 +430,7 @@ void main() {
       await t.enterText(fields.at(2), '4500');
       await t.enterText(fields.at(3), '1800');
       await settle(t);
-      expect(find.text('Discount 60%'), findsOneWidget);
+      expect(find.text('-60% OFF'), findsOneWidget);
       expect(find.text('You save customers 2,700 RWF per item'), findsOneWidget);
       await closeOrderSocket(t);
     });
@@ -523,29 +523,31 @@ void main() {
 
     testWidgets('opens with a sensible pickup window and a live preview', (t) async {
       await start(t);
-      expect(find.text('Step 2 of 2'), findsOneWidget);
+      expect(find.text('STEP 2 OF 2'), findsOneWidget);
       expect(find.text('5:00 PM'), findsWidgets);
       expect(find.text('7:00 PM'), findsWidgets);
       expect(find.textContaining('2-hour evening pickup window'), findsOneWidget);
       expect(find.text('Sourdough Loaf'), findsOneWidget);
-      expect(find.text('Discount 60%'), findsOneWidget);
-      expect(find.text('Brioche Artisan Bakery • KG 9 Ave'), findsOneWidget);
+      expect(find.text('-60%'), findsOneWidget);
+      expect(find.text('BAKERY & BREADS · KG 9 AVE'), findsOneWidget);
       await closeOrderSocket(t);
     });
 
     testWidgets('allergens can be added by hand or one tap, once each, and removed', (t) async {
       final c = await start(t);
-      await tapIt(t, find.text('+ Dairy'));
+      await tapIt(t, find.text('Dairy'));
       expect(c.read(listingDraftProvider).allergens, ['Dairy']);
-      expect(find.text('+ Dairy'), findsNothing);
+      await tapIt(t, find.text('+ Custom'));
       await t.enterText(find.byType(TextField), 'sesame');
       await tapIt(t, find.bySemanticsLabel('Add custom allergen'));
       expect(c.read(listingDraftProvider).allergens, ['Dairy', 'sesame']);
       await t.enterText(find.byType(TextField), 'SESAME');
       await tapIt(t, find.bySemanticsLabel('Add custom allergen'));
       expect(c.read(listingDraftProvider).allergens.length, 2);
-      await tapIt(t, find.bySemanticsLabel('Remove Dairy'));
+      await tapIt(t, find.text('Dairy'));
       expect(c.read(listingDraftProvider).allergens, ['sesame']);
+      await tapIt(t, find.text('sesame'));
+      expect(c.read(listingDraftProvider).allergens, isEmpty);
       await closeOrderSocket(t);
     });
 
@@ -562,7 +564,7 @@ void main() {
     testWidgets('Publish makes the listing, uploads the photo, then goes live', (t) async {
       serverAcceptsListing();
       final c = await start(t);
-      await tapIt(t, find.text('Dairy').evaluate().isEmpty ? find.text('+ Dairy') : find.text('Dairy'));
+      await tapIt(t, find.text('Dairy'));
       await tapIt(t, find.text('Vegetarian'));
       await tapIt(t, find.text('Publish listing'));
 
