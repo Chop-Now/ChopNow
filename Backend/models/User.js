@@ -185,6 +185,22 @@ const userSchema = new Schema(
       select: false,
     },
 
+    // Refresh tokens currently valid for this account, one record per signed-in device
+    // (utils/refreshSessions.js). Each is single-use: presenting one that was already replaced
+    // means a copy leaked, and every session is revoked.
+    refreshSessions: {
+      type: [
+        {
+          _id: false,
+          jti: { type: String, required: true },
+          exp: { type: Date },
+          replacedAt: { type: Date },
+        },
+      ],
+      default: [],
+      select: false,
+    },
+
     // H3 fix: bumped on password change and "logout all devices" so previously
     // issued access/refresh tokens (embedding the tokenVersion they were signed
     // with) stop working immediately, instead of remaining valid for up to their
@@ -342,6 +358,7 @@ userSchema.set('toJSON', {
     delete ret.otpCode;
     delete ret.otpExpires;
     delete ret.tokenVersion;
+    delete ret.refreshSessions;
     delete ret.__v;
     return ret;
   },

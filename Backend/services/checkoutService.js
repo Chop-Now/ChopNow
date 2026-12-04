@@ -103,10 +103,10 @@ const normalizeLines = (items) => {
  * not cancelled (unpaid ones count: their stock is held for them).
  * Returns Map<listingId, quantity>.
  */
-const quantitiesAlreadyBought = async (customerId, listings) => {
+const quantitiesAlreadyBought = async (customerId, listings, session) => {
   const limitedIds = listings.filter((l) => l.limitPerCustomer).map((l) => l._id);
   if (!customerId || limitedIds.length === 0) return new Map();
-  const rows = await Order.aggregate([
+  const aggregate = Order.aggregate([
     {
       $match: {
         customer: new mongoose.Types.ObjectId(String(customerId)),
@@ -118,6 +118,8 @@ const quantitiesAlreadyBought = async (customerId, listings) => {
     { $match: { 'items.listing': { $in: limitedIds } } },
     { $group: { _id: '$items.listing', quantity: { $sum: '$items.quantity' } } },
   ]);
+  if (session) aggregate.session(session);
+  const rows = await aggregate;
   return new Map(rows.map((r) => [String(r._id), r.quantity]));
 };
 
@@ -146,7 +148,7 @@ const buildQuote = async (
   const lines = normalizeLines(items);
   const listings = await Listing.find({ _id: { $in: lines.map((l) => l.listingId) } }).populate(
     'business',
-    'name status address location'
+    'name status address location acceptingOrders'
   );
   const listingById = new Map(listings.map((l) => [String(l._id), l]));
   const alreadyBought = await quantitiesAlreadyBought(customerId, listings);
@@ -162,6 +164,13 @@ const buildQuote = async (
     const title = listing.title;
     if (!listing.isAvailable() || listing.business.status !== 'active') {
       problems.push({ listing: listingId, message: `"${title}" is no longer available` });
+      continue;
+    }
+    if (listing.business.acceptingOrders === false) {
+      problems.push({
+        listing: listingId,
+        message: `${listing.business.name || 'This shop'} is not taking new orders right now`,
+      });
       continue;
     }
     if (listing.inventory.quantity < quantity) {
@@ -398,6 +407,38 @@ const placeCheckout = async ({
   try {
     await session.withTransaction(async () => {
       orders = [];
+
+      // The per-person limit was checked when the quote was built, outside this transaction, so
+      // two checkouts fired at the same instant could both pass it. Writing to the customer's own
+      // record first makes any second checkout by the same person wait (a write conflict, which
+      // the transaction retries), and the limit is then counted again on the latest data.
+      await User.updateOne(
+        { _id: customerId },
+        { $inc: { 'stats.ordersCount': quote.vendors.length } },
+        { session }
+      );
+      const boughtItems = quote.vendors.flatMap((v) => v.items);
+      const limited = await Listing.find({
+        _id: { $in: boughtItems.map((i) => i.listing) },
+        limitPerCustomer: { $gt: 0 },
+      })
+        .select('limitPerCustomer title')
+        .session(session);
+      if (limited.length) {
+        const already = await quantitiesAlreadyBought(customerId, limited, session);
+        for (const listing of limited) {
+          const item = boughtItems.find((i) => String(i.listing) === String(listing._id));
+          const have = already.get(String(listing._id)) || 0;
+          if (item && have + item.quantity > listing.limitPerCustomer) {
+            throw new CheckoutError(
+              have > 0
+                ? `You can buy at most ${listing.limitPerCustomer} of "${listing.title}" and you already have ${have}`
+                : `You can buy at most ${listing.limitPerCustomer} of "${listing.title}" per person`
+            );
+          }
+        }
+      }
+
       for (const vendor of quote.vendors) {
         for (const item of vendor.items) {
           const updated = await Listing.findOneAndUpdate(
@@ -463,12 +504,6 @@ const placeCheckout = async ({
           { session }
         );
       }
-
-      await User.findByIdAndUpdate(
-        customerId,
-        { $inc: { 'stats.ordersCount': orders.length } },
-        { session }
-      );
     });
   } finally {
     session.endSession();

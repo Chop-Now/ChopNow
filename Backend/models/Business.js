@@ -55,6 +55,14 @@ const businessSchema = new Schema(
       trim: true,
     },
 
+    // The shop's own "pause orders" switch: while false, customers can still look at the shop but
+    // cannot place a new order (checkout refuses it). Separate from opening hours, which are
+    // only shown to customers.
+    acceptingOrders: {
+      type: Boolean,
+      default: true,
+    },
+
     // Opening hours shown to customers: one entry per weekday, plus dated exceptions
     businessHours: [
       {

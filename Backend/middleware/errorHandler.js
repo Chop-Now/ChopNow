@@ -4,7 +4,10 @@
 const logger = require('../utils/logger');
 const { redact } = require('../utils/redactPaths');
 
-const errorHandler = (err, req, res, _next) => {
+const errorHandler = (err, req, res, next) => {
+  // The response is already on its way: nothing more can be sent, hand over to Express.
+  if (res.headersSent) return next(err);
+
   // Prefer structured logging; fall back to console if logger unavailable
   try {
     logger.error(
@@ -28,7 +31,7 @@ const errorHandler = (err, req, res, _next) => {
 
   // Mongoose validation error
   if (err.name === 'ValidationError') {
-    const errors = Object.values(err.errors).map((e) => e.message);
+    const errors = Object.values(err.errors || {}).map((e) => e.message);
     return res.status(400).json({
       message: 'Validation Error',
       errors: errors,
@@ -37,9 +40,9 @@ const errorHandler = (err, req, res, _next) => {
 
   // Mongoose duplicate key error
   if (err.code === 11000) {
-    const field = Object.keys(err.keyPattern)[0];
+    const field = Object.keys(err.keyPattern || err.keyValue || {})[0];
     return res.status(400).json({
-      message: `${field} already exists`,
+      message: field ? `${field} already exists` : 'That already exists',
     });
   }
 

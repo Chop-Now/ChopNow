@@ -3,9 +3,16 @@ const PlatformSettings = require('../models/PlatformSettings');
 const AuditLog = require('../models/AuditLog');
 const { decryptField } = require('../utils/fieldEncryption');
 const bcrypt = require('bcrypt');
-const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const logger = require('../utils/logger');
+const { signAccessToken, signRefreshToken, verifyRefreshToken } = require('../utils/tokens');
+const {
+  recordSession,
+  claimSession,
+  revokeAllSessions,
+  dropSession,
+} = require('../utils/refreshSessions');
+const { generateCode, hashCode, codeMatches } = require('../utils/codes');
 const { friendlyDbError } = require('../utils/dbErrors');
 const { findDeletionBlocker, retireAccountData } = require('../services/accountService');
 const { uploadToCloudinary } = require('../utils/cloudinaryUpload');
@@ -40,17 +47,14 @@ const SELF_REGISTERABLE_ROLES = ['consumer', 'business_owner'];
 // tokenVersion at verification time (see middleware/auth.js) - bumping the
 // stored value (on password change or "logout all devices") immediately
 // invalidates every token issued before the bump, regardless of expiresIn.
-const generateToken = (id, tokenVersion = 0) => {
-  return jwt.sign({ id, tokenVersion }, process.env.JWT_SECRET, {
-    expiresIn: '1h',
-  });
-};
+const generateToken = (id, tokenVersion = 0) => signAccessToken(id, tokenVersion);
 
-// Generate JWT Refresh Token (longer-lived)
-const generateRefreshToken = (id, tokenVersion = 0) => {
-  return jwt.sign({ id, tokenVersion, type: 'refresh' }, process.env.JWT_SECRET, {
-    expiresIn: '7d',
-  });
+// Generate a JWT Refresh Token (longer-lived, single-use) and record it for this account,
+// so presenting it a second time later is detected (utils/refreshSessions.js).
+const issueRefreshToken = async (id, tokenVersion = 0) => {
+  const { token, jti, expiresAt } = signRefreshToken(id, tokenVersion);
+  await recordSession(id, jti, expiresAt);
+  return token;
 };
 
 const MAX_CODE_ATTEMPTS = 5;
@@ -158,7 +162,7 @@ const registerUser = async (req, res) => {
         verificationToken
       ).catch((err) => logger.error({ err }, 'Failed to send verification email'));
 
-      const refreshTokenValue = generateRefreshToken(user._id, user.tokenVersion);
+      const refreshTokenValue = await issueRefreshToken(user._id, user.tokenVersion);
       const csrfToken = setAuthCookies(res, refreshTokenValue);
 
       res.status(201).json({
@@ -254,7 +258,7 @@ const loginUser = async (req, res) => {
 
     logger.info({ userId: user._id }, 'User logged in successfully');
 
-    const refreshTokenValue = generateRefreshToken(user._id, user.tokenVersion);
+    const refreshTokenValue = await issueRefreshToken(user._id, user.tokenVersion);
     const csrfToken = setAuthCookies(res, refreshTokenValue);
 
     res.json({
@@ -308,8 +312,25 @@ const updateUserProfile = async (req, res) => {
       if (req.body.lastName !== undefined) user.lastName = req.body.lastName;
       if (req.body.phone) user.phone = req.body.phone;
 
-      if (req.body.preferences) {
-        user.preferences = { ...user.preferences, ...req.body.preferences };
+      // Only the preferences the app knows about, each of the right type (anything else in the
+      // request is ignored rather than stored).
+      const prefs = req.body.preferences;
+      if (prefs && typeof prefs === 'object' && !Array.isArray(prefs)) {
+        if (typeof prefs.language === 'string' && prefs.language.length <= 10) {
+          user.set('preferences.language', prefs.language);
+        }
+        const radius = Number(prefs.searchRadius);
+        if (prefs.searchRadius !== undefined && Number.isFinite(radius) && radius > 0) {
+          user.set('preferences.searchRadius', Math.min(radius, 200));
+        }
+        const notifications = prefs.notifications;
+        if (notifications && typeof notifications === 'object') {
+          for (const key of ['email', 'push', 'newDealsNearby']) {
+            if (typeof notifications[key] === 'boolean') {
+              user.set(`preferences.notifications.${key}`, notifications[key]);
+            }
+          }
+        }
       }
 
       const updatedUser = await user.save();
@@ -623,7 +644,7 @@ const resendVerificationEmail = async (req, res) => {
 const forgotPassword = async (req, res) => {
   try {
     const { email } = req.body;
-    if (!email) {
+    if (!email || typeof email !== 'string') {
       return res.status(400).json({ message: 'Email is required' });
     }
 
@@ -642,8 +663,8 @@ const forgotPassword = async (req, res) => {
     }
 
     // Generate 6-digit numeric OTP code
-    const resetOtp = crypto.randomInt(100000, 999999).toString();
-    user.resetPasswordToken = resetOtp;
+    const resetOtp = generateCode();
+    user.resetPasswordToken = hashCode(resetOtp); // only the hash is stored; the code goes by email
     user.codeFailedAttempts = 0;
     user.resetPasswordExpires = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes
     await user.save();
@@ -684,10 +705,15 @@ const verifyResetOTP = async (req, res) => {
       return res.status(400).json({ message: 'Email and OTP are required' });
     }
 
+    const otpHash = typeof email === 'string' ? hashCode(otp) : null;
+    if (!otpHash) {
+      return res.status(400).json({ message: 'Invalid or expired verification code' });
+    }
+
     const normalizedEmail = email.toLowerCase().trim();
     const user = await User.findOne({
       email: normalizedEmail,
-      resetPasswordToken: otp,
+      resetPasswordToken: otpHash,
       resetPasswordExpires: { $gt: Date.now() },
     });
 
@@ -733,7 +759,7 @@ const resetPassword = async (req, res) => {
     // Always scoped to one account, so a guessed code can't be sprayed across every pending reset
     const query = {
       email: email.toLowerCase().trim(),
-      resetPasswordToken: token,
+      resetPasswordToken: hashCode(token),
       resetPasswordExpires: { $gt: Date.now() },
     };
 
@@ -756,6 +782,7 @@ const resetPassword = async (req, res) => {
     user.resetPasswordToken = undefined;
     user.resetPasswordExpires = undefined;
     user.codeFailedAttempts = 0;
+    user.refreshSessions = []; // every old session is dead with the token-version bump below
     // H3 fix: see changePassword - a "forgot password" reset must also
     // invalidate tokens issued before it (this is the account-recovery path,
     // where an attacker having a live session is precisely the threat model).
@@ -803,8 +830,8 @@ const sendOTP = async (req, res) => {
     }
 
     // Generate 6-digit OTP
-    const otpCode = crypto.randomInt(100000, 999999).toString();
-    user.otpCode = otpCode;
+    const otpCode = generateCode();
+    user.otpCode = hashCode(otpCode); // only the hash is stored; the code goes by email
     user.otpExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
     user.codeFailedAttempts = 0;
     await user.save();
@@ -842,7 +869,7 @@ const verifyOTP = async (req, res) => {
 
     const user = await User.findOne({
       email,
-      otpCode: otp,
+      otpCode: hashCode(otp),
       otpExpires: { $gt: Date.now() },
     }).select('+otpCode +otpExpires +tokenVersion');
 
@@ -863,7 +890,7 @@ const verifyOTP = async (req, res) => {
     user.emailVerified = true;
     await user.save();
 
-    const refreshTokenValue = generateRefreshToken(user._id, user.tokenVersion);
+    const refreshTokenValue = await issueRefreshToken(user._id, user.tokenVersion);
     const csrfToken = setAuthCookies(res, refreshTokenValue);
 
     res.json({
@@ -975,7 +1002,7 @@ const googleLogin = async (req, res) => {
       }
     }
 
-    const refreshTokenValue = generateRefreshToken(user._id, user.tokenVersion);
+    const refreshTokenValue = await issueRefreshToken(user._id, user.tokenVersion);
     const csrfToken = setAuthCookies(res, refreshTokenValue);
 
     res.json({
@@ -1075,7 +1102,7 @@ const appleLogin = async (req, res) => {
       }
     }
 
-    const refreshTokenValue = generateRefreshToken(user._id, user.tokenVersion);
+    const refreshTokenValue = await issueRefreshToken(user._id, user.tokenVersion);
     const csrfToken = setAuthCookies(res, refreshTokenValue);
 
     res.json({
@@ -1382,8 +1409,8 @@ const requestPasswordChangeOTP = async (req, res) => {
     }
 
     // Generate 6-digit OTP
-    const otpCode = crypto.randomInt(100000, 999999).toString();
-    user.otpCode = otpCode;
+    const otpCode = generateCode();
+    user.otpCode = hashCode(otpCode); // only the hash is stored; the code goes by email
     user.otpExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
     user.codeFailedAttempts = 0;
     await user.save();
@@ -1427,7 +1454,7 @@ const changePassword = async (req, res) => {
     );
 
     // Verify OTP
-    if (!user.otpCode || user.otpCode !== otp) {
+    if (!user.otpCode || !codeMatches(user.otpCode, otp)) {
       if (user.otpCode) await recordFailedCodeAttempt(user.email);
       return res.status(400).json({ message: 'Invalid OTP' });
     }
@@ -1447,6 +1474,7 @@ const changePassword = async (req, res) => {
     // issued before this point - otherwise a token stolen before the change
     // (the actual reason someone changes their password) keeps working.
     user.tokenVersion = (user.tokenVersion || 0) + 1;
+    user.refreshSessions = [];
     await user.save();
 
     // Send confirmation email
@@ -1489,8 +1517,8 @@ const requestSensitiveChangeOTP = async (req, res) => {
     const user = await User.findById(req.user._id).select('+otpCode +otpExpires');
 
     // Generate 6-digit OTP
-    const otpCode = crypto.randomInt(100000, 999999).toString();
-    user.otpCode = otpCode;
+    const otpCode = generateCode();
+    user.otpCode = hashCode(otpCode); // only the hash is stored; the code goes by email
     user.otpExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
     user.codeFailedAttempts = 0;
     await user.save();
@@ -1531,7 +1559,7 @@ const verifySensitiveChangeOTP = async (req, res) => {
     const user = await User.findById(req.user._id).select('+otpCode +otpExpires');
 
     // Verify OTP
-    if (!user.otpCode || user.otpCode !== otp) {
+    if (!user.otpCode || !codeMatches(user.otpCode, otp)) {
       if (user.otpCode) await recordFailedCodeAttempt(user.email);
       return res.status(400).json({ message: 'Invalid OTP' });
     }
@@ -1607,7 +1635,19 @@ const getLoginActivity = async (req, res) => {
  */
 const logoutSession = async (req, res) => {
   try {
-    // Session management not yet implemented - acknowledge the request
+    // Forget this device's refresh token (the one in the cookie, or sent in the body), so it can
+    // no longer be used even if a copy was kept. Other devices stay signed in.
+    try {
+      const presented = req.cookies?.[REFRESH_TOKEN_COOKIE] || req.body?.refreshToken;
+      if (typeof presented === 'string' && presented) {
+        const decoded = verifyRefreshToken(presented);
+        if (decoded.type === 'refresh' && String(decoded.id) === String(req.user._id)) {
+          await dropSession(req.user._id, decoded.jti);
+        }
+      }
+    } catch {
+      // an unreadable or expired token has nothing left to forget
+    }
     clearAuthCookies(res);
     res.json({ message: 'Session logged out successfully' });
   } catch (error) {
@@ -1628,7 +1668,7 @@ const logoutAllDevices = async (req, res) => {
     // H3 fix: bump tokenVersion so every access/refresh token issued before now
     // - on this device and any other - is rejected by protect/optionalAuth and
     // refreshAccessToken from this point on.
-    await User.updateOne({ _id: req.user._id }, { $inc: { tokenVersion: 1 } });
+    await revokeAllSessions(req.user._id);
     clearAuthCookies(res);
     res.json({ message: 'Logged out from all devices successfully' });
   } catch (error) {
@@ -1788,7 +1828,7 @@ const refreshAccessToken = async (req, res) => {
       return res.status(403).json({ message: 'Invalid or missing CSRF token' });
     }
 
-    const decoded = jwt.verify(refreshToken, process.env.JWT_SECRET);
+    const decoded = verifyRefreshToken(refreshToken);
     if (decoded.type !== 'refresh') {
       return res.status(401).json({ message: 'Invalid refresh token' });
     }
@@ -1812,7 +1852,25 @@ const refreshAccessToken = async (req, res) => {
         .json({ message: 'Refresh token has been revoked, please login again' });
     }
 
-    const newRefreshToken = generateRefreshToken(user._id, user.tokenVersion);
+    // Refresh tokens are single-use. A token from before this rule existed has no id and is
+    // accepted once (and replaced by a tracked one); a token that was already used is either a
+    // double-click (allowed within a few seconds) or a stolen copy (every session is revoked).
+    if (decoded.jti) {
+      const outcome = await claimSession(user._id, decoded.jti);
+      if (outcome === 'reuse') {
+        logger.warn({ userId: user._id }, 'Refresh token reuse detected - all sessions revoked');
+        await revokeAllSessions(user._id);
+        clearAuthCookies(res);
+        return res
+          .status(401)
+          .json({ message: 'Refresh token has been revoked, please login again' });
+      }
+      if (outcome === 'unknown') {
+        return res.status(401).json({ message: 'Invalid refresh token' });
+      }
+    }
+
+    const newRefreshToken = await issueRefreshToken(user._id, user.tokenVersion);
     const csrfToken = setAuthCookies(res, newRefreshToken);
 
     res.json({
@@ -1823,6 +1881,9 @@ const refreshAccessToken = async (req, res) => {
   } catch (error) {
     if (error.name === 'TokenExpiredError') {
       return res.status(401).json({ message: 'Refresh token expired, please login again' });
+    }
+    if (error.name === 'JsonWebTokenError' || error.name === 'NotBeforeError') {
+      return res.status(401).json({ message: 'Invalid refresh token' });
     }
     logger.error({ err: error }, 'Refresh token error');
     res.status(401).json({ message: 'Invalid refresh token' });

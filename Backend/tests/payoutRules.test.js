@@ -122,7 +122,11 @@ describe('One payout request per interval', () => {
     await setPayoutRules({ holdDays: 0, intervalDays: 7 });
     const { token, business } = await vendorWithCompletedOrder();
     const results = await Promise.all([requestPayout(token, 5000), requestPayout(token, 5000)]);
-    expect(results.map((r) => r.status).sort()).toEqual([201, 400]);
+    // One goes through; the other is turned away (409 by the one-at-a-time guard, or 400 by the
+    // balance / interval rules if it arrives later) - never both accepted.
+    const statuses = results.map((r) => r.status);
+    expect(statuses.filter((s) => s === 201)).toHaveLength(1);
+    expect(statuses.filter((s) => s === 400 || s === 409)).toHaveLength(1);
     expect((await Business.findById(business._id)).stats.balance).toBe(4000);
   });
 

@@ -4,21 +4,30 @@ const path = require('path');
 // Configure multer for memory storage
 const storage = multer.memoryStorage();
 
-const fileFilter = (req, file, cb) => {
-  const allowedExtensions = /jpeg|jpg|png|gif|webp|pdf|doc|docx|txt/i;
-  const allowedMimeTypes =
-    /image\/|application\/pdf|application\/msword|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document|text\/plain/i;
+// Both the extension and the declared type must be on the list, and each is matched in full
+// (an unanchored pattern would let ".jpgx", or any "image/..." such as SVG, through).
+const ALLOWED_EXTENSIONS = /^\.(jpe?g|png|gif|webp|pdf|docx?|txt)$/;
+const ALLOWED_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/gif',
+  'image/webp',
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'text/plain',
+]);
 
-  const extname = allowedExtensions.test(path.extname(file.originalname).toLowerCase());
-  const mimetype = allowedMimeTypes.test(file.mimetype);
+const fileFilter = (req, file, cb) => {
+  const extname = ALLOWED_EXTENSIONS.test(path.extname(file.originalname).toLowerCase());
+  const mimetype = ALLOWED_MIME_TYPES.has(String(file.mimetype).toLowerCase());
 
   if (extname && mimetype) {
     return cb(null, true);
-  } else {
-    const err = new Error('Only images, PDFs, Word documents, and text files are allowed');
-    err.statusCode = 400;
-    cb(err);
   }
+  const err = new Error('Only images, PDFs, Word documents, and text files are allowed');
+  err.statusCode = 400;
+  cb(err);
 };
 
 // Configure multer

@@ -1,6 +1,6 @@
 const { Server } = require('socket.io');
 const { createAdapter } = require('@socket.io/redis-adapter');
-const jwt = require('jsonwebtoken');
+const { verifyAccessToken } = require('./utils/tokens');
 const mongoose = require('mongoose');
 const User = require('./models/User');
 const Order = require('./models/Order');
@@ -8,6 +8,16 @@ const Delivery = require('./models/Delivery');
 const Business = require('./models/Business');
 const redis = require('./config/redis');
 const logger = require('./utils/logger');
+
+// A connection is checked once when it opens (below) and again on this timer, so a person who
+// was suspended or signed out everywhere does not keep receiving live events until they happen
+// to reconnect.
+const SESSION_RECHECK_MS = Number(process.env.SOCKET_RECHECK_MS) || 5 * 60 * 1000;
+// A rider's phone reports its position every few seconds; more often than this is dropped
+// instead of written to the database.
+const LOCATION_MIN_INTERVAL_MS = 3000;
+// Per-connection cap on all other client events, so one socket cannot hammer the database.
+const EVENTS_PER_MINUTE = 60;
 
 let io;
 let pubClient = null;
@@ -71,7 +81,7 @@ module.exports = {
 
       const token = authHeader.split(' ')[1] || authHeader;
       try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        const decoded = verifyAccessToken(token);
         // Same rules as the `protect` middleware: refresh tokens are not access tokens,
         // and a token revoked by logout-everywhere / password change must not connect.
         if (decoded.type === 'refresh') {
@@ -89,7 +99,12 @@ module.exports = {
         if (user.status === 'suspended') {
           return next(new Error('Authentication error: Account suspended'));
         }
-        socket.user = { id: decoded.id, role: user.activeRole, roles: user.roles };
+        socket.user = {
+          id: decoded.id,
+          role: user.activeRole,
+          roles: user.roles,
+          tokenVersion: user.tokenVersion || 0,
+        };
         next();
       } catch {
         return next(new Error('Authentication error: Invalid token'));
@@ -101,6 +116,38 @@ module.exports = {
         { socketId: socket.id, userId: socket.user.id, role: socket.user.role },
         'New socket connection'
       );
+
+      // Re-check the session now and then (see SESSION_RECHECK_MS).
+      const recheck = setInterval(async () => {
+        try {
+          const current = await User.findById(socket.user.id).select('status +tokenVersion').lean();
+          if (
+            !current ||
+            current.status === 'suspended' ||
+            (current.tokenVersion || 0) !== (socket.user.tokenVersion || 0)
+          ) {
+            socket.disconnect(true);
+          }
+        } catch (err) {
+          logger.error({ err, socketId: socket.id }, 'Socket session recheck failed');
+        }
+      }, SESSION_RECHECK_MS);
+      recheck.unref?.();
+      socket.on('disconnect', () => clearInterval(recheck));
+
+      // At most EVENTS_PER_MINUTE client events per minute per connection.
+      let windowStart = Date.now();
+      let eventsInWindow = 0;
+      const withinBudget = () => {
+        const now = Date.now();
+        if (now - windowStart >= 60 * 1000) {
+          windowStart = now;
+          eventsInWindow = 0;
+        }
+        eventsInWindow += 1;
+        return eventsInWindow <= EVENTS_PER_MINUTE;
+      };
+      let lastLocationAt = 0;
 
       // Every user joins their personal room (covers all roles for DMs/notifications)
       socket.join(`user_${socket.user.id}`);
@@ -120,7 +167,7 @@ module.exports = {
       // Allow business owners to join a specific business room after providing businessId
       // A shop's room carries its full live order feed - only its owner (or an admin) may join
       socket.on('join_business', async (businessId) => {
-        if (!mongoose.isValidObjectId(businessId)) return;
+        if (!withinBudget() || !mongoose.isValidObjectId(businessId)) return;
         try {
           const allowed =
             socket.user.roles.includes('admin') ||
@@ -141,7 +188,11 @@ module.exports = {
       // supplying an arbitrary orderId, regardless of track_order's
       // join-time authorization (M7).
       socket.on('rider_location_update', async (data) => {
+        const now = Date.now();
+        if (now - lastLocationAt < LOCATION_MIN_INTERVAL_MS) return;
+        lastLocationAt = now;
         if (
+          !data ||
           socket.user.role !== 'rider' ||
           !data.orderId ||
           !mongoose.isValidObjectId(data.orderId) ||
@@ -190,7 +241,7 @@ module.exports = {
       // room just by guessing/enumerating an orderId and start receiving a
       // stranger's live delivery GPS coordinates via rider_location_update.
       socket.on('track_order', async (orderId) => {
-        if (!orderId || !mongoose.isValidObjectId(orderId)) return;
+        if (!withinBudget() || !orderId || !mongoose.isValidObjectId(orderId)) return;
 
         try {
           if (socket.user.roles.includes('admin')) {

@@ -274,4 +274,27 @@ describe('rider_location_update authorization (M8)', () => {
     listenerClient.close();
     riderClient.close();
   });
+  it('should drop a second location report that arrives within a couple of seconds', async () => {
+    const listenerClient = connectClient(customerToken);
+    const riderClient = connectClient(riderToken);
+    await Promise.all([
+      new Promise((r) => listenerClient.on('connect', r)),
+      new Promise((r) => riderClient.on('connect', r)),
+    ]);
+
+    listenerClient.emit('track_order', orderId);
+    await new Promise((r) => setTimeout(r, 200));
+    const received = [];
+    listenerClient.on('location_update', (payload) => received.push(payload));
+
+    riderClient.emit('rider_location_update', { orderId, lat: 1.1, lng: 2.1 });
+    riderClient.emit('rider_location_update', { orderId, lat: 1.2, lng: 2.2 });
+    await new Promise((r) => setTimeout(r, 400));
+
+    expect(received).toHaveLength(1);
+    expect(received[0]).toMatchObject({ lat: 1.1, lng: 2.1 });
+
+    listenerClient.close();
+    riderClient.close();
+  });
 });

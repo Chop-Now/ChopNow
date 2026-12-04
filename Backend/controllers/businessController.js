@@ -302,10 +302,15 @@ const updateBusiness = async (req, res) => {
       'website',
       'businessHours',
       'specialHours',
+      'acceptingOrders',
     ];
+    if (req.body.acceptingOrders !== undefined && typeof req.body.acceptingOrders !== 'boolean') {
+      return res.status(400).json({ message: 'acceptingOrders must be true or false' });
+    }
     allowedUpdates.forEach((field) => {
       if (req.body[field] !== undefined) {
         if (field === 'contact') {
+          if (!req.body.contact || typeof req.body.contact !== 'object') return;
           if (req.body.contact.email) business.email = req.body.contact.email;
           if (req.body.contact.phone) business.phone = req.body.contact.phone;
           if (req.body.contact.website) business.website = req.body.contact.website;
@@ -326,7 +331,7 @@ const updateBusiness = async (req, res) => {
     }
     if (Array.isArray(req.body.businessHours)) {
       const badDay = req.body.businessHours.find(
-        (h) => !h.closed && h.from && h.to && h.from >= h.to
+        (h) => h && typeof h === 'object' && !h.closed && h.from && h.to && h.from >= h.to
       );
       if (badDay) {
         return res

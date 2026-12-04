@@ -20,6 +20,16 @@ const SANITIZE_OPTIONS = {
   allowedAttributes: {},
 };
 
+/**
+ * Strips every tag, then gives back the one escape the library adds to plain text that people
+ * actually type: "Fish & Chips" must stay "Fish & Chips", not become "Fish &amp; Chips" (clients
+ * escape text themselves when they show it). "<" and ">" stay escaped (&lt; / &gt;), so the
+ * stored text can never contain a real tag.
+ */
+function cleanText(value) {
+  return sanitizeHtml(value, SANITIZE_OPTIONS).replace(/&amp;/g, '&');
+}
+
 // A key is a Mongo-operator/injection risk if it starts with '$' (query/update
 // operators like $ne, $gt, $where) or contains '.' (dotted-path traversal).
 function isDangerousKey(key) {
@@ -40,7 +50,7 @@ function sanitizeObject(obj) {
     if (isDangerousKey(key)) continue; // drop $-operator / dotted-path keys entirely
 
     if (typeof value === 'string') {
-      sanitized[key] = sanitizeHtml(value, SANITIZE_OPTIONS);
+      sanitized[key] = cleanText(value);
     } else if (typeof value === 'object' && value !== null) {
       sanitized[key] = sanitizeObject(value);
     } else {

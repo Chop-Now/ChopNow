@@ -1,40 +1,80 @@
+# Render blueprint for the ChopNow API.
+#
+# Secrets are `sync: false`: they are typed once in the Render dashboard and never live in git.
+# The server refuses to start in production without the ones marked REQUIRED (see server.js).
 services:
   - type: web
     name: chopnow-backend
     runtime: node
     region: oregon
+    # The free plan sleeps after ~15 minutes without traffic and the next request waits 30-50 s.
+    # Use `starter` (always on) for real customers.
     plan: free
-    buildCommand: npm install
+    buildCommand: npm ci --omit=dev
     startCommand: node server.js
     healthCheckPath: /health
     envVars:
       - key: NODE_ENV
         value: production
-      - key: PORT
-        value: 5000
+      # Render provides PORT itself; do not set it here.
+
+      # ── REQUIRED ───────────────────────────────────────────────
       - key: MONGO_URI
         sync: false
-      - key: JWT_SECRET
+      - key: JWT_SECRET # 32+ random characters
         sync: false
-      - key: JWT_EXPIRE
-        value: 30d
+      - key: ALLOWED_ORIGINS
+        value: https://chopnow.app,https://www.chopnow.app
+      - key: PAWAPAY_ENVIRONMENT # must be "production" in production
+        value: production
+      - key: PAWAPAY_API_KEY
+        sync: false
+
+      # ── Strongly recommended ───────────────────────────────────
+      # Separate secret for refresh tokens (setting it signs everyone out once).
+      - key: JWT_REFRESH_SECRET
+        sync: false
+      # Keys the hashed emailed codes; falls back to JWT_SECRET when unset.
+      - key: CODE_HASH_SECRET
+        sync: false
+      - key: FIELD_ENCRYPTION_KEY # base64, 32 bytes
+        sync: false
+      # Shared rate limits + live-event sync between instances; the API works without it.
+      - key: REDIS_URL
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+      - key: ADMIN_RECOVERY_KEY
+        sync: false
+
+      # ── Integrations ───────────────────────────────────────────
+      - key: FRONTEND_URL
+        value: https://chopnow.app
+      - key: FROM_EMAIL
+        sync: false
+      - key: FROM_NAME
+        value: ChopNow
+      - key: SENDGRID_API_KEY
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
       - key: CLOUDINARY_CLOUD_NAME
         sync: false
       - key: CLOUDINARY_API_KEY
         sync: false
       - key: CLOUDINARY_API_SECRET
         sync: false
-      - key: BREVO_API_KEY
-        sync: false
-      - key: FROM_EMAIL
-        sync: false
-      - key: FROM_NAME
-        value: ChopNow
-      - key: FRONTEND_URL
-        value: https://chopnow.app
-      - key: ALLOWED_ORIGINS
-        value: https://chopnow.app,https://www.chopnow.app
       - key: GOOGLE_CLIENT_ID
         sync: false
-      - key: GOOGLE_CLIENT_SECRET
+      - key: APPLE_CLIENT_ID # the iOS bundle id; leave unset until Sign in with Apple is live
+        sync: false
+      - key: FIREBASE_PROJECT_ID
+        sync: false
+      - key: FIREBASE_CLIENT_EMAIL
+        sync: false
+      - key: FIREBASE_PRIVATE_KEY
+        sync: false
+      - key: MOVING_MAN_API_KEY
+        sync: false
+      - key: MOVING_MAN_COMPANY
         sync: false

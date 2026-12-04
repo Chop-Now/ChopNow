@@ -10,6 +10,7 @@ const compression = require('compression');
 const crypto = require('crypto');
 const validator = require('validator');
 const rateLimit = require('express-rate-limit');
+const { HybridRateLimitStore } = require('./utils/rateLimitStore');
 const { clientIpKey } = require('./utils/clientIp');
 const pinoHttp = require('pino-http');
 const { createServer } = require('http');
@@ -219,7 +220,16 @@ app.use(
   })
 );
 
-app.use(express.json({ limit: '1mb' }));
+app.use(
+  express.json({
+    limit: '1mb',
+    // pawaPay signs the exact bytes it sends, so its callback is verified against those bytes
+    // (re-serialising the parsed JSON can differ by one space and fail a genuine callback).
+    verify: (req, _res, buf) => {
+      if (/\/payments\/webhook(?:\?|$)/.test(req.originalUrl || '')) req.rawBody = buf;
+    },
+  })
+);
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 // Express 5 leaves req.body undefined when nothing was sent; handlers destructure it
 app.use((req, _res, next) => {
@@ -237,6 +247,7 @@ app.use(sanitizeInput);
 // users - 100 requests / 15 min locked out whole groups of customers (one
 // checkout's payment-status polling alone is ~20 requests).
 const apiLimiter = rateLimit({
+  store: new HybridRateLimitStore('apiLimiter'),
   keyGenerator: clientIpKey,
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: Number(process.env.RATE_LIMIT_API_MAX) || 1500,
@@ -260,6 +271,7 @@ const limiterEmail = (req) => {
 };
 
 const authLimiter = rateLimit({
+  store: new HybridRateLimitStore('authLimiter'),
   windowMs: 15 * 60 * 1000,
   max: isProduction ? 10 : 50,
   keyGenerator: (req) => `${clientIpKey(req)}|${limiterEmail(req)}`,
@@ -272,6 +284,7 @@ const authLimiter = rateLimit({
 // spoofed by calling Render directly (see utils/clientIp.js), this part can't. Only failures
 // count, so the owner logging in normally never uses it up.
 const accountLoginLimiter = rateLimit({
+  store: new HybridRateLimitStore('accountLoginLimiter'),
   windowMs: 15 * 60 * 1000,
   max: isProduction ? 20 : 100,
   skipSuccessfulRequests: true,
@@ -287,6 +300,7 @@ const accountLoginLimiter = rateLimit({
 // authLimiter is keyed per email, so it doesn't stop one connection trying many emails
 // at /register to learn which are taken. Generous enough for a crowd behind one carrier IP.
 const registrationIpLimiter = rateLimit({
+  store: new HybridRateLimitStore('registrationIpLimiter'),
   windowMs: 60 * 60 * 1000,
   max: isProduction ? 60 : 1000,
   keyGenerator: (req) => clientIpKey(req),
@@ -305,6 +319,7 @@ const perAccountKey = (req) => {
 };
 
 const otpLimiter = rateLimit({
+  store: new HybridRateLimitStore('otpLimiter'),
   windowMs: 15 * 60 * 1000,
   max: 8,
   keyGenerator: perAccountKey,
@@ -314,6 +329,7 @@ const otpLimiter = rateLimit({
 });
 
 const passwordResetLimiter = rateLimit({
+  store: new HybridRateLimitStore('passwordResetLimiter'),
   windowMs: 60 * 60 * 1000, // 1 hour
   // a normal reset is three calls (request, verify, set), leaving room for a few mistyped codes
   max: 10,
@@ -325,6 +341,7 @@ const passwordResetLimiter = rateLimit({
 
 // The public Contact form sends real email: keep it from being used as a mail cannon
 const contactLimiter = rateLimit({
+  store: new HybridRateLimitStore('contactLimiter'),
   keyGenerator: clientIpKey,
   windowMs: 60 * 60 * 1000,
   max: 5,
@@ -335,10 +352,24 @@ const contactLimiter = rateLimit({
 
 // Crash reports from the web app: enough for a real bug to be seen, not enough to flood the logs
 const clientErrorLimiter = rateLimit({
+  store: new HybridRateLimitStore('clientErrorLimiter'),
   keyGenerator: clientIpKey,
   windowMs: 60 * 60 * 1000,
   max: 30,
   message: { message: 'Too many reports from this connection.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// Pricing a delivery asks the courier company for a live quote (slow, and shared by everyone), and
+// the cart is allowed to ask before sign-in. Per caller - the account when signed in, else the
+// connection - so one client cannot use up everybody's share of those quotes.
+const quoteLimiter = rateLimit({
+  store: new HybridRateLimitStore('quoteLimiter'),
+  windowMs: 10 * 60 * 1000,
+  max: (req) => (req.user ? 120 : 40),
+  keyGenerator: (req) => (req.user ? `user|${req.user._id}` : `ip|${clientIpKey(req)}`),
+  message: { message: 'Too many price checks, please wait a moment and try again.' },
   standardHeaders: true,
   legacyHeaders: false,
 });
@@ -419,6 +450,9 @@ for (const prefix of USER_ROUTE_PREFIXES) {
     app.use(`${prefix}${path}`, limiter);
   }
 }
+for (const prefix of ['/api/v1/orders', '/api/orders']) {
+  app.use(`${prefix}/quote`, quoteLimiter);
+}
 
 // Swagger Documentation
 // The full API map is for developers, not the public internet
@@ -426,43 +460,32 @@ if (!isProduction) {
   app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpecs));
 }
 
-// API v1 routes
-app.use('/api/v1/users', userRoutes);
-app.use('/api/v1/businesses', businessRoutes);
-app.use('/api/v1/listings', listingRoutes);
-app.use('/api/v1/orders', orderRoutes);
-app.use('/api/v1/reviews', reviewRoutes);
-app.use('/api/v1/favorites', favoriteRoutes);
-app.use('/api/v1/contact', contactLimiter, contactRoutes);
-app.use('/api/v1/client-errors', clientErrorLimiter, clientErrorRoutes);
-app.use('/api/v1/notifications', notificationRoutes);
-app.use('/api/v1/analytics', analyticsRoutes);
-app.use('/api/v1/disputes', disputeRoutes);
-app.use('/api/v1/payouts', payoutRoutes);
-app.use('/api/v1/cart', cartRoutes);
-app.use('/api/v1/settings', settingsRoutes);
-app.use('/api/v1/deliveries', deliveryRoutes);
-app.use('/api/v1/payments', paymentRoutes);
-app.use('/api/v1/rider', riderRoutes);
-
-// Backward compatibility: redirect /api/* to /api/v1/*
-app.use('/api/users', userRoutes);
-app.use('/api/businesses', businessRoutes);
-app.use('/api/listings', listingRoutes);
-app.use('/api/orders', orderRoutes);
-app.use('/api/reviews', reviewRoutes);
-app.use('/api/favorites', favoriteRoutes);
-app.use('/api/contact', contactLimiter, contactRoutes);
-app.use('/api/client-errors', clientErrorLimiter, clientErrorRoutes);
-app.use('/api/notifications', notificationRoutes);
-app.use('/api/analytics', analyticsRoutes);
-app.use('/api/disputes', disputeRoutes);
-app.use('/api/payouts', payoutRoutes);
-app.use('/api/cart', cartRoutes);
-app.use('/api/settings', settingsRoutes);
-app.use('/api/deliveries', deliveryRoutes);
-app.use('/api/payments', paymentRoutes);
-app.use('/api/rider', riderRoutes);
+// The API is served at /api/v1 (the apps) and, for backward compatibility, at /api (the website).
+// One table feeds both, so the two can never drift apart.
+const API_ROUTES = [
+  ['users', userRoutes],
+  ['businesses', businessRoutes],
+  ['listings', listingRoutes],
+  ['orders', orderRoutes],
+  ['reviews', reviewRoutes],
+  ['favorites', favoriteRoutes],
+  ['contact', contactLimiter, contactRoutes],
+  ['client-errors', clientErrorLimiter, clientErrorRoutes],
+  ['notifications', notificationRoutes],
+  ['analytics', analyticsRoutes],
+  ['disputes', disputeRoutes],
+  ['payouts', payoutRoutes],
+  ['cart', cartRoutes],
+  ['settings', settingsRoutes],
+  ['deliveries', deliveryRoutes],
+  ['payments', paymentRoutes],
+  ['rider', riderRoutes],
+];
+for (const base of ['/api/v1', '/api']) {
+  for (const [name, ...handlers] of API_ROUTES) {
+    app.use(`${base}/${name}`, ...handlers);
+  }
+}
 
 // Database connection and server start
 const {
@@ -680,14 +703,42 @@ process.on('SIGINT', () => gracefulShutdown('SIGINT'));
 
 process.on('uncaughtException', async (error) => {
   logger.error({ err: error }, 'Uncaught exception');
+  if (process.env.SENTRY_DSN) {
+    try {
+      Sentry.captureException(error);
+      await Sentry.flush(2000);
+    } catch {
+      // reporting is best-effort; we are exiting anyway
+    }
+  }
   await closeDB().catch(() => {});
   process.exit(1);
 });
 
+// A promise nobody handled is a bug worth knowing about, but on its own it leaves the process in
+// a perfectly good state. Exiting for each one would turn a single failed background call into a
+// restart (and, on a sleeping-plan host, a 30-50 s cold start for every customer). So: report it
+// and keep serving; only a burst of them (something is badly wrong) restarts the process.
+const REJECTION_WINDOW_MS = 60 * 1000;
+const REJECTION_LIMIT = 25;
+let rejectionTimes = [];
 process.on('unhandledRejection', async (reason) => {
-  logger.error({ reason }, 'Unhandled promise rejection - shutting down');
-  await closeDB().catch(() => {});
-  process.exit(1);
+  logger.error({ reason }, 'Unhandled promise rejection');
+  if (process.env.SENTRY_DSN) {
+    try {
+      Sentry.captureException(reason instanceof Error ? reason : new Error(String(reason)));
+    } catch {
+      // reporting is best-effort
+    }
+  }
+  const now = Date.now();
+  rejectionTimes = rejectionTimes.filter((t) => now - t < REJECTION_WINDOW_MS);
+  rejectionTimes.push(now);
+  if (rejectionTimes.length >= REJECTION_LIMIT) {
+    logger.error('Too many unhandled rejections in a minute - restarting');
+    await closeDB().catch(() => {});
+    process.exit(1);
+  }
 });
 
 // Connect to database and start server

@@ -11,6 +11,7 @@ const {
 } = require('../controllers/payoutController');
 const { protect, authorize } = require('../middleware/auth');
 const { requireVerifiedEmail } = require('../middleware/requireVerifiedEmail');
+const { singleFlight } = require('../middleware/singleFlight');
 const { validatePayoutRequest, validatePayoutStatus } = require('../middleware/validation');
 
 router.post(
@@ -18,6 +19,7 @@ router.post(
   protect,
   authorize('business_owner', 'rider'),
   requireVerifiedEmail,
+  singleFlight('request-payout'),
   validatePayoutRequest,
   requestPayout
 );

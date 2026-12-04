@@ -5,6 +5,7 @@ const mongoose = require('mongoose');
 const request = require('supertest');
 const app = require('./app');
 const User = require('../models/User');
+const { hashCode } = require('../utils/codes');
 const Listing = require('../models/Listing');
 const Business = require('../models/Business');
 const { ensureFavoriteIndexes } = require('../config/database');
@@ -180,7 +181,7 @@ describe('emailed codes', () => {
   it('are voided after five wrong guesses, including via address variants', async () => {
     const { user } = await createConsumer({ email: 'codevictim@example.com' });
     await User.findByIdAndUpdate(user._id, {
-      resetPasswordToken: '123456',
+      resetPasswordToken: hashCode('123456'),
       resetPasswordExpires: new Date(Date.now() + 15 * 60 * 1000),
     });
 
@@ -282,7 +283,7 @@ describe('payout details', () => {
     const owner = await User.findById(business.owner);
     await User.updateOne(
       { _id: owner._id },
-      { otpCode: '654321', otpExpires: new Date(Date.now() + 60 * 1000) }
+      { otpCode: hashCode('654321'), otpExpires: new Date(Date.now() + 60 * 1000) }
     );
     const verified = await request(app)
       .post('/api/v1/users/verify-sensitive-change-otp')

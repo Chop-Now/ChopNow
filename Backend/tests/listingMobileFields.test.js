@@ -276,6 +276,16 @@ describe('limit per customer', () => {
     expect((await order(other, listing, 1)).status).toBe(201);
   });
 
+  it('two orders fired at the same instant cannot both pass the limit', async () => {
+    const { listing, token } = await limited(1);
+    const results = await Promise.all([order(token, listing, 1), order(token, listing, 1)]);
+    // One order is placed. The other is turned away - by the one-at-a-time guard (409) or by
+    // the limit (400) - but never also accepted.
+    const statuses = results.map((r) => r.status);
+    expect(statuses.filter((s) => s === 201)).toHaveLength(1);
+    expect(statuses.filter((s) => s === 400 || s === 409)).toHaveLength(1);
+  });
+
   it('a listing with no limit is unchanged', async () => {
     const { business } = await createBusinessOwnerWithBusiness();
     const listing = await createListing(business, { inventory: { quantity: 50 } });

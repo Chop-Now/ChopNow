@@ -48,3 +48,49 @@ describe('errorHandler fallback redaction (L9)', () => {
     expect(response.status).toHaveBeenCalledWith(500);
   });
 });
+
+describe('errorHandler edge cases', () => {
+  let loggerSpy;
+  beforeEach(() => {
+    loggerSpy = jest.spyOn(logger, 'error').mockImplementation(() => {});
+  });
+  afterEach(() => loggerSpy.mockRestore());
+
+  const res = (extra = {}) => ({
+    status: jest.fn().mockReturnThis(),
+    json: jest.fn().mockReturnThis(),
+    ...extra,
+  });
+  const req = { originalUrl: '/x', method: 'POST', id: 'r1' };
+
+  it('hands over to Express when the response has already started', () => {
+    const err = new Error('late');
+    const response = res({ headersSent: true });
+    const next = jest.fn();
+    errorHandler(err, req, response, next);
+    expect(next).toHaveBeenCalledWith(err);
+    expect(response.status).not.toHaveBeenCalled();
+  });
+
+  it('names the duplicated field of a duplicate-key error', () => {
+    const err = Object.assign(new Error('dup'), { code: 11000, keyPattern: { email: 1 } });
+    const response = res();
+    errorHandler(err, req, response, () => {});
+    expect(response.status).toHaveBeenCalledWith(400);
+    expect(response.json).toHaveBeenCalledWith({ message: 'email already exists' });
+  });
+
+  it('does not crash on a duplicate-key error that carries no key details', () => {
+    const err = Object.assign(new Error('dup'), { code: 11000 });
+    const response = res();
+    expect(() => errorHandler(err, req, response, () => {})).not.toThrow();
+    expect(response.status).toHaveBeenCalledWith(400);
+  });
+
+  it('does not crash on a validation error without an errors map', () => {
+    const err = Object.assign(new Error('bad'), { name: 'ValidationError' });
+    const response = res();
+    expect(() => errorHandler(err, req, response, () => {})).not.toThrow();
+    expect(response.status).toHaveBeenCalledWith(400);
+  });
+});

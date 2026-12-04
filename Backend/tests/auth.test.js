@@ -13,6 +13,12 @@ const User = require('../models/User');
 const PlatformSettings = require('../models/PlatformSettings');
 const { createAdmin, createConsumer } = require('./fixtures');
 const AuditLog = require('../models/AuditLog');
+const emailService = require('../utils/emailService');
+const { hashCode } = require('../utils/codes');
+
+// Emailed codes are stored only as a hash, so a test reads the code from the email that "went out"
+// (the email service is mocked in setup.js): the third argument of the most recent call.
+const emailedCode = (sender) => sender.mock.calls.at(-1)[2];
 
 // ── Helpers ──────────────────────────────────────────────────────────
 const validUser = {
@@ -349,6 +355,116 @@ describe('POST /api/v1/users/send-otp and /verify-otp validation', () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────
+// Single-use refresh tokens
+// ─────────────────────────────────────────────────────────────────────
+describe('Refresh tokens are single-use', () => {
+  const jwt = require('jsonwebtoken');
+  const refresh = (refreshToken) =>
+    request(app).post('/api/v1/users/refresh-token').send({ refreshToken });
+
+  it('hands out a new refresh token each time, and records the sign-in', async () => {
+    const reg = await registerUser();
+    const first = await refresh(reg.body.refreshToken);
+    expect(first.status).toBe(200);
+    expect(first.body.refreshToken).not.toBe(reg.body.refreshToken);
+
+    const stored = await User.findById(reg.body._id).select('+refreshSessions');
+    expect(stored.refreshSessions.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('allows the same token twice within a few seconds (two tabs refreshing together)', async () => {
+    const reg = await registerUser();
+    expect((await refresh(reg.body.refreshToken)).status).toBe(200);
+    expect((await refresh(reg.body.refreshToken)).status).toBe(200);
+  });
+
+  it('treats a token used again later as stolen: every session of the account is revoked', async () => {
+    const reg = await registerUser();
+    const used = reg.body.refreshToken;
+    const rotated = await refresh(used);
+    expect(rotated.status).toBe(200);
+
+    // pretend that use happened a minute ago (past the grace window)
+    const { jti } = jwt.decode(used);
+    await User.updateOne(
+      { _id: reg.body._id, 'refreshSessions.jti': jti },
+      { $set: { 'refreshSessions.$.replacedAt': new Date(Date.now() - 60 * 1000) } }
+    );
+
+    const replay = await refresh(used);
+    expect(replay.status).toBe(401);
+
+    // the legitimate holder of the newer token is signed out too (they sign in again)
+    expect((await refresh(rotated.body.refreshToken)).status).toBe(401);
+    expect(
+      (
+        await request(app)
+          .get('/api/v1/users/profile')
+          .set('Authorization', `Bearer ${rotated.body.token}`)
+      ).status
+    ).toBe(401);
+  });
+
+  it('accepts a token issued before ids existed, once, and replaces it with a tracked one', async () => {
+    const reg = await registerUser();
+    const legacy = jwt.sign(
+      { id: reg.body._id, tokenVersion: 0, type: 'refresh' },
+      process.env.JWT_SECRET,
+      { expiresIn: '7d' }
+    );
+    const res = await refresh(legacy);
+    expect(res.status).toBe(200);
+    expect(jwt.decode(res.body.refreshToken).jti).toBeTruthy();
+  });
+
+  it('refuses a token whose id was never issued to this account', async () => {
+    const reg = await registerUser();
+    const forgedId = jwt.sign(
+      { id: reg.body._id, tokenVersion: 0, type: 'refresh', jti: 'not-a-real-session' },
+      process.env.JWT_SECRET,
+      { expiresIn: '7d' }
+    );
+    expect((await refresh(forgedId)).status).toBe(401);
+  });
+
+  it('refuses a token signed with a different algorithm', async () => {
+    const reg = await registerUser();
+    const other = jwt.sign(
+      { id: reg.body._id, tokenVersion: 0, type: 'refresh', jti: 'x' },
+      process.env.JWT_SECRET,
+      { algorithm: 'HS512', expiresIn: '7d' }
+    );
+    expect((await refresh(other)).status).toBe(401);
+  });
+
+  it('logging out everywhere ends every refresh token', async () => {
+    const reg = await registerUser();
+    const out = await request(app)
+      .post('/api/v1/users/logout-all')
+      .set('Authorization', `Bearer ${reg.body.token}`);
+    expect(out.status).toBe(200);
+    expect((await refresh(reg.body.refreshToken)).status).toBe(401);
+  });
+
+  it('logging out one device forgets only that device', async () => {
+    const reg = await registerVerifiedUser();
+    const login = await request(app)
+      .post('/api/v1/users/login')
+      .send({ email: validUser.email, password: validUser.password });
+    expect(login.status).toBe(200);
+
+    const out = await request(app)
+      .delete('/api/v1/users/sessions/current')
+      .set('Authorization', `Bearer ${reg.body.token}`)
+      .send({ refreshToken: reg.body.refreshToken });
+    expect(out.status).toBe(200);
+
+    expect((await refresh(reg.body.refreshToken)).status).toBe(401); // this device is out
+    expect((await refresh(login.body.refreshToken)).status).toBe(200); // the other is not
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────
 // Token revocation via tokenVersion (H3)
 // ─────────────────────────────────────────────────────────────────────
 describe('Token revocation (tokenVersion)', () => {
@@ -579,12 +695,15 @@ describe('OTP login flow (POST /send-otp -> POST /verify-otp)', () => {
       .send({ email: 'otp-flow@example.com' });
     expect(sendRes.status).toBe(200);
 
+    const code = emailedCode(emailService.sendOTPEmail);
+    expect(code).toMatch(/^\d{6}$/);
     const stored = await User.findById(reg.body._id).select('+otpCode');
-    expect(stored.otpCode).toMatch(/^\d{6}$/);
+    expect(stored.otpCode).toBe(hashCode(code));
+    expect(stored.otpCode).not.toBe(code); // never stored in the clear
 
     const verifyRes = await request(app)
       .post('/api/v1/users/verify-otp')
-      .send({ email: 'otp-flow@example.com', otp: stored.otpCode });
+      .send({ email: 'otp-flow@example.com', otp: code });
 
     expect(verifyRes.status).toBe(200);
     expect(verifyRes.body.token).toBeTruthy();
@@ -594,7 +713,7 @@ describe('OTP login flow (POST /send-otp -> POST /verify-otp)', () => {
     // marks the account verified.
     const reuseRes = await request(app)
       .post('/api/v1/users/verify-otp')
-      .send({ email: 'otp-flow@example.com', otp: stored.otpCode });
+      .send({ email: 'otp-flow@example.com', otp: code });
     expect(reuseRes.status).toBe(400);
 
     const afterVerify = await User.findById(reg.body._id);
@@ -626,17 +745,20 @@ describe('Forgot / verify-reset-otp / reset-password flow', () => {
       .send({ email: 'reset-flow@example.com' });
     expect(forgotRes.status).toBe(200);
 
+    const code = emailedCode(emailService.sendPasswordResetOTPEmail);
+    expect(code).toMatch(/^\d{6}$/);
     const stored = await User.findById(reg.body._id).select('+resetPasswordToken');
-    expect(stored.resetPasswordToken).toMatch(/^\d{6}$/);
+    expect(stored.resetPasswordToken).toBe(hashCode(code));
+    expect(stored.resetPasswordToken).not.toBe(code); // never stored in the clear
 
     const verifyRes = await request(app)
       .post('/api/v1/users/verify-reset-otp')
-      .send({ email: 'reset-flow@example.com', otp: stored.resetPasswordToken });
+      .send({ email: 'reset-flow@example.com', otp: code });
     expect(verifyRes.status).toBe(200);
 
     const resetRes = await request(app).post('/api/v1/users/reset-password').send({
       email: 'reset-flow@example.com',
-      token: stored.resetPasswordToken,
+      token: code,
       password: 'NewPassword2',
     });
     expect(resetRes.status).toBe(200);
@@ -681,15 +803,15 @@ describe('Forgot / verify-reset-otp / reset-password flow', () => {
   });
 
   it('should reject a new password under 8 characters', async () => {
-    const reg = await registerVerifiedUser({ email: 'reset-weak@example.com' });
+    await registerVerifiedUser({ email: 'reset-weak@example.com' });
     await request(app)
       .post('/api/v1/users/forgot-password')
       .send({ email: 'reset-weak@example.com' });
-    const stored = await User.findById(reg.body._id).select('+resetPasswordToken');
+    const code = emailedCode(emailService.sendPasswordResetOTPEmail);
 
     const res = await request(app).post('/api/v1/users/reset-password').send({
       email: 'reset-weak@example.com',
-      token: stored.resetPasswordToken,
+      token: code,
       password: 'short1',
     });
     expect(res.status).toBe(400);
@@ -741,9 +863,7 @@ describe('PUT /api/v1/users/profile/password', () => {
       .set('Authorization', `Bearer ${token}`)
       .send({ currentPassword: validUser.password });
     expect(res.status).toBe(200);
-    const decoded = require('jsonwebtoken').decode(token);
-    const stored = await User.findById(decoded.id).select('+otpCode');
-    return stored.otpCode;
+    return emailedCode(emailService.sendPasswordChangeOTP);
   };
 
   it('should reject a new password under 8 characters (no more 6-char path)', async () => {

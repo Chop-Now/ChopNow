@@ -164,7 +164,7 @@ const getListings = async (req, res) => {
     }
 
     const listings = await Listing.find(query)
-      .populate('business', 'name type address media location rating')
+      .populate('business', 'name type address media location rating acceptingOrders')
       .skip(skip)
       .limit(limit)
       .sort({ createdAt: -1 })
@@ -257,7 +257,7 @@ const getNearbyListings = async (req, res) => {
     query['timeWindow.availableUntil'] = { $gt: now };
 
     const listings = await Listing.find(query)
-      .populate('business', 'name type address media location rating')
+      .populate('business', 'name type address media location rating acceptingOrders')
       .skip(skip)
       .limit(limit)
       .sort({ createdAt: -1 })
@@ -352,6 +352,19 @@ const updateListing = async (req, res) => {
     // Check ownership
     if (listing.business?.owner?.toString() !== req.user._id.toString() && !isAdminUser(req.user)) {
       return res.status(403).json({ message: 'Not authorized to update this listing' });
+    }
+
+    // A shop that is suspended or still awaiting approval cannot put anything on sale
+    // (createListing already refuses it; an edit must not be a way round that).
+    if (
+      listing.business?.status !== 'active' &&
+      !isAdminUser(req.user) &&
+      (req.body.status === 'active' ||
+        (listing.status === 'sold_out' && req.body.inventory?.quantity !== undefined))
+    ) {
+      return res.status(403).json({
+        message: 'This business is not approved to sell right now, so listings cannot go live.',
+      });
     }
 
     // Remember whether it could be bought before this edit, to tell people waiting for it.

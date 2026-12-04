@@ -1,4 +1,4 @@
-const jwt = require('jsonwebtoken');
+const { verifyAccessToken } = require('../utils/tokens');
 const User = require('../models/User');
 const logger = require('../utils/logger');
 
@@ -14,7 +14,7 @@ const protect = async (req, res, next) => {
       token = req.headers.authorization.split(' ')[1];
 
       // Verify token
-      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      const decoded = verifyAccessToken(token);
 
       // H1 fix: access and refresh tokens are signed with the same secret and
       // verified by the same jwt.verify call above - without this check, a 7-day
@@ -48,6 +48,18 @@ const protect = async (req, res, next) => {
 
       next();
     } catch (error) {
+      // An expired or malformed token is routine (a phone that slept, a bot probing): it is
+      // answered with 401 and not logged as an error, so real errors stay visible. Anything
+      // else (a database failure while loading the user) is a real problem and is.
+      const routine = ['TokenExpiredError', 'JsonWebTokenError', 'NotBeforeError'];
+      if (routine.includes(error.name)) {
+        return res.status(401).json({
+          message:
+            error.name === 'TokenExpiredError'
+              ? 'Not authorized, token expired'
+              : 'Not authorized, token failed',
+        });
+      }
       logger.error({ err: error }, 'Token verification failed');
       return res.status(401).json({ message: 'Not authorized, token failed' });
     }
@@ -115,18 +127,49 @@ const authorize = (...roles) => {
   };
 };
 
+// optionalAuth runs on every request that carries a token, including cheap public reads, so a
+// short-lived cache of "who is this" keeps the database from being asked the same question on
+// every call. `protect` (anything that needs a signed-in user) never uses it and always reads the
+// database, so a suspension or revoked session is enforced at once where it matters. Switched
+// off under test so suites that change a user mid-test see the change immediately.
+const OPTIONAL_AUTH_TTL_MS = 15 * 1000;
+const OPTIONAL_AUTH_MAX_ENTRIES = 500;
+const optionalAuthCache = new Map(); // user id -> { user, expires }
+
+const cachedUser = (id) => {
+  if (process.env.NODE_ENV === 'test') return null;
+  const hit = optionalAuthCache.get(id);
+  if (!hit) return null;
+  if (hit.expires < Date.now()) {
+    optionalAuthCache.delete(id);
+    return null;
+  }
+  return hit.user;
+};
+
+const rememberUser = (id, user) => {
+  if (process.env.NODE_ENV === 'test') return;
+  if (optionalAuthCache.size >= OPTIONAL_AUTH_MAX_ENTRIES) {
+    optionalAuthCache.delete(optionalAuthCache.keys().next().value); // the oldest entry
+  }
+  optionalAuthCache.set(id, { user, expires: Date.now() + OPTIONAL_AUTH_TTL_MS });
+};
+
 /**
  * Optional authentication - Attach user if token exists but don't require it
  */
 const optionalAuth = async (req, res, next) => {
-  let token;
-
   if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
     try {
-      token = req.headers.authorization.split(' ')[1];
-      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      const token = req.headers.authorization.split(' ')[1];
+      const decoded = verifyAccessToken(token);
       if (decoded.type !== 'refresh') {
-        const candidate = await User.findById(decoded.id).select('-passwordHash +tokenVersion');
+        const id = String(decoded.id);
+        let candidate = cachedUser(id);
+        if (!candidate) {
+          candidate = await User.findById(decoded.id).select('-passwordHash +tokenVersion');
+          if (candidate) rememberUser(id, candidate);
+        }
         if (candidate && (decoded.tokenVersion || 0) === (candidate.tokenVersion || 0)) {
           req.user = candidate;
         }
