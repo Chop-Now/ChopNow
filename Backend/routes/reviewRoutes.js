@@ -11,6 +11,8 @@ const {
   deleteReview,
   addBusinessResponse,
   getMyReviews,
+  getAdminReviews,
+  moderateReview,
 } = require('../controllers/reviewController');
 const { protect, authorize } = require('../middleware/auth');
 const { requireVerifiedEmail } = require('../middleware/requireVerifiedEmail');
@@ -28,6 +30,10 @@ router.post(
   validateCreateReview,
   createReview
 );
+
+// Admin moderation (specific paths before '/:id')
+router.get('/admin/list', protect, authorize('admin'), getAdminReviews);
+router.patch('/:id/moderate', protect, authorize('admin'), moderateReview);
 
 // Public routes
 router.get('/tags', getReviewTags);

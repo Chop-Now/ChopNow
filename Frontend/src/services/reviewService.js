@@ -72,6 +72,31 @@ const reviewService = {
       throw error.response?.data || error;
     }
   },
+
+  // ---- Admin moderation ----
+
+  // Every review on the platform. params: status, rating ('low' or 1-5), business, q, replied, page, limit
+  getAdminReviews: async (params = {}) => {
+    try {
+      const clean = Object.fromEntries(
+        Object.entries(params).filter(([, v]) => v !== '' && v != null)
+      );
+      const response = await api.get('/api/reviews/admin/list', { params: clean });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error;
+    }
+  },
+
+  // Hide a review from the public and from the shop's rating, or restore it.
+  moderateReview: async (id, status, reason) => {
+    try {
+      const response = await api.patch(`/api/reviews/${id}/moderate`, { status, reason });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error;
+    }
+  },
 };
 
 export default reviewService;

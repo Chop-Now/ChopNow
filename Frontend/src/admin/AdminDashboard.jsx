@@ -5,6 +5,7 @@ import Sidebar from './components/layout/Sidebar';
 import Header from './components/layout/Header';
 import StackedTables from './components/layout/StackedTables';
 import {
+  AdminReviews,
   AllListings,
   AllOrders,
   AllUsers,
@@ -248,6 +249,8 @@ const AdminDashboard = () => {
         return <RefundRequests />;
       case 'complaints':
         return <CustomerComplaints />;
+      case 'reviews':
+        return <AdminReviews />;
       // Other
       case 'payouts':
         return <Payouts />;

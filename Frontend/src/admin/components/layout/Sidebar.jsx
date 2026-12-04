@@ -146,6 +146,11 @@ const websiteAdminMenuItems = [
     ],
   },
   {
+    id: 'reviews',
+    icon: <MessageSquareText className="w-5 h-5 text-slate-400" />,
+    label: 'Reviews',
+  },
+  {
     id: 'payouts',
     icon: <Coins className="w-5 h-5 text-slate-400" />,
     label: 'Payouts',
