@@ -181,6 +181,20 @@ class AppTheme {
           behavior: SnackBarBehavior.floating,
         ),
 
+        // Time picker: the selected hour/minute box defaulted to pale green with
+        // white digits (unreadable). Selected = Moringa with white digits.
+        timePickerTheme: TimePickerThemeData(
+          backgroundColor: CnColors.surfaceContainerLowest,
+          hourMinuteColor: WidgetStateColor.resolveWith((states) =>
+              states.contains(WidgetState.selected)
+                  ? CnColors.primaryContainer
+                  : CnColors.surfaceContainerLow),
+          hourMinuteTextColor: WidgetStateColor.resolveWith((states) =>
+              states.contains(WidgetState.selected)
+                  ? Colors.white
+                  : CnColors.primaryContainer),
+        ),
+
         // Dialogs: white card, 20px corners, Anton title (the design's look).
         dialogTheme: DialogThemeData(
           backgroundColor: CnColors.surfaceContainerLowest,

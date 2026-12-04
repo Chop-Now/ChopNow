@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 
 import '../models/order_model.dart';
+import 'address_text.dart';
 import 'order_helpers.dart';
 
 /// What the order screens print about an order, kept out of the widgets so the
@@ -190,29 +191,19 @@ extension OrderDisplay on Order {
         'street',
         'city'
       ]) {
-        final v = a[key];
-        if (v is String && v.trim().isNotEmpty) {
-          return v.split(',').first.trim();
-        }
+        final v = realAddressPart(a[key]);
+        if (v != null) return v.split(',').first.trim();
       }
-    } else if (a is String && a.trim().isNotEmpty) {
-      return a.split(',').first.trim();
+    } else {
+      final v = realAddressPart(a);
+      if (v != null) return v.split(',').first.trim();
     }
     return null;
   }
 
   /// The full street address: "KG 9 Ave, Kigali".
   String? get shopAddress {
-    final a = business?['address'];
-    if (a is Map) {
-      final parts = [a['street'], a['city']]
-          .whereType<String>()
-          .map((s) => s.trim())
-          .where((s) => s.isNotEmpty)
-          .toList();
-      return parts.isEmpty ? null : parts.join(', ');
-    }
-    return a is String && a.trim().isNotEmpty ? a.trim() : null;
+    return shopAddressText(business?['address']);
   }
 
   /// Where the shop is on the map, when the server sent real coordinates.

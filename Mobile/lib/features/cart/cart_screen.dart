@@ -8,6 +8,7 @@ import '../../core/models/user_model.dart';
 import '../../core/providers/auth_provider.dart';
 import '../../core/providers/cart_provider.dart';
 import '../../core/providers/fulfillment_provider.dart';
+import '../../core/utils/address_text.dart';
 import '../../core/utils/app_links.dart';
 import '../../core/utils/listing_display.dart';
 import '../../ui/cn_tokens.dart';
@@ -479,13 +480,7 @@ class _ShopCard extends ConsumerWidget {
     final window = windowListing?.pickupLabel?.replaceFirst('Pickup ', '');
     final closes =
         windowListing?.endsInLabel(now)?.replaceFirst('Ends in ', 'Closes in ');
-    final address = first.business?['address'];
-    final addressText = address is Map
-        ? [address['street'], address['city']]
-            .whereType<String>()
-            .where((s) => s.isNotEmpty)
-            .join(', ')
-        : (address is String ? address : null);
+    final addressText = shopAddressText(first.business?['address']);
 
     return Container(
       padding: const EdgeInsets.all(CnSpace.md),

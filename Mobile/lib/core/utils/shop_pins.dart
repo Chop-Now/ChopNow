@@ -1,4 +1,5 @@
 import '../models/listing_model.dart';
+import 'address_text.dart';
 import 'delivery_spot.dart';
 import 'listing_display.dart' show ListingDisplay;
 
@@ -122,11 +123,12 @@ String? _area(Map<String, dynamic>? business) {
   final a = business?['address'];
   if (a is Map) {
     for (final key in const ['neighborhood', 'neighbourhood', 'sector', 'area', 'street', 'city']) {
-      final v = a[key];
-      if (v is String && v.trim().isNotEmpty) return v.split(',').first.trim();
+      final v = realAddressPart(a[key]);
+      if (v != null) return v.split(',').first.trim();
     }
-  } else if (a is String && a.trim().isNotEmpty) {
-    return a.split(',').first.trim();
+  } else {
+    final v = realAddressPart(a);
+    if (v != null) return v.split(',').first.trim();
   }
   return null;
 }

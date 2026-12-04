@@ -1,3 +1,5 @@
+import '../utils/address_text.dart';
+
 class Business {
   final String id;
   final String name;
@@ -93,9 +95,10 @@ class Business {
     String? addressStr;
     if (json['address'] != null) {
       if (json['address'] is Map) {
-        addressStr = json['address']['text'] ?? json['address']['street'] ?? '';
+        addressStr = withoutAddressPlaceholder(
+            '${json['address']['text'] ?? json['address']['street'] ?? ''}');
       } else {
-        addressStr = json['address'].toString();
+        addressStr = withoutAddressPlaceholder(json['address'].toString());
       }
     }
 

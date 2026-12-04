@@ -6,6 +6,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/models/order_model.dart';
 import '../../core/providers/orders_provider.dart';
+import '../../core/utils/address_text.dart';
 import '../../core/utils/listing_display.dart';
 import '../../core/utils/order_display.dart';
 import '../../core/utils/rwanda_phone.dart';
@@ -156,14 +157,7 @@ class _ReceiptState extends State<_Receipt>
   }
 
   String? get _shopAddress {
-    final a = o.business?['address'];
-    if (a is Map) {
-      final parts = [a['street'], a['city']]
-          .whereType<String>()
-          .where((s) => s.trim().isNotEmpty);
-      return parts.isEmpty ? null : parts.join(', ');
-    }
-    return a is String && a.isNotEmpty ? a : null;
+    return shopAddressText(o.business?['address']);
   }
 
   /// "Today, 5:00 pm – 7:00 pm" from the first item's listing, if sent.

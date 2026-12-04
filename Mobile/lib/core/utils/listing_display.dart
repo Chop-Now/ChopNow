@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 
 import '../models/listing_model.dart';
+import 'address_text.dart';
 
 /// "RWF 2,400" - the price format used on every card.
 String formatRwf(num amount) =>
@@ -45,11 +46,12 @@ extension ListingDisplay on Listing {
     final raw = business?['address'];
     if (raw is Map) {
       for (final key in const ['neighborhood', 'neighbourhood', 'sector', 'area', 'street', 'city']) {
-        final v = raw[key];
-        if (v is String && v.trim().isNotEmpty) return _firstPart(v);
+        final v = realAddressPart(raw[key]);
+        if (v != null) return _firstPart(v);
       }
-    } else if (raw is String && raw.trim().isNotEmpty) {
-      return _firstPart(raw);
+    } else {
+      final v = realAddressPart(raw);
+      if (v != null) return _firstPart(v);
     }
     return null;
   }

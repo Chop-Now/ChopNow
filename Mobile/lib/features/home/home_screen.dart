@@ -980,19 +980,18 @@ class _HomeSkeleton extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            block(26, w: 150),
-            const SizedBox(height: 14),
-            Row(children: [
-              Expanded(child: block(224)),
-              const SizedBox(width: 14),
-              block(224, w: 60),
-            ]),
-            const SizedBox(height: 28),
-            block(26, w: 120),
-            const SizedBox(height: 14),
-            block(150),
-            const SizedBox(height: 12),
-            block(150),
+            // Same shape as the loaded "Near you" section (a two-column grid),
+            // so the page does not change layout when the deals arrive.
+            block(34, w: 150),
+            const SizedBox(height: 18),
+            for (var i = 0; i < 2; i++) ...[
+              if (i > 0) const SizedBox(height: 12),
+              Row(children: [
+                Expanded(child: block(300)),
+                const SizedBox(width: 12),
+                Expanded(child: block(300)),
+              ]),
+            ],
           ],
         ),
       ),
