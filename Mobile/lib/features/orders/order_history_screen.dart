@@ -419,13 +419,14 @@ class _FilterChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // [spoken] is what a screen reader says when the printed word is shorter.
     Widget chip(String label, bool selected, VoidCallback onTap,
-        {bool menu = false}) {
+        {bool menu = false, String? spoken}) {
       final fg = selected ? Colors.white : CnColors.primaryContainer;
       return Semantics(
         button: true,
         selected: selected,
-        label: label,
+        label: spoken ?? label,
         excludeSemantics: true,
         onTap: onTap,
         child: GestureDetector(
@@ -433,7 +434,7 @@ class _FilterChips extends StatelessWidget {
           onTap: onTap,
           child: Container(
             height: 44,
-            padding: const EdgeInsets.symmetric(horizontal: 18),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             decoration: BoxDecoration(
               color: selected ? CnColors.primaryContainer : Colors.white,
               borderRadius: BorderRadius.circular(CnRadius.full),
@@ -465,8 +466,8 @@ class _FilterChips extends StatelessWidget {
         chip(range == DateRange.any ? 'Any time' : range.label,
             range != DateRange.any, onRange,
             menu: true),
-        chip('All statuses', status == PastStatus.all,
-            () => onStatus(PastStatus.all)),
+        chip('All', status == PastStatus.all, () => onStatus(PastStatus.all),
+            spoken: 'All statuses'),
         chip('Completed', status == PastStatus.completed,
             () => onStatus(PastStatus.completed)),
         chip('Cancelled', status == PastStatus.cancelled,

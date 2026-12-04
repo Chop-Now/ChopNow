@@ -272,7 +272,7 @@ void main() {
       await openPast(t);
 
       expect(find.text('Any time'), findsOneWidget);
-      expect(find.text('All statuses'), findsOneWidget);
+      expect(find.text('All'), findsOneWidget);
       expect(find.text('Completed'), findsWidgets);
       expect(find.text('Cancelled'), findsWidgets);
       // The title, then the day and the amount (the first order was yesterday).
@@ -305,7 +305,7 @@ void main() {
       await tapIt(t, find.text('Cancelled').first);
       expect(find.text('Fresh Organic Apples Bag x1'), findsOneWidget);
       expect(find.text('Garlic Focaccia x1 +1 more'), findsNothing);
-      await tapIt(t, find.text('All statuses'));
+      await tapIt(t, find.text('All'));
       expect(find.text('Garlic Focaccia x1 +1 more'), findsOneWidget);
       await closeOrderSocket(t);
     });
