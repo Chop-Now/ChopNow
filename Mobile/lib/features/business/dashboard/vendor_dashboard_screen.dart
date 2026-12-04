@@ -546,7 +546,7 @@ class _Impact extends StatelessWidget {
             const SizedBox(height: 4),
             Semantics(
               label: 'Meals Rescued ${groupedNumber(numbers.mealsMonth)}',
-              child: Text('${groupedNumber(numbers.mealsMonth)} MEALS RESCUED',
+              child: Text('${groupedNumber(numbers.mealsMonth)} ${numbers.mealsMonth == 1 ? 'MEAL' : 'MEALS'} RESCUED',
                   style: CnText.antonCustom(
                       size: 34, line: 36, color: CnColors.inverseOnSurface)),
             ),

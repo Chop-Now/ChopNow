@@ -145,10 +145,21 @@ class _HoursSheetState extends ConsumerState<_HoursSheet> {
             ),
             child: Row(
               children: [
+                // Three letters so no day breaks across two lines; a screen
+                // reader still hears the whole name.
                 SizedBox(
-                  width: 48,
-                  child: Text(d.name,
-                      style: CnText.titleSm.copyWith(color: CnColors.primaryContainer)),
+                  width: 52,
+                  child: Semantics(
+                    label: d.name,
+                    excludeSemantics: true,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(d.name.substring(0, 3),
+                          maxLines: 1,
+                          style: CnText.titleSm.copyWith(color: CnColors.primaryContainer)),
+                    ),
+                  ),
                 ),
                 if (d.open) ...[
                   Expanded(child: _TimeChip(label: d.from ?? 'Set', onTap: () => _pick(d, true))),
