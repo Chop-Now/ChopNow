@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../../profile/delete_account_dialog.dart';
 import '../../../core/providers/auth_provider.dart';
 import '../../../core/utils/constants.dart';
 import '../../../core/utils/vendor_dashboard.dart' show storeState;
@@ -137,6 +138,14 @@ class VendorMoreScreen extends ConsumerWidget {
                     label: 'Log out',
                     color: CnColors.tertiaryContainer,
                     onTap: () => _confirmLogout(context, ref, name),
+                  ),
+                  // Play and Apple both want deletion reachable from the account
+                  // area; the dialog says exactly what the server removes.
+                  _Row(
+                    icon: Symbols.delete,
+                    label: 'Delete account',
+                    color: CnColors.tertiaryContainer,
+                    onTap: () => showDeleteAccountDialog(context),
                   ),
                 ]),
                 const SizedBox(height: CnSpace.lg),

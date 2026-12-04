@@ -439,6 +439,15 @@ void main() {
       await closeOrderSocket(t);
     });
 
+    testWidgets('Delete account is one tap from More and asks before deleting', (t) async {
+      final c = await open(t, const VendorMoreScreen(clock: clock));
+      await tapIt(t, find.text('Delete account'));
+      expect(find.text('DELETE YOUR ACCOUNT?'), findsOneWidget);
+      expect(c.read(authProvider), isA<AuthAuthenticated>());
+      expect(_sent('DELETE', AppEndpoints.profile), isEmpty);
+      await closeOrderSocket(t);
+    });
+
     testWidgets('a vendor who is also a customer can switch to the customer view', (t) async {
       final c = await open(t, const VendorMoreScreen(clock: clock));
       // The test user is a customer; give them the vendor role too, as a vendor sign-up does.

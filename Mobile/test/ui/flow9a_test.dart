@@ -308,9 +308,13 @@ void main() {
       await tapIt(t, find.textContaining('I confirm that all information'));
       await t.runAsync(() async {
         await t.tap(find.text('Submit for review'));
-        // Wait for the upload to reach the fake server (real time, so a busy machine
-        // does not make this flaky), for up to 10 s.
-        for (var i = 0; i < 200 && _sent('POST', AppEndpoints.businessKyc('b1')).isEmpty; i++) {
+        // Wait for the upload to reach the fake server AND for the app to move on
+        // (real time, so a busy machine does not make this flaky), for up to 10 s.
+        for (var i = 0;
+            i < 200 &&
+                (_sent('POST', AppEndpoints.businessKyc('b1')).isEmpty ||
+                    _nav.last != '/business/pending-review');
+            i++) {
           await Future<void>.delayed(const Duration(milliseconds: 50));
         }
       });
