@@ -855,7 +855,7 @@ class _HowItWorks extends StatelessWidget {
       (
         Symbols.shopping_bag,
         'Reserve it',
-        'Add it to your cart and pay with MTN MoMo or Airtel Money, or pay in person.'
+        'Add it to your cart and pay with MTN MoMo or Airtel Money.'
       ),
       (
         delivery ? Symbols.two_wheeler : Symbols.schedule,

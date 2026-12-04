@@ -16,6 +16,7 @@ import '../../core/providers/auth_provider.dart';
 import '../../core/providers/cart_provider.dart';
 import '../../core/providers/fulfillment_provider.dart';
 import '../../core/providers/orders_provider.dart';
+import '../../core/utils/app_features.dart';
 import '../../core/utils/delivery_spot.dart';
 import '../../core/utils/listing_display.dart';
 import '../../ui/cn_tokens.dart';
@@ -303,7 +304,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     final quoteTotal = (totals?['total'] as num?)?.toDouble();
     final vendors = (_quote?['vendors'] as List?) ?? const [];
     final options = (_quote?['options'] as Map?)?.cast<String, dynamic>();
-    final cashEnabled = options?['cashPaymentsEnabled'] == true;
+    final cashEnabled =
+        AppFeatures.payInPerson && options?['cashPaymentsEnabled'] == true;
     if (!cashEnabled && _paymentMethod == 'cash') _paymentMethod = 'momo';
 
     // The rider calls this number: start from the profile one so most people

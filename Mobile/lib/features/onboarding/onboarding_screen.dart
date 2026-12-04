@@ -45,7 +45,7 @@ const List<_Slide> _slides = [
   ),
   _Slide(
     'PAY WITH\nMOBILE MONEY.',
-    'Pay with MTN Mobile Money or Airtel Money, or pay in person at pickup.',
+    'Pay securely with MTN Mobile Money or Airtel Money. No card needed.',
     _PaymentArt(),
   ),
 ];
@@ -462,11 +462,12 @@ class _PaymentArt extends StatelessWidget {
             background: CnColors.tertiaryContainer,
             foreground: Colors.white,
           ),
-          _PayChip(
-            label: 'Pay in person',
-            background: CnColors.surfaceContainerLowest,
-            foreground: CnColors.primaryContainer,
-          ),
+          // "Pay in person" is switched off (AppFeatures.payInPerson).
+          // _PayChip(
+          //   label: 'Pay in person',
+          //   background: CnColors.surfaceContainerLowest,
+          //   foreground: CnColors.primaryContainer,
+          // ),
         ],
       ),
     );

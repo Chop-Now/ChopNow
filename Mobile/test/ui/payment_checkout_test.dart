@@ -6,6 +6,7 @@ import 'package:chopnow/core/models/user_model.dart';
 import 'package:chopnow/core/providers/auth_provider.dart';
 import 'package:chopnow/core/providers/cart_provider.dart';
 import 'package:chopnow/core/providers/fulfillment_provider.dart';
+import 'package:chopnow/core/utils/app_features.dart';
 import 'package:chopnow/features/cart/checkout_screen.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -198,11 +199,17 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(loadBrandFonts);
   setUp(() {
+    // Pay in person is off in the shipped app; these tests cover the code
+    // that stays behind the switch. The "switched off" test turns it back off.
+    AppFeatures.setPayInPerson(true);
     SharedPreferences.setMockInitialValues({});
     _calls = installFakeApi(extra: (o) => _handler(o));
     _handler = (o) => throw StateError('Unstubbed ${o.path}');
   });
-  tearDown(FakeSecureStorage.uninstall);
+  tearDown(() {
+    AppFeatures.setPayInPerson(false);
+    FakeSecureStorage.uninstall();
+  });
 
   // ───────────────────────── The summary ─────────────────────────
   group('Payment: order summary', () {
@@ -278,6 +285,17 @@ void main() {
       _answer(quote: _quote(cash: false));
       await _pump(tester);
       expect(find.text('Pay in person at pickup'), findsNothing);
+    });
+
+    testWidgets('cash is never offered while the app has it switched off',
+        (tester) async {
+      AppFeatures.setPayInPerson(false);
+      _answer();
+      await _pump(tester);
+      expect(find.text('MTN Mobile Money'), findsOneWidget);
+      expect(find.text('Airtel Money'), findsOneWidget);
+      expect(find.text('Pay in person at pickup'), findsNothing);
+      expect(find.text('Cash on Pickup'), findsNothing);
     });
 
     testWidgets('choosing cash changes the button to Place order',

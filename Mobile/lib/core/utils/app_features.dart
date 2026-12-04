@@ -13,6 +13,15 @@ class AppFeatures {
 
   static bool riderApp = false;
 
+  /// "Pay in person" (cash at pickup / on delivery) is switched off: customers
+  /// pay with MTN Mobile Money or Airtel Money only. The checkout option, its
+  /// copy and the order handling stay in the code; set this to true (and the
+  /// server's `cashPaymentsEnabled` option) to bring it back.
+  static bool payInPerson = false;
+
+  @visibleForTesting
+  static void setPayInPerson(bool on) => payInPerson = on;
+
   /// Tests that exercise the rider screens turn the switch on and put it back.
   @visibleForTesting
   static void setRiderApp(bool on) => riderApp = on;
