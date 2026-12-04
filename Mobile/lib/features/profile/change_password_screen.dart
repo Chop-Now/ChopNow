@@ -226,6 +226,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
           borderRadius: BorderRadius.circular(CnRadius.base),
         ),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             CnRuleRow(
                 text: '8 or more characters', met: PasswordRules.hasLength(pw)),
