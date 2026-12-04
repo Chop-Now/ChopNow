@@ -702,4 +702,9 @@ contains `replicaSet` or is not clearly a test database.
   moderates on the web (Admin > Reviews): hide / restore (`PATCH /reviews/:id/moderate`, recalculates the
   shop rating, audit-logged) or delete. Hidden reviews vanish from the app on the next load. Backend tests for
   this (`tests/reviews.test.js`) need a local MongoDB; `tests/reviewAdmin.test.js` runs without one.
+- **A shop's public page is `/business/<id>/profile` and is open to every role** (`isPublicShopPage` in `router.dart`).
+  The "wrong role shell" guard matches every `/business*` path, so before 4 Dec 2026 a signed-in customer tapping a
+  shop was bounced to Home (only signed-out guests could open shops; no test went through the real router). If you add a
+  customer-facing page under `/business/`, exempt it there too. The owner's own screens (`/business/profile`,
+  `/business/orders/...`) stay owner-only.
 
