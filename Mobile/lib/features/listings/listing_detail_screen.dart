@@ -517,120 +517,123 @@ class _ShopRow extends StatelessWidget {
     final count = _count;
     final id = listing.businessId;
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: id.isEmpty ? null : () => context.push('/business/$id/profile'),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: CnColors.surfaceContainerLowest,
-          borderRadius: BorderRadius.circular(CnRadius.lg),
-          border: Border.all(color: CnColors.outlineVariant),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 56,
-              height: 56,
-              alignment: Alignment.center,
-              decoration: const BoxDecoration(
-                color: CnColors.secondaryContainer,
-                shape: BoxShape.circle,
-              ),
-              child: Text(
-                _initials(name),
-                style: CnText.antonCustom(
-                  size: 22,
-                  line: 24,
-                  color: CnColors.primaryContainer,
-                ),
-              ),
+    return Semantics(
+        button: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap:
+              id.isEmpty ? null : () => context.push('/business/$id/profile'),
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: CnColors.surfaceContainerLowest,
+              borderRadius: BorderRadius.circular(CnRadius.lg),
+              border: Border.all(color: CnColors.outlineVariant),
             ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: CnText.headlineMd
-                              .copyWith(color: CnColors.primaryContainer),
-                        ),
-                      ),
-                      if (verified) ...[
-                        const SizedBox(width: 4),
-                        const Icon(
-                          Symbols.verified,
-                          size: 18,
-                          fill: 1,
-                          color: CnColors.primaryContainer,
-                        ),
-                      ],
-                    ],
+            child: Row(
+              children: [
+                Container(
+                  width: 56,
+                  height: 56,
+                  alignment: Alignment.center,
+                  decoration: const BoxDecoration(
+                    color: CnColors.secondaryContainer,
+                    shape: BoxShape.circle,
                   ),
-                  if (listing.areaLabel != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Row(
+                  child: Text(
+                    _initials(name),
+                    style: CnText.antonCustom(
+                      size: 22,
+                      line: 24,
+                      color: CnColors.primaryContainer,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
                         children: [
-                          const Icon(
-                            Symbols.location_on,
-                            size: 16,
-                            color: CnColors.onSurfaceVariant,
-                          ),
-                          const SizedBox(width: 4),
                           Flexible(
                             child: Text(
-                              listing.areaLabel!,
+                              name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: CnText.bodyMd
-                                  .copyWith(color: CnColors.onSurfaceVariant),
+                              style: CnText.headlineMd
+                                  .copyWith(color: CnColors.primaryContainer),
                             ),
                           ),
+                          if (verified) ...[
+                            const SizedBox(width: 4),
+                            const Icon(
+                              Symbols.verified,
+                              size: 18,
+                              fill: 1,
+                              color: CnColors.primaryContainer,
+                            ),
+                          ],
                         ],
                       ),
-                    ),
-                  if (rating != null && rating > 0)
-                    Row(
-                      children: [
-                        const Icon(
-                          Symbols.star,
-                          size: 16,
-                          fill: 1,
-                          color: CnColors.secondaryContainer,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          rating.toStringAsFixed(1),
-                          style: CnText.bodyMd
-                              .copyWith(color: CnColors.primaryContainer),
-                        ),
-                        if (count != null && count > 0)
-                          Text(
-                            ' ($count)',
-                            style: CnText.bodyMd
-                                .copyWith(color: CnColors.onSurfaceVariant),
+                      if (listing.areaLabel != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Symbols.location_on,
+                                size: 16,
+                                color: CnColors.onSurfaceVariant,
+                              ),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  listing.areaLabel!,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: CnText.bodyMd.copyWith(
+                                      color: CnColors.onSurfaceVariant),
+                                ),
+                              ),
+                            ],
                           ),
-                      ],
-                    ),
-                ],
-              ),
+                        ),
+                      if (rating != null && rating > 0)
+                        Row(
+                          children: [
+                            const Icon(
+                              Symbols.star,
+                              size: 16,
+                              fill: 1,
+                              color: CnColors.secondaryContainer,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              rating.toStringAsFixed(1),
+                              style: CnText.bodyMd
+                                  .copyWith(color: CnColors.primaryContainer),
+                            ),
+                            if (count != null && count > 0)
+                              Text(
+                                ' ($count)',
+                                style: CnText.bodyMd
+                                    .copyWith(color: CnColors.onSurfaceVariant),
+                              ),
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
+                const Icon(
+                  Symbols.chevron_right,
+                  size: 24,
+                  color: CnColors.primaryContainer,
+                ),
+              ],
             ),
-            const Icon(
-              Symbols.chevron_right,
-              size: 24,
-              color: CnColors.primaryContainer,
-            ),
-          ],
-        ),
-      ),
-    );
+          ),
+        ));
   }
 }
 

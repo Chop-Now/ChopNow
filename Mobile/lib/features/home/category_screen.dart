@@ -67,34 +67,37 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () => context.canPop()
-                              ? context.pop()
-                              : context.go('/browse'),
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: 32),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Symbols.arrow_back,
-                                  size: 18,
-                                  color: CnColors.primaryContainer,
+                        Semantics(
+                            button: true,
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => context.canPop()
+                                  ? context.pop()
+                                  : context.go('/browse'),
+                              child: ConstrainedBox(
+                                constraints:
+                                    const BoxConstraints(minHeight: 32),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Symbols.arrow_back,
+                                      size: 18,
+                                      color: CnColors.primaryContainer,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      'Back to Browse categories',
+                                      style: CnText.bodySemibold.copyWith(
+                                        color: CnColors.primaryContainer,
+                                        fontWeight: FontWeight.w700,
+                                        decoration: TextDecoration.underline,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  'Back to Browse categories',
-                                  style: CnText.bodySemibold.copyWith(
-                                    color: CnColors.primaryContainer,
-                                    fontWeight: FontWeight.w700,
-                                    decoration: TextDecoration.underline,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
+                              ),
+                            )),
                         const SizedBox(height: 8),
                         Text(
                           widget.category.toUpperCase(),

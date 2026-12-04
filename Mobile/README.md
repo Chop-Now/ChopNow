@@ -17,9 +17,11 @@ samples, guidance on mobile development, and a full API reference.
 
 ## Release signing (Play Store)
 
-Play only accepts App Bundles signed with your **upload key**. The build refuses to produce a
-release `.aab` without one (`flutter build appbundle --release` fails fast); local APK / `flutter run
---release` builds still fall back to the debug key.
+Play only accepts App Bundles signed with your **upload key**. Any release build (`.aab` or APK, and
+`flutter run --release`) refuses to run without `android/key.properties`, so an app signed with the
+publicly known debug key can never be handed out by accident. To build a release APK for your own
+device on purpose, pass `--android-project-arg=allowDebugSigning=true` or set `ALLOW_DEBUG_SIGNING=true`
+(use `flutter run --profile` for everyday testing).
 
 1. **Generate the key once** (PowerShell; pick strong passwords and store them in a password manager):
 

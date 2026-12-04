@@ -250,9 +250,9 @@ root `CLAUDE.md` for everything in `Mobile/`.
     the shop room, plus a 45 s poll); watch it on any vendor order screen. Tests dispose it by
     unmounting (`closeOrderSocket`), so no timer is left pending.
   - **Store hours** (`businessHours`) drive "Store Open / Closed" (`storeState`). Stitch's "Store
-    Controls" is the weekly-hours editor (`store_hours_sheet.dart`); there is NO pause-orders flag
-    on the server, so a closed shop can still receive orders (it would need a backend
-    `acceptingOrders` field and a checkout guard).
+    Controls" is the weekly-hours editor (`store_hours_sheet.dart`); opening hours alone do not
+    stop orders. The separate "Take new orders" switch (`Business.acceptingOrders`, backend checkout
+    guard) does: see "Security hardening facts".
   - **Listings:** statuses are `draft` (new, backend-added), `active`, `inactive` (= Paused),
     `sold_out`, `expired`, `deleted`. A card's tab is worked out by `tabOf` (an "active" listing
     past its window or with 0 stock shows as Expired / Sold out). New listing = create as a DRAFT
@@ -664,6 +664,29 @@ one suite at a time (`npx cross-env NODE_ENV=test jest --runInBand`): the suites
 share one database. Checkout uses transactions, so use a replica set (a
 single-node `--replSet` instance works); the test setup refuses any URI that
 contains `replicaSet` or is not clearly a test database.
+
+## Security hardening facts (Dec 2026)
+
+- **Refresh tokens rotate.** The server returns a new `refreshToken` on every refresh and refuses
+  the old one. `ApiClient._renewLogin` shares ONE in-flight refresh between concurrent 401s, saves
+  the new refresh token (`AuthService`) and, when Face ID / fingerprint sign-in is on, the biometric
+  copy too (a stale copy would be a spent token). A request whose token differs from the stored one
+  just retries with the stored one. Never add a second place that calls `/users/refresh-token`
+  without saving the rotated token. Tests: `test/refresh_rotation_test.dart`.
+- `AuthNotifier.logout()` does a best-effort `DELETE /users/sessions/current {refreshToken}` (5 s
+  limit, errors ignored) before clearing local data, so a kept copy of the token is dead.
+- **Pause orders:** `Business.acceptingOrders` (absent = true). The vendor "Store controls" sheet
+  has a "Take new orders" switch that saves immediately (undone if the server refuses). `storeState(...,
+  acceptingOrders:)` returns `paused` (headline "Orders paused"), shown on the dashboard, More and
+  Shop profile; the public shop page shows a notice; the cart/checkout show the server's own
+  refusal text. Existing orders are not affected.
+- **Release signing:** any release `assemble*`/`bundle*` Gradle task needs `android/key.properties`
+  (the debug-key fallback is gone). Escape hatch for a throwaway local build:
+  `-PallowDebugSigning=true` or `ALLOW_DEBUG_SIGNING=true`. `flutter run --profile` for daily work.
+- `test/logging_guard_test.dart` fails if a `debugPrint`/`print` in `lib/` is not behind `kDebugMode`.
+- Tappable `GestureDetector`s are wrapped in `Semantics(button: true, ...)`; icon-only ones need a label.
+- CI (`.github/workflows/ci.yml`) has a Flutter job: `flutter analyze --no-fatal-infos` + `flutter test`.
+  `dart format` is not enforced; avoid running it over whole directories (it reflows untouched files).
 
 ## Launch audit facts (Nov 2026)
 

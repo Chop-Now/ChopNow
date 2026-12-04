@@ -221,8 +221,9 @@ void main() {
           listingJson('b', 'Butter Croissants', price: 2200, original: 5000),
         ]);
       }
-      if (o.path == AppEndpoints.favorites)
+      if (o.path == AppEndpoints.favorites) {
         return FakeResponse(200, currentCase.favs);
+      }
       return null;
     });
   });

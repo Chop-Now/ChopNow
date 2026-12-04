@@ -155,6 +155,33 @@ jobs:
           path: Frontend/dist/
           retention-days: 7
 
+  # ─── Mobile app (Flutter) ───────────────────────────
+  # Static analysis and the full test suite for the Android/iOS app. The tests read some web files
+  # (the link check reads Frontend/src/App.jsx), so the whole repository is checked out.
+  mobile:
+    name: Mobile Analyze & Test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Mobile
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.38.9'
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos
+
+      - name: Test
+        run: flutter test --no-pub
+
   # ─── Docker Build (on main only) ───────────────────
   docker:
     name: Docker Build

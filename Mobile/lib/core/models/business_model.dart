@@ -38,6 +38,9 @@ class Business {
   /// Opening hours, one entry per weekday the shop has set.
   final List<DayHours> hours;
 
+  /// The shop's "pause orders" switch: false while the owner has paused new orders.
+  final bool acceptingOrders;
+
   const Business({
     required this.id,
     required this.name,
@@ -64,6 +67,7 @@ class Business {
     this.infoRequestMessage,
     this.approvalMessage,
     this.hours = const [],
+    this.acceptingOrders = true,
   });
 
   bool get isPending => verificationStatus == 'pending';
@@ -83,12 +87,16 @@ class Business {
     }
 
     List<double>? coords;
-    final rawCoords = json['location'] is Map ? json['location']['coordinates'] : null;
+    final rawCoords =
+        json['location'] is Map ? json['location']['coordinates'] : null;
     if (rawCoords is List &&
         rawCoords.length >= 2 &&
         rawCoords[0] is num &&
         rawCoords[1] is num) {
-      coords = [(rawCoords[0] as num).toDouble(), (rawCoords[1] as num).toDouble()];
+      coords = [
+        (rawCoords[0] as num).toDouble(),
+        (rawCoords[1] as num).toDouble()
+      ];
     }
 
     // Address can be a string or a structured object (e.g. { street, city, text })
@@ -139,8 +147,9 @@ class Business {
           ? Map<String, dynamic>.from(json['payoutInfo'] as Map)
           : null,
       locationCoords: coords,
-      documentCount:
-          verification['documents'] is List ? (verification['documents'] as List).length : 0,
+      documentCount: verification['documents'] is List
+          ? (verification['documents'] as List).length
+          : 0,
       submittedAt: DateTime.tryParse('${verification['submittedAt']}'),
       rejectionReason: text(verification['rejectionReason']),
       infoRequestMessage: text(verification['infoRequestMessage']),
@@ -151,6 +160,8 @@ class Business {
                 if (h is Map) DayHours.fromJson(Map<String, dynamic>.from(h)),
             ]
           : const [],
+      // only an explicit false pauses; an older server sends nothing
+      acceptingOrders: json['acceptingOrders'] != false,
     );
   }
 
@@ -164,7 +175,6 @@ class Business {
         if (payoutInfo != null) 'payoutInfo': payoutInfo,
       };
 }
-
 
 /// One weekday's opening hours: "Monday 08:00 to 20:00", or closed.
 class DayHours {

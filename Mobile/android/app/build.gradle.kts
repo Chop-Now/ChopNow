@@ -20,19 +20,26 @@ if (keystorePropertiesFile.exists()) {
     }
 }
 
-// A Play Store upload (an App Bundle, `flutter build appbundle --release`)
-// must be signed with the real upload key. Without this guard a missing or
-// half-filled key.properties silently falls back to the debug key below and
-// produces a bundle Play rejects only after you've uploaded it. Local
-// `flutter run --release` / APK builds keep the debug-key fallback.
-val buildsPlayBundle = gradle.startParameter.taskNames.any {
-    it.contains("bundle", ignoreCase = true) && it.contains("release", ignoreCase = true)
+// Anything built in release mode (an App Bundle for Play, or an APK that may be
+// handed to someone) must be signed with the real upload key. Without this guard
+// a missing or half-filled key.properties silently falls back to the debug key
+// below, and the result is either rejected by Play only after you have uploaded
+// it, or - worse - an APK signed with a publicly known debug key goes out.
+// To deliberately build a release APK for your own device without the real key,
+// pass -PallowDebugSigning=true (or set ALLOW_DEBUG_SIGNING=true).
+val allowDebugSigning = (project.findProperty("allowDebugSigning") as String?) == "true" ||
+    System.getenv("ALLOW_DEBUG_SIGNING") == "true"
+val buildsRelease = gradle.startParameter.taskNames.any {
+    it.contains("release", ignoreCase = true) &&
+        (it.contains("bundle", ignoreCase = true) || it.contains("assemble", ignoreCase = true))
 }
+val buildsPlayBundle = buildsRelease && !allowDebugSigning
 if (buildsPlayBundle) {
     if (!keystorePropertiesFile.exists()) {
         throw GradleException(
-            "Release App Bundle needs android/key.properties (see android/key.properties.example " +
-                "and the 'Release signing' section of Mobile/README.md). Refusing to sign with the debug key."
+            "A release build needs android/key.properties (see android/key.properties.example " +
+                "and the 'Release signing' section of Mobile/README.md). Refusing to sign with the debug key. " +
+                "For a throwaway local build only, pass -PallowDebugSigning=true."
         )
     }
     val missing = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
@@ -74,10 +81,7 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.chopnow.chopnow"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

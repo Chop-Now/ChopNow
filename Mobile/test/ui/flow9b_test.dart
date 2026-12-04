@@ -10,6 +10,7 @@ import 'package:chopnow/features/business/listings/listing_published_screen.dart
 import 'package:chopnow/features/business/listings/listings_screen.dart';
 import 'package:chopnow/features/business/listings/new_listing_step1_screen.dart';
 import 'package:chopnow/features/business/listings/new_listing_step2_screen.dart';
+import 'package:chopnow/ui/widgets/cn_switch.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -33,7 +34,10 @@ TakenPhoto? _nextPhoto;
 final _uploads = <String>[];
 Object? _uploadError;
 
-Map<String, dynamic> shopJson({List<Map<String, dynamic>>? hours, String verification = 'approved'}) => {
+Map<String, dynamic> shopJson(
+        {List<Map<String, dynamic>>? hours,
+        String verification = 'approved'}) =>
+    {
       '_id': 'b1',
       'name': 'Brioche Artisan Bakery',
       'type': 'bakery',
@@ -46,7 +50,15 @@ Map<String, dynamic> shopJson({List<Map<String, dynamic>>? hours, String verific
 
 /// Open every day, all day: the dashboard says "Store Open" whatever the clock.
 List<Map<String, dynamic>> openAllDay() => [
-      for (final d in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'])
+      for (final d in [
+        'Monday',
+        'Tuesday',
+        'Wednesday',
+        'Thursday',
+        'Friday',
+        'Saturday',
+        'Sunday'
+      ])
         {'day': d, 'from': '00:00', 'to': '23:59', 'closed': false},
     ];
 
@@ -69,17 +81,21 @@ Map<String, dynamic> vListing(
       'description': description,
       'category': category,
       'status': status,
-      'createdAt': (created ?? kNow.subtract(const Duration(hours: 5))).toUtc().toIso8601String(),
+      'createdAt': (created ?? kNow.subtract(const Duration(hours: 5)))
+          .toUtc()
+          .toIso8601String(),
       'pricing': {'price': price, 'originalPrice': original},
       'inventory': {'quantity': qty, 'unit': unit},
       'images': const <String>[],
       'timeWindow': {
-        'availableFrom': kNow.subtract(const Duration(hours: 3)).toUtc().toIso8601String(),
+        'availableFrom':
+            kNow.subtract(const Duration(hours: 3)).toUtc().toIso8601String(),
         'availableUntil': kNow.add(ends).toUtc().toIso8601String(),
       },
     };
 
-Iterable<RequestOptions> _sent(String method, String path) => _calls.where((c) => c.method == method && c.path == path);
+Iterable<RequestOptions> _sent(String method, String path) =>
+    _calls.where((c) => c.method == method && c.path == path);
 
 const _marks = [
   '/business/listings',
@@ -101,7 +117,8 @@ const _marks = [
 
 DateTime clock() => kNow;
 
-Future<ProviderContainer> open(WidgetTester t, Widget screen, {Size size = const Size(390, 3200)}) async {
+Future<ProviderContainer> open(WidgetTester t, Widget screen,
+    {Size size = const Size(390, 3200)}) async {
   final c = await pumpOrderScreen(
     t,
     screen,
@@ -139,9 +156,12 @@ void main() {
       final custom = await _override?.call(o);
       if (custom != null) return custom;
       if (o.method == 'GET' && o.path == AppEndpoints.myBusinesses) {
-        return FakeResponse(200, {'businesses': [_shop]});
+        return FakeResponse(200, {
+          'businesses': [_shop]
+        });
       }
-      if (o.method == 'GET' && o.path == AppEndpoints.listingsByBusiness('b1')) {
+      if (o.method == 'GET' &&
+          o.path == AppEndpoints.listingsByBusiness('b1')) {
         return FakeResponse(200, {'listings': _listings});
       }
       if (o.method == 'GET' && o.path == AppEndpoints.orders) {
@@ -154,12 +174,20 @@ void main() {
 
   // ───────────────────────── Dashboard ─────────────────────────
   group('Dashboard', () {
-    testWidgets('shows the shop, the store state, and today\'s numbers', (t) async {
+    testWidgets('shows the shop, the store state, and today\'s numbers',
+        (t) async {
       _orders = [
         orderJson(id: 'o1', status: 'confirmed', subtotal: 4000),
-        orderJson(id: 'o2', status: 'completed', subtotal: 2500, timestamps: {'completedAt': kNow.toUtc().toIso8601String()}),
+        orderJson(
+            id: 'o2',
+            status: 'completed',
+            subtotal: 2500,
+            timestamps: {'completedAt': kNow.toUtc().toIso8601String()}),
       ];
-      _listings = [vListing('l1', 'Sourdough', qty: 4), vListing('l2', 'Croissants', qty: 6)];
+      _listings = [
+        vListing('l1', 'Sourdough', qty: 4),
+        vListing('l2', 'Croissants', qty: 6)
+      ];
       await open(t, const VendorDashboardScreen(clock: clock));
       expect(find.text('BRIOCHE ARTISAN BAKERY'), findsOneWidget);
       expect(find.text('Store Open'), findsOneWidget);
@@ -172,7 +200,15 @@ void main() {
 
     testWidgets('a closed shop says so', (t) async {
       _shop = shopJson(hours: [
-        for (final d in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'])
+        for (final d in [
+          'Monday',
+          'Tuesday',
+          'Wednesday',
+          'Thursday',
+          'Friday',
+          'Saturday',
+          'Sunday'
+        ])
           {'day': d, 'closed': true},
       ]);
       await open(t, const VendorDashboardScreen(clock: clock));
@@ -188,7 +224,9 @@ void main() {
     });
 
     testWidgets('a new order can be accepted from the dashboard', (t) async {
-      _orders = [orderJson(id: 'o1', status: 'pending', paymentStatus: 'completed')];
+      _orders = [
+        orderJson(id: 'o1', status: 'pending', paymentStatus: 'completed')
+      ];
       await open(t, const VendorDashboardScreen(clock: clock));
       expect(find.text('Pending'), findsWidgets);
       await tapIt(t, find.text('Accept order'));
@@ -200,9 +238,11 @@ void main() {
 
     testWidgets('a server refusal is shown in its own words', (t) async {
       _orders = [orderJson(id: 'o1', status: 'pending')];
-      _override = (o) async => o.method == 'PUT' && o.path == AppEndpoints.orderStatus('o1')
-          ? const FakeResponse(400, {'message': 'This order was already cancelled'})
-          : null;
+      _override = (o) async =>
+          o.method == 'PUT' && o.path == AppEndpoints.orderStatus('o1')
+              ? const FakeResponse(
+                  400, {'message': 'This order was already cancelled'})
+              : null;
       await open(t, const VendorDashboardScreen(clock: clock));
       await tapIt(t, find.text('Accept order'));
       expect(find.text('This order was already cancelled'), findsOneWidget);
@@ -218,26 +258,74 @@ void main() {
 
     testWidgets('New listing starts a fresh form and opens step 1', (t) async {
       final c = await open(t, const VendorDashboardScreen(clock: clock));
-      c.read(listingDraftProvider.notifier).update((d) => d.copyWith(name: 'left over'));
+      c
+          .read(listingDraftProvider.notifier)
+          .update((d) => d.copyWith(name: 'left over'));
       await tapIt(t, find.text('New listing'));
       expect(_nav.last, '/business/listings/new');
       expect(c.read(listingDraftProvider).name, '');
       await closeOrderSocket(t);
     });
 
-    testWidgets('store controls opens the hours sheet and saves them', (t) async {
+    testWidgets('store controls opens the hours sheet and saves them',
+        (t) async {
       _override = (o) async =>
-          o.method == 'PUT' && o.path == AppEndpoints.businessById('b1') ? const FakeResponse(200, {'ok': true}) : null;
+          o.method == 'PUT' && o.path == AppEndpoints.businessById('b1')
+              ? const FakeResponse(200, {'ok': true})
+              : null;
       await open(t, const VendorDashboardScreen(clock: clock));
       await tapIt(t, find.text('Store Controls'));
       expect(find.text('Save hours'), findsOneWidget);
       await tapIt(t, find.text('Save hours'));
-      final body = _sent('PUT', AppEndpoints.businessById('b1')).single.data as Map;
+      final body =
+          _sent('PUT', AppEndpoints.businessById('b1')).single.data as Map;
       expect((body['businessHours'] as List).length, 7);
       await closeOrderSocket(t);
     });
 
-    testWidgets('a shop still being reviewed is sent to its application', (t) async {
+    testWidgets(
+        'pausing orders saves at once and the switch is undone if the server refuses',
+        (t) async {
+      _override = (o) async =>
+          o.method == 'PUT' && o.path == AppEndpoints.businessById('b1')
+              ? const FakeResponse(200, {'ok': true})
+              : null;
+      await open(t, const VendorDashboardScreen(clock: clock));
+      await tapIt(t, find.text('Store Controls'));
+      expect(find.text('Take new orders'), findsOneWidget);
+      await tapIt(t, find.byType(CnSwitch));
+      final body =
+          _sent('PUT', AppEndpoints.businessById('b1')).single.data as Map;
+      expect(body, {'acceptingOrders': false});
+      expect(find.textContaining('Paused: customers can see your shop'),
+          findsOneWidget);
+      await closeOrderSocket(t);
+    });
+
+    testWidgets('a refused pause is undone and explained', (t) async {
+      _override = (o) async => o.method == 'PUT' &&
+              o.path == AppEndpoints.businessById('b1')
+          ? const FakeResponse(400, {'message': 'Could not update the shop'})
+          : null;
+      await open(t, const VendorDashboardScreen(clock: clock));
+      await tapIt(t, find.text('Store Controls'));
+      await tapIt(t, find.byType(CnSwitch));
+      expect(find.text('Could not update the shop'), findsOneWidget);
+      expect(find.text('Customers can order from you.'), findsOneWidget);
+      await closeOrderSocket(t);
+    });
+
+    testWidgets('a paused shop shows Orders paused on its dashboard',
+        (t) async {
+      _shop = {...shopJson(hours: openAllDay()), 'acceptingOrders': false};
+      await open(t, const VendorDashboardScreen(clock: clock));
+      expect(find.text('Orders paused'), findsOneWidget);
+      expect(find.text('Paused'), findsOneWidget); // the Store Controls tile
+      await closeOrderSocket(t);
+    });
+
+    testWidgets('a shop still being reviewed is sent to its application',
+        (t) async {
       _shop = shopJson(verification: 'pending');
       await open(t, const VendorDashboardScreen(clock: clock));
       expect(_nav.last, '/business/pending-review');
@@ -260,7 +348,9 @@ void main() {
 
     testWidgets('a failed shop load offers Try again', (t) async {
       var fail = true;
-      _override = (o) async => (fail && o.path == AppEndpoints.myBusinesses) ? const FakeResponse(500, {'message': 'down'}) : null;
+      _override = (o) async => (fail && o.path == AppEndpoints.myBusinesses)
+          ? const FakeResponse(500, {'message': 'down'})
+          : null;
       await open(t, const VendorDashboardScreen(clock: clock));
       expect(find.text("We couldn't load your shop"), findsOneWidget);
       fail = false;
@@ -275,16 +365,20 @@ void main() {
     setUp(() {
       _listings = [
         vListing('l1', 'Artisanal Sourdough Loaf'),
-        vListing('l2', 'Butter Croissant Box', qty: 2, unit: 'boxes', price: 2200, original: 5000),
-        vListing('l3', 'Baguette Tradition', status: 'sold_out', qty: 0, price: 1200, original: 2500),
+        vListing('l2', 'Butter Croissant Box',
+            qty: 2, unit: 'boxes', price: 2200, original: 5000),
+        vListing('l3', 'Baguette Tradition',
+            status: 'sold_out', qty: 0, price: 1200, original: 2500),
         vListing('l4', 'Old Brioche', ends: const Duration(hours: -2)),
-        vListing('l5', 'Mango Juice', status: 'inactive', category: 'beverages'),
+        vListing('l5', 'Mango Juice',
+            status: 'inactive', category: 'beverages'),
         vListing('l6', 'Draft Cake', status: 'draft'),
         vListing('l7', 'Deleted thing', status: 'deleted'),
       ];
     });
 
-    testWidgets('chips carry counts and a deleted listing is not counted', (t) async {
+    testWidgets('chips carry counts and a deleted listing is not counted',
+        (t) async {
       await open(t, const VendorListingsScreen(clock: clock));
       expect(find.text('All 6'), findsOneWidget);
       expect(find.text('Draft 1'), findsOneWidget);
@@ -296,7 +390,8 @@ void main() {
       await closeOrderSocket(t);
     });
 
-    testWidgets('a card says price, discount, stock and when it closes', (t) async {
+    testWidgets('a card says price, discount, stock and when it closes',
+        (t) async {
       await open(t, const VendorListingsScreen(clock: clock));
       expect(find.text('RWF 1,800'), findsWidgets);
       expect(find.text('4,500'), findsWidgets);
@@ -317,7 +412,9 @@ void main() {
       await closeOrderSocket(t);
     });
 
-    testWidgets('search narrows by name and category, and says when nothing matches', (t) async {
+    testWidgets(
+        'search narrows by name and category, and says when nothing matches',
+        (t) async {
       await open(t, const VendorListingsScreen(clock: clock));
       await t.enterText(find.byType(TextField), 'croissant');
       await settle(t);
@@ -366,11 +463,13 @@ void main() {
       await closeOrderSocket(t);
     });
 
-    testWidgets('no listings: the empty state with tips and a way to start', (t) async {
+    testWidgets('no listings: the empty state with tips and a way to start',
+        (t) async {
       _listings = [];
       await open(t, const VendorListingsScreen(clock: clock));
       expect(find.text('NO LISTINGS YET'), findsOneWidget);
-      expect(find.text('Keep descriptions clear and accurate.'), findsOneWidget);
+      expect(
+          find.text('Keep descriptions clear and accurate.'), findsOneWidget);
       await tapIt(t, find.text('Create your first listing'));
       expect(_nav.last, '/business/listings/new');
       await closeOrderSocket(t);
@@ -379,7 +478,9 @@ void main() {
     testWidgets('a failed load offers Try again', (t) async {
       var fail = true;
       _override = (o) async =>
-          (fail && o.path == AppEndpoints.listingsByBusiness('b1')) ? const FakeResponse(500, {'message': 'down'}) : null;
+          (fail && o.path == AppEndpoints.listingsByBusiness('b1'))
+              ? const FakeResponse(500, {'message': 'down'})
+              : null;
       await open(t, const VendorListingsScreen(clock: clock));
       expect(find.text("We couldn't load your listings"), findsOneWidget);
       fail = false;
@@ -391,7 +492,8 @@ void main() {
 
   // ───────────────────────── New listing ─────────────────────────
   group('New listing, step 1', () {
-    testWidgets('an empty form names every missing piece and goes nowhere', (t) async {
+    testWidgets('an empty form names every missing piece and goes nowhere',
+        (t) async {
       await open(t, const NewListingStep1Screen());
       await tapIt(t, find.text('Continue to Step 2'));
       expect(find.text('Take a photo of your food'), findsOneWidget);
@@ -404,8 +506,13 @@ void main() {
       await closeOrderSocket(t);
     });
 
-    testWidgets('the camera is the only way to add a photo, and it can be replaced or deleted', (t) async {
-      _nextPhoto = const TakenPhoto(path: '/tmp/none.jpg', name: 'sourdough_batch_04.jpg', bytes: 1887436);
+    testWidgets(
+        'the camera is the only way to add a photo, and it can be replaced or deleted',
+        (t) async {
+      _nextPhoto = const TakenPhoto(
+          path: '/tmp/none.jpg',
+          name: 'sourdough_batch_04.jpg',
+          bytes: 1887436);
       await open(t, const NewListingStep1Screen());
       await tapIt(t, find.text('Take product photo'));
       expect(find.text('Replace photo'), findsOneWidget);
@@ -423,7 +530,8 @@ void main() {
       await closeOrderSocket(t);
     });
 
-    testWidgets('the discount and the saving per unit are worked out live', (t) async {
+    testWidgets('the discount and the saving per unit are worked out live',
+        (t) async {
       await open(t, const NewListingStep1Screen());
       final fields = find.byType(TextField);
       // name, description, original, offer, (unit/quantity are not text fields)
@@ -431,12 +539,15 @@ void main() {
       await t.enterText(fields.at(3), '1800');
       await settle(t);
       expect(find.text('-60% OFF'), findsOneWidget);
-      expect(find.text('You save customers 2,700 RWF per item'), findsOneWidget);
+      expect(
+          find.text('You save customers 2,700 RWF per item'), findsOneWidget);
       await closeOrderSocket(t);
     });
 
-    testWidgets('an offer that is not lower than the normal price is refused', (t) async {
-      _nextPhoto = const TakenPhoto(path: '/tmp/none.jpg', name: 'a.jpg', bytes: 1000);
+    testWidgets('an offer that is not lower than the normal price is refused',
+        (t) async {
+      _nextPhoto =
+          const TakenPhoto(path: '/tmp/none.jpg', name: 'a.jpg', bytes: 1000);
       await open(t, const NewListingStep1Screen());
       await tapIt(t, find.text('Take product photo'));
       final fields = find.byType(TextField);
@@ -452,7 +563,8 @@ void main() {
       await closeOrderSocket(t);
     });
 
-    testWidgets('the quantity stepper counts, and never goes below 0', (t) async {
+    testWidgets('the quantity stepper counts, and never goes below 0',
+        (t) async {
       await open(t, const NewListingStep1Screen());
       expect(find.text('10'), findsOneWidget);
       await tapIt(t, find.bySemanticsLabel('Increase quantity'));
@@ -465,8 +577,10 @@ void main() {
       await closeOrderSocket(t);
     });
 
-    testWidgets('a complete form goes on to step 2 and keeps what was typed', (t) async {
-      _nextPhoto = const TakenPhoto(path: '/tmp/none.jpg', name: 'a.jpg', bytes: 1000);
+    testWidgets('a complete form goes on to step 2 and keeps what was typed',
+        (t) async {
+      _nextPhoto =
+          const TakenPhoto(path: '/tmp/none.jpg', name: 'a.jpg', bytes: 1000);
       final c = await open(t, const NewListingStep1Screen());
       await tapIt(t, find.text('Take product photo'));
       final fields = find.byType(TextField);
@@ -501,7 +615,9 @@ void main() {
 
     Future<ProviderContainer> start(WidgetTester t) async {
       final c = await open(t, const NewListingStep2Screen(clock: clock));
-      c.read(listingDraftProvider.notifier).update((d) => ready().copyWith(day: d.day, from: d.from, to: d.to));
+      c
+          .read(listingDraftProvider.notifier)
+          .update((d) => ready().copyWith(day: d.day, from: d.from, to: d.to));
       await settle(t);
       return c;
     }
@@ -509,31 +625,42 @@ void main() {
     void serverAcceptsListing() {
       _override = (o) async {
         if (o.method == 'POST' && o.path == AppEndpoints.listings) {
-          return FakeResponse(201, {...vListing('new1', 'Sourdough Loaf', status: 'draft', qty: 10, unit: 'loaves')});
+          return FakeResponse(201, {
+            ...vListing('new1', 'Sourdough Loaf',
+                status: 'draft', qty: 10, unit: 'loaves')
+          });
         }
         if (o.method == 'PUT' && o.path == AppEndpoints.listingById('new1')) {
-          return FakeResponse(200, vListing('new1', 'Sourdough Loaf', qty: 10, unit: 'loaves'));
+          return FakeResponse(
+              200, vListing('new1', 'Sourdough Loaf', qty: 10, unit: 'loaves'));
         }
         if (o.method == 'GET' && o.path == AppEndpoints.listingById('new1')) {
-          return FakeResponse(200, vListing('new1', 'Sourdough Loaf', status: 'draft', qty: 10, unit: 'loaves'));
+          return FakeResponse(
+              200,
+              vListing('new1', 'Sourdough Loaf',
+                  status: 'draft', qty: 10, unit: 'loaves'));
         }
         return null;
       };
     }
 
-    testWidgets('opens with a sensible pickup window and a live preview', (t) async {
+    testWidgets('opens with a sensible pickup window and a live preview',
+        (t) async {
       await start(t);
       expect(find.text('STEP 2 OF 2'), findsOneWidget);
       expect(find.text('5:00 PM'), findsWidgets);
       expect(find.text('7:00 PM'), findsWidgets);
-      expect(find.textContaining('2-hour evening pickup window'), findsOneWidget);
+      expect(
+          find.textContaining('2-hour evening pickup window'), findsOneWidget);
       expect(find.text('Sourdough Loaf'), findsOneWidget);
       expect(find.text('-60%'), findsOneWidget);
       expect(find.text('BAKERY & BREADS · KG 9 AVE'), findsOneWidget);
       await closeOrderSocket(t);
     });
 
-    testWidgets('allergens can be added by hand or one tap, once each, and removed', (t) async {
+    testWidgets(
+        'allergens can be added by hand or one tap, once each, and removed',
+        (t) async {
       final c = await start(t);
       await tapIt(t, find.text('Dairy'));
       expect(c.read(listingDraftProvider).allergens, ['Dairy']);
@@ -561,7 +688,8 @@ void main() {
       await closeOrderSocket(t);
     });
 
-    testWidgets('Publish makes the listing, uploads the photo, then goes live', (t) async {
+    testWidgets('Publish makes the listing, uploads the photo, then goes live',
+        (t) async {
       serverAcceptsListing();
       final c = await start(t);
       await tapIt(t, find.text('Dairy'));
@@ -569,19 +697,26 @@ void main() {
       await tapIt(t, find.text('Publish listing'));
 
       final post = _sent('POST', AppEndpoints.listings).single.data as Map;
-      expect(post['status'], 'draft', reason: 'made as a draft first so a half-finished save is never live');
+      expect(post['status'], 'draft',
+          reason:
+              'made as a draft first so a half-finished save is never live');
       expect(post['business'], 'b1');
       expect(post['title'], 'Sourdough Loaf');
       expect(post['category'], 'baked-goods');
-      expect(post['pricing'], {'price': 1800, 'originalPrice': 4500, 'currency': 'RWF'});
+      expect(post['pricing'],
+          {'price': 1800, 'originalPrice': 4500, 'currency': 'RWF'});
       expect(post['inventory'], {'quantity': 10, 'unit': 'loaves'});
       expect((post['nutritionalInfo'] as Map)['allergens'], ['Dairy']);
       expect(post['dietary'], ['vegetarian']);
       final w = post['timeWindow'] as Map;
-      expect(DateTime.parse(w['availableUntil']).isAfter(DateTime.parse(w['availableFrom'])), isTrue);
+      expect(
+          DateTime.parse(w['availableUntil'])
+              .isAfter(DateTime.parse(w['availableFrom'])),
+          isTrue);
 
       expect(_uploads, ['new1|/tmp/none.jpg']);
-      final live = _sent('PUT', AppEndpoints.listingById('new1')).single.data as Map;
+      final live =
+          _sent('PUT', AppEndpoints.listingById('new1')).single.data as Map;
       expect(live['status'], 'active');
       expect(_nav.last, '/business/listings/published');
       expect(c.read(listingDraftProvider).createdId, 'new1');
@@ -598,39 +733,52 @@ void main() {
       await closeOrderSocket(t);
     });
 
-    testWidgets('a photo that will not upload leaves a draft, says so, and a retry makes no second listing', (t) async {
+    testWidgets(
+        'a photo that will not upload leaves a draft, says so, and a retry makes no second listing',
+        (t) async {
       serverAcceptsListing();
       _uploadError = DioException(
         requestOptions: RequestOptions(path: '/x'),
-        response: Response(requestOptions: RequestOptions(path: '/x'), statusCode: 413, data: {'message': 'Photo is too large'}),
+        response: Response(
+            requestOptions: RequestOptions(path: '/x'),
+            statusCode: 413,
+            data: {'message': 'Photo is too large'}),
         type: DioExceptionType.badResponse,
       );
       await start(t);
       await tapIt(t, find.text('Publish listing'));
-      expect(find.textContaining("saved as a draft, but the photo didn't upload"), findsOneWidget);
+      expect(
+          find.textContaining("saved as a draft, but the photo didn't upload"),
+          findsOneWidget);
       expect(_nav.visited, isEmpty);
       expect(_sent('POST', AppEndpoints.listings), hasLength(1));
 
       _uploadError = null;
       await tapIt(t, find.text('Publish listing'));
-      expect(_sent('POST', AppEndpoints.listings), hasLength(1), reason: 'the retry updates the draft, it does not add another');
+      expect(_sent('POST', AppEndpoints.listings), hasLength(1),
+          reason: 'the retry updates the draft, it does not add another');
       expect(_uploads, ['new1|/tmp/none.jpg']);
       expect(_nav.last, '/business/listings/published');
       await closeOrderSocket(t);
     });
 
     testWidgets('the server\'s own refusal is shown', (t) async {
-      _override = (o) async => o.method == 'POST' && o.path == AppEndpoints.listings
-          ? const FakeResponse(403, {'message': 'This business is not yet approved to sell.'})
+      _override = (o) async => o.method == 'POST' &&
+              o.path == AppEndpoints.listings
+          ? const FakeResponse(
+              403, {'message': 'This business is not yet approved to sell.'})
           : null;
       await start(t);
       await tapIt(t, find.text('Publish listing'));
-      expect(find.text('This business is not yet approved to sell.'), findsOneWidget);
+      expect(find.text('This business is not yet approved to sell.'),
+          findsOneWidget);
       expect(_nav.visited, isEmpty);
       await closeOrderSocket(t);
     });
 
-    testWidgets('a pickup window that has already ended is refused before sending', (t) async {
+    testWidgets(
+        'a pickup window that has already ended is refused before sending',
+        (t) async {
       final c = await start(t);
       c.read(listingDraftProvider.notifier).update((d) => d.copyWith(
             from: const TimeOfDayLite(1, 0),
@@ -647,7 +795,11 @@ void main() {
 
   group('Listing published', () {
     testWidgets('shows the listing and the next steps', (t) async {
-      await open(t, ListingPublishedScreen(listing: vListing('abc123', 'Sourdough Loaf', qty: 10), clock: clock));
+      await open(
+          t,
+          ListingPublishedScreen(
+              listing: vListing('abc123', 'Sourdough Loaf', qty: 10),
+              clock: clock));
       expect(find.text('YOUR LISTING\nIS LIVE!'), findsOneWidget);
       expect(find.text('LISTING IS LIVE'), findsOneWidget);
       expect(find.text('Sourdough Loaf'), findsOneWidget);
@@ -655,8 +807,11 @@ void main() {
       await closeOrderSocket(t);
     });
 
-    Future<void> openPublished(WidgetTester t) =>
-        open(t, ListingPublishedScreen(listing: vListing('abc123', 'Sourdough Loaf', qty: 10), clock: clock));
+    Future<void> openPublished(WidgetTester t) => open(
+        t,
+        ListingPublishedScreen(
+            listing: vListing('abc123', 'Sourdough Loaf', qty: 10),
+            clock: clock));
 
     testWidgets('View listing opens the customer page', (t) async {
       await openPublished(t);
@@ -689,15 +844,22 @@ void main() {
   // ───────────────────────── Edit ─────────────────────────
   group('Edit listing', () {
     setUp(() {
-      _listings = [vListing('l1', 'Artisanal Sourdough Loaf', qty: 4), vListing('l3', 'Baguette', status: 'sold_out', qty: 0)];
+      _listings = [
+        vListing('l1', 'Artisanal Sourdough Loaf', qty: 4),
+        vListing('l3', 'Baguette', status: 'sold_out', qty: 0)
+      ];
       _override = (o) async {
-        if (o.method == 'PUT' && o.path.startsWith('/listings/')) return const FakeResponse(200, {'ok': true});
-        if (o.method == 'DELETE' && o.path.startsWith('/listings/')) return const FakeResponse(200, {'message': 'Listing deleted successfully'});
+        if (o.method == 'PUT' && o.path.startsWith('/listings/'))
+          return const FakeResponse(200, {'ok': true});
+        if (o.method == 'DELETE' && o.path.startsWith('/listings/'))
+          return const FakeResponse(
+              200, {'message': 'Listing deleted successfully'});
         return null;
       };
     });
 
-    testWidgets('loads the listing with its status, stock and window', (t) async {
+    testWidgets('loads the listing with its status, stock and window',
+        (t) async {
       await open(t, const EditListingScreen(listingId: 'l1', clock: clock));
       expect(find.text('EDIT LISTING'), findsOneWidget);
       expect(find.text('LISTING STATUS'), findsOneWidget);
@@ -707,11 +869,13 @@ void main() {
       await closeOrderSocket(t);
     });
 
-    testWidgets('stock changes are saved without touching the window', (t) async {
+    testWidgets('stock changes are saved without touching the window',
+        (t) async {
       await open(t, const EditListingScreen(listingId: 'l1', clock: clock));
       await tapIt(t, find.bySemanticsLabel('Increase stock'));
       await tapIt(t, find.text('Save changes'));
-      final body = _sent('PUT', AppEndpoints.listingById('l1')).single.data as Map;
+      final body =
+          _sent('PUT', AppEndpoints.listingById('l1')).single.data as Map;
       expect(body['inventory'], {'quantity': 5});
       expect(body['status'], 'active');
       expect(body.containsKey('timeWindow'), isFalse);
@@ -719,10 +883,13 @@ void main() {
       await closeOrderSocket(t);
     });
 
-    testWidgets('a background refresh of the shop listings keeps what was typed', (t) async {
+    testWidgets(
+        'a background refresh of the shop listings keeps what was typed',
+        (t) async {
       // The vendor order feed re-reads the listings on every new order and
       // every 45 s. That must not rebuild the form and drop unsaved edits.
-      final container = await open(t, const EditListingScreen(listingId: 'l1', clock: clock));
+      final container =
+          await open(t, const EditListingScreen(listingId: 'l1', clock: clock));
       await tapIt(t, find.bySemanticsLabel('Increase stock'));
       await t.enterText(find.byType(TextField).at(0), 'Sourdough XL');
       container.invalidate(vendorListingsProvider);
@@ -733,7 +900,8 @@ void main() {
       expect(find.text('5'), findsOneWidget);
       expect(find.text('Sourdough XL'), findsWidgets);
       await tapIt(t, find.text('Save changes'));
-      final body = _sent('PUT', AppEndpoints.listingById('l1')).single.data as Map;
+      final body =
+          _sent('PUT', AppEndpoints.listingById('l1')).single.data as Map;
       expect(body['title'], 'Sourdough XL');
       expect(body['inventory'], {'quantity': 5});
       await closeOrderSocket(t);
@@ -743,16 +911,23 @@ void main() {
       await open(t, const EditListingScreen(listingId: 'l1', clock: clock));
       await tapIt(t, find.bySemanticsLabel('Mark as Sold out'));
       await tapIt(t, find.text('Save changes'));
-      expect((_sent('PUT', AppEndpoints.listingById('l1')).single.data as Map)['status'], 'sold_out');
+      expect(
+          (_sent('PUT', AppEndpoints.listingById('l1')).single.data
+              as Map)['status'],
+          'sold_out');
       await closeOrderSocket(t);
     });
 
-    testWidgets('Pause hides it, and pausing and sold out are exclusive', (t) async {
+    testWidgets('Pause hides it, and pausing and sold out are exclusive',
+        (t) async {
       await open(t, const EditListingScreen(listingId: 'l1', clock: clock));
       await tapIt(t, find.bySemanticsLabel('Mark as Sold out'));
       await tapIt(t, find.bySemanticsLabel('Pause listing'));
       await tapIt(t, find.text('Save changes'));
-      expect((_sent('PUT', AppEndpoints.listingById('l1')).single.data as Map)['status'], 'inactive');
+      expect(
+          (_sent('PUT', AppEndpoints.listingById('l1')).single.data
+              as Map)['status'],
+          'inactive');
       await closeOrderSocket(t);
     });
 
@@ -762,7 +937,8 @@ void main() {
       await t.enterText(fields.at(0), 'Sourdough XL');
       await t.enterText(fields.at(2), '1500');
       await tapIt(t, find.text('Save changes'));
-      final body = _sent('PUT', AppEndpoints.listingById('l1')).single.data as Map;
+      final body =
+          _sent('PUT', AppEndpoints.listingById('l1')).single.data as Map;
       expect(body['title'], 'Sourdough XL');
       expect((body['pricing'] as Map)['price'], 1500);
       await closeOrderSocket(t);
@@ -778,12 +954,15 @@ void main() {
     });
 
     testWidgets('a server refusal on save is shown', (t) async {
-      _override = (o) async => o.method == 'PUT' && o.path == AppEndpoints.listingById('l1')
-          ? const FakeResponse(403, {'message': 'Not authorized to update this listing'})
-          : null;
+      _override = (o) async =>
+          o.method == 'PUT' && o.path == AppEndpoints.listingById('l1')
+              ? const FakeResponse(
+                  403, {'message': 'Not authorized to update this listing'})
+              : null;
       await open(t, const EditListingScreen(listingId: 'l1', clock: clock));
       await tapIt(t, find.text('Save changes'));
-      expect(find.text('Not authorized to update this listing'), findsOneWidget);
+      expect(
+          find.text('Not authorized to update this listing'), findsOneWidget);
       expect(_nav.visited, isEmpty);
       await closeOrderSocket(t);
     });
@@ -801,18 +980,23 @@ void main() {
       await closeOrderSocket(t);
     });
 
-    testWidgets('Relist needs a stock, then puts it back on sale with a new window', (t) async {
-      await open(t, const EditListingScreen(listingId: 'l3', relist: true, clock: clock));
+    testWidgets(
+        'Relist needs a stock, then puts it back on sale with a new window',
+        (t) async {
+      await open(t,
+          const EditListingScreen(listingId: 'l3', relist: true, clock: clock));
       expect(find.text('RELIST LISTING'), findsOneWidget);
       await tapIt(t, find.text('Relist now'));
-      expect(find.text('Set how many you have left (at least 1).'), findsOneWidget);
+      expect(find.text('Set how many you have left (at least 1).'),
+          findsOneWidget);
       expect(_sent('PUT', AppEndpoints.listingById('l3')), isEmpty);
       for (var i = 0; i < 6; i++) {
         await t.tap(find.bySemanticsLabel('Increase stock'));
         await t.pump();
       }
       await tapIt(t, find.text('Relist now'));
-      final body = _sent('PUT', AppEndpoints.listingById('l3')).single.data as Map;
+      final body =
+          _sent('PUT', AppEndpoints.listingById('l3')).single.data as Map;
       expect(body['status'], 'active');
       expect((body['inventory'] as Map)['quantity'], 6);
       expect(body['timeWindow'], isA<Map>());
@@ -824,13 +1008,16 @@ void main() {
       await open(t, const EditListingScreen(listingId: 'd1', clock: clock));
       expect(find.text('Draft'), findsOneWidget);
       await tapIt(t, find.text('Publish listing'));
-      final body = _sent('PUT', AppEndpoints.listingById('d1')).single.data as Map;
+      final body =
+          _sent('PUT', AppEndpoints.listingById('d1')).single.data as Map;
       expect(body['status'], 'active');
       await closeOrderSocket(t);
     });
 
     testWidgets('a listing that cannot be found says so', (t) async {
-      _override = (o) async => o.path == AppEndpoints.listingById('nope') ? const FakeResponse(404, {'message': 'x'}) : null;
+      _override = (o) async => o.path == AppEndpoints.listingById('nope')
+          ? const FakeResponse(404, {'message': 'x'})
+          : null;
       await open(t, const EditListingScreen(listingId: 'nope', clock: clock));
       expect(find.text("We couldn't find this listing"), findsOneWidget);
       await closeOrderSocket(t);

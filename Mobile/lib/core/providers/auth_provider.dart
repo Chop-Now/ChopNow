@@ -487,6 +487,26 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   Future<void> logout() async {
     await NotificationService.instance.unregisterToken();
+    // Tell the server to forget this phone's refresh token, so a copy that was
+    // somehow kept cannot sign anyone in again. Best effort: being offline must
+    // never stop a person from signing out here.
+    try {
+      final refreshToken = await AuthService.getRefreshToken();
+      if (refreshToken != null && refreshToken.isNotEmpty) {
+        await ApiClient.instance
+            .delete(
+              '${AppEndpoints.sessions}/current',
+              data: {'refreshToken': refreshToken},
+              options: Options(
+                sendTimeout: const Duration(seconds: 5),
+                receiveTimeout: const Duration(seconds: 5),
+              ),
+            )
+            .timeout(const Duration(seconds: 6));
+      }
+    } catch (_) {
+      // ignore: the local sign-out below is what matters
+    }
     await AuthService.clearAll();
     // H17: biometric sign-in stashes a refresh token behind the biometric
     // gate - without this, it survives logout, so the next person to unlock
@@ -565,7 +585,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
 // ── Providers ─────────────────────────────────────────────────────────────────
 final authProvider = StateNotifierProvider<AuthNotifier, AuthState>((ref) {
   return AuthNotifier(
-    onSessionExpired: () => ref.read(sessionExpiredProvider.notifier).state = true,
+    onSessionExpired: () =>
+        ref.read(sessionExpiredProvider.notifier).state = true,
   );
 });
 

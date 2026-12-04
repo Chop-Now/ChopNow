@@ -287,18 +287,20 @@ class _TextLink extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 44),
-        child: Center(
-          child: Text(label,
-              style: CnText.labelLg.copyWith(
-                  color: CnColors.primaryContainer,
-                  decoration: TextDecoration.underline)),
-        ),
-      ),
-    );
+    return Semantics(
+        button: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Center(
+              child: Text(label,
+                  style: CnText.labelLg.copyWith(
+                      color: CnColors.primaryContainer,
+                      decoration: TextDecoration.underline)),
+            ),
+          ),
+        ));
   }
 }

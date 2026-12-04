@@ -22,12 +22,14 @@ class VendorMoreScreen extends ConsumerWidget {
 
   final DateTime Function() clock;
 
-  Future<void> _confirmLogout(BuildContext context, WidgetRef ref, String shopName) async {
+  Future<void> _confirmLogout(
+      BuildContext context, WidgetRef ref, String shopName) async {
     HapticFeedback.mediumImpact();
     final yes = await showCnConfirm(
       context,
       title: 'LOG OUT?',
-      message: 'You will stop getting order alerts for $shopName until you log back in.',
+      message:
+          'You will stop getting order alerts for $shopName until you log back in.',
       cancelLabel: 'Stay signed in',
       confirmLabel: 'Log out',
       destructive: true,
@@ -42,7 +44,8 @@ class VendorMoreScreen extends ConsumerWidget {
     } catch (_) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text("We couldn't switch to the customer view. Please try again."),
+          content: Text(
+              "We couldn't switch to the customer view. Please try again."),
           behavior: SnackBarBehavior.floating,
         ));
       }
@@ -55,9 +58,13 @@ class VendorMoreScreen extends ConsumerWidget {
     final auth = ref.watch(authProvider);
     final user = auth is AuthAuthenticated ? auth.user : null;
     final now = clock();
-    final open = shop == null ? null : storeState(shop.hours, now);
-    final canSwitch = user != null && user.roles.any((r) => r == 'consumer' || r == 'customer');
-    final verified = shop != null && stageOf(shop) == VerificationStage.approved;
+    final open = shop == null
+        ? null
+        : storeState(shop.hours, now, acceptingOrders: shop.acceptingOrders);
+    final canSwitch = user != null &&
+        user.roles.any((r) => r == 'consumer' || r == 'customer');
+    final verified =
+        shop != null && stageOf(shop) == VerificationStage.approved;
     final name = shop?.name ?? 'Your shop';
 
     return Scaffold(
@@ -80,7 +87,10 @@ class VendorMoreScreen extends ConsumerWidget {
                     child: shop?.logo != null && shop!.logo!.isNotEmpty
                         ? CnImage(shop.logo, icon: Symbols.storefront)
                         : Text(_initials(name),
-                            style: CnText.antonCustom(size: 28, line: 32, color: CnColors.primaryContainer)),
+                            style: CnText.antonCustom(
+                                size: 28,
+                                line: 32,
+                                color: CnColors.primaryContainer)),
                   ),
                 ),
                 const SizedBox(width: 14),
@@ -93,15 +103,20 @@ class VendorMoreScreen extends ConsumerWidget {
                         child: Text(name.toUpperCase(),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: CnText.antonCustom(size: 32, line: 34, color: CnColors.cream)),
+                            style: CnText.antonCustom(
+                                size: 32, line: 34, color: CnColors.cream)),
                       ),
                       const SizedBox(height: 8),
                       Wrap(
                         spacing: 8,
                         runSpacing: 6,
                         children: [
-                          if (verified) const _HeaderPill('Verified', filled: true),
-                          if (open != null) _HeaderPill(open.open ? 'Open now' : 'Closed now'),
+                          if (verified)
+                            const _HeaderPill('Verified', filled: true),
+                          if (open != null)
+                            _HeaderPill(open.paused
+                                ? 'Orders paused'
+                                : (open.open ? 'Open now' : 'Closed now')),
                         ],
                       ),
                     ],
@@ -112,27 +127,58 @@ class VendorMoreScreen extends ConsumerWidget {
           ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(CnSpace.margin, CnSpace.md, CnSpace.margin, CnSpace.xl),
+              padding: const EdgeInsets.fromLTRB(
+                  CnSpace.margin, CnSpace.md, CnSpace.margin, CnSpace.xl),
               children: [
                 const _Section('Shop & Operations'),
                 _Group(children: [
-                  _Row(icon: Symbols.storefront, label: 'Shop profile', onTap: () => context.push('/business/shop')),
-                  _Row(icon: Symbols.account_balance_wallet, label: 'Payout method', onTap: () => context.go('/business/payouts')),
-                  _Row(icon: Symbols.trending_up, label: 'Analytics', onTap: () => context.push('/business/analytics')),
-                  _Row(icon: Symbols.star, label: 'Customer reviews', onTap: () => context.push('/business/reviews')),
-                  _Row(icon: Symbols.notifications, label: 'Notifications', onTap: () => context.push('/profile/settings')),
+                  _Row(
+                      icon: Symbols.storefront,
+                      label: 'Shop profile',
+                      onTap: () => context.push('/business/shop')),
+                  _Row(
+                      icon: Symbols.account_balance_wallet,
+                      label: 'Payout method',
+                      onTap: () => context.go('/business/payouts')),
+                  _Row(
+                      icon: Symbols.trending_up,
+                      label: 'Analytics',
+                      onTap: () => context.push('/business/analytics')),
+                  _Row(
+                      icon: Symbols.star,
+                      label: 'Customer reviews',
+                      onTap: () => context.push('/business/reviews')),
+                  _Row(
+                      icon: Symbols.notifications,
+                      label: 'Notifications',
+                      onTap: () => context.push('/profile/settings')),
                 ]),
                 const _Section('Support & Kigali Desk'),
                 _Group(children: [
-                  _Row(icon: Symbols.help, label: 'Help and FAQ', onTap: () => context.push('/help')),
-                  _Row(icon: Symbols.mail, label: 'Contact us', onTap: () => context.push('/contact')),
-                  _Row(icon: Symbols.shield, label: 'Terms of Service', onTap: () => context.push('/legal/terms')),
-                  _Row(icon: Symbols.verified_user, label: 'Privacy Policy', onTap: () => context.push('/legal/privacy')),
+                  _Row(
+                      icon: Symbols.help,
+                      label: 'Help and FAQ',
+                      onTap: () => context.push('/help')),
+                  _Row(
+                      icon: Symbols.mail,
+                      label: 'Contact us',
+                      onTap: () => context.push('/contact')),
+                  _Row(
+                      icon: Symbols.shield,
+                      label: 'Terms of Service',
+                      onTap: () => context.push('/legal/terms')),
+                  _Row(
+                      icon: Symbols.verified_user,
+                      label: 'Privacy Policy',
+                      onTap: () => context.push('/legal/privacy')),
                 ]),
                 const _Section('Account'),
                 _Group(children: [
                   if (canSwitch)
-                    _Row(icon: Symbols.person, label: 'Switch to customer view', onTap: () => _toCustomer(context, ref)),
+                    _Row(
+                        icon: Symbols.person,
+                        label: 'Switch to customer view',
+                        onTap: () => _toCustomer(context, ref)),
                   _Row(
                     icon: Symbols.logout,
                     label: 'Log out',
@@ -151,7 +197,8 @@ class VendorMoreScreen extends ConsumerWidget {
                 const SizedBox(height: CnSpace.lg),
                 Center(
                   child: Text('ChopNow Vendor Hub v${AppConstants.appVersion}',
-                      style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant)),
+                      style: CnText.labelMd
+                          .copyWith(color: CnColors.onSurfaceVariant)),
                 ),
                 Center(
                   child: Text('Kigali, Rwanda • Good Food, Not Waste',
@@ -168,9 +215,13 @@ class VendorMoreScreen extends ConsumerWidget {
 
 /// "Kimihurura Bakehouse" -> "KB".
 String _initials(String name) {
-  final words = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+  final words =
+      name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
   if (words.isEmpty) return 'CN';
-  if (words.length == 1) return words.first.substring(0, words.first.length >= 2 ? 2 : 1).toUpperCase();
+  if (words.length == 1)
+    return words.first
+        .substring(0, words.first.length >= 2 ? 2 : 1)
+        .toUpperCase();
   return (words[0][0] + words[1][0]).toUpperCase();
 }
 
@@ -186,10 +237,12 @@ class _HeaderPill extends StatelessWidget {
         decoration: BoxDecoration(
           color: filled ? CnColors.sunnyYellow : Colors.white,
           borderRadius: BorderRadius.circular(CnRadius.full),
-          border: Border.all(color: filled ? CnColors.sunnyYellow : Colors.white, width: 1.5),
+          border: Border.all(
+              color: filled ? CnColors.sunnyYellow : Colors.white, width: 1.5),
         ),
         child: Text(text,
-            style: CnText.labelMd.copyWith(color: CnColors.primaryContainer, fontWeight: FontWeight.w700)),
+            style: CnText.labelMd.copyWith(
+                color: CnColors.primaryContainer, fontWeight: FontWeight.w700)),
       );
 }
 
@@ -202,7 +255,11 @@ class _Section extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(4, 18, 4, 10),
         child: Text(text.toUpperCase(),
-            style: CnText.monoCustom(size: 11, line: 16, tracking: 0.24, color: CnColors.onSurfaceVariant)),
+            style: CnText.monoCustom(
+                size: 11,
+                line: 16,
+                tracking: 0.24,
+                color: CnColors.onSurfaceVariant)),
       );
 }
 
@@ -223,7 +280,9 @@ class _Group extends StatelessWidget {
         child: Column(
           children: [
             for (var i = 0; i < children.length; i++) ...[
-              if (i > 0) const Divider(height: 1, thickness: 1, color: CnColors.outlineVariant),
+              if (i > 0)
+                const Divider(
+                    height: 1, thickness: 1, color: CnColors.outlineVariant),
               children[i],
             ],
           ],
@@ -232,7 +291,11 @@ class _Group extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  const _Row({required this.icon, required this.label, required this.onTap, this.color = CnColors.primary});
+  const _Row(
+      {required this.icon,
+      required this.label,
+      required this.onTap,
+      this.color = CnColors.primary});
 
   final IconData icon;
   final String label;
@@ -256,8 +319,11 @@ class _Row extends StatelessWidget {
                 children: [
                   Icon(icon, size: 26, color: color),
                   const SizedBox(width: 18),
-                  Expanded(child: Text(label, style: CnText.titleSm.copyWith(color: color))),
-                  const Icon(Symbols.chevron_right, size: 24, color: CnColors.primary),
+                  Expanded(
+                      child: Text(label,
+                          style: CnText.titleSm.copyWith(color: color))),
+                  const Icon(Symbols.chevron_right,
+                      size: 24, color: CnColors.primary),
                 ],
               ),
             ),

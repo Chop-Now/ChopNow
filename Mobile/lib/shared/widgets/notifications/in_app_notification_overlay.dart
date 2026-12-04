@@ -314,14 +314,17 @@ class _InAppBannerState extends State<_InAppBanner>
                           ),
                         ),
                         const SizedBox(width: 8),
-                        GestureDetector(
-                          onTap: _dismissAnimated,
-                          child: Icon(
-                            Icons.close_rounded,
-                            color: Colors.white.withValues(alpha: 0.4),
-                            size: 18,
-                          ),
-                        ),
+                        Semantics(
+                            button: true,
+                            label: 'Dismiss notification',
+                            child: GestureDetector(
+                              onTap: _dismissAnimated,
+                              child: Icon(
+                                Icons.close_rounded,
+                                color: Colors.white.withValues(alpha: 0.4),
+                                size: 18,
+                              ),
+                            )),
                       ],
                     ),
                   ),

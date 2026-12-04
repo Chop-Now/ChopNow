@@ -84,7 +84,10 @@ Map<String, dynamic> _bizJson() => {
       'phone': '+250788450120',
       'rating': {'average': 4.8, 'count': 142},
       'verification': {'status': 'verified'},
-      'location': {'type': 'Point', 'coordinates': [30.0912, -1.9301]},
+      'location': {
+        'type': 'Point',
+        'coordinates': [30.0912, -1.9301]
+      },
     };
 
 void main() {
@@ -105,7 +108,6 @@ void main() {
       for (final c in kCategoryChips) {
         expect(find.text(c.label.toUpperCase()), findsOneWidget);
       }
-
 
       expect(find.text('BROWSE'), findsOneWidget);
     });
@@ -139,7 +141,8 @@ void main() {
 
   group('Category', () {
     testB('lists only that category\'s deals', (tester) async {
-      await _pump(tester, CategoryScreen(category: 'Dairy Products', clock: () => kNow));
+      await _pump(tester,
+          CategoryScreen(category: 'Dairy Products', clock: () => kNow));
       expect(find.text('DAIRY PRODUCTS'), findsWidgets); // the header title
       expect(find.text('Milk & Yogurt Pack'), findsOneWidget);
       expect(find.text('Artisanal Sourdough'), findsNothing);
@@ -150,9 +153,11 @@ void main() {
         (tester) async {
       final deals = [
         listingJson('a', 'Cheap Loaf', price: 1800),
-        listingJson('b', 'Pricey Cake', shopId: 'b2', price: 4200, original: 8000),
+        listingJson('b', 'Pricey Cake',
+            shopId: 'b2', price: 4200, original: 8000),
       ];
-      await _pump(tester, CategoryScreen(category: 'Bakery & Breads', clock: () => kNow),
+      await _pump(tester,
+          CategoryScreen(category: 'Bakery & Breads', clock: () => kNow),
           listings: deals);
       expect(find.text('Pricey Cake'), findsOneWidget);
       await _tap(tester, find.text('Under 2,500 RWF'));
@@ -167,7 +172,8 @@ void main() {
         listingJson('a', 'Near Loaf', distance: 1.2),
         listingJson('b', 'Far Loaf', shopId: 'b2', distance: 6),
       ];
-      await _pump(tester, CategoryScreen(category: 'Bakery & Breads', clock: () => kNow),
+      await _pump(tester,
+          CategoryScreen(category: 'Bakery & Breads', clock: () => kNow),
           listings: deals);
       await _tap(tester, find.text('Within 3 km'));
       expect(find.text('Near Loaf'), findsOneWidget);
@@ -176,7 +182,8 @@ void main() {
 
     testB('an empty category says so; filters can be cleared from it',
         (tester) async {
-      await _pump(tester, CategoryScreen(category: 'Grains & Cereals', clock: () => kNow));
+      await _pump(tester,
+          CategoryScreen(category: 'Grains & Cereals', clock: () => kNow));
       expect(find.text('NO DEALS HERE RIGHT NOW'), findsOneWidget);
       await _tap(tester, find.text('Within 3 km'));
       expect(find.text('Try removing a filter to see more.'), findsOneWidget);
@@ -185,13 +192,15 @@ void main() {
     });
 
     testB('a guest adding is asked to log in; a deal opens', (tester) async {
-      await _pump(tester, CategoryScreen(category: 'Dairy Products', clock: () => kNow));
+      await _pump(tester,
+          CategoryScreen(category: 'Dairy Products', clock: () => kNow));
       await _tap(tester, find.text('Milk & Yogurt Pack'));
       expect(find.text('ROUTE:/listings/c'), findsOneWidget);
     });
 
     testB('add asks a guest to log in', (tester) async {
-      await _pump(tester, CategoryScreen(category: 'Dairy Products', clock: () => kNow));
+      await _pump(tester,
+          CategoryScreen(category: 'Dairy Products', clock: () => kNow));
       await _tap(tester, find.byIcon(Symbols.add));
       expect(find.text('LOG IN TO ADD TO YOUR CART'), findsOneWidget);
     });
@@ -214,7 +223,8 @@ void main() {
       expect(find.text('Browse surplus food'), findsOneWidget);
       expect(find.text('Trending in Kigali right now'), findsOneWidget);
       expect(find.text('Artisanal Sourdough'), findsOneWidget);
-      expect(find.text('Every saved meal prevents food waste in Kigali'), findsOneWidget);
+      expect(find.text('Every saved meal prevents food waste in Kigali'),
+          findsOneWidget);
     });
 
     testB('saved deals show as cards with a filled heart; chips filter',
@@ -256,9 +266,12 @@ void main() {
       await AuthService.saveAccessToken('t');
       await _pump(tester, FavoritesScreen(clock: () => kNow));
       await _tap(tester, find.byIcon(Symbols.favorite).last);
-      final toggles = calls.cast<dynamic>().where((c) => c.path == AppEndpoints.toggleFavorite);
+      final toggles = calls
+          .cast<dynamic>()
+          .where((c) => c.path == AppEndpoints.toggleFavorite);
       expect(toggles, hasLength(1));
-      expect(toggles.single.data, {'favoriteType': 'listing', 'referenceId': 'a'});
+      expect(
+          toggles.single.data, {'favoriteType': 'listing', 'referenceId': 'a'});
     });
   });
 
@@ -266,6 +279,7 @@ void main() {
     void api({
       List<Map<String, dynamic>>? deals,
       bool bizFails = false,
+      bool paused = false,
       List<Map<String, dynamic>>? reviews,
       bool reviewsFail = false,
     }) {
@@ -281,14 +295,23 @@ void main() {
         if (o.path == AppEndpoints.businessById('b1')) {
           return bizFails
               ? const FakeResponse(500, {'message': 'boom'})
-              : FakeResponse(200, _bizJson());
+              : FakeResponse(
+                  200, {..._bizJson(), if (paused) 'acceptingOrders': false});
         }
         if (o.path == AppEndpoints.listingsByBusiness('b1')) {
-          return FakeResponse(200, deals ?? [
-            listingJson('a', 'Artisanal Sourdough Boule', quantity: 2, endsIn: const Duration(hours: 1, minutes: 45)),
-            listingJson('b', 'Butter Croissants', price: 2200, original: 5000, endsIn: const Duration(hours: 2)),
-            listingJson('x', 'Sold Out Tart', quantity: 0),
-          ]);
+          return FakeResponse(
+              200,
+              deals ??
+                  [
+                    listingJson('a', 'Artisanal Sourdough Boule',
+                        quantity: 2,
+                        endsIn: const Duration(hours: 1, minutes: 45)),
+                    listingJson('b', 'Butter Croissants',
+                        price: 2200,
+                        original: 5000,
+                        endsIn: const Duration(hours: 2)),
+                    listingJson('x', 'Sold Out Tart', quantity: 0),
+                  ]);
         }
         return null;
       });
@@ -296,7 +319,8 @@ void main() {
 
     testB('shows who, where, when, and what is on offer', (tester) async {
       api();
-      await _pump(tester, BusinessProfileScreen(businessId: 'b1', clock: () => kNow));
+      await _pump(
+          tester, BusinessProfileScreen(businessId: 'b1', clock: () => kNow));
       expect(find.text('BRIOCHE BAKERY KIGALI'), findsWidgets);
 
       expect(find.text('Bakery & Breads'), findsOneWidget);
@@ -313,19 +337,40 @@ void main() {
       expect(find.text('-60%'), findsWidgets);
     });
 
+    testB('a shop that paused orders says so; a normal shop shows no notice',
+        (tester) async {
+      api(paused: true);
+      await _pump(
+          tester, BusinessProfileScreen(businessId: 'b1', clock: () => kNow));
+      expect(find.textContaining('is not taking new orders right now'),
+          findsOneWidget);
+    });
+
+    testB('no notice while the shop is taking orders', (tester) async {
+      api();
+      await _pump(
+          tester, BusinessProfileScreen(businessId: 'b1', clock: () => kNow));
+      expect(find.textContaining('not taking new orders'), findsNothing);
+    });
+
     testB('the About tab shows the description, address and phone',
         (tester) async {
       api();
-      await _pump(tester, BusinessProfileScreen(businessId: 'b1', clock: () => kNow));
+      await _pump(
+          tester, BusinessProfileScreen(businessId: 'b1', clock: () => kNow));
       await _tap(tester, find.text('About'));
-      expect(find.text('Naturally leavened loaves baked every morning.'), findsOneWidget);
+      expect(find.text('Naturally leavened loaves baked every morning.'),
+          findsOneWidget);
       expect(find.text('+250788450120'), findsOneWidget);
       expect(find.text('Call'), findsOneWidget);
       expect(find.text('Artisanal Sourdough Boule'), findsNothing);
     });
 
     Map<String, dynamic> review(String id, int rating,
-            {String? comment, String? reply, String first = 'Aline', String last = 'K.'}) =>
+            {String? comment,
+            String? reply,
+            String first = 'Aline',
+            String last = 'K.'}) =>
         {
           '_id': id,
           'rating': rating,
@@ -333,16 +378,23 @@ void main() {
           'customer': {'firstName': first, 'lastName': last},
           'createdAt': kNow.subtract(const Duration(days: 2)).toIso8601String(),
           if (reply != null)
-            'businessResponse': {'comment': reply, 'respondedAt': kNow.toIso8601String()},
+            'businessResponse': {
+              'comment': reply,
+              'respondedAt': kNow.toIso8601String()
+            },
         };
 
-    testB('the Reviews tab shows the average, what customers wrote and the shop reply',
+    testB(
+        'the Reviews tab shows the average, what customers wrote and the shop reply',
         (tester) async {
       api(reviews: [
-        review('r1', 5, comment: 'Warm and fresh, lovely.', reply: 'Thank you Aline!'),
-        review('r2', 3, comment: 'Good but small.', first: 'Jean', last: 'Kamanzi'),
+        review('r1', 5,
+            comment: 'Warm and fresh, lovely.', reply: 'Thank you Aline!'),
+        review('r2', 3,
+            comment: 'Good but small.', first: 'Jean', last: 'Kamanzi'),
       ]);
-      await _pump(tester, BusinessProfileScreen(businessId: 'b1', clock: () => kNow));
+      await _pump(
+          tester, BusinessProfileScreen(businessId: 'b1', clock: () => kNow));
       expect(find.text('Reviews (142)'), findsOneWidget);
       await _tap(tester, find.text('Reviews (142)'));
       expect(find.text('4.0'), findsOneWidget);
@@ -360,14 +412,16 @@ void main() {
 
     testB('a shop with no reviews says so', (tester) async {
       api(reviews: const []);
-      await _pump(tester, BusinessProfileScreen(businessId: 'b1', clock: () => kNow));
+      await _pump(
+          tester, BusinessProfileScreen(businessId: 'b1', clock: () => kNow));
       await _tap(tester, find.text('Reviews (142)'));
       expect(find.text('NO REVIEWS YET'), findsOneWidget);
     });
 
     testB('reviews that fail to load can be retried', (tester) async {
       api(reviewsFail: true);
-      await _pump(tester, BusinessProfileScreen(businessId: 'b1', clock: () => kNow));
+      await _pump(
+          tester, BusinessProfileScreen(businessId: 'b1', clock: () => kNow));
       await _tap(tester, find.text('Reviews (142)'));
       expect(find.text("We couldn't load the reviews"), findsOneWidget);
       expect(find.text('Try again'), findsOneWidget);
@@ -375,37 +429,44 @@ void main() {
 
     testB('a guest adding is asked to log in', (tester) async {
       api();
-      await _pump(tester, BusinessProfileScreen(businessId: 'b1', clock: () => kNow));
+      await _pump(
+          tester, BusinessProfileScreen(businessId: 'b1', clock: () => kNow));
       await _tap(tester, find.byIcon(Symbols.add).first);
       expect(find.text('LOG IN TO ADD TO YOUR CART'), findsOneWidget);
     });
 
     testB('a deal opens its page', (tester) async {
       api();
-      await _pump(tester, BusinessProfileScreen(businessId: 'b1', clock: () => kNow));
+      await _pump(
+          tester, BusinessProfileScreen(businessId: 'b1', clock: () => kNow));
       await _tap(tester, find.text('Artisanal Sourdough Boule'));
       expect(find.text('ROUTE:/listings/a'), findsOneWidget);
     });
 
-    testB('a window closing weeks from now is not called today', (tester) async {
+    testB('a window closing weeks from now is not called today',
+        (tester) async {
       api(deals: [
-        listingJson('a', 'Long Deal', quantity: 2, endsIn: const Duration(days: 26)),
+        listingJson('a', 'Long Deal',
+            quantity: 2, endsIn: const Duration(days: 26)),
       ]);
-      await _pump(tester, BusinessProfileScreen(businessId: 'b1', clock: () => kNow));
+      await _pump(
+          tester, BusinessProfileScreen(businessId: 'b1', clock: () => kNow));
       expect(find.text('PICKUP WINDOW'), findsOneWidget);
       expect(find.text("TODAY'S PICKUP WINDOW"), findsNothing);
     });
 
     testB('a shop with nothing on offer says so', (tester) async {
       api(deals: const []);
-      await _pump(tester, BusinessProfileScreen(businessId: 'b1', clock: () => kNow));
+      await _pump(
+          tester, BusinessProfileScreen(businessId: 'b1', clock: () => kNow));
       expect(find.text('NOTHING ON OFFER RIGHT NOW'), findsOneWidget);
       expect(find.text('Offers (0)'), findsOneWidget);
     });
 
     testB('a failed load shows a retry', (tester) async {
       api(bizFails: true);
-      await _pump(tester, BusinessProfileScreen(businessId: 'b1', clock: () => kNow));
+      await _pump(
+          tester, BusinessProfileScreen(businessId: 'b1', clock: () => kNow));
       expect(find.text('We could not load this shop'), findsOneWidget);
       expect(find.text('Try again'), findsOneWidget);
     });

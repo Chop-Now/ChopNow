@@ -219,12 +219,14 @@ class SupportLine extends ConsumerWidget {
     final color =
         light ? CnColors.onPrimaryContainer : CnColors.onSurfaceVariant;
     final link = light ? CnColors.sunnyYellow : CnColors.primaryContainer;
-    Widget tap(String text, String url) => GestureDetector(
+    Widget tap(String text, String url) => Semantics(
+        button: true,
+        child: GestureDetector(
           onTap: () => AppLinks.open(url),
           child: Text(text,
               style: CnText.labelMd
                   .copyWith(color: link, decoration: TextDecoration.underline)),
-        );
+        ));
     if (email == null && phone == null) {
       return TextButton(
         onPressed: () => context.push('/contact'),

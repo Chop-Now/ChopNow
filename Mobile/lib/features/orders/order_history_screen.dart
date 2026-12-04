@@ -660,65 +660,69 @@ class _OrderRow extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: open,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(CnRadius.md),
-                      child: SizedBox(
-                        width: 64,
-                        height: 64,
-                        child: CnImage(order.photo,
-                            icon: Symbols.storefront, iconSize: 28),
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
+              Semantics(
+                  button: true,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: open,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(CnRadius.md),
+                          child: SizedBox(
+                            width: 64,
+                            height: 64,
+                            child: CnImage(order.photo,
+                                icon: Symbols.storefront, iconSize: 28),
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Expanded(
-                                child: Text(
-                                  (caption.isEmpty ? order.shopName : caption)
-                                      .toUpperCase(),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      (caption.isEmpty
+                                              ? order.shopName
+                                              : caption)
+                                          .toUpperCase(),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: CnText.monoCustom(
+                                        size: 10,
+                                        line: 14,
+                                        tracking: 0.12,
+                                        color: CnColors.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  _StatusPill(order),
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              Text(order.listTitle,
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
-                                  style: CnText.monoCustom(
-                                    size: 10,
-                                    line: 14,
-                                    tracking: 0.12,
-                                    color: CnColors.onSurfaceVariant,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              _StatusPill(order),
+                                  style: CnText.titleSm.copyWith(
+                                      color: CnColors.primaryContainer)),
+                              const SizedBox(height: 2),
+                              Text(sub,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: CnText.bodyMd.copyWith(
+                                      color: CnColors.onSurfaceVariant)),
                             ],
                           ),
-                          const SizedBox(height: 2),
-                          Text(order.listTitle,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: CnText.titleSm
-                                  .copyWith(color: CnColors.primaryContainer)),
-                          const SizedBox(height: 2),
-                          Text(sub,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: CnText.bodyMd
-                                  .copyWith(color: CnColors.onSurfaceVariant)),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-              ),
+                  )),
               const SizedBox(height: 14),
               cta,
             ],

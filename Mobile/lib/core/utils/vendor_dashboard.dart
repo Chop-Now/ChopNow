@@ -1,7 +1,6 @@
 import '../models/business_model.dart';
 import 'order_helpers.dart';
 
-
 /// Kigali is UTC+2 all year. "Today" on the dashboard means Kigali's day, not
 /// whatever the phone's clock is set to.
 DateTime kigaliTime(DateTime t) => t.toUtc().add(const Duration(hours: 2));
@@ -15,7 +14,8 @@ String _status(Json o) => '${o['status']}';
 
 DateTime? _date(dynamic v) => v == null ? null : DateTime.tryParse('$v');
 
-Json _map(dynamic v) => v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
+Json _map(dynamic v) =>
+    v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
 
 /// What the shop earns on an order (never the delivery fee): `vendorAmount`,
 /// else the items subtotal.
@@ -91,7 +91,10 @@ DashboardNumbers dashboardNumbers({
       if (status == 'confirmed' || status == 'preparing') toPrepare++;
     }
 
-    if (created != null && _sameKigaliDay(created, now) && tab != 'hidden' && status != 'cancelled') {
+    if (created != null &&
+        _sameKigaliDay(created, now) &&
+        tab != 'hidden' &&
+        status != 'cancelled') {
       final amount = orderEarnings(o);
       sales += amount;
       final h = kigaliTime(created).hour;
@@ -156,12 +159,31 @@ List<SalesBar> _bars(Map<int, num> byHour) {
 
 // ── opening hours ────────────────────────────────────────────────────────────
 
-const _days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const _days = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday'
+];
 
 /// Whether the shop is open now, from its weekly hours, and the words for it.
 class StoreState {
-  const StoreState({required this.open, this.detail});
+  const StoreState({required this.open, this.detail, this.paused = false});
   final bool open;
+
+  /// The owner switched "pause new orders" on: the shop is not taking orders
+  /// whatever its hours say.
+  final bool paused;
+
+  /// "Store Open", "Store Closed" or "Orders paused".
+  String get headline =>
+      paused ? 'Orders paused' : (open ? 'Store Open' : 'Store Closed');
+
+  /// "Open now", "Closed" or "Paused".
+  String get short => paused ? 'Paused' : (open ? 'Open now' : 'Closed');
 
   /// "Closing 20:00", "Opens 08:00", "Closed today", or null when no hours are set.
   final String? detail;
@@ -174,7 +196,12 @@ int _minutes(String hhmm) {
   return (h == null || m == null) ? -1 : h * 60 + m;
 }
 
-StoreState storeState(List<DayHours> hours, DateTime now) {
+StoreState storeState(List<DayHours> hours, DateTime now,
+    {bool acceptingOrders = true}) {
+  if (!acceptingOrders) {
+    return const StoreState(
+        open: false, paused: true, detail: 'Not taking new orders');
+  }
   if (hours.isEmpty) return const StoreState(open: true);
   final k = kigaliTime(now);
   final today = _days[k.weekday - 1];
@@ -193,7 +220,8 @@ StoreState storeState(List<DayHours> hours, DateTime now) {
       if (nowMin >= from && nowMin < to) {
         return StoreState(open: true, detail: 'Closing ${t.to}');
       }
-      if (nowMin < from) return StoreState(open: false, detail: 'Opens ${t.from}');
+      if (nowMin < from)
+        return StoreState(open: false, detail: 'Opens ${t.from}');
     }
   }
   // Closed now: find the next day it opens.
@@ -201,7 +229,10 @@ StoreState storeState(List<DayHours> hours, DateTime now) {
     final name = _days[(k.weekday - 1 + i) % 7];
     final h = forDay(name);
     if (h != null && !h.closed && h.from != null) {
-      return StoreState(open: false, detail: i == 1 ? 'Opens tomorrow ${h.from}' : 'Opens $name ${h.from}');
+      return StoreState(
+          open: false,
+          detail:
+              i == 1 ? 'Opens tomorrow ${h.from}' : 'Opens $name ${h.from}');
     }
   }
   return const StoreState(open: false, detail: 'Closed');

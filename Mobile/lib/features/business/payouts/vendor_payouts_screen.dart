@@ -56,9 +56,10 @@ class _VendorPayoutsScreenState extends ConsumerState<VendorPayoutsScreen> {
         'ChopNow payout statement',
       );
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         _say("We couldn't prepare your statement. Please try again.",
             error: true);
+      }
     } finally {
       if (mounted) setState(() => _statementBusy = false);
     }
@@ -107,9 +108,10 @@ class _VendorPayoutsScreenState extends ConsumerState<VendorPayoutsScreen> {
                                     summary: s,
                                     destination: dest,
                                     clock: widget.clock);
-                                if (ok == true && mounted)
+                                if (ok == true && mounted) {
                                   _say(
                                       'Payout requested. We will let you know when it is paid.');
+                                }
                               },
                       ),
                       const SizedBox(height: 12),
@@ -122,8 +124,9 @@ class _VendorPayoutsScreenState extends ConsumerState<VendorPayoutsScreen> {
                             : () async {
                                 final ok =
                                     await showPayoutMethodSheet(context, shop);
-                                if (ok == true && mounted)
+                                if (ok == true && mounted) {
                                   _say('Payout details updated');
+                                }
                               },
                       ),
                       const SizedBox(height: 12),

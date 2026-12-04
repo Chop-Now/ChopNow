@@ -15,6 +15,7 @@ import '../../core/utils/listing_display.dart';
 import '../../core/utils/vendor_dashboard.dart' show kigaliTime;
 import '../../core/utils/vendor_reviews.dart';
 import '../../ui/cn_tokens.dart';
+import '../../ui/widgets/cn_banner.dart';
 import '../../ui/widgets/cn_button.dart';
 import '../../ui/widgets/cn_image.dart';
 import '../../ui/widgets/cn_listing_cards.dart';
@@ -147,6 +148,16 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
                     padding: EdgeInsets.zero,
                     children: [
                       _Hero(biz: biz, raw: raw, listings: listings, now: now),
+                      if (!biz.acceptingOrders) ...[
+                        const SizedBox(height: CnSpace.md),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: CnSpace.margin - 4),
+                          child: CnBanner.info(
+                              '${biz.name} is not taking new orders right now. '
+                              'You can still look around and come back later.'),
+                        ),
+                      ],
                       const SizedBox(height: CnSpace.md),
                       Padding(
                         padding: const EdgeInsets.symmetric(

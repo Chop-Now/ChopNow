@@ -106,14 +106,13 @@ Primary CTAs are **Moringa with Fufu/white text** — not Now Yellow. The one
 exception is a CTA sitting _on_ a Moringa panel (the auth split-screens), where
 a Moringa fill is invisible; those use Now Yellow with Char text (11.5:1).
 
-### Known trap: `--color-gray-50`
+### Resolved: `--color-gray-50`
 
-`--color-gray-50: #8a8a8a` in the legacy block **overwrites Tailwind's
-built-in `gray-50`** (near-white `#f9fafb`). Any `bg-gray-50` therefore paints
-mid-grey, which reads as a dark overlay on the page. This bit Privacy Policy
-and Terms of Service (now fixed) and is still live in ~12 files, including
-`ErrorBoundary` as a full-screen background. The real fix is renaming that
-token to something outside Tailwind's scale.
+The legacy block used to define `--color-gray-50: #8a8a8a`, which overwrote
+Tailwind's near-white `gray-50` and made every `bg-gray-50` paint mid-grey. The
+token is no longer defined (see the note in `Frontend/src/index.css`), so
+`bg-gray-50` is Tailwind's normal near-white again. Do not re-add it; name any
+new muted-grey token outside Tailwind's `gray-*` scale.
 
 ## Secrets / PII (all apps)
 
@@ -140,3 +139,30 @@ makes older mobile apps show "Update ChopNow". Details and the app
 side are in `Mobile/CLAUDE.md`. Backend tests: run `--runInBand` against a local
 replica-set MongoDB (see there). `$dateTrunc` in the impact series needs
 MongoDB 5.0 or newer.
+
+## Backend security behaviour (Dec 2026) - read before changing auth or payments
+
+- **Refresh tokens are single-use** (`utils/refreshSessions.js`, `utils/tokens.js`). Every
+  `POST /users/refresh-token` returns a NEW `refreshToken`; the old one is spent. Each login is
+  a per-device session (`jti`) on the User document. A spent token presented again after a 30 s
+  grace window is treated as theft and revokes every session for that user (`tokenVersion` bump).
+  Every client must save the new refresh token and refresh through ONE in-flight request
+  (mobile: `ApiClient._renewLogin`). `DELETE /users/sessions/:id` with `{refreshToken}` ends this
+  device's session; `POST /users/logout-all` ends all. **Deploy the updated mobile build together
+  with (or before) this backend**, or an old build is signed out on its second refresh.
+- Access/refresh JWTs are pinned to HS256. `JWT_REFRESH_SECRET` is optional; when set it signs
+  refresh tokens separately (setting it signs everyone out once). `CODE_HASH_SECRET` (falls back
+  to `JWT_SECRET`) keys the HMAC that stores emailed 6-digit codes as hashes, never as digits.
+- Rate limits use Redis when `REDIS_URL` is set and count in memory otherwise
+  (`utils/rateLimitStore.js`); a Redis outage never blocks users. `POST /orders/quote` has its own
+  limiter. Money endpoints (orders, payments, payouts) sit behind `middleware/singleFlight.js`:
+  a second identical request from the same user while the first is running gets 409.
+- pawaPay callbacks are verified over the raw request bytes (RFC 9421 `content-digest` is
+  required and checked, keys are cached and re-fetched once on a miss). Check the Render log for
+  "signature verified" after the first live payment.
+- A shop can pause orders: `Business.acceptingOrders` (default true), set with
+  `PUT /businesses/:id {acceptingOrders}`; quotes and checkouts for a paused shop are refused with
+  "<shop> is not taking new orders right now", and it is included in public shop/listing payloads.
+- The per-customer listing limit is enforced inside the checkout transaction (one customer's
+  checkouts serialize by write-conflict), so it is a hard cap now.
+- `docs/audit/` is gitignored on purpose (the audit report lists vulnerabilities). Keep it local.

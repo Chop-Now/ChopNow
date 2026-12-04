@@ -2,6 +2,7 @@ import '../system/system_state.dart' show SystemEvents;
 import 'package:dio/dio.dart';
 import '../utils/constants.dart';
 import '../services/auth_service.dart';
+import '../services/biometric_service.dart';
 import '../services/socket_service.dart';
 import 'api_endpoints.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
@@ -14,6 +15,50 @@ class ApiClient {
   static Dio get instance {
     _instance ??= _createDio();
     return _instance!;
+  }
+
+  static Future<({String? token, bool rejected})>? _renewing;
+
+  /// Trades the stored refresh token for a new access token. The server makes
+  /// every refresh token single-use (it hands back a new one each time), so
+  /// the new one is saved straight away - also the biometric copy - and
+  /// several requests failing at once share ONE renewal instead of each
+  /// spending the same refresh token.
+  static Future<({String? token, bool rejected})> _renewLogin(Dio dio) {
+    return _renewing ??=
+        _doRenewLogin(dio).whenComplete(() => _renewing = null);
+  }
+
+  static Future<({String? token, bool rejected})> _doRenewLogin(Dio dio) async {
+    final refreshToken = await AuthService.getRefreshToken();
+    if (refreshToken == null) return (token: null, rejected: true);
+    try {
+      final refreshDio = Dio(
+        BaseOptions(baseUrl: AppConstants.apiBaseUrl),
+      )..httpClientAdapter = dio.httpClientAdapter;
+      final response = await refreshDio.post(
+        AppEndpoints.refreshToken,
+        data: {'refreshToken': refreshToken},
+      );
+      final token = response.data['token'] as String?;
+      if (token == null) return (token: null, rejected: true);
+      await AuthService.saveAccessToken(token);
+      final rotated = response.data['refreshToken'];
+      if (rotated is String && rotated.isNotEmpty) {
+        await AuthService.saveRefreshToken(rotated);
+        // keep the Face ID / fingerprint copy current, or it would be a
+        // spent token the next time it is used
+        if (await BiometricService.isEnabled) {
+          await BiometricService.saveRefreshToken(rotated);
+        }
+      }
+      return (token: token, rejected: false);
+    } on DioException catch (e) {
+      final code = e.response?.statusCode;
+      return (token: null, rejected: code == 401 || code == 403);
+    } catch (_) {
+      return (token: null, rejected: false);
+    }
   }
 
   static Dio _createDio() {
@@ -75,31 +120,25 @@ class ApiClient {
             // person was signed out and has to log in again.
             final hadToken =
                 error.requestOptions.headers['Authorization'] != null;
-            final refreshToken = await AuthService.getRefreshToken();
+            final sentToken =
+                (error.requestOptions.headers['Authorization'] as String?)
+                    ?.replaceFirst('Bearer ', '');
+            // Another request may already have renewed the login while this
+            // one was in flight: then just retry with the token now stored.
+            final storedToken = await AuthService.getAccessToken();
             String? newToken;
-            // The server said the refresh token is no good (not just that the
-            // network failed): the person really is signed out.
-            var rejected = refreshToken == null;
-            if (refreshToken != null) {
-              try {
-                final refreshDio = Dio(
-                  BaseOptions(baseUrl: AppConstants.apiBaseUrl),
-                )..httpClientAdapter = dio.httpClientAdapter;
-                final response = await refreshDio.post(
-                  AppEndpoints.refreshToken,
-                  data: {'refreshToken': refreshToken},
-                );
-                newToken = response.data['token'] as String?;
-                rejected = newToken == null;
-              } on DioException catch (e) {
-                final code = e.response?.statusCode;
-                rejected = code == 401 || code == 403;
-              } catch (_) {
-                rejected = false;
-              }
+            var rejected = false;
+            if (storedToken != null &&
+                storedToken.isNotEmpty &&
+                sentToken != null &&
+                sentToken != storedToken) {
+              newToken = storedToken;
+            } else {
+              final outcome = await _renewLogin(dio);
+              newToken = outcome.token;
+              rejected = outcome.rejected;
             }
             if (newToken != null) {
-              await AuthService.saveAccessToken(newToken);
               // M27: the socket authenticates once, at connect time
               // (see Backend/socket.js's io.use() middleware) - without
               // this, it keeps running under the token that was just

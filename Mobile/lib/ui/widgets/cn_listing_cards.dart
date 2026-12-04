@@ -213,83 +213,85 @@ class CnDealCard extends StatelessWidget {
     final ends = listing.endsInLabel(now);
     return SizedBox(
       width: width,
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: Container(
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: CnColors.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(CnRadius.lg),
-            border: Border.all(color: CnColors.outlineVariant),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(
-                height: 128,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    CnImage(listing.firstPhoto),
-                    if (ends != null)
-                      Positioned(
-                        top: 10,
-                        left: 10,
-                        child: _EndsPill(label: ends),
-                      ),
-                    Positioned(
-                      top: 0,
-                      right: 0,
-                      child: CnHeartButton(
-                        active: favourite,
-                        onTap: onFavourite,
-                        size: 32,
-                      ),
-                    ),
-                  ],
-                ),
+      child: Semantics(
+          button: true,
+          child: GestureDetector(
+            onTap: onTap,
+            behavior: HitTestBehavior.opaque,
+            child: Container(
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: CnColors.surfaceContainerLowest,
+                borderRadius: BorderRadius.circular(CnRadius.lg),
+                border: Border.all(color: CnColors.outlineVariant),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      listingMeta(listing),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: CnText.monoCustom(
-                        size: 10,
-                        line: 14,
-                        tracking: 0.12,
-                        color: CnColors.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      listing.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: CnText.headlineMd
-                          .copyWith(color: CnColors.primaryContainer),
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    height: 128,
+                    child: Stack(
+                      fit: StackFit.expand,
                       children: [
-                        Expanded(child: CnPriceRow(listing: listing)),
-                        if (listing.isSoldOut)
-                          CnAddButton(onTap: onAdd, soldOut: true),
+                        CnImage(listing.firstPhoto),
+                        if (ends != null)
+                          Positioned(
+                            top: 10,
+                            left: 10,
+                            child: _EndsPill(label: ends),
+                          ),
+                        Positioned(
+                          top: 0,
+                          right: 0,
+                          child: CnHeartButton(
+                            active: favourite,
+                            onTap: onFavourite,
+                            size: 32,
+                          ),
+                        ),
                       ],
                     ),
-                  ],
-                ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          listingMeta(listing),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: CnText.monoCustom(
+                            size: 10,
+                            line: 14,
+                            tracking: 0.12,
+                            color: CnColors.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          listing.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: CnText.headlineMd
+                              .copyWith(color: CnColors.primaryContainer),
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Expanded(child: CnPriceRow(listing: listing)),
+                            if (listing.isSoldOut)
+                              CnAddButton(onTap: onAdd, soldOut: true),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
-        ),
-      ),
+            ),
+          )),
     );
   }
 }
@@ -358,103 +360,105 @@ class CnNearbyCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pickup = listing.pickupSentence(now ?? DateTime.now());
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: CnColors.surfaceContainerLowest,
-          borderRadius: BorderRadius.circular(CnRadius.lg),
-          border: Border.all(color: CnColors.outlineVariant),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(CnRadius.md),
-              child: SizedBox(
-                width: 96,
-                height: 100,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    CnImage(listing.firstPhoto),
-                    Positioned(
-                      left: 6,
-                      top: 6,
-                      child: CnDiscountBadge(listing: listing),
+    return Semantics(
+        button: true,
+        child: GestureDetector(
+          onTap: onTap,
+          behavior: HitTestBehavior.opaque,
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: CnColors.surfaceContainerLowest,
+              borderRadius: BorderRadius.circular(CnRadius.lg),
+              border: Border.all(color: CnColors.outlineVariant),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(CnRadius.md),
+                  child: SizedBox(
+                    width: 96,
+                    height: 100,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        CnImage(listing.firstPhoto),
+                        Positioned(
+                          left: 6,
+                          top: 6,
+                          child: CnDiscountBadge(listing: listing),
+                        ),
+                        if (onFavourite != null)
+                          Positioned(
+                            right: -6,
+                            bottom: -6,
+                            child: CnHeartButton(
+                              active: favourite,
+                              onTap: onFavourite!,
+                              size: 28,
+                            ),
+                          ),
+                      ],
                     ),
-                    if (onFavourite != null)
-                      Positioned(
-                        right: -6,
-                        bottom: -6,
-                        child: CnHeartButton(
-                          active: favourite,
-                          onTap: onFavourite!,
-                          size: 28,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        listingMeta(listing),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: CnText.monoCustom(
+                          size: 10,
+                          line: 14,
+                          tracking: 0.12,
+                          color: CnColors.onSurfaceVariant,
                         ),
                       ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    listingMeta(listing),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: CnText.monoCustom(
-                      size: 10,
-                      line: 14,
-                      tracking: 0.12,
-                      color: CnColors.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    listing.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: CnText.headlineMd
-                        .copyWith(color: CnColors.primaryContainer),
-                  ),
-                  if (pickup != null) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      pickup,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: CnText.custom(
-                        size: 15,
-                        line: 20,
-                        color: CnColors.onSurfaceVariant,
+                      const SizedBox(height: 4),
+                      Text(
+                        listing.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: CnText.headlineMd
+                            .copyWith(color: CnColors.primaryContainer),
                       ),
-                    ),
-                  ],
-                  const SizedBox(height: 6),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Expanded(child: CnPriceRow(listing: listing)),
-                      CnAddButton(
-                        onTap: onAdd,
-                        size: 38,
-                        soldOut: listing.isSoldOut,
+                      if (pickup != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          pickup,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: CnText.custom(
+                            size: 15,
+                            line: 20,
+                            color: CnColors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 6),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Expanded(child: CnPriceRow(listing: listing)),
+                          CnAddButton(
+                            onTap: onAdd,
+                            size: 38,
+                            soldOut: listing.isSoldOut,
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
-    );
+          ),
+        ));
   }
 }
 
@@ -486,126 +490,129 @@ class CnResultCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final ends = listing.endsInLabel(now);
     final hasDiscount = listing.price > listing.offerPrice;
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: CnColors.surfaceContainerLowest,
-          borderRadius: BorderRadius.circular(CnRadius.lg),
-          border: Border.all(color: CnColors.outlineVariant),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            AspectRatio(
-              aspectRatio: 4 / 3,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  CnImage(listing.firstPhoto),
-                  Positioned(
-                    left: 8,
-                    top: 8,
-                    child: CnDiscountBadge(listing: listing),
-                  ),
-                  if (ends != null)
-                    Positioned(
-                      left: 8,
-                      bottom: 8,
-                      child: _EndsPill(label: ends),
-                    ),
-                  if (onFavourite != null)
-                    Positioned(
-                      top: 0,
-                      right: 0,
-                      child: CnHeartButton(
-                        active: favourite,
-                        onTap: onFavourite!,
-                        size: 30,
-                      ),
-                    ),
-                ],
-              ),
+    return Semantics(
+        button: true,
+        child: GestureDetector(
+          onTap: onTap,
+          behavior: HitTestBehavior.opaque,
+          child: Container(
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: CnColors.surfaceContainerLowest,
+              borderRadius: BorderRadius.circular(CnRadius.lg),
+              border: Border.all(color: CnColors.outlineVariant),
             ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      listingMeta(listing),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: CnText.monoCustom(
-                        size: 10,
-                        line: 14,
-                        tracking: 0.12,
-                        color: CnColors.onSurfaceVariant,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AspectRatio(
+                  aspectRatio: 4 / 3,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      CnImage(listing.firstPhoto),
+                      Positioned(
+                        left: 8,
+                        top: 8,
+                        child: CnDiscountBadge(listing: listing),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      listing.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: CnText.titleSm.copyWith(
-                        color: CnColors.primaryContainer,
-                        height: 1.25,
-                      ),
-                    ),
-                    const Spacer(),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
-                                child: Text(
-                                  formatRwf(listing.offerPrice),
-                                  style: CnText.antonCustom(
-                                    size: 22,
-                                    line: 24,
-                                    color: CnColors.primaryContainer,
-                                  ),
-                                ),
-                              ),
-                              if (hasDiscount)
-                                Text(
-                                  formatPlainAmount(listing.price),
-                                  maxLines: 1,
-                                  style: CnText.custom(
-                                    size: 13,
-                                    line: 16,
-                                    color: CnColors.onSurfaceVariant,
-                                  ).copyWith(
-                                      decoration: TextDecoration.lineThrough),
-                                ),
-                            ],
+                      if (ends != null)
+                        Positioned(
+                          left: 8,
+                          bottom: 8,
+                          child: _EndsPill(label: ends),
+                        ),
+                      if (onFavourite != null)
+                        Positioned(
+                          top: 0,
+                          right: 0,
+                          child: CnHeartButton(
+                            active: favourite,
+                            onTap: onFavourite!,
+                            size: 30,
                           ),
                         ),
-                        const SizedBox(width: 6),
-                        CnAddButton(
-                          onTap: onAdd,
-                          size: 40,
-                          soldOut: listing.isSoldOut,
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          listingMeta(listing),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: CnText.monoCustom(
+                            size: 10,
+                            line: 14,
+                            tracking: 0.12,
+                            color: CnColors.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          listing.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: CnText.titleSm.copyWith(
+                            color: CnColors.primaryContainer,
+                            height: 1.25,
+                          ),
+                        ),
+                        const Spacer(),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: Text(
+                                      formatRwf(listing.offerPrice),
+                                      style: CnText.antonCustom(
+                                        size: 22,
+                                        line: 24,
+                                        color: CnColors.primaryContainer,
+                                      ),
+                                    ),
+                                  ),
+                                  if (hasDiscount)
+                                    Text(
+                                      formatPlainAmount(listing.price),
+                                      maxLines: 1,
+                                      style: CnText.custom(
+                                        size: 13,
+                                        line: 16,
+                                        color: CnColors.onSurfaceVariant,
+                                      ).copyWith(
+                                          decoration:
+                                              TextDecoration.lineThrough),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            CnAddButton(
+                              onTap: onAdd,
+                              size: 40,
+                              soldOut: listing.isSoldOut,
+                            ),
+                          ],
                         ),
                       ],
                     ),
-                  ],
+                  ),
                 ),
-              ),
+              ],
             ),
-          ],
-        ),
-      ),
-    );
+          ),
+        ));
   }
 }

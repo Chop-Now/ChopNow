@@ -557,26 +557,29 @@ class NotificationCard extends StatelessWidget {
                         const SizedBox(height: 10),
                         Align(
                           alignment: Alignment.centerLeft,
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: onAction,
-                            child: Container(
-                              constraints: const BoxConstraints(minHeight: 44),
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 22),
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: CnColors.secondaryContainer,
-                                borderRadius:
-                                    BorderRadius.circular(CnRadius.full),
-                              ),
-                              child: Text(
-                                actionLabel(action),
-                                style: CnText.titleSm
-                                    .copyWith(color: CnColors.primaryContainer),
-                              ),
-                            ),
-                          ),
+                          child: Semantics(
+                              button: true,
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: onAction,
+                                child: Container(
+                                  constraints:
+                                      const BoxConstraints(minHeight: 44),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 22),
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: CnColors.secondaryContainer,
+                                    borderRadius:
+                                        BorderRadius.circular(CnRadius.full),
+                                  ),
+                                  child: Text(
+                                    actionLabel(action),
+                                    style: CnText.titleSm.copyWith(
+                                        color: CnColors.primaryContainer),
+                                  ),
+                                ),
+                              )),
                         ),
                       ],
                     ],
@@ -649,66 +652,68 @@ class _EmptyNotifications extends StatelessWidget {
           onPressed: () => context.go('/home'),
         ),
         const SizedBox(height: CnSpace.lg),
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => context.push('/profile/settings'),
-          child: AccountCard(
-            color: CnColors.surfaceContainerLow,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: const BoxDecoration(
-                    color: CnColors.surfaceContainerHigh,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(Symbols.notifications_active,
-                      size: 22, color: CnColors.primary),
-                ),
-                const SizedBox(width: CnSpace.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
+        Semantics(
+            button: true,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => context.push('/profile/settings'),
+              child: AccountCard(
+                color: CnColors.surfaceContainerLow,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: const BoxDecoration(
+                        color: CnColors.surfaceContainerHigh,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Symbols.notifications_active,
+                          size: 22, color: CnColors.primary),
+                    ),
+                    const SizedBox(width: CnSpace.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Notification Preferences',
-                              style: CnText.titleSm
-                                  .copyWith(color: CnColors.primary)),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: CnColors.secondaryFixed
-                                  .withValues(alpha: 0.5),
-                              borderRadius:
-                                  BorderRadius.circular(CnRadius.full),
-                            ),
-                            child: Text('Kigali Tip',
-                                style: CnText.labelSm
-                                    .copyWith(color: CnColors.secondary)),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text('Notification Preferences',
+                                  style: CnText.titleSm
+                                      .copyWith(color: CnColors.primary)),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: CnColors.secondaryFixed
+                                      .withValues(alpha: 0.5),
+                                  borderRadius:
+                                      BorderRadius.circular(CnRadius.full),
+                                ),
+                                child: Text('Kigali Tip',
+                                    style: CnText.labelSm
+                                        .copyWith(color: CnColors.secondary)),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Make sure push notifications are enabled on your phone '
+                            'so you never miss an evening bakery drop in Kigali.',
+                            style: CnText.bodyMd
+                                .copyWith(color: CnColors.onSurfaceVariant),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Make sure push notifications are enabled on your phone '
-                        'so you never miss an evening bakery drop in Kigali.',
-                        style: CnText.bodyMd
-                            .copyWith(color: CnColors.onSurfaceVariant),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ),
-        ),
+              ),
+            )),
       ],
     );
   }

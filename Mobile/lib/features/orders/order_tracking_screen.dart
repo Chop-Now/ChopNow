@@ -457,8 +457,7 @@ class _TrackingMapState extends State<_TrackingMap> {
                 ),
               ),
               children: [
-                if (widget.showTiles)
-                  cnTileLayer(),
+                if (widget.showTiles) cnTileLayer(),
                 if (widget.showTiles)
                   const Align(
                       alignment: Alignment.bottomRight, child: CnMapCredit()),
@@ -702,34 +701,36 @@ class _Panel extends ConsumerWidget {
                   'A courier rider is booked when the shop sends your order out.',
             ),
           const SizedBox(height: 12),
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => context.push('/orders/${order.id}'),
-            child: _Card(
-              child: Row(
-                children: [
-                  const Icon(Symbols.shopping_bag,
-                      size: 22, color: CnColors.primaryContainer),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      '${order.itemCount} ${order.itemCount == 1 ? 'item' : 'items'} from ${order.shopName}',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: CnText.titleSm
-                          .copyWith(color: CnColors.primaryContainer),
-                    ),
+          Semantics(
+              button: true,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => context.push('/orders/${order.id}'),
+                child: _Card(
+                  child: Row(
+                    children: [
+                      const Icon(Symbols.shopping_bag,
+                          size: 22, color: CnColors.primaryContainer),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          '${order.itemCount} ${order.itemCount == 1 ? 'item' : 'items'} from ${order.shopName}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: CnText.titleSm
+                              .copyWith(color: CnColors.primaryContainer),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(rwf(order.total),
+                          style: CnText.antonCustom(
+                              size: 22,
+                              line: 24,
+                              color: CnColors.primaryContainer)),
+                    ],
                   ),
-                  const SizedBox(width: 8),
-                  Text(rwf(order.total),
-                      style: CnText.antonCustom(
-                          size: 22,
-                          line: 24,
-                          color: CnColors.primaryContainer)),
-                ],
-              ),
-            ),
-          ),
+                ),
+              )),
           if (order.isCompleted) ...[
             const SizedBox(height: 16),
             CnButton.cta(

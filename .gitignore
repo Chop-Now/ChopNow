@@ -90,3 +90,7 @@ build/
 # Debug files
 *.log
 debug/
+
+# Redirected console output
+out.txt
+docs/audit/

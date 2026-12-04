@@ -210,7 +210,9 @@ class _Link extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
+  Widget build(BuildContext context) => Semantics(
+      button: true,
+      child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: ConstrainedBox(
@@ -218,5 +220,5 @@ class _Link extends StatelessWidget {
           child: Text(label,
               style: CnText.bodySemibold.copyWith(color: CnColors.primary)),
         ),
-      );
+      ));
 }

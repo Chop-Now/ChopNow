@@ -30,12 +30,14 @@ typedef LogoUploader = Future<String?> Function(String businessId);
 
 final shopLogoUploaderProvider = Provider<LogoUploader>((ref) {
   return (businessId) async {
-    final shot = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 80, maxWidth: 1200);
+    final shot = await ImagePicker().pickImage(
+        source: ImageSource.gallery, imageQuality: 80, maxWidth: 1200);
     if (shot == null) return null;
     final form = FormData.fromMap({
       'logo': await MultipartFile.fromFile(shot.path, filename: shot.name),
     });
-    final res = await ApiClient.instance.post('${AppEndpoints.businessById(businessId)}/logo', data: form);
+    final res = await ApiClient.instance
+        .post('${AppEndpoints.businessById(businessId)}/logo', data: form);
     final logo = res.data is Map ? (res.data as Map)['logo'] : null;
     return logo?.toString();
   };
@@ -77,23 +79,31 @@ class _ShopProfileScreenState extends ConsumerState<ShopProfileScreen> {
     _name.text = b.name;
     _description.text = b.description ?? '';
     final p = normalizeRwandaMobile(b.phone);
-    _phone.text = p == null ? (b.phone ?? '') : '0${p.substring(3, 6)} ${p.substring(6, 9)} ${p.substring(9)}';
+    _phone.text = p == null
+        ? (b.phone ?? '')
+        : '0${p.substring(3, 6)} ${p.substring(6, 9)} ${p.substring(9)}';
   }
 
-  String? get _nameError => _name.text.trim().length < 2 ? 'Enter your shop name.' : null;
+  String? get _nameError =>
+      _name.text.trim().length < 2 ? 'Enter your shop name.' : null;
 
   String? get _phoneError => _phone.text.trim().isEmpty
       ? 'Enter your shop phone number.'
-      : (isRwandaMobile(_phone.text) ? null : 'Enter a Rwandan mobile number, like 788 123 456.');
+      : (isRwandaMobile(_phone.text)
+          ? null
+          : 'Enter a Rwandan mobile number, like 788 123 456.');
 
-  String? get _descriptionError => _description.text.length > 500 ? 'Use 500 characters or fewer.' : null;
+  String? get _descriptionError =>
+      _description.text.length > 500 ? 'Use 500 characters or fewer.' : null;
 
   Future<void> _save(Business b) async {
     setState(() {
       _submitted = true;
       _problem = null;
     });
-    if (_nameError != null || _phoneError != null || _descriptionError != null) {
+    if (_nameError != null ||
+        _phoneError != null ||
+        _descriptionError != null) {
       HapticFeedback.mediumImpact();
       return;
     }
@@ -117,9 +127,12 @@ class _ShopProfileScreenState extends ConsumerState<ShopProfileScreen> {
         context.go('/business/more');
       }
     } on DioException catch (e) {
-      if (mounted) setState(() => _problem = ApiException.fromDioError(e).message);
+      if (mounted)
+        setState(() => _problem = ApiException.fromDioError(e).message);
     } catch (_) {
-      if (mounted) setState(() => _problem = "We couldn't save your profile. Please try again.");
+      if (mounted)
+        setState(() =>
+            _problem = "We couldn't save your profile. Please try again.");
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -137,9 +150,12 @@ class _ShopProfileScreenState extends ConsumerState<ShopProfileScreen> {
         if (mounted) setState(() => _logoUrl = url);
       }
     } on DioException catch (e) {
-      if (mounted) setState(() => _problem = ApiException.fromDioError(e).message);
+      if (mounted)
+        setState(() => _problem = ApiException.fromDioError(e).message);
     } catch (_) {
-      if (mounted) setState(() => _problem = "We couldn't upload that picture. Please try again.");
+      if (mounted)
+        setState(() =>
+            _problem = "We couldn't upload that picture. Please try again.");
     } finally {
       if (mounted) setState(() => _logoBusy = false);
     }
@@ -154,15 +170,22 @@ class _ShopProfileScreenState extends ConsumerState<ShopProfileScreen> {
         children: [
           CnTopBar(
             caption: 'Shop profile',
-            onBack: () => context.canPop() ? context.pop() : context.go('/business/more'),
+            onBack: () =>
+                context.canPop() ? context.pop() : context.go('/business/more'),
           ),
           Expanded(
             child: async.when(
-              loading: () => const Center(child: CircularProgressIndicator(color: CnColors.primaryContainer)),
-              error: (_, __) => VendorLoadFailed(what: 'your shop', onRetry: () => ref.invalidate(myBusinessesProvider)),
+              loading: () => const Center(
+                  child: CircularProgressIndicator(
+                      color: CnColors.primaryContainer)),
+              error: (_, __) => VendorLoadFailed(
+                  what: 'your shop',
+                  onRetry: () => ref.invalidate(myBusinessesProvider)),
               data: (b) {
                 if (b == null) {
-                  return VendorLoadFailed(what: 'your shop', onRetry: () => ref.invalidate(myBusinessesProvider));
+                  return VendorLoadFailed(
+                      what: 'your shop',
+                      onRetry: () => ref.invalidate(myBusinessesProvider));
                 }
                 _fill(b);
                 return _form(b);
@@ -176,11 +199,12 @@ class _ShopProfileScreenState extends ConsumerState<ShopProfileScreen> {
 
   Widget _form(Business b) {
     final now = widget.clock();
-    final state = storeState(b.hours, now);
+    final state = storeState(b.hours, now, acceptingOrders: b.acceptingOrders);
     final logo = _logoUrl ?? b.logo;
     return ListView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: const EdgeInsets.fromLTRB(CnSpace.margin, CnSpace.md, CnSpace.margin, CnSpace.xl),
+      padding: const EdgeInsets.fromLTRB(
+          CnSpace.margin, CnSpace.md, CnSpace.margin, CnSpace.xl),
       children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(CnRadius.xl),
@@ -193,7 +217,8 @@ class _ShopProfileScreenState extends ConsumerState<ShopProfileScreen> {
                   color: CnColors.surfaceContainerLow,
                   child: logo != null && logo.isNotEmpty
                       ? CnImage(logo, icon: Symbols.storefront, iconSize: 44)
-                      : const Icon(Symbols.storefront, size: 44, color: CnColors.primaryContainer),
+                      : const Icon(Symbols.storefront,
+                          size: 44, color: CnColors.primaryContainer),
                 ),
                 Positioned(
                   right: 10,
@@ -208,7 +233,8 @@ class _ShopProfileScreenState extends ConsumerState<ShopProfileScreen> {
                       behavior: HitTestBehavior.opaque,
                       onTap: _logoBusy ? null : () => _logo(b),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 8),
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(CnRadius.full),
@@ -218,10 +244,13 @@ class _ShopProfileScreenState extends ConsumerState<ShopProfileScreen> {
                             ? const SizedBox(
                                 width: 18,
                                 height: 18,
-                                child: CircularProgressIndicator(strokeWidth: 2, color: CnColors.primary),
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2, color: CnColors.primary),
                               )
                             : Text('Change shop picture',
-                                style: CnText.labelMd.copyWith(color: CnColors.primary, fontWeight: FontWeight.w700)),
+                                style: CnText.labelMd.copyWith(
+                                    color: CnColors.primary,
+                                    fontWeight: FontWeight.w700)),
                       ),
                     ),
                   ),
@@ -249,20 +278,25 @@ class _ShopProfileScreenState extends ConsumerState<ShopProfileScreen> {
           style: CnFieldStyle.card,
           height: 56,
           keyboardType: TextInputType.phone,
-          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+ ]'))],
+          inputFormatters: [
+            FilteringTextInputFormatter.allow(RegExp(r'[0-9+ ]'))
+          ],
           maxLength: 16,
           textInputAction: TextInputAction.next,
           errorText: _submitted ? _phoneError : null,
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: CnSpace.md),
-        FormLabel('About your shop', trailing: '${_description.text.length} / 500'),
+        FormLabel('About your shop',
+            trailing: '${_description.text.length} / 500'),
         Container(
           decoration: BoxDecoration(
             color: CnColors.surfaceContainerLowest,
             borderRadius: BorderRadius.circular(CnRadius.lg),
             border: Border.all(
-                color: _submitted && _descriptionError != null ? CnColors.error : CnColors.outlineVariant,
+                color: _submitted && _descriptionError != null
+                    ? CnColors.error
+                    : CnColors.outlineVariant,
                 width: _submitted && _descriptionError != null ? 1.5 : 1.2),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -281,7 +315,8 @@ class _ShopProfileScreenState extends ConsumerState<ShopProfileScreen> {
               enabledBorder: InputBorder.none,
               focusedBorder: InputBorder.none,
               filled: false,
-              hintText: 'Tell customers what you make and what makes your surplus special...',
+              hintText:
+                  'Tell customers what you make and what makes your surplus special...',
               hintStyle: CnText.bodyLg.copyWith(color: CnColors.outline),
             ),
           ),
@@ -289,7 +324,8 @@ class _ShopProfileScreenState extends ConsumerState<ShopProfileScreen> {
         if (_submitted && _descriptionError != null)
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text(_descriptionError!, style: CnText.labelMd.copyWith(color: CnColors.error)),
+            child: Text(_descriptionError!,
+                style: CnText.labelMd.copyWith(color: CnColors.error)),
           ),
         const SizedBox(height: CnSpace.md),
         const FormLabel('Address'),
@@ -303,7 +339,10 @@ class _ShopProfileScreenState extends ConsumerState<ShopProfileScreen> {
           child: Row(
             children: [
               Expanded(
-                child: Text(b.address == null || b.address!.isEmpty ? 'No address on file' : b.address!,
+                child: Text(
+                    b.address == null || b.address!.isEmpty
+                        ? 'No address on file'
+                        : b.address!,
                     style: CnText.bodyLg.copyWith(color: CnColors.primary)),
               ),
               const SizedBox(width: 10),
@@ -324,7 +363,9 @@ class _ShopProfileScreenState extends ConsumerState<ShopProfileScreen> {
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text('Changes go through support · Contact support',
-                    style: CnText.bodySemibold.copyWith(color: CnColors.primary, decoration: TextDecoration.underline)),
+                    style: CnText.bodySemibold.copyWith(
+                        color: CnColors.primary,
+                        decoration: TextDecoration.underline)),
               ),
             ),
           ),
@@ -334,8 +375,12 @@ class _ShopProfileScreenState extends ConsumerState<ShopProfileScreen> {
           icon: Symbols.schedule,
           title: 'Opening hours',
           subtitle: state.detail == null
-              ? (b.hours.isEmpty ? 'Not set: shown as open all day' : (state.open ? 'Open now' : 'Closed now'))
-              : '${state.detail} · ${state.open ? 'Open now' : 'Closed now'}',
+              ? (b.hours.isEmpty
+                  ? 'Not set: shown as open all day'
+                  : (state.open ? 'Open now' : 'Closed now'))
+              : state.paused
+                  ? 'Orders paused · ${state.detail}'
+                  : '${state.detail} · ${state.open ? 'Open now' : 'Closed now'}',
           onTap: () => showStoreHoursSheet(context, b),
         ),
         if (_problem != null) ...[
@@ -356,7 +401,12 @@ class _ShopProfileScreenState extends ConsumerState<ShopProfileScreen> {
 
 /// A white hairline tappable row with an icon, a title, a second line and a chevron.
 class SettingsRowCard extends StatelessWidget {
-  const SettingsRowCard({super.key, required this.icon, required this.title, required this.subtitle, required this.onTap});
+  const SettingsRowCard(
+      {super.key,
+      required this.icon,
+      required this.title,
+      required this.subtitle,
+      required this.onTap});
 
   final IconData icon;
   final String title;
@@ -387,12 +437,17 @@ class SettingsRowCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(title, style: CnText.titleSm.copyWith(color: CnColors.primary)),
-                      Text(subtitle, style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
+                      Text(title,
+                          style:
+                              CnText.titleSm.copyWith(color: CnColors.primary)),
+                      Text(subtitle,
+                          style: CnText.bodyMd
+                              .copyWith(color: CnColors.onSurfaceVariant)),
                     ],
                   ),
                 ),
-                const Icon(Symbols.chevron_right, size: 24, color: CnColors.primary),
+                const Icon(Symbols.chevron_right,
+                    size: 24, color: CnColors.primary),
               ],
             ),
           ),

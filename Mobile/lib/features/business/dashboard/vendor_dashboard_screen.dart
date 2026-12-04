@@ -31,7 +31,8 @@ class VendorDashboardScreen extends ConsumerStatefulWidget {
   final DateTime Function() clock;
 
   @override
-  ConsumerState<VendorDashboardScreen> createState() => _VendorDashboardScreenState();
+  ConsumerState<VendorDashboardScreen> createState() =>
+      _VendorDashboardScreenState();
 }
 
 class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
@@ -42,7 +43,8 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
   void _gate(Business b) {
     if (_gated) return;
     final stage = stageOf(b);
-    if (stage == VerificationStage.pending || stage == VerificationStage.needsAction) {
+    if (stage == VerificationStage.pending ||
+        stage == VerificationStage.needsAction) {
       _gated = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) context.go('/business/pending-review');
@@ -73,13 +75,16 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
     return Scaffold(
       backgroundColor: CnColors.surface,
       body: shopAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator(color: CnColors.primaryContainer)),
+        loading: () => const Center(
+            child: CircularProgressIndicator(color: CnColors.primaryContainer)),
         error: (_, __) => _Failed(onRetry: _refresh),
         data: (shop) {
           if (shop == null) return const _NoShop();
           _gate(shop);
           if (stageOf(shop) != VerificationStage.approved) {
-            return const Center(child: CircularProgressIndicator(color: CnColors.primaryContainer));
+            return const Center(
+                child: CircularProgressIndicator(
+                    color: CnColors.primaryContainer));
           }
           return _Home(shop: shop, now: widget.clock(), onRefresh: _refresh);
         },
@@ -101,7 +106,8 @@ class _Home extends ConsumerWidget {
     final orders = ref.watch(vendorOrdersProvider);
     final listings = ref.watch(vendorListingsProvider);
     final unread = ref.watch(unreadCountProvider).valueOrNull ?? 0;
-    final store = storeState(shop.hours, now);
+    final store =
+        storeState(shop.hours, now, acceptingOrders: shop.acceptingOrders);
     final n = dashboardNumbers(
       orders: orders.valueOrNull ?? const [],
       listings: listings.valueOrNull ?? const [],
@@ -126,19 +132,29 @@ class _Home extends ConsumerWidget {
             onRefresh: onRefresh,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(CnSpace.margin - 4, 20, CnSpace.margin - 4, CnSpace.xl),
+              padding: const EdgeInsets.fromLTRB(
+                  CnSpace.margin - 4, 20, CnSpace.margin - 4, CnSpace.xl),
               children: [
-                _SalesCard(numbers: n, loading: orders.isLoading && !orders.hasValue),
+                _SalesCard(
+                    numbers: n, loading: orders.isLoading && !orders.hasValue),
                 const SizedBox(height: CnSpace.md),
                 IntrinsicHeight(
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Expanded(child: _Stat(value: n.toPrepare, label: 'To prepare', hot: n.toPrepare > 0)),
+                      Expanded(
+                          child: _Stat(
+                              value: n.toPrepare,
+                              label: 'To prepare',
+                              hot: n.toPrepare > 0)),
                       const SizedBox(width: 10),
-                      Expanded(child: _Stat(value: n.completedToday, label: 'Completed')),
+                      Expanded(
+                          child: _Stat(
+                              value: n.completedToday, label: 'Completed')),
                       const SizedBox(width: 10),
-                      Expanded(child: _Stat(value: n.surplusLeft, label: 'Surplus left')),
+                      Expanded(
+                          child: _Stat(
+                              value: n.surplusLeft, label: 'Surplus left')),
                     ],
                   ),
                 ),
@@ -147,7 +163,9 @@ class _Home extends ConsumerWidget {
                   header: true,
                   child: Text('QUICK ACTIONS',
                       style: CnText.antonCustom(
-                          size: 28, line: 30, color: CnColors.primaryContainer)),
+                          size: 28,
+                          line: 30,
+                          color: CnColors.primaryContainer)),
                 ),
                 const SizedBox(height: 10),
                 IntrinsicHeight(
@@ -193,7 +211,7 @@ class _Home extends ConsumerWidget {
                         child: _QuickAction(
                           icon: Symbols.storefront,
                           title: 'Store Controls',
-                          sub: store.open ? 'Open now' : 'Closed',
+                          sub: store.short,
                           onTap: () => showStoreHoursSheet(context, shop),
                         ),
                       ),
@@ -208,35 +226,41 @@ class _Home extends ConsumerWidget {
                         header: true,
                         child: Text('ORDERS NEEDING ATTENTION',
                             style: CnText.antonCustom(
-                                size: 28, line: 30, color: CnColors.primaryContainer)),
+                                size: 28,
+                                line: 30,
+                                color: CnColors.primaryContainer)),
                       ),
                     ),
                     if (n.pendingOrders > 0)
                       Container(
                         margin: const EdgeInsets.only(right: 8),
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 2),
                         decoration: BoxDecoration(
                           color: CnColors.secondaryFixed,
                           borderRadius: BorderRadius.circular(CnRadius.full),
                         ),
                         child: Text('${n.pendingOrders} pending',
-                            style: CnText.labelSm.copyWith(color: CnColors.onSecondaryContainer)),
+                            style: CnText.labelSm.copyWith(
+                                color: CnColors.onSecondaryContainer)),
                       ),
-                    GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => context.go('/business/orders'),
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(minHeight: 44),
-                        child: Row(
-                          children: [
-                            Text('View all',
-                                style: CnText.bodySemibold.copyWith(
-                                    color: CnColors.primaryContainer,
-                                    decoration: TextDecoration.underline)),
-                          ],
-                        ),
-                      ),
-                    ),
+                    Semantics(
+                        button: true,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => context.go('/business/orders'),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 44),
+                            child: Row(
+                              children: [
+                                Text('View all',
+                                    style: CnText.bodySemibold.copyWith(
+                                        color: CnColors.primaryContainer,
+                                        decoration: TextDecoration.underline)),
+                              ],
+                            ),
+                          ),
+                        )),
                   ],
                 ),
                 const SizedBox(height: 8),
@@ -250,11 +274,14 @@ class _Home extends ConsumerWidget {
                     color: CnColors.surfaceContainerLow,
                     child: Row(
                       children: [
-                        const Icon(Symbols.task_alt, size: 28, color: CnColors.primaryContainer),
+                        const Icon(Symbols.task_alt,
+                            size: 28, color: CnColors.primaryContainer),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: Text('All caught up. New orders will show up here.',
-                              style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
+                          child: Text(
+                              'All caught up. New orders will show up here.',
+                              style: CnText.bodyMd
+                                  .copyWith(color: CnColors.onSurfaceVariant)),
                         ),
                       ],
                     ),
@@ -268,7 +295,8 @@ class _Home extends ConsumerWidget {
                         now: now,
                         showSecondary: false,
                         onAction: (a) => runVendorAction(context, ref, o, a),
-                        onOpen: () => context.push('/business/orders/${o['_id'] ?? o['id']}'),
+                        onOpen: () => context
+                            .push('/business/orders/${o['_id'] ?? o['id']}'),
                       ),
                     ),
                 const SizedBox(height: CnSpace.sm),
@@ -284,7 +312,13 @@ class _Home extends ConsumerWidget {
   /// New orders, and orders in progress, oldest need first.
   static bool _needsAttention(Map<String, dynamic> o) {
     final s = '${o['status']}';
-    return const ['pending', 'paid', 'confirmed', 'preparing', 'ready_for_pickup'].contains(s);
+    return const [
+      'pending',
+      'paid',
+      'confirmed',
+      'preparing',
+      'ready_for_pickup'
+    ].contains(s);
   }
 }
 
@@ -318,7 +352,7 @@ class _Header extends StatelessWidget {
       headlineSize: 34,
       bottom: Semantics(
         button: true,
-        label: 'Store ${store.open ? 'open' : 'closed'}. Change hours',
+        label: '${store.headline}. Change store controls',
         excludeSemantics: true,
         onTap: onStore,
         child: GestureDetector(
@@ -332,15 +366,20 @@ class _Header extends StatelessWidget {
                   width: 10,
                   height: 10,
                   decoration: BoxDecoration(
-                    color: store.open ? CnColors.secondaryContainer : CnColors.outline,
+                    color: store.open
+                        ? CnColors.secondaryContainer
+                        : (store.paused
+                            ? CnColors.tertiaryFixedDim
+                            : CnColors.outline),
                     shape: BoxShape.circle,
                   ),
                 ),
                 const SizedBox(width: 10),
                 Flexible(
                   child: Text(
-                    store.open ? 'Store Open' : 'Store Closed',
-                    style: CnText.bodySemibold.copyWith(color: CnColors.secondaryContainer),
+                    store.headline,
+                    style: CnText.bodySemibold
+                        .copyWith(color: CnColors.secondaryContainer),
                   ),
                 ),
                 if (store.detail != null) ...[
@@ -349,7 +388,8 @@ class _Header extends StatelessWidget {
                     child: Text(store.detail!,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: CnText.labelMd.copyWith(color: CnColors.inverseOnSurface)),
+                        style: CnText.labelMd
+                            .copyWith(color: CnColors.inverseOnSurface)),
                   ),
                 ],
               ],
@@ -382,7 +422,10 @@ class _SalesCard extends StatelessWidget {
         children: [
           Text('SALES TODAY',
               style: CnText.monoCustom(
-                  size: 11, line: 16, tracking: 0.2, color: CnColors.primaryContainer)),
+                  size: 11,
+                  line: 16,
+                  tracking: 0.2,
+                  color: CnColors.primaryContainer)),
           const SizedBox(height: 2),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
@@ -391,10 +434,13 @@ class _SalesCard extends StatelessWidget {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: Text(loading ? '...' : groupedNumber(numbers.salesToday),
+                  child: Text(
+                      loading ? '...' : groupedNumber(numbers.salesToday),
                       maxLines: 1,
                       style: CnText.antonCustom(
-                          size: 54, line: 58, color: CnColors.primaryContainer)),
+                          size: 54,
+                          line: 58,
+                          color: CnColors.primaryContainer)),
                 ),
               ),
               const SizedBox(width: 8),
@@ -449,7 +495,9 @@ class _Stat extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 2),
-            Text(label, style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
+            Text(label,
+                style:
+                    CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
           ],
         ),
       );
@@ -506,12 +554,14 @@ class _QuickAction extends StatelessWidget {
                     Text(title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: CnText.titleSm.copyWith(color: CnColors.primaryContainer)),
+                        style: CnText.titleSm
+                            .copyWith(color: CnColors.primaryContainer)),
                     Text(sub,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: CnText.labelMd.copyWith(
-                            color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
+                            color: CnColors.onSurfaceVariant,
+                            fontWeight: FontWeight.w400)),
                   ],
                 ),
               ],
@@ -527,7 +577,8 @@ class _Impact extends StatelessWidget {
   final DashboardNumbers numbers;
   final String shopName;
 
-  String _kg(num v) => v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1);
+  String _kg(num v) =>
+      v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1);
 
   @override
   Widget build(BuildContext context) => Container(
@@ -542,11 +593,15 @@ class _Impact extends StatelessWidget {
           children: [
             Text('SHOP SUSTAINABILITY IMPACT · THIS MONTH',
                 style: CnText.monoCustom(
-                    size: 11, line: 16, tracking: 0.2, color: CnColors.secondaryContainer)),
+                    size: 11,
+                    line: 16,
+                    tracking: 0.2,
+                    color: CnColors.secondaryContainer)),
             const SizedBox(height: 4),
             Semantics(
               label: 'Meals Rescued ${groupedNumber(numbers.mealsMonth)}',
-              child: Text('${groupedNumber(numbers.mealsMonth)} ${numbers.mealsMonth == 1 ? 'MEAL' : 'MEALS'} RESCUED',
+              child: Text(
+                  '${groupedNumber(numbers.mealsMonth)} ${numbers.mealsMonth == 1 ? 'MEAL' : 'MEALS'} RESCUED',
                   style: CnText.antonCustom(
                       size: 34, line: 36, color: CnColors.inverseOnSurface)),
             ),
@@ -571,8 +626,12 @@ class _InlineRetry extends StatelessWidget {
         color: CnColors.errorContainer.withValues(alpha: 0.4),
         child: Row(
           children: [
-            Expanded(child: Text(text, style: CnText.bodyMd.copyWith(color: CnColors.onErrorContainer))),
-            CnButton.text(label: 'Try again', expand: false, onPressed: onRetry),
+            Expanded(
+                child: Text(text,
+                    style: CnText.bodyMd
+                        .copyWith(color: CnColors.onErrorContainer))),
+            CnButton.text(
+                label: 'Try again', expand: false, onPressed: onRetry),
           ],
         ),
       );
@@ -596,7 +655,9 @@ class _Failed extends StatelessWidget {
               textAlign: TextAlign.center,
               style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
           const SizedBox(height: 24),
-          Center(child: CnButton.filled(label: 'Try again', expand: false, onPressed: onRetry)),
+          Center(
+              child: CnButton.filled(
+                  label: 'Try again', expand: false, onPressed: onRetry)),
         ],
       );
 }
@@ -609,13 +670,16 @@ class _NoShop extends StatelessWidget {
         padding: const EdgeInsets.all(CnSpace.margin),
         children: [
           const SizedBox(height: 100),
-          const Icon(Symbols.storefront, size: 56, color: CnColors.primaryContainer),
+          const Icon(Symbols.storefront,
+              size: 56, color: CnColors.primaryContainer),
           const SizedBox(height: 16),
           Text('ADD YOUR SHOP TO START SELLING',
               textAlign: TextAlign.center,
               style: CnText.headlineLg.copyWith(color: CnColors.primary)),
           const SizedBox(height: 24),
-          CnButton.filled(label: 'Add my shop', onPressed: () => context.push('/business/create')),
+          CnButton.filled(
+              label: 'Add my shop',
+              onPressed: () => context.push('/business/create')),
         ],
       );
 }
