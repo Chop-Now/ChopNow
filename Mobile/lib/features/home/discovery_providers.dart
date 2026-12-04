@@ -49,31 +49,39 @@ final currentPositionProvider =
 
 final listingsProvider = FutureProvider.autoDispose<List<dynamic>>((ref) async {
   final position = await ref.watch(currentPositionProvider.future);
-  // With a location, /listings/nearby returns each listing's real distance
-  // (km) so the distance filter and sort actually work.
-  final response = position != null
-      ? await ApiClient.instance
-          .get(AppEndpoints.nearbyListings, queryParameters: {
-          'lat': position.lat,
-          'lng': position.lng,
-          'radius': (kMaxDistanceKm * 1000).round(),
-          'limit': 100,
-        })
-      // No `status` here on purpose: when the app names a status the server
-      // skips its "inside the pickup window now" filter and returns deals
-      // whose window ended weeks ago. Without it the server shows only what
-      // can be collected right now.
-      : await ApiClient.instance.get(AppEndpoints.listings, queryParameters: {
-          'sort': 'offerPrice',
-          'limit': 20,
-        });
-  final data = response.data;
-  final List raw = data is Map && data['listings'] != null
+
+  List<dynamic> unpack(dynamic data) => data is Map && data['listings'] != null
       ? List.from(data['listings'])
       : data is List
           ? List.from(data)
           : const [];
-  return raw;
+
+  // No `status` on purpose: when the app names a status the server skips its
+  // "inside the pickup window now" filter and returns deals whose window ended
+  // weeks ago. Without it the server shows only what can be collected right now.
+  Future<List<dynamic>> everything() async => unpack((await ApiClient.instance
+          .get(AppEndpoints.listings, queryParameters: {
+    'sort': 'offerPrice',
+    'limit': 20,
+  }))
+      .data);
+
+  if (position == null) return everything();
+
+  // With a location, /listings/nearby returns each listing's real distance
+  // (km) so the distance filter and sort actually work.
+  final nearby = unpack((await ApiClient.instance
+          .get(AppEndpoints.nearbyListings, queryParameters: {
+    'lat': position.lat,
+    'lng': position.lng,
+    'radius': (kMaxDistanceKm * 1000).round(),
+    'limit': 100,
+  }))
+      .data);
+  // Nothing within reach (someone visiting from abroad, or a quiet corner of
+  // town): show what is on offer anywhere, without distances, instead of an
+  // empty app that looks like nobody sells here.
+  return nearby.isNotEmpty ? nearby : everything();
 });
 
 /// What people have been searching for lately in Kigali (words searched at
