@@ -600,7 +600,9 @@ class _ShopCard extends ConsumerWidget {
                         const SizedBox(width: 4),
                         Flexible(
                           child: Text(
-                            windowListing!.windowSpansDays ? window : 'Today, $window',
+                            windowListing!.windowSpansDays
+                                ? '${window[0].toUpperCase()}${window.substring(1)}'
+                                : 'Today, $window',
                             style: CnText.labelSm.copyWith(
                                 color: CnColors.onSurface,
                                 fontWeight: FontWeight.w500),
