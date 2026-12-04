@@ -10,6 +10,7 @@ import '../../core/providers/notifications_provider.dart';
 import '../../ui/cn_tokens.dart';
 import '../../ui/widgets/cn_button.dart';
 import '../../ui/widgets/cn_header_panel.dart';
+import '../../ui/widgets/shop_location_map.dart';
 
 /// Pieces shared by the rider screens (Stitch flow 10B).
 
@@ -85,13 +86,11 @@ class RiderMap extends StatelessWidget {
             ),
             children: [
               if (showTiles)
-                TileLayer(
-                  urlTemplate: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-                  subdomains: const ['a', 'b', 'c', 'd'],
-                  userAgentPackageName: 'com.chopnow.chopnow',
-                )
+                cnTileLayer()
               else
                 const ColoredBox(color: CnColors.surfaceContainerHigh, child: SizedBox.expand()),
+              if (showTiles)
+                const Align(alignment: Alignment.bottomRight, child: CnMapCredit()),
               if (line && points.length > 1)
                 PolylineLayer(polylines: [Polyline(points: points.take(2).toList(), strokeWidth: 4, color: CnColors.primaryContainer.withValues(alpha: 0.7))]),
               MarkerLayer(markers: [

@@ -4,18 +4,59 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../core/utils/app_links.dart';
 import '../cn_tokens.dart';
 
 /// The map's picture tiles. They come from the internet, so widget tests run
 /// without them (flutter test sets FLUTTER_TEST).
 bool get mapTilesAllowed => !Platform.environment.containsKey('FLUTTER_TEST');
 
+/// OpenStreetMap's own tiles. CARTO's free basemap now answers "API KEY REQUIRED"
+/// (a watermark across the map), so the app uses OpenStreetMap, which needs no
+/// key but asks for a credit (see [CnMapCredit]) and light use. If the app ever
+/// grows past light use, move to a paid tile host here, in one place.
+const kMapTileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+
 TileLayer cnTileLayer() => TileLayer(
-      urlTemplate:
-          'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-      subdomains: const ['a', 'b', 'c', 'd'],
+      urlTemplate: kMapTileUrl,
+      maxNativeZoom: 19,
       userAgentPackageName: 'com.chopnow.chopnow',
     );
+
+/// "© OpenStreetMap contributors", linked to their copyright page as their tile
+/// policy asks. Every map that shows these tiles carries it.
+class CnMapCredit extends StatelessWidget {
+  const CnMapCredit({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      link: true,
+      label: 'Map data from OpenStreetMap contributors',
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => AppLinks.open('https://www.openstreetmap.org/copyright'),
+        child: Container(
+          margin: const EdgeInsets.all(4),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.8),
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: const Text(
+            '© OpenStreetMap contributors',
+            style: TextStyle(
+              fontSize: 10,
+              height: 1.3,
+              color: Color(0xFF2B3A33),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 const _kigali = LatLng(-1.9441, 30.0619);
 
@@ -100,6 +141,9 @@ class _ShopLocationMapState extends State<ShopLocationMap> {
               ),
               children: [
                 if (mapTilesAllowed) cnTileLayer(),
+                if (mapTilesAllowed)
+                  const Align(
+                      alignment: Alignment.bottomRight, child: CnMapCredit()),
                 if (located)
                   MarkerLayer(markers: [
                     Marker(

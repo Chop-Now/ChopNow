@@ -27,8 +27,9 @@ class BrowseScreen extends ConsumerWidget {
         'assets/images/hero_veg.jpg', 'Organic Veggies'),
     _TileStyle(CnColors.tertiaryContainer, CnColors.inverseOnSurface,
         'assets/images/hero_bag.jpg', 'Fresh Fruits'),
-    _TileStyle(CnColors.surfaceContainerHigh, CnColors.primaryContainer,
-        'assets/images/hero_pastry.jpg', 'Dairy Products'),
+    // No dairy photo yet either: an icon is better than a photo of pastries.
+    _TileStyle(CnColors.surfaceContainerHigh, CnColors.primaryContainer, null,
+        'Dairy Products'),
     _TileStyle(CnColors.primaryContainer, CnColors.inverseOnSurface,
         'assets/images/hero_bowl.jpg', 'Instant Food'),
     // No drinks photo yet: the tile draws an icon rather than reuse the bakery loaf.
@@ -217,8 +218,12 @@ class _CategoryTile extends StatelessWidget {
                           color: style.ink.withValues(alpha: 0.12),
                           child: Align(
                             alignment: const Alignment(0.2, -0.1),
-                            child: Icon(Symbols.local_cafe,
-                                size: 44, color: style.ink),
+                            child: Icon(
+                                style.label == 'Dairy Products'
+                                    ? Symbols.local_drink
+                                    : Symbols.local_cafe,
+                                size: 44,
+                                color: style.ink),
                           ),
                         )
                       : Image.asset(

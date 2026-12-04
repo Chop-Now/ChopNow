@@ -7,12 +7,13 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/models/listing_model.dart';
-import '../../core/utils/listing_display.dart' show formatRwf;
+import '../../core/utils/listing_display.dart' show ListingDisplay, formatRwf;
 import '../../core/utils/order_display.dart' show clockLabel;
 import '../../core/utils/shop_pins.dart';
 import '../../ui/cn_tokens.dart';
 import '../../ui/widgets/cn_button.dart';
 import '../../ui/widgets/cn_logo.dart';
+import '../../ui/widgets/shop_location_map.dart';
 import 'browse_view_toggle.dart';
 import 'discovery_providers.dart';
 import 'filters_sheet.dart';
@@ -91,8 +92,27 @@ String shopInitials(String name) {
 }
 
 /// "Pickup 6 to 8pm" (or "Pickup 11am to 2pm"), or null when the window is unknown.
-String? pickupSummary(DateTime? from, DateTime? until) {
+String? pickupSummary(DateTime? from, DateTime? until, {DateTime? now}) {
   if (until == null) return null;
+  // A window that spans days must name them ("Pickup until Wed 30 Dec, 7:49pm");
+  // bare clock times would read like a same-day window.
+  if (from != null) {
+    final f = from.toLocal();
+    final u = until.toLocal();
+    if (f.year != u.year || f.month != u.month || f.day != u.day) {
+      return Listing(
+        id: '',
+        title: '',
+        description: '',
+        price: 0,
+        offerPrice: 0,
+        quantity: 1,
+        photos: const [],
+        availableFrom: from,
+        availableUntil: until,
+      ).pickupSentence(now ?? DateTime.now());
+    }
+  }
   String hour(DateTime d) {
     final t = clockLabel(d); // "6:00 pm"
     final parts = t.split(' ');
@@ -200,12 +220,7 @@ class _BrowseMapScreenState extends ConsumerState<BrowseMapScreen> {
                 ),
                 children: [
                   if (widget.showTiles)
-                    TileLayer(
-                      urlTemplate:
-                          'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-                      subdomains: const ['a', 'b', 'c', 'd'],
-                      userAgentPackageName: 'com.chopnow.chopnow',
-                    ),
+                    cnTileLayer(),
                   if (me != null)
                     CircleLayer(circles: [
                       CircleMarker(
@@ -257,6 +272,8 @@ class _BrowseMapScreenState extends ConsumerState<BrowseMapScreen> {
               ),
             ),
           ),
+          if (widget.showTiles)
+            const Positioned(right: 4, bottom: 2, child: CnMapCredit()),
           // Back, search, filters, category chips, logo and the List | Map switch.
           Positioned(
             top: 0,
@@ -377,7 +394,7 @@ class _BrowseMapScreenState extends ConsumerState<BrowseMapScreen> {
           Positioned(
             left: 0,
             right: 0,
-            bottom: 12,
+            bottom: 22,
             height: cardsHeight,
             child: _Bottom(
               async: async,

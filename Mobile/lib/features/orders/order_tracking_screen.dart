@@ -19,6 +19,7 @@ import '../../core/utils/order_helpers.dart';
 import '../../ui/cn_tokens.dart';
 import '../../ui/widgets/cn_button.dart';
 import '../../ui/widgets/cn_top_bar.dart';
+import '../../ui/widgets/shop_location_map.dart';
 import 'order_detail_screen.dart';
 import 'widgets/delivery_info_card.dart' show telUri;
 import 'widgets/order_kit.dart';
@@ -457,12 +458,10 @@ class _TrackingMapState extends State<_TrackingMap> {
               ),
               children: [
                 if (widget.showTiles)
-                  TileLayer(
-                    urlTemplate:
-                        'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-                    subdomains: const ['a', 'b', 'c', 'd'],
-                    userAgentPackageName: 'com.chopnow.chopnow',
-                  ),
+                  cnTileLayer(),
+                if (widget.showTiles)
+                  const Align(
+                      alignment: Alignment.bottomRight, child: CnMapCredit()),
                 if (route.length >= 2)
                   PolylineLayer(
                     polylines: [

@@ -208,6 +208,12 @@ void main() {
       expect(pickupSummary(at(17, 30), at(19, 45)), 'Pickup 5:30 to 7:45pm');
       expect(pickupSummary(null, at(20)), 'Pickup until 8pm');
       expect(pickupSummary(at(18), null), isNull);
+      // A window that spans days names its days instead of reading like one evening.
+      expect(
+        pickupSummary(DateTime(2026, 12, 3, 19, 49), DateTime(2026, 12, 30, 19, 49),
+            now: DateTime(2026, 12, 4, 14)),
+        'Pickup until Wed 30 Dec, 7:49pm',
+      );
     });
   });
 }
