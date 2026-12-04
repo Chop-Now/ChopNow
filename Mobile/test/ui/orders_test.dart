@@ -482,6 +482,19 @@ void main() {
       await closeOrderSocket(t);
     });
 
+    testWidgets('a cancelled cash order does not tell the person to pay at pickup',
+        (t) async {
+      _serve(orderJson(
+          status: 'cancelled', method: 'cash', paymentStatus: 'pending', code: 'CASH12'));
+      await openDetail(t);
+      await t.scrollUntilVisible(find.text('RECEIPT DETAILS'), 300,
+          scrollable: find.byType(Scrollable).first);
+      expect(find.text('CANCELLED'), findsOneWidget);
+      expect(find.text('PAY AT PICKUP'), findsNothing);
+      expect(find.text('Get directions'), findsNothing);
+      await closeOrderSocket(t);
+    });
+
     testWidgets('a delivery shows address, note, courier reference and no pass', (t) async {
       _serve(deliveryOrderJson(courier: {'bookingReference': 'BK-778', 'estMinutes': 18}));
       await openDetail(t, id: 'o2');

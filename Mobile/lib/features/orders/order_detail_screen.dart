@@ -635,7 +635,9 @@ class OrderShopCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final address = order.shopAddress;
     final phone = businessPhone(order.raw);
-    final canDirect = !delivery && (order.shopPoint != null || address != null);
+    final canDirect = !delivery &&
+        !order.isCancelled &&
+        (order.shopPoint != null || address != null);
     final canCall = phone != null && !order.isCompleted && !order.isCancelled;
     return OrderPanel(
       child: Column(
@@ -817,6 +819,10 @@ class _Receipt extends StatelessWidget {
       state = 'REFUND ON ITS WAY';
     } else if (order.paidByMobileMoney) {
       state = 'PAID';
+    } else if (order.isCancelled && !order.paidByMobileMoney) {
+      // Nothing is owed on a cancelled cash order; "pay at pickup" would
+      // tell the person to still go and pay.
+      state = 'CANCELLED';
     } else if (order.isCash) {
       state = delivery ? 'PAY ON DELIVERY' : 'PAY AT PICKUP';
     } else {
