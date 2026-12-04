@@ -159,6 +159,7 @@ class _Content extends StatelessWidget {
                   child: _Stat(
                     value: compactRwf(series.totalSales).toUpperCase(),
                     label: 'Total Sales',
+                    caption: 'Sales (RWF)',
                     spoken: '${groupedNumber(series.totalSales)} RWF',
                   ),
                 ),
@@ -186,10 +187,14 @@ class _Content extends StatelessWidget {
 }
 
 class _Stat extends StatelessWidget {
-  const _Stat({required this.value, required this.label, this.spoken});
+  const _Stat({required this.value, required this.label, this.spoken, this.caption});
 
   final String value;
   final String label;
+
+  /// What is printed under the figure when it differs from [label] (for
+  /// instance to show the unit). A screen reader still hears [label].
+  final String? caption;
 
   /// The exact figure for a screen reader when [value] is shortened.
   final String? spoken;
@@ -214,7 +219,7 @@ class _Stat extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 child: Text(value, maxLines: 1, style: CnText.antonCustom(size: 36, line: 40, color: CnColors.primary)),
               ),
-              Text(label, style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
+              Text(caption ?? label, style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
             ],
           ),
         ),
@@ -271,7 +276,7 @@ class _ChartState extends State<_Chart> {
             child: Text('PERFORMANCE OVERVIEW', style: CnText.antonCustom(size: 28, line: 32, color: CnColors.primary)),
           ),
           const SizedBox(height: 6),
-          Text('Sales volume over time (RWF thousands)', style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
+          Text('Sales over time (RWF)', style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
           const SizedBox(height: 18),
           SizedBox(
             height: 230,

@@ -46,7 +46,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     Future.microtask(() {
       if (!mounted) return;
       ref.read(searchQueryProvider.notifier).state = '';
-      if (widget.openFilters) _openFilters();
+      if (widget.openFilters) {
+        _openFilters();
+      } else {
+        // Came here by tapping a search box: be ready to type.
+        _focus.requestFocus();
+      }
     });
   }
 
