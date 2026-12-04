@@ -315,6 +315,7 @@ class _ContactScreenState extends ConsumerState<ContactScreen> {
                         null,
                     decoration: InputDecoration(
                       isCollapsed: true,
+                      contentPadding: EdgeInsets.zero,
                       border: InputBorder.none,
                       enabledBorder: InputBorder.none,
                       focusedBorder: InputBorder.none,

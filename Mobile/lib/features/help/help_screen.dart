@@ -162,6 +162,7 @@ class _SearchField extends StatelessWidget {
               cursorColor: CnColors.primaryContainer,
               decoration: InputDecoration(
                 isCollapsed: true,
+                contentPadding: EdgeInsets.zero,
                 border: InputBorder.none,
                 enabledBorder: InputBorder.none,
                 focusedBorder: InputBorder.none,

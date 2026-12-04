@@ -402,6 +402,7 @@ class _CommentBox extends StatelessWidget {
             cursorColor: CnColors.primary,
             decoration: InputDecoration(
               isCollapsed: true,
+              contentPadding: EdgeInsets.zero,
               counterText: '',
               border: InputBorder.none,
               enabledBorder: InputBorder.none,

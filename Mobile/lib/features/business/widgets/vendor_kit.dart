@@ -124,6 +124,7 @@ class VendorSearchBar extends StatelessWidget {
                 style: CnText.bodyMd.copyWith(color: CnColors.primaryContainer),
                 decoration: InputDecoration(
                   isCollapsed: true,
+                  contentPadding: EdgeInsets.zero,
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,
                   focusedBorder: InputBorder.none,

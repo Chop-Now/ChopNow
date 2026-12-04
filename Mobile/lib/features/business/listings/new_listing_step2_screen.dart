@@ -282,6 +282,7 @@ class _NewListingStep2State extends ConsumerState<NewListingStep2Screen> {
                                 .copyWith(color: CnColors.onSurface),
                             decoration: InputDecoration(
                               isCollapsed: true,
+                              contentPadding: EdgeInsets.zero,
                               border: InputBorder.none,
                               enabledBorder: InputBorder.none,
                               focusedBorder: InputBorder.none,
