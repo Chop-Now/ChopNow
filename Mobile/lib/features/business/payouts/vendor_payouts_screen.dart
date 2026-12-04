@@ -19,7 +19,8 @@ class VendorPayoutsScreen extends ConsumerStatefulWidget {
   final DateTime Function() clock;
 
   @override
-  ConsumerState<VendorPayoutsScreen> createState() => _VendorPayoutsScreenState();
+  ConsumerState<VendorPayoutsScreen> createState() =>
+      _VendorPayoutsScreenState();
 }
 
 class _VendorPayoutsScreenState extends ConsumerState<VendorPayoutsScreen> {
@@ -55,7 +56,9 @@ class _VendorPayoutsScreenState extends ConsumerState<VendorPayoutsScreen> {
         'ChopNow payout statement',
       );
     } catch (_) {
-      if (mounted) _say("We couldn't prepare your statement. Please try again.", error: true);
+      if (mounted)
+        _say("We couldn't prepare your statement. Please try again.",
+            error: true);
     } finally {
       if (mounted) setState(() => _statementBusy = false);
     }
@@ -73,11 +76,16 @@ class _VendorPayoutsScreenState extends ConsumerState<VendorPayoutsScreen> {
           const VendorTopBar(title: 'Payouts', bell: false),
           Expanded(
             child: async.when(
-              loading: () => const Center(child: CircularProgressIndicator(color: CnColors.primaryContainer)),
-              error: (_, __) => VendorLoadFailed(what: 'your payouts', onRetry: () => ref.invalidate(vendorPayoutsProvider)),
+              loading: () => const Center(
+                  child: CircularProgressIndicator(
+                      color: CnColors.primaryContainer)),
+              error: (_, __) => VendorLoadFailed(
+                  what: 'your payouts',
+                  onRetry: () => ref.invalidate(vendorPayoutsProvider)),
               data: (s) {
                 final dest = destinationOf(shop?.payoutInfo);
-                final problem = payoutProblem(s, s.available, now, hasDestination: dest != null);
+                final problem = payoutProblem(s, s.available, now,
+                    hasDestination: dest != null);
                 // Only the rule that stops a request matters on the button; a
                 // too-small balance is explained by the sheet.
                 return RefreshIndicator(
@@ -85,7 +93,8 @@ class _VendorPayoutsScreenState extends ConsumerState<VendorPayoutsScreen> {
                   onRefresh: _refresh,
                   child: ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(CnSpace.margin, CnSpace.md, CnSpace.margin, CnSpace.xl),
+                    padding: const EdgeInsets.fromLTRB(
+                        CnSpace.margin, CnSpace.md, CnSpace.margin, CnSpace.xl),
                     children: [
                       _BalanceCard(
                         summary: s,
@@ -94,8 +103,13 @@ class _VendorPayoutsScreenState extends ConsumerState<VendorPayoutsScreen> {
                         onRequest: (dest == null || shop == null)
                             ? null
                             : () async {
-                                final ok = await showRequestPayoutSheet(context, summary: s, destination: dest, clock: widget.clock);
-                                if (ok == true && mounted) _say('Payout requested. We will let you know when it is paid.');
+                                final ok = await showRequestPayoutSheet(context,
+                                    summary: s,
+                                    destination: dest,
+                                    clock: widget.clock);
+                                if (ok == true && mounted)
+                                  _say(
+                                      'Payout requested. We will let you know when it is paid.');
                               },
                       ),
                       const SizedBox(height: 12),
@@ -106,8 +120,10 @@ class _VendorPayoutsScreenState extends ConsumerState<VendorPayoutsScreen> {
                         onChange: shop == null
                             ? null
                             : () async {
-                                final ok = await showPayoutMethodSheet(context, shop);
-                                if (ok == true && mounted) _say('Payout details updated');
+                                final ok =
+                                    await showPayoutMethodSheet(context, shop);
+                                if (ok == true && mounted)
+                                  _say('Payout details updated');
                               },
                       ),
                       const SizedBox(height: 12),
@@ -135,7 +151,11 @@ class _VendorPayoutsScreenState extends ConsumerState<VendorPayoutsScreen> {
 }
 
 class _BalanceCard extends StatelessWidget {
-  const _BalanceCard({required this.summary, required this.now, required this.problem, required this.onRequest});
+  const _BalanceCard(
+      {required this.summary,
+      required this.now,
+      required this.problem,
+      required this.onRequest});
 
   final PayoutSummary summary;
   final DateTime now;
@@ -145,7 +165,9 @@ class _BalanceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = summary;
-    final can = onRequest != null && s.available > 0 && (s.nextRequestAt == null || !s.nextRequestAt!.isAfter(now));
+    final can = onRequest != null &&
+        s.available > 0 &&
+        (s.nextRequestAt == null || !s.nextRequestAt!.isAfter(now));
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -156,13 +178,19 @@ class _BalanceCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('AVAILABLE FOR PAYOUT',
-              style: CnText.monoCustom(size: 11, line: 16, tracking: 0.24, color: CnColors.primaryContainer)),
+              style: CnText.monoCustom(
+                  size: 11,
+                  line: 16,
+                  tracking: 0.24,
+                  color: CnColors.primaryContainer)),
           const SizedBox(height: 4),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text('RWF ${groupedNumber(s.available)}',
-                maxLines: 1, style: CnText.antonCustom(size: 56, line: 60, color: CnColors.primaryContainer)),
+                maxLines: 1,
+                style: CnText.antonCustom(
+                    size: 56, line: 60, color: CnColors.primaryContainer)),
           ),
           if (s.pending > 0 || s.held > 0) ...[
             const SizedBox(height: 4),
@@ -171,19 +199,48 @@ class _BalanceCard extends StatelessWidget {
               runSpacing: 2,
               children: [
                 Text('Pending: ${rwf(s.pending)}',
-                    style: CnText.labelMd.copyWith(color: CnColors.primaryContainer, fontWeight: FontWeight.w400)),
+                    style: CnText.labelMd.copyWith(
+                        color: CnColors.primaryContainer,
+                        fontWeight: FontWeight.w400)),
                 if (s.held > 0)
                   Text('On hold: ${rwf(s.held)}',
-                      style: CnText.labelMd.copyWith(color: CnColors.primaryContainer, fontWeight: FontWeight.w400)),
+                      style: CnText.labelMd.copyWith(
+                          color: CnColors.primaryContainer,
+                          fontWeight: FontWeight.w400)),
               ],
             ),
           ],
           const SizedBox(height: 14),
-          CnButton.dark(label: 'Request payout', onPressed: can ? onRequest : null),
+          if (can)
+            CnButton.dark(label: 'Request payout', onPressed: onRequest)
+          else
+            // A faded dark button turns olive on yellow; a quiet outline reads as "not yet".
+            Semantics(
+              button: true,
+              enabled: false,
+              label: 'Request payout',
+              excludeSemantics: true,
+              child: Container(
+                height: 54,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(CnRadius.full),
+                  border: Border.all(
+                      color: CnColors.primaryContainer.withValues(alpha: 0.35),
+                      width: 1.5),
+                ),
+                child: Text('Request payout',
+                    style: CnText.labelLg.copyWith(
+                        color:
+                            CnColors.primaryContainer.withValues(alpha: 0.6))),
+              ),
+            ),
           if (!can && problem != null) ...[
             const SizedBox(height: 10),
             Text(problem!,
-                style: CnText.labelMd.copyWith(color: CnColors.primaryContainer, fontWeight: FontWeight.w400)),
+                style: CnText.labelMd.copyWith(
+                    color: CnColors.primaryContainer,
+                    fontWeight: FontWeight.w400)),
           ],
         ],
       ),
@@ -210,8 +267,9 @@ class _Card extends StatelessWidget {
       );
 }
 
-Widget _mono(String text) =>
-    Text(text, style: CnText.monoCustom(size: 11, line: 16, tracking: 0.24, color: CnColors.onSurfaceVariant));
+Widget _mono(String text) => Text(text,
+    style: CnText.monoCustom(
+        size: 11, line: 16, tracking: 0.24, color: CnColors.onSurfaceVariant));
 
 class _Rules extends StatelessWidget {
   const _Rules({required this.summary});
@@ -223,8 +281,10 @@ class _Rules extends StatelessWidget {
     final s = summary;
     final parts = <String>[
       if (s.minimum > 0) 'Minimum payout ${rwf(s.minimum)}',
-      if (s.intervalDays > 0) 'one request every ${s.intervalDays} day${s.intervalDays == 1 ? '' : 's'}',
-      if (s.holdDays > 0) 'money is held ${s.holdDays} day${s.holdDays == 1 ? '' : 's'} after an order completes',
+      if (s.intervalDays > 0)
+        'one request every ${s.intervalDays} day${s.intervalDays == 1 ? '' : 's'}',
+      if (s.holdDays > 0)
+        'money is held ${s.holdDays} day${s.holdDays == 1 ? '' : 's'} after an order completes',
     ];
     final next = s.releases.isEmpty ? null : s.releases.first;
     return _Card(
@@ -234,12 +294,15 @@ class _Rules extends StatelessWidget {
           _mono('RULES'),
           const SizedBox(height: 10),
           Text(
-            parts.isEmpty ? 'Request a payout whenever you have money available.' : '${parts.join(' · ')}.',
+            parts.isEmpty
+                ? 'Request a payout whenever you have money available.'
+                : '${parts.join(' · ')}.',
             style: CnText.bodyMd.copyWith(color: CnColors.primary),
           ),
           if (next != null) ...[
             const SizedBox(height: 8),
-            Text('Next release: ${rwf(next.amount)} on ${payoutDate(next.availableAt)}.',
+            Text(
+                'Next release: ${rwf(next.amount)} on ${payoutDate(next.availableAt)}.',
                 style: CnText.bodyMd.copyWith(color: CnColors.primary)),
           ],
           const SizedBox(height: 8),
@@ -270,11 +333,15 @@ class _DestinationCard extends StatelessWidget {
               if (d != null) ...[
                 const SizedBox(width: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                   decoration: BoxDecoration(
-                      color: CnColors.secondaryContainer, borderRadius: BorderRadius.circular(CnRadius.full)),
+                      color: CnColors.secondaryContainer,
+                      borderRadius: BorderRadius.circular(CnRadius.full)),
                   child: Text('Active',
-                      style: CnText.labelMd.copyWith(color: CnColors.primaryContainer, fontWeight: FontWeight.w700)),
+                      style: CnText.labelMd.copyWith(
+                          color: CnColors.primaryContainer,
+                          fontWeight: FontWeight.w700)),
                 ),
               ],
             ],
@@ -285,18 +352,28 @@ class _DestinationCard extends StatelessWidget {
               Container(
                 width: 52,
                 height: 52,
-                decoration: const BoxDecoration(color: CnColors.surfaceContainerLow, shape: BoxShape.circle),
-                child: Icon(d?.method == 'bank' ? Symbols.account_balance : Symbols.call,
-                    size: 24, color: CnColors.primaryContainer),
+                decoration: const BoxDecoration(
+                    color: CnColors.surfaceContainerLow,
+                    shape: BoxShape.circle),
+                child: Icon(
+                    d?.method == 'bank'
+                        ? Symbols.account_balance
+                        : Symbols.call,
+                    size: 24,
+                    color: CnColors.primaryContainer),
               ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(d?.title ?? 'Not set up yet', style: CnText.titleSm.copyWith(color: CnColors.primary)),
+                    Text(d?.title ?? 'Not set up yet',
+                        style:
+                            CnText.titleSm.copyWith(color: CnColors.primary)),
                     if (d != null)
-                      Text(d.detail, style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
+                      Text(d.detail,
+                          style: CnText.bodyMd
+                              .copyWith(color: CnColors.onSurfaceVariant)),
                   ],
                 ),
               ),
@@ -316,8 +393,9 @@ class _DestinationCard extends StatelessWidget {
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: Text(d == null ? 'Add payout method' : 'Change method',
-                      style: CnText.bodySemibold
-                          .copyWith(color: CnColors.primary, decoration: TextDecoration.underline)),
+                      style: CnText.bodySemibold.copyWith(
+                          color: CnColors.primary,
+                          decoration: TextDecoration.underline)),
                 ),
               ),
             ),
@@ -341,18 +419,23 @@ class _HistoryCard extends StatelessWidget {
             Semantics(
               header: true,
               child: Text('DISBURSEMENT HISTORY',
-                  style: CnText.antonCustom(size: 26, line: 30, color: CnColors.primary)),
+                  style: CnText.antonCustom(
+                      size: 26, line: 30, color: CnColors.primary)),
             ),
             const SizedBox(height: 8),
             if (payouts.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Text('No payouts yet. Once you request one it will show here.',
-                    style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
+                child: Text(
+                    'No payouts yet. Once you request one it will show here.',
+                    style: CnText.bodyMd
+                        .copyWith(color: CnColors.onSurfaceVariant)),
               )
             else
               for (var i = 0; i < payouts.length; i++) ...[
-                if (i > 0) const Divider(height: 1, thickness: 1, color: CnColors.outlineVariant),
+                if (i > 0)
+                  const Divider(
+                      height: 1, thickness: 1, color: CnColors.outlineVariant),
                 _PayoutRow(payout: payouts[i]),
               ],
           ],
@@ -372,9 +455,21 @@ class _PayoutRow extends StatelessWidget {
     final when = payoutWhen(payout);
     final amount = payout['amount'] is num ? payout['amount'] as num : 0;
     final (bg, fg, border) = switch (tone) {
-      PayoutTone.paid => (CnColors.secondaryContainer, CnColors.primaryContainer, null),
-      PayoutTone.trouble => (CnColors.errorContainer, CnColors.onErrorContainer, null),
-      PayoutTone.waiting => (Colors.transparent, CnColors.primary, CnColors.outlineVariant),
+      PayoutTone.paid => (
+          CnColors.secondaryContainer,
+          CnColors.primaryContainer,
+          null
+        ),
+      PayoutTone.trouble => (
+          CnColors.errorContainer,
+          CnColors.onErrorContainer,
+          null
+        ),
+      PayoutTone.waiting => (
+          Colors.transparent,
+          CnColors.primary,
+          CnColors.outlineVariant
+        ),
     };
     final reason = '${payout['failureReason'] ?? ''}'.trim();
     return Padding(
@@ -386,11 +481,16 @@ class _PayoutRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(payoutTitle(payout), style: CnText.titleSm.copyWith(color: CnColors.primary)),
+                Text(payoutTitle(payout),
+                    style: CnText.titleSm.copyWith(color: CnColors.primary)),
                 if (when != null)
-                  Text(payoutDate(when), style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
+                  Text(payoutDate(when),
+                      style: CnText.bodyMd
+                          .copyWith(color: CnColors.onSurfaceVariant)),
                 if (tone == PayoutTone.trouble && reason.isNotEmpty)
-                  Text(reason, style: CnText.labelMd.copyWith(color: CnColors.error, fontWeight: FontWeight.w400)),
+                  Text(reason,
+                      style: CnText.labelMd.copyWith(
+                          color: CnColors.error, fontWeight: FontWeight.w400)),
               ],
             ),
           ),
@@ -398,17 +498,20 @@ class _PayoutRow extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(rwf(amount), style: CnText.titleSm.copyWith(color: CnColors.primary)),
+              Text(rwf(amount),
+                  style: CnText.titleSm.copyWith(color: CnColors.primary)),
               const SizedBox(height: 6),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                 decoration: BoxDecoration(
                   color: bg,
                   borderRadius: BorderRadius.circular(CnRadius.full),
                   border: border == null ? null : Border.all(color: border),
                 ),
                 child: Text(payoutStatusWord(status),
-                    style: CnText.labelMd.copyWith(color: fg, fontWeight: FontWeight.w700)),
+                    style: CnText.labelMd
+                        .copyWith(color: fg, fontWeight: FontWeight.w700)),
               ),
             ],
           ),

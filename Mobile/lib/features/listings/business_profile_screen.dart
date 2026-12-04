@@ -12,6 +12,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/utils/app_links.dart';
 import '../../core/utils/delivery_spot.dart';
 import '../../core/utils/listing_display.dart';
+import '../../core/utils/vendor_dashboard.dart' show kigaliTime;
 import '../../core/utils/vendor_reviews.dart';
 import '../../ui/cn_tokens.dart';
 import '../../ui/widgets/cn_button.dart';
@@ -254,6 +255,13 @@ class _Hero extends StatelessWidget {
             availableFrom: starts.isEmpty ? null : starts.first,
             availableUntil: ends.last,
           ).pickupLabel?.replaceFirst('Pickup ', '');
+    // "until Wed 30 Dec" starts a sentence here.
+    final windowText =
+        window == null ? null : window[0].toUpperCase() + window.substring(1);
+    // "Today's" only when the window closes today (Kigali time).
+    final closesToday = ends.isNotEmpty &&
+        kigaliTime(ends.last).day == kigaliTime(now).day &&
+        ends.last.difference(now).inHours < 24;
     final endsIn = ends.isEmpty
         ? null
         : Listing(
@@ -562,7 +570,9 @@ class _Hero extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                "TODAY'S PICKUP WINDOW",
+                                closesToday
+                                    ? "TODAY'S PICKUP WINDOW"
+                                    : 'PICKUP WINDOW',
                                 style: CnText.monoCustom(
                                   size: 10,
                                   line: 14,
@@ -571,7 +581,7 @@ class _Hero extends StatelessWidget {
                                 ),
                               ),
                               Text(
-                                window,
+                                windowText!,
                                 style: CnText.titleSm.copyWith(
                                   color: CnColors.primaryContainer,
                                 ),

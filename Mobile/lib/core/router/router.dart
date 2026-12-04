@@ -84,13 +84,20 @@ import '../../features/profile/favorites_screen.dart';
 import '../../features/listings/business_profile_screen.dart';
 import '../../shared/widgets/layout/consumer_shell.dart';
 
+/// A shop's public page (`/business/<id>/profile`): anyone may open it, signed
+/// in or not, whatever their role. The shop OWNER's own screens (`/business/profile`,
+/// `/business/orders/...`) are not this.
+@visibleForTesting
+bool isPublicShopPage(String path) =>
+    RegExp(r'^/business/[^/]+/profile/?$').hasMatch(path);
+
 /// Screens a signed-out guest may open: browse and view listings and vendors.
 bool _isGuestBrowsable(String path) =>
     path == '/home' ||
     path.startsWith('/browse') ||
     path == '/search' ||
     path.startsWith('/listings/') ||
-    (path.startsWith('/business/') && path.endsWith('/profile')) ||
+    isPublicShopPage(path) ||
     // Public information anyone may read before signing up: help, contact,
     // privacy and terms (store reviewers open these signed out) and the
     // "sell surplus" pitch.
@@ -114,7 +121,9 @@ bool _isSignedInAuthFlow(String path) =>
 @visibleForTesting
 String? riderGate(String path) {
   if (AppFeatures.riderApp) return null;
-  if (path == '/rider' || path.startsWith('/rider/') || path == '/become-rider') {
+  if (path == '/rider' ||
+      path.startsWith('/rider/') ||
+      path == '/become-rider') {
     return '/home';
   }
   return null;
@@ -184,7 +193,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         }
 
         // Wrong role shell → redirect
+        // (a shop's public page is open to every signed-in role, or a customer
+        // tapping a shop would be thrown back to Home)
         if (path.startsWith('/business') &&
+            !isPublicShopPage(path) &&
             auth.user.activeRole != 'business_owner') {
           return '/home';
         }
@@ -200,9 +212,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
           path: '/auth/session-expired',
           builder: (_, __) => const SessionExpiredRoute()),
-      GoRoute(path: '/error', builder: (_, __) => const SomethingWentWrongRoute()),
-      GoRoute(path: '/location/allow', builder: (_, __) => const LocationAllowRoute()),
-      GoRoute(path: '/location/off', builder: (_, __) => const LocationOffRoute()),
+      GoRoute(
+          path: '/error', builder: (_, __) => const SomethingWentWrongRoute()),
+      GoRoute(
+          path: '/location/allow',
+          builder: (_, __) => const LocationAllowRoute()),
+      GoRoute(
+          path: '/location/off', builder: (_, __) => const LocationOffRoute()),
       GoRoute(
           path: '/notifications/allow',
           builder: (_, __) => const NotificationPrimerRoute()),
@@ -269,18 +285,25 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/business/orders/pickup-confirmed',
         builder: (_, state) {
-          final x = state.extra is Map ? Map<String, dynamic>.from(state.extra as Map) : <String, dynamic>{};
-          final order = x['order'] is Map ? Map<String, dynamic>.from(x['order'] as Map) : <String, dynamic>{};
-          return PickupConfirmedScreen(order: order, code: x['code']?.toString());
+          final x = state.extra is Map
+              ? Map<String, dynamic>.from(state.extra as Map)
+              : <String, dynamic>{};
+          final order = x['order'] is Map
+              ? Map<String, dynamic>.from(x['order'] as Map)
+              : <String, dynamic>{};
+          return PickupConfirmedScreen(
+              order: order, code: x['code']?.toString());
         },
       ),
       GoRoute(
         path: '/business/orders/:id/verify',
-        builder: (_, state) => VerifyPickupScreen(orderId: state.pathParameters['id']),
+        builder: (_, state) =>
+            VerifyPickupScreen(orderId: state.pathParameters['id']),
       ),
       GoRoute(
         path: '/business/orders/:id',
-        builder: (_, state) => VendorOrderDetailScreen(orderId: state.pathParameters['id']!),
+        builder: (_, state) =>
+            VendorOrderDetailScreen(orderId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: '/business/listings/:id/edit',
@@ -298,8 +321,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       // ── Auth ──
       GoRoute(path: '/auth/login', builder: (_, __) => const LoginScreen()),
       GoRoute(
-          path: '/auth/register',
-          builder: (_, __) => const ChooseRoleScreen()),
+          path: '/auth/register', builder: (_, __) => const ChooseRoleScreen()),
       GoRoute(
         path: '/auth/register/account',
         builder: (_, state) => CustomerAccountScreen(
@@ -335,7 +357,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
           path: '/auth/forgot-password',
           builder: (_, state) => ForgotPasswordScreen(
-                initialEmail: state.extra is String ? state.extra as String : '',
+                initialEmail:
+                    state.extra is String ? state.extra as String : '',
               )),
 
       // ── Consumer Pages (Root Level to prevent duplicate shells & clashing keys) ──
@@ -349,8 +372,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) =>
             PaymentWaitingScreen(session: state.extra as PaymentSession),
       ),
-      GoRoute(
-          path: '/checkout', builder: (_, __) => const CheckoutScreen()),
+      GoRoute(path: '/checkout', builder: (_, __) => const CheckoutScreen()),
       GoRoute(
         path: '/orders/:id/confirmation',
         builder: (_, state) =>
@@ -403,8 +425,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             notificationId: state.pathParameters['id']!),
       ),
       GoRoute(
-          path: '/profile/edit',
-          builder: (_, __) => const EditProfileScreen()),
+          path: '/profile/edit', builder: (_, __) => const EditProfileScreen()),
       GoRoute(
           path: '/profile/addresses',
           builder: (_, __) => const AddressesScreen()),
@@ -443,11 +464,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         routes: [
           GoRoute(path: '/home', builder: (_, __) => const HomeScreen()),
           GoRoute(path: '/browse', builder: (_, __) => const BrowseScreen()),
-          GoRoute(path: '/browse/map', builder: (_, __) => const BrowseMapScreen()),
-          GoRoute(path: '/orders', builder: (_, __) => const OrderHistoryScreen()),
           GoRoute(
-              path: '/impact',
-              builder: (_, __) => const ImpactScreen()),
+              path: '/browse/map', builder: (_, __) => const BrowseMapScreen()),
+          GoRoute(
+              path: '/orders', builder: (_, __) => const OrderHistoryScreen()),
+          GoRoute(path: '/impact', builder: (_, __) => const ImpactScreen()),
           GoRoute(path: '/profile', builder: (_, __) => const ProfileScreen()),
         ],
       ),
@@ -477,19 +498,29 @@ final routerProvider = Provider<GoRouter>((ref) {
       // ── Rider ──
       GoRoute(
         path: '/rider/requests/:id',
-        builder: (_, state) => RiderRequestScreen(deliveryId: state.pathParameters['id']!),
+        builder: (_, state) =>
+            RiderRequestScreen(deliveryId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: '/rider/deliveries/:id',
-        builder: (_, state) => RiderDeliveryScreen(deliveryId: state.pathParameters['id']!),
+        builder: (_, state) =>
+            RiderDeliveryScreen(deliveryId: state.pathParameters['id']!),
       ),
       ShellRoute(
         builder: (context, state, child) => RiderShell(child: child),
         routes: [
-          GoRoute(path: '/rider/dashboard', builder: (_, __) => const RiderDashboardScreen()),
-          GoRoute(path: '/rider/deliveries', builder: (_, __) => const RiderDeliveriesScreen()),
-          GoRoute(path: '/rider/earnings', builder: (_, __) => const RiderEarningsScreen()),
-          GoRoute(path: '/rider/profile', builder: (_, __) => const RiderProfileScreen()),
+          GoRoute(
+              path: '/rider/dashboard',
+              builder: (_, __) => const RiderDashboardScreen()),
+          GoRoute(
+              path: '/rider/deliveries',
+              builder: (_, __) => const RiderDeliveriesScreen()),
+          GoRoute(
+              path: '/rider/earnings',
+              builder: (_, __) => const RiderEarningsScreen()),
+          GoRoute(
+              path: '/rider/profile',
+              builder: (_, __) => const RiderProfileScreen()),
         ],
       ),
     ],

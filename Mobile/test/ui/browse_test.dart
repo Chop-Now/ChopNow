@@ -387,6 +387,15 @@ void main() {
       expect(find.text('ROUTE:/listings/a'), findsOneWidget);
     });
 
+    testB('a window closing weeks from now is not called today', (tester) async {
+      api(deals: [
+        listingJson('a', 'Long Deal', quantity: 2, endsIn: const Duration(days: 26)),
+      ]);
+      await _pump(tester, BusinessProfileScreen(businessId: 'b1', clock: () => kNow));
+      expect(find.text('PICKUP WINDOW'), findsOneWidget);
+      expect(find.text("TODAY'S PICKUP WINDOW"), findsNothing);
+    });
+
     testB('a shop with nothing on offer says so', (tester) async {
       api(deals: const []);
       await _pump(tester, BusinessProfileScreen(businessId: 'b1', clock: () => kNow));
