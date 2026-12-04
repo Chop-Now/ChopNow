@@ -126,6 +126,23 @@ void main() {
     });
   });
 
+  group('pickupLabelAt', () {
+    test('same-day window is unchanged', () {
+      final l = _listing(from: DateTime(2026, 11, 22, 17), until: DateTime(2026, 11, 22, 19));
+      expect(l.pickupLabelAt(now), 'Pickup 5:00 pm – 7:00 pm');
+      expect(l.windowSpansDays, isFalse);
+    });
+    test('an open window spanning days names the last day', () {
+      final l = _listing(from: DateTime(2026, 11, 21, 19, 49), until: DateTime(2026, 12, 30, 19, 49));
+      expect(l.pickupLabelAt(now), 'Pickup until Wed 30 Dec, 7:49 pm');
+      expect(l.windowSpansDays, isTrue);
+    });
+    test('a window that has not opened names both ends', () {
+      final l = _listing(from: DateTime(2026, 11, 23, 9), until: DateTime(2026, 11, 25, 17));
+      expect(l.pickupLabelAt(now), 'Pickup Mon 23 Nov, 9:00 am – Wed 25 Nov, 5:00 pm');
+    });
+  });
+
   group('categoryLabel', () {
     test('known keys and a safe default', () {
       expect(_listing(category: 'baked-goods').categoryLabel, 'Bakery');

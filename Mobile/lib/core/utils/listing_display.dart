@@ -95,8 +95,22 @@ extension ListingDisplay on Listing {
     return !left.isNegative && left <= within;
   }
 
-  /// "Pickup 5:00 pm - 7:00 pm" in the phone's local time.
-  String? get pickupLabel {
+  /// "Pickup 5:00 pm - 7:00 pm" in the phone's local time. A window that spans
+  /// days names its days: "Pickup until Wed 30 Dec, 7:49 pm" once it is open,
+  /// or "Pickup Fri 4 Dec, 9:00 am - Wed 30 Dec, 7:49 pm" before it opens.
+  String? get pickupLabel => pickupLabelAt(DateTime.now());
+
+  /// True when the pickup window starts on one day and ends on another.
+  bool get windowSpansDays {
+    final from = availableFrom?.toLocal();
+    final until = endsAt?.toLocal();
+    if (from == null || until == null) return false;
+    return from.year != until.year ||
+        from.month != until.month ||
+        from.day != until.day;
+  }
+
+  String? pickupLabelAt(DateTime now) {
     final from = availableFrom?.toLocal();
     final until = endsAt?.toLocal();
     if (until == null) return null;
@@ -106,9 +120,16 @@ extension ListingDisplay on Listing {
       return '$h:$m ${d.hour < 12 ? 'am' : 'pm'}';
     }
 
-    return from == null
-        ? 'Pickup until ${t(until)}'
-        : 'Pickup ${t(from)} – ${t(until)}';
+    String day(DateTime d) =>
+        '${const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][d.weekday - 1]} ${d.day} ${const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.month - 1]}';
+
+    if (from == null) return 'Pickup until ${t(until)}';
+    final sameDay = from.year == until.year &&
+        from.month == until.month &&
+        from.day == until.day;
+    if (sameDay) return 'Pickup ${t(from)} – ${t(until)}';
+    if (!from.isAfter(now)) return 'Pickup until ${day(until)}, ${t(until)}';
+    return 'Pickup ${day(from)}, ${t(from)} – ${day(until)}, ${t(until)}';
   }
 
   /// "Pickup today, 5 to 7pm" / "Pickup tomorrow, 9am to 12pm" / "Pickup Sat 12 Dec,

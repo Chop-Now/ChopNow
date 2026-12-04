@@ -119,7 +119,7 @@ class _AddedSheet extends ConsumerWidget {
                         TextSpan(text: 'Pickup note: ', style: CnText.bodySemibold.copyWith(color: CnColors.primaryContainer)),
                         const TextSpan(text: 'Orders from '),
                         TextSpan(text: listing.businessName),
-                        const TextSpan(text: ' must be picked up between '),
+                        TextSpan(text: window.startsWith('until ') ? ' must be picked up ' : ' must be picked up between '),
                         TextSpan(text: window),
                         TextSpan(text: area == null ? '.' : ' in $area.'),
                       ],
