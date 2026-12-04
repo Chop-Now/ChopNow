@@ -305,10 +305,20 @@ class _NewListingStep1State extends ConsumerState<NewListingStep1Screen> {
                 const SizedBox(height: 10),
                 DiscountPill(original: original, offer: offer, unit: d.unit),
                 const SizedBox(height: CnSpace.md),
-                const FormLabel('Stock quantity available today',
-                    required: true),
+                // Labels share one row so the stepper and the unit box start
+                // on the same line and are the same height.
+                const Row(
+                  children: [
+                    Expanded(
+                      flex: 5,
+                      child: FormLabel('Stock available today', required: true),
+                    ),
+                    SizedBox(width: 12),
+                    Expanded(flex: 4, child: FormLabel('Unit')),
+                  ],
+                ),
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
                       flex: 5,
@@ -324,18 +334,12 @@ class _NewListingStep1State extends ConsumerState<NewListingStep1Screen> {
                     const SizedBox(width: 12),
                     Expanded(
                       flex: 4,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const FormLabel('Unit'),
-                          PickerBox(
-                            value:
-                                d.unit[0].toUpperCase() + d.unit.substring(1),
-                            onTap: _pickUnit,
-                            semanticsLabel: 'Units, ${d.unit}',
-                            error: p.stock != null,
-                          ),
-                        ],
+                      child: PickerBox(
+                        value: d.unit[0].toUpperCase() + d.unit.substring(1),
+                        onTap: _pickUnit,
+                        semanticsLabel: 'Units, ${d.unit}',
+                        error: p.stock != null,
+                        minHeight: 56,
                       ),
                     ),
                   ],

@@ -434,7 +434,7 @@ class _FilterChips extends StatelessWidget {
           onTap: onTap,
           child: Container(
             height: 44,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
               color: selected ? CnColors.primaryContainer : Colors.white,
               borderRadius: BorderRadius.circular(CnRadius.full),

@@ -75,6 +75,7 @@ class PickerBox extends StatelessWidget {
     this.icon = Symbols.expand_more,
     this.semanticsLabel,
     this.error = false,
+    this.minHeight = 52,
   });
 
   final String? value;
@@ -83,6 +84,7 @@ class PickerBox extends StatelessWidget {
   final VoidCallback onTap;
   final String? semanticsLabel;
   final bool error;
+  final double minHeight;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -94,7 +96,7 @@ class PickerBox extends StatelessWidget {
           behavior: HitTestBehavior.opaque,
           onTap: onTap,
           child: Container(
-            constraints: const BoxConstraints(minHeight: 52),
+            constraints: BoxConstraints(minHeight: minHeight),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             decoration: BoxDecoration(
               color: CnColors.surfaceContainerLowest,
