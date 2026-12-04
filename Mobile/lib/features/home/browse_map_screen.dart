@@ -13,6 +13,7 @@ import '../../core/utils/shop_pins.dart';
 import '../../ui/cn_tokens.dart';
 import '../../ui/widgets/cn_button.dart';
 import '../../ui/widgets/cn_logo.dart';
+import '../../ui/widgets/cn_shop_pin.dart';
 import '../../ui/widgets/shop_location_map.dart';
 import 'browse_view_toggle.dart';
 import 'discovery_providers.dart';
@@ -74,15 +75,6 @@ IconData shopIcon(String type) => switch (type.toLowerCase()) {
       _ => Symbols.storefront,
     };
 
-/// The short name on a map tag: the last word of a longer name ("Kimihurura
-/// Bakehouse" -> "Bakehouse"), so tags stay small and do not cover each other.
-String pinTag(String name) {
-  final words = name.trim().split(RegExp(r'\s+'));
-  var tag = words.length > 1 && words.last.length >= 4 ? words.last : name.trim();
-  if (tag.length > 14) tag = '${tag.substring(0, 13)}…';
-  return tag;
-}
-
 /// Two letters for the shop's round badge: "Kimihurura Bakehouse" -> "KB".
 String shopInitials(String name) {
   final words = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
@@ -135,6 +127,7 @@ class _BrowseMapScreenState extends ConsumerState<BrowseMapScreen> {
   final _cards = PageController();
   int _selected = 0;
   bool _fitted = false;
+  PinDetail _detail = PinDetail.none;
 
   @override
   void dispose() {
@@ -217,6 +210,12 @@ class _BrowseMapScreenState extends ConsumerState<BrowseMapScreen> {
                   interactionOptions: const InteractionOptions(
                     flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
                   ),
+                  // Names appear as the person zooms in. Only a change of level
+                  // rebuilds, not every frame of a pinch.
+                  onPositionChanged: (camera, _) {
+                    final level = PinDetail.forZoom(camera.zoom);
+                    if (level != _detail) setState(() => _detail = level);
+                  },
                 ),
                 children: [
                   if (widget.showTiles)
@@ -249,24 +248,15 @@ class _BrowseMapScreenState extends ConsumerState<BrowseMapScreen> {
                       ),
                     for (var i = 0; i < pins.length; i++)
                       if (i != sel)
-                        Marker(
-                          point: LatLng(pins[i].lat, pins[i].lng),
-                          width: 132,
-                          height: 40,
-                          child: _Tag(
-                            pin: pins[i],
-                            selected: false,
-                            onTap: () => _select(pins, i),
-                          ),
-                        ),
-                    // Drawn last so the selected tag sits on top.
+                        _pinMarker(pins[i],
+                            selected: false, detail: _detail, onTap: () => _select(pins, i)),
+                    // Drawn last so the selected pin sits on top.
                     if (pins.isNotEmpty)
-                      Marker(
-                        point: LatLng(pins[sel].lat, pins[sel].lng),
-                        width: 132,
-                        height: 40,
-                        child: _Tag(pin: pins[sel], selected: true, onTap: () {}),
-                      ),
+                      _pinMarker(pins[sel],
+                          selected: true,
+                          // The chosen shop always shows its name.
+                          detail: _detail == PinDetail.none ? PinDetail.name : _detail,
+                          onTap: () {}),
                   ]),
                 ],
               ),
@@ -470,17 +460,21 @@ class _RadiusLabel extends StatelessWidget {
       );
 }
 
-/// A shop's name tag on the map.
-class _Tag extends StatelessWidget {
-  const _Tag({required this.pin, required this.selected, required this.onTap});
-
-  final ShopPin pin;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
+/// A shop's pin on the map. Its tip is the shop's exact spot, so the marker is
+/// anchored by its bottom edge.
+Marker _pinMarker(ShopPin pin,
+    {required bool selected, required PinDetail detail, required VoidCallback onTap}) {
+  final label = detail == PinDetail.none ? null : pin.name;
+  final price = detail == PinDetail.nameAndPrice && pin.fromPrice > 0
+      ? 'from ${formatRwf(pin.fromPrice)}'
+      : null;
+  final size = CnShopPin.sizeFor(selected: selected, label: label, detail: price);
+  return Marker(
+    point: LatLng(pin.lat, pin.lng),
+    width: size.width,
+    height: size.height,
+    alignment: CnShopPin.anchorFor(selected: selected, label: label, detail: price),
+    child: Semantics(
       button: true,
       selected: selected,
       label: '${pin.name}, from ${formatRwf(pin.fromPrice)}',
@@ -489,30 +483,10 @@ class _Tag extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: Center(
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-            decoration: BoxDecoration(
-              color: selected ? CnColors.secondaryContainer : CnColors.primaryContainer,
-              borderRadius: BorderRadius.circular(CnRadius.md),
-              border: selected
-                  ? Border.all(color: CnColors.primaryContainer, width: 2)
-                  : null,
-              boxShadow: CnShadow.md,
-            ),
-            child: Text(
-              pinTag(pin.name),
-              maxLines: 1,
-              softWrap: false,
-              style: CnText.bodySemibold.copyWith(
-                  color: selected ? CnColors.primaryContainer : Colors.white,
-                  fontWeight: FontWeight.w700),
-            ),
-          ),
-        ),
+        child: CnShopPin(selected: selected, label: label, detail: price),
       ),
-    );
-  }
+    ),
+  );
 }
 
 class _CircleButton extends StatelessWidget {

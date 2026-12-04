@@ -4,6 +4,7 @@ import 'package:chopnow/core/api/api_endpoints.dart';
 import 'package:chopnow/features/home/browse_map_screen.dart';
 import 'package:chopnow/features/home/browse_screen.dart';
 import 'package:chopnow/features/home/discovery_providers.dart';
+import 'package:chopnow/ui/widgets/cn_shop_pin.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -42,6 +43,12 @@ List<Map<String, dynamic>> _shops() => [
           category: 'meals', distance: 2.0),
     ];
 
+/// The shop's name on its card (the swipeable strip), not on the map.
+Finder inCard(String s) => find.descendant(of: find.byType(PageView), matching: find.text(s));
+
+/// The shop's name drawn under its pin on the map.
+Finder onMap(String s) => find.descendant(of: find.byType(CnShopPin), matching: find.text(s));
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(loadBrandFonts);
@@ -70,15 +77,17 @@ void main() {
     await settle(t);
   }
 
-  testWidgets('a name tag for each shop with a real point, and a card for the nearest', (t) async {
+  testWidgets('a pin for each shop with a real point, and a card for the nearest', (t) async {
     await open(t);
     expect(find.byType(FlutterMap), findsOneWidget);
-    // Tags carry the short name; the card carries the whole name.
-    expect(find.text('Bakery'), findsOneWidget);
-    expect(find.text('Market'), findsOneWidget);
-    expect(find.text('Cafe'), findsNothing); // no map point, no tag
-    expect(find.text('Brioche Bakery'), findsOneWidget);
-    expect(find.text('Kimironko Farmers Market'), findsNothing);
+    // Two shops have a real point; the one with none is never drawn.
+    expect(find.byType(CnShopPin), findsNWidgets(2));
+    expect(find.text('Unlocated Cafe'), findsNothing);
+    // At the opening zoom only the chosen shop is named, the others are bare pins.
+    expect(onMap('Brioche Bakery'), findsOneWidget);
+    expect(onMap('Kimironko Farmers Market'), findsNothing);
+    expect(inCard('Brioche Bakery'), findsOneWidget);
+    expect(inCard('Kimironko Farmers Market'), findsNothing);
     expect(find.text('View Store'), findsOneWidget);
     await closeOrderSocket(t);
   });
@@ -91,13 +100,16 @@ void main() {
     await closeOrderSocket(t);
   });
 
-  testWidgets('tapping a tag moves the card to that shop', (t) async {
+  testWidgets('tapping a pin moves the card to that shop', (t) async {
     final h = t.ensureSemantics();
     await open(t);
     await t.tap(find.bySemanticsLabel(RegExp('^Kimironko Farmers Market, from')));
     await settle(t);
-    expect(find.text('Kimironko Farmers Market'), findsOneWidget);
-    expect(find.text('Brioche Bakery'), findsNothing);
+    expect(inCard('Kimironko Farmers Market'), findsOneWidget);
+    expect(inCard('Brioche Bakery'), findsNothing);
+    // The chosen pin takes the name.
+    expect(onMap('Kimironko Farmers Market'), findsOneWidget);
+    expect(onMap('Brioche Bakery'), findsNothing);
     expect(find.textContaining('1 deal · Pickup'), findsOneWidget);
     h.dispose();
     await closeOrderSocket(t);
@@ -105,10 +117,10 @@ void main() {
 
   testWidgets('swiping the card moves to the next shop', (t) async {
     await open(t);
-    await t.fling(find.text('Brioche Bakery'), const Offset(-400, 0), 1500);
+    await t.fling(inCard('Brioche Bakery'), const Offset(-400, 0), 1500);
     await settle(t);
-    expect(find.text('Kimironko Farmers Market'), findsOneWidget);
-    expect(find.text('Brioche Bakery'), findsNothing);
+    expect(inCard('Kimironko Farmers Market'), findsOneWidget);
+    expect(inCard('Brioche Bakery'), findsNothing);
     await closeOrderSocket(t);
   });
 
@@ -123,10 +135,10 @@ void main() {
   testWidgets('a category chip narrows the shops', (t) async {
     await open(t);
     await tapIt(t, find.text('Organic Veggies'));
-    expect(find.text('Kimironko Farmers Market'), findsOneWidget);
-    expect(find.text('Brioche Bakery'), findsNothing);
+    expect(inCard('Kimironko Farmers Market'), findsOneWidget);
+    expect(inCard('Brioche Bakery'), findsNothing);
     await tapIt(t, find.text('All'));
-    expect(find.text('Brioche Bakery'), findsOneWidget);
+    expect(inCard('Brioche Bakery'), findsOneWidget);
     await closeOrderSocket(t);
   });
 
@@ -168,7 +180,7 @@ void main() {
 
     fail = false;
     await tapIt(t, find.text('Try again'));
-    expect(find.text('Brioche Bakery'), findsOneWidget);
+    expect(inCard('Brioche Bakery'), findsOneWidget);
     expect(_calls.where((c) => c.path == AppEndpoints.listings).length, greaterThanOrEqualTo(2));
     await closeOrderSocket(t);
   });
@@ -186,14 +198,6 @@ void main() {
   });
 
   group('text helpers', () {
-    test('the tag is the last word of a long name', () {
-      expect(pinTag('Kimihurura Bakehouse'), 'Bakehouse');
-      expect(pinTag('Brioche Bakery'), 'Bakery');
-      expect(pinTag('Inzozi'), 'Inzozi');
-      expect(pinTag('Jo & Co'), 'Jo & Co'); // last word too short to stand alone
-      expect(pinTag('A very long single word shopname'), 'shopname');
-      expect(pinTag('Supercalifragilisticexpialidocious'), 'Supercalifrag…');
-    });
 
     test('the badge has two letters', () {
       expect(shopInitials('Kimihurura Bakehouse'), 'KB');

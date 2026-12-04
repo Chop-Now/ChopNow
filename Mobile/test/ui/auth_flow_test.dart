@@ -1,3 +1,4 @@
+import 'package:chopnow/ui/widgets/cn_shop_pin.dart';
 import 'package:chopnow/core/api/api_client.dart';
 import 'package:chopnow/core/api/api_endpoints.dart';
 import 'package:chopnow/core/services/auth_service.dart';
@@ -575,7 +576,7 @@ void main() {
       await tester.tap(find.byType(FlutterMap));
       await tester.pump(const Duration(milliseconds: 600)); // the map waits for a double tap
       expect(find.text('Tap the map to move the pin'), findsOneWidget);
-      expect(find.text('Your shop'), findsOneWidget);
+      expect(find.byType(CnShopPin), findsOneWidget);
 
       await fillAccount(tester);
       await _tapText(tester, 'Create vendor account');

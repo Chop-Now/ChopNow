@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../core/utils/app_links.dart';
 import '../cn_tokens.dart';
+import 'cn_shop_pin.dart';
 
 /// The map's picture tiles. They come from the internet, so widget tests run
 /// without them (flutter test sets FLUTTER_TEST).
@@ -60,7 +61,7 @@ class CnMapCredit extends StatelessWidget {
 
 const _kigali = LatLng(-1.9441, 30.0619);
 
-/// A real map for where a shop is: a "Your shop" tag on the spot, and a tap on the
+/// A real map for where a shop is: a shop pin on the spot, and a tap on the
 /// map moves it, so a vendor can fix a point that GPS or a typed address got a few
 /// streets wrong. With no point yet it shows Kigali and asks for a location.
 class ShopLocationMap extends StatefulWidget {
@@ -148,8 +149,9 @@ class _ShopLocationMapState extends State<ShopLocationMap> {
                   MarkerLayer(markers: [
                     Marker(
                       point: p,
-                      width: 140,
-                      height: 90,
+                      width: CnShopPin.sizeFor(selected: true).width,
+                      height: CnShopPin.sizeFor(selected: true).height,
+                      alignment: CnShopPin.anchorFor(selected: true),
                       child: const _ShopTag(),
                     ),
                   ]),
@@ -183,48 +185,12 @@ class _ShopLocationMapState extends State<ShopLocationMap> {
   }
 }
 
-/// The yellow "Your shop" tag, with a dot exactly on the point (the marker's centre).
+/// The shop's pin on the chosen spot; its tip is the exact point.
 class _ShopTag extends StatelessWidget {
   const _ShopTag();
 
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-        child: Stack(
-          alignment: Alignment.center,
-          clipBehavior: Clip.none,
-          children: [
-            Positioned(
-              bottom: 45 + 8,
-              child: Container(
-                height: 32,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: CnColors.secondaryContainer,
-                  borderRadius: BorderRadius.circular(CnRadius.full),
-                  border: Border.all(color: CnColors.primaryContainer, width: 2),
-                  boxShadow: CnShadow.md,
-                ),
-                child: Text(
-                  'Your shop',
-                  maxLines: 1,
-                  softWrap: false,
-                  style: CnText.labelMd.copyWith(
-                      color: CnColors.primaryContainer, fontWeight: FontWeight.w700),
-                ),
-              ),
-            ),
-            Container(
-              width: 18,
-              height: 18,
-              decoration: BoxDecoration(
-                color: CnColors.primaryContainer,
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 3),
-                boxShadow: CnShadow.sm,
-              ),
-            ),
-          ],
-        ),
+  Widget build(BuildContext context) => const ExcludeSemantics(
+        child: CnShopPin(selected: true),
       );
 }
