@@ -32,6 +32,8 @@ export const transformListingToProduct = (listing) => {
     business: listing.business,
     businessId: listing.business?._id || listing.business,
     businessName: listing.business?.name || '',
+    // false while the shop has paused new orders (absent = taking orders)
+    acceptingOrders: listing.business?.acceptingOrders !== false,
     pickupFrom: listing.timeWindow?.availableFrom,
     pickupTo: listing.timeWindow?.availableUntil,
     availableUntil: listing.timeWindow?.availableUntil || null,

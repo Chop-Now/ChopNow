@@ -499,6 +499,7 @@ const AppContextProvider = ({ children }) => {
             image: transformed.images || [],
             vendor: transformed.businessName || 'Unknown Vendor',
             vendorId: transformed.businessId,
+            acceptingOrders: transformed.acceptingOrders !== false,
             quantity: transformed.quantity || 0,
             inStock: transformed.isAvailable !== false,
             status: transformed.status || 'active',

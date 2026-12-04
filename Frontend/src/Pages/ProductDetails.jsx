@@ -599,7 +599,7 @@ const ProductDetails = () => {
               ) : (
                 <button
                   onClick={handleAddToCart}
-                  disabled={product.quantity === 0}
+                  disabled={product.quantity === 0 || product.acceptingOrders === false}
                   className="flex-1 min-h-12 py-3 rounded-lg font-medium transition-opacity flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   style={{
                     backgroundColor: 'var(--color-primary)',
@@ -613,13 +613,22 @@ const ProductDetails = () => {
               )}
               <button
                 onClick={handleBuyNow}
-                disabled={product.quantity === 0}
+                disabled={product.quantity === 0 || product.acceptingOrders === false}
                 className="flex-1 min-h-12 py-3 rounded-lg font-medium text-white hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 style={{ backgroundColor: 'var(--color-solid)' }}
               >
                 {currentCartQuantity > 0 ? 'Checkout' : 'Buy Now'}
               </button>
             </div>
+            {product.acceptingOrders === false && (
+              <p
+                role="status"
+                className="mt-3 rounded-lg border px-4 py-3 text-sm"
+                style={{ borderColor: 'var(--color-solidOne)', color: 'var(--color-textColor)' }}
+              >
+                {product.vendor} is not taking new orders right now. Please check back later.
+              </p>
+            )}
           </div>
         </div>
 
