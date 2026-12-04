@@ -350,7 +350,7 @@ class OfflineScreen extends StatelessWidget {
         title: 'You are\noffline.',
         body: 'Check your connection and try again.',
         primary: _yellow(busy ? 'Checking signal...' : 'Try again', onRetry, busy: busy),
-        footnote: 'Saved items are still available to view.',
+        footnote: 'This screen goes away on its own when your signal is back.',
       );
 }
 

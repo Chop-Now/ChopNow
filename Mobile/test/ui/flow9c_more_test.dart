@@ -401,7 +401,7 @@ void main() {
       expect(find.text('BRIOCHE ARTISAN BAKERY'), findsOneWidget);
       expect(find.text('BA'), findsOneWidget);
       expect(find.text('Verified'), findsOneWidget);
-      expect(find.text('Accepting Orders'), findsOneWidget);
+      expect(find.text('Open now'), findsOneWidget);
       expect(find.text('ChopNow Vendor Hub v1.0.0'), findsOneWidget);
       await closeOrderSocket(t);
     });

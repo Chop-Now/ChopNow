@@ -178,11 +178,14 @@ class _NewListingStep1State extends ConsumerState<NewListingStep1Screen> {
                           .update((x) => x.copyWith(clearPhoto: true)),
                   error: p.photo,
                 ),
-                const SizedBox(height: 8),
-                Text('Photos are taken live with the camera.',
-                    style: CnText.labelMd.copyWith(
-                        color: CnColors.onSurfaceVariant,
-                        fontWeight: FontWeight.w400)),
+                // The empty card already says this; repeat it only once a photo is in.
+                if (d.photo != null) ...[
+                  const SizedBox(height: 8),
+                  Text('Photos are taken live with the camera.',
+                      style: CnText.labelMd.copyWith(
+                          color: CnColors.onSurfaceVariant,
+                          fontWeight: FontWeight.w400)),
+                ],
                 if (_banner != null) ...[
                   const SizedBox(height: 12),
                   CnBanner.error(_banner!),

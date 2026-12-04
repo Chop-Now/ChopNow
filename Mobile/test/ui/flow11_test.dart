@@ -70,7 +70,7 @@ void main() {
       await open(t, OfflineScreen(onRetry: () => n++));
       expect(find.text('YOU ARE\nOFFLINE.'), findsOneWidget);
       expect(find.text('Check your connection and try again.'), findsOneWidget);
-      expect(find.text('Saved items are still available to view.'), findsOneWidget);
+      expect(find.text('This screen goes away on its own when your signal is back.'), findsOneWidget);
       await tapIt(t, find.text('Try again'));
       expect(n, 1);
       await closeOrderSocket(t);

@@ -154,6 +154,11 @@ Future<ProviderContainer> open(WidgetTester t, Widget screen,
   return c;
 }
 
+/// The detail screen lets a long order number wrap after a hyphen (it adds
+/// zero-width spaces), so match its text without them.
+Finder numberText(String s) => find.byWidgetPredicate(
+    (w) => w is Text && w.data?.replaceAll('​', '') == s);
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(loadBrandFonts);
@@ -339,7 +344,7 @@ void main() {
       ];
       await open(t, const VendorOrderDetailScreen(orderId: 'p1', clock: clock));
       expect(find.text('NEW ORDER'), findsOneWidget);
-      expect(find.text('#CN-8501'), findsOneWidget);
+      expect(numberText('#CN-8501'), findsOneWidget);
       expect(find.text('Artisanal Sourdough (800g)'), findsOneWidget);
       expect(find.text('Qty: 2 × 1,800 RWF'), findsOneWidget);
       expect(find.text('Please pack in a paper bag'), findsOneWidget);
@@ -498,7 +503,7 @@ void main() {
       };
       await open(
           t, const VendorOrderDetailScreen(orderId: 'far', clock: clock));
-      expect(find.text('#CN-FAR'), findsOneWidget);
+      expect(numberText('#CN-FAR'), findsOneWidget);
       await closeOrderSocket(t);
     });
 

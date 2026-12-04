@@ -339,7 +339,7 @@ class _Header extends StatelessWidget {
                 const SizedBox(width: 10),
                 Flexible(
                   child: Text(
-                    store.open ? 'Store Open • Accepting Orders' : 'Store Closed',
+                    store.open ? 'Store Open' : 'Store Closed',
                     style: CnText.bodySemibold.copyWith(color: CnColors.secondaryContainer),
                   ),
                 ),

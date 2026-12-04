@@ -64,8 +64,16 @@ class VendorOrderCard extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: Text(orderNumberOf(order),
-                        style: CnText.headlineMd.copyWith(color: CnColors.primaryContainer)),
+                    // One line, shrunk to fit: a long number must never break
+                    // in the middle and leave two stray characters on line two.
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(orderNumberOf(order),
+                          maxLines: 1,
+                          softWrap: false,
+                          style: CnText.headlineMd.copyWith(color: CnColors.primaryContainer)),
+                    ),
                   ),
                   const SizedBox(width: 8),
                   Container(

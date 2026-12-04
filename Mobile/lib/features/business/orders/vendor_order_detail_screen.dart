@@ -133,7 +133,9 @@ class _VendorOrderDetailState extends ConsumerState<VendorOrderDetailScreen> {
                   Expanded(
                     child: Semantics(
                       header: true,
-                      child: Text(orderNumberOf(o),
+                      // A break is allowed after each hyphen (a zero-width space), so a
+                      // long number wraps as "#ORD-20261204-" / "92AEAA2F", not mid-code.
+                      child: Text(orderNumberOf(o).replaceAll('-', '-​'),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: CnText.antonCustom(size: 36, line: 40, color: CnColors.primary)),

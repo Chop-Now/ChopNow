@@ -162,7 +162,7 @@ void main() {
       _listings = [vListing('l1', 'Sourdough', qty: 4), vListing('l2', 'Croissants', qty: 6)];
       await open(t, const VendorDashboardScreen(clock: clock));
       expect(find.text('BRIOCHE ARTISAN BAKERY'), findsOneWidget);
-      expect(find.text('Store Open • Accepting Orders'), findsOneWidget);
+      expect(find.text('Store Open'), findsOneWidget);
       expect(find.text('6,500'), findsOneWidget); // 4,000 + 2,500 sold today
       expect(find.text('To prepare'), findsOneWidget);
       expect(find.text('Surplus left'), findsOneWidget);

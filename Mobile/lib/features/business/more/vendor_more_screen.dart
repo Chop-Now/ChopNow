@@ -100,7 +100,7 @@ class VendorMoreScreen extends ConsumerWidget {
                         runSpacing: 6,
                         children: [
                           if (verified) const _HeaderPill('Verified', filled: true),
-                          if (open != null) _HeaderPill(open.open ? 'Accepting Orders' : 'Closed now'),
+                          if (open != null) _HeaderPill(open.open ? 'Open now' : 'Closed now'),
                         ],
                       ),
                     ],
