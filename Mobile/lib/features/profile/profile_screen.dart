@@ -73,7 +73,7 @@ class ProfileScreen extends ConsumerWidget {
                     ),
                     if (user != null && _switchable(user).length > 1)
                       HairlineRow(
-                        icon: Symbols.trending_up,
+                        icon: Symbols.swap_horiz,
                         label: 'Switch role',
                         onTap: () => _showRoleSwitcher(context, ref, user),
                       ),

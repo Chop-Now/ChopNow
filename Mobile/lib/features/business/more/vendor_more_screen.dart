@@ -126,7 +126,7 @@ class VendorMoreScreen extends ConsumerWidget {
                   _Row(icon: Symbols.help, label: 'Help and FAQ', onTap: () => context.push('/help')),
                   _Row(icon: Symbols.mail, label: 'Contact us', onTap: () => context.push('/contact')),
                   _Row(icon: Symbols.shield, label: 'Terms of Service', onTap: () => context.push('/legal/terms')),
-                  _Row(icon: Symbols.shield, label: 'Privacy Policy', onTap: () => context.push('/legal/privacy')),
+                  _Row(icon: Symbols.verified_user, label: 'Privacy Policy', onTap: () => context.push('/legal/privacy')),
                 ]),
                 const _Section('Account'),
                 _Group(children: [

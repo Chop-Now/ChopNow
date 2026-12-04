@@ -265,9 +265,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 ),
                 const SizedBox(height: CnSpace.md),
                 Text('Mobile number',
-                    style: CnText.titleSm
-                        .copyWith(color: CnColors.primaryContainer)),
-                const SizedBox(height: 6),
+                    style: CnText.bodySemibold
+                        .copyWith(color: CnColors.primary)),
+                const SizedBox(height: 8),
                 CnPhoneInput(
                   controller: _phone,
                   hint: '788 000 000',
