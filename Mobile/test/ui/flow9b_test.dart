@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:chopnow/core/api/api_endpoints.dart';
+import 'package:chopnow/core/providers/vendor_provider.dart';
 import 'package:chopnow/core/utils/vendor_listing.dart';
 import 'package:chopnow/features/business/dashboard/vendor_dashboard_screen.dart';
 import 'package:chopnow/features/business/listings/edit_listing_screen.dart';
@@ -715,6 +716,26 @@ void main() {
       expect(body['status'], 'active');
       expect(body.containsKey('timeWindow'), isFalse);
       expect(_nav.last, '/business/listings');
+      await closeOrderSocket(t);
+    });
+
+    testWidgets('a background refresh of the shop listings keeps what was typed', (t) async {
+      // The vendor order feed re-reads the listings on every new order and
+      // every 45 s. That must not rebuild the form and drop unsaved edits.
+      final container = await open(t, const EditListingScreen(listingId: 'l1', clock: clock));
+      await tapIt(t, find.bySemanticsLabel('Increase stock'));
+      await t.enterText(find.byType(TextField).at(0), 'Sourdough XL');
+      container.invalidate(vendorListingsProvider);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 50));
+      await t.pump(const Duration(milliseconds: 50));
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.text('5'), findsOneWidget);
+      expect(find.text('Sourdough XL'), findsWidgets);
+      await tapIt(t, find.text('Save changes'));
+      final body = _sent('PUT', AppEndpoints.listingById('l1')).single.data as Map;
+      expect(body['title'], 'Sourdough XL');
+      expect(body['inventory'], {'quantity': 5});
       await closeOrderSocket(t);
     });
 

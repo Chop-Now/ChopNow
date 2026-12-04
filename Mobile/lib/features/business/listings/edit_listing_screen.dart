@@ -50,7 +50,12 @@ class EditListingScreen extends ConsumerWidget {
     final async = ref.watch(vendorListingProvider(listingId));
     return Scaffold(
       backgroundColor: Colors.white,
+      // The shop's listings are re-read in the background (new order, 45 s
+      // poll). A reload must not swap the form for a spinner: that rebuilt it
+      // and threw away what the person had typed (stock, window, price).
       body: async.when(
+        skipLoadingOnReload: true,
+        skipError: true,
         loading: () => const Column(children: [
           AccountTopBar(title: 'Edit Listing', fallback: '/business/listings'),
           Expanded(child: Center(child: CircularProgressIndicator(color: CnColors.primaryContainer))),
@@ -457,6 +462,7 @@ class _EditFormState extends ConsumerState<_EditForm> {
                   style: CnText.bodyLg.copyWith(color: CnColors.onSurface),
                   decoration: InputDecoration(
                     isCollapsed: true,
+                    contentPadding: EdgeInsets.zero,
                     counterText: '',
                     border: InputBorder.none,
                     enabledBorder: InputBorder.none,

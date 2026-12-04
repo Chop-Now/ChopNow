@@ -240,6 +240,11 @@ class _NewListingStep1State extends ConsumerState<NewListingStep1Screen> {
                     style: CnText.bodyLg.copyWith(color: CnColors.onSurface),
                     decoration: InputDecoration(
                       counterText: '',
+                      // The theme pads fields by 20dp; this box has its own
+                      // padding, so the text lined up 20dp further in than the
+                      // single-line fields beside it.
+                      contentPadding: EdgeInsets.zero,
+                      isCollapsed: true,
                       border: InputBorder.none,
                       enabledBorder: InputBorder.none,
                       focusedBorder: InputBorder.none,

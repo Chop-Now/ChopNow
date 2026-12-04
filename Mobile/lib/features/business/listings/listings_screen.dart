@@ -83,6 +83,8 @@ class _VendorListingsScreenState extends ConsumerState<VendorListingsScreen> {
           ),
           Expanded(
             child: listings.when(
+              // A background re-read (new order, 45 s poll) keeps what is on screen.
+              skipLoadingOnReload: true,
               loading: () => const Center(child: CircularProgressIndicator(color: CnColors.primaryContainer)),
               error: (_, __) => VendorLoadFailed(what: 'your listings', onRetry: () => ref.invalidate(vendorListingsProvider)),
               data: (all) => _body(all, shop, now),

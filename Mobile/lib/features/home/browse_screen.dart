@@ -31,8 +31,9 @@ class BrowseScreen extends ConsumerWidget {
         'assets/images/hero_pastry.jpg', 'Dairy Products'),
     _TileStyle(CnColors.primaryContainer, CnColors.inverseOnSurface,
         'assets/images/hero_bowl.jpg', 'Instant Food'),
-    _TileStyle(CnColors.secondaryContainer, CnColors.primaryContainer,
-        'assets/images/hero_bread.jpg', 'Drinks'),
+    // No drinks photo yet: the tile draws an icon rather than reuse the bakery loaf.
+    _TileStyle(CnColors.secondaryContainer, CnColors.primaryContainer, null,
+        'Drinks'),
   ];
 
   @override
@@ -169,7 +170,7 @@ class _TileStyle {
   const _TileStyle(this.fill, this.ink, this.photo, this.label);
   final Color fill;
   final Color ink;
-  final String photo;
+  final String? photo;
   final String label;
 }
 
@@ -211,12 +212,21 @@ class _CategoryTile extends StatelessWidget {
                   borderRadius: const BorderRadius.only(
                     bottomLeft: Radius.circular(56),
                   ),
-                  child: Image.asset(
-                    style.photo,
-                    fit: BoxFit.cover,
-                    excludeFromSemantics: true,
-                    gaplessPlayback: true,
-                  ),
+                  child: style.photo == null
+                      ? ColoredBox(
+                          color: style.ink.withValues(alpha: 0.12),
+                          child: Align(
+                            alignment: const Alignment(0.2, -0.1),
+                            child: Icon(Symbols.local_cafe,
+                                size: 44, color: style.ink),
+                          ),
+                        )
+                      : Image.asset(
+                          style.photo!,
+                          fit: BoxFit.cover,
+                          excludeFromSemantics: true,
+                          gaplessPlayback: true,
+                        ),
                 ),
               ),
               Positioned(

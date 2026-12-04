@@ -49,6 +49,8 @@ class _VendorOrderDetailState extends ConsumerState<VendorOrderDetailScreen> {
     return Scaffold(
       backgroundColor: CnColors.surface,
       body: async.when(
+        // A background re-read (new order, 45 s poll) keeps what is on screen.
+        skipLoadingOnReload: true,
         loading: () => const Column(children: [
           AccountTopBar(title: 'Order Details', fallback: '/business/orders'),
           Expanded(child: Center(child: CircularProgressIndicator(color: CnColors.primaryContainer))),
