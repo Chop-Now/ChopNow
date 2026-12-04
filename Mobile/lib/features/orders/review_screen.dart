@@ -98,7 +98,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
         if (text.isNotEmpty) 'comment': text,
       });
       HapticFeedback.mediumImpact();
-      ref.invalidate(myReviewsProvider);
+      ref.invalidate(myReviewListProvider);
       ref.invalidate(ordersProvider);
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);

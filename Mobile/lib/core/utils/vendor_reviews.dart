@@ -4,9 +4,11 @@ import 'vendor_dashboard.dart' show kigaliTime;
 /// What a shop's Customer Reviews screen says (Stitch flow 9C), from the
 /// reviews the server returns for the shop (GET /reviews/business/:id).
 
-Json _m(dynamic v) => v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
+Json _m(dynamic v) =>
+    v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
 
-int ratingOf(Json r) => (r['rating'] is num ? (r['rating'] as num).round() : 0).clamp(0, 5);
+int ratingOf(Json r) =>
+    (r['rating'] is num ? (r['rating'] as num).round() : 0).clamp(0, 5);
 
 String commentOf(Json r) => '${r['comment'] ?? ''}'.trim();
 
@@ -39,7 +41,10 @@ class ReviewSummary {
 /// there are (it may be more than were loaded); the average and the bars are
 /// worked out from those loaded.
 ReviewSummary summarize(List<Json> reviews, {int? total}) {
-  final rated = [for (final r in reviews) if (ratingOf(r) > 0) r];
+  final rated = [
+    for (final r in reviews)
+      if (ratingOf(r) > 0) r
+  ];
   if (rated.isEmpty) return ReviewSummary(count: total ?? 0);
   final counts = {for (var i = 1; i <= 5; i++) i: 0};
   var sum = 0;
@@ -52,7 +57,9 @@ ReviewSummary summarize(List<Json> reviews, {int? total}) {
   final exact = {for (final e in counts.entries) e.key: e.value * 100 / n};
   final floors = {for (final e in exact.entries) e.key: e.value.floor()};
   var left = 100 - floors.values.fold(0, (a, b) => a + b);
-  final byRemainder = exact.keys.toList()..sort((a, b) => (exact[b]! - floors[b]!).compareTo(exact[a]! - floors[a]!));
+  final byRemainder = exact.keys.toList()
+    ..sort(
+        (a, b) => (exact[b]! - floors[b]!).compareTo(exact[a]! - floors[a]!));
   for (final k in byRemainder) {
     if (left <= 0) break;
     if (counts[k]! > 0) {
@@ -86,6 +93,16 @@ String reviewerName(Json r) {
   return f.isEmpty ? 'Customer' : f;
 }
 
+/// "Aline K." - first name and the initial of the last one, whatever the server
+/// sent (an older server sends the whole surname; it is never shown in full).
+String reviewerLabel(Json r) {
+  final c = _m(r['customer']);
+  final first = '${c['firstName'] ?? ''}'.trim();
+  final last = '${c['lastName'] ?? ''}'.trim().replaceAll('.', '');
+  if (first.isEmpty) return 'A customer';
+  return last.isEmpty ? first : '$first ${last[0].toUpperCase()}.';
+}
+
 String reviewerInitial(Json r) => reviewerName(r)[0].toUpperCase();
 
 /// "Order #CN-8501", or null when the server did not say.
@@ -99,21 +116,41 @@ String? reviewOrderLabel(Json r) {
 String reviewWhen(DateTime? t, DateTime now) {
   if (t == null) return '';
   final k = kigaliTime(t), n = kigaliTime(now);
-  final days = DateTime.utc(n.year, n.month, n.day).difference(DateTime.utc(k.year, k.month, k.day)).inDays;
+  final days = DateTime.utc(n.year, n.month, n.day)
+      .difference(DateTime.utc(k.year, k.month, k.day))
+      .inDays;
   final h = k.hour % 12 == 0 ? 12 : k.hour % 12;
-  final time = '$h:${k.minute.toString().padLeft(2, '0')} ${k.hour < 12 ? 'AM' : 'PM'}';
+  final time =
+      '$h:${k.minute.toString().padLeft(2, '0')} ${k.hour < 12 ? 'AM' : 'PM'}';
   if (days <= 0) return 'Today at $time';
   if (days == 1) return 'Yesterday at $time';
   if (days < 7) return '$days days ago';
-  const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const m = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec'
+  ];
   return '${k.day} ${m[k.month - 1]} ${k.year}';
 }
 
 /// The reviews to show: all, or only those with words. Newest first.
 List<Json> shownReviews(List<Json> reviews, {required bool onlyComments}) {
-  final out = [for (final r in reviews) if (!onlyComments || hasComment(r)) r];
+  final out = [
+    for (final r in reviews)
+      if (!onlyComments || hasComment(r)) r
+  ];
   out.sort((a, b) {
-    final x = DateTime.tryParse('${a['createdAt']}'), y = DateTime.tryParse('${b['createdAt']}');
+    final x = DateTime.tryParse('${a['createdAt']}'),
+        y = DateTime.tryParse('${b['createdAt']}');
     if (x == null || y == null) return 0;
     return y.compareTo(x);
   });
@@ -132,7 +169,9 @@ String? replyProblem(String text) {
 
 /// A starting line for the reply box: a thank-you for good ratings, an
 /// apology for low ones.
-String replyHint(Json r) => ratingOf(r) >= 4 ? 'Write a kind public response...' : 'Apologize or clarify...';
+String replyHint(Json r) => ratingOf(r) >= 4
+    ? 'Write a kind public response...'
+    : 'Apologize or clarify...';
 
 /// The words for a highlight a customer picked ("fresh_delicious" ->
 /// "Fresh & Delicious"); null for one this app does not know.

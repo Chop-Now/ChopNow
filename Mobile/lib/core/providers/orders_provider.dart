@@ -27,8 +27,9 @@ final ordersProvider = FutureProvider<List<Order>>((ref) async {
   return items.map((e) => Order.fromJson(e as Map<String, dynamic>)).toList();
 });
 
-// ── Orders the person has already reviewed (order id -> stars) ───────────────
-final myReviewsProvider = FutureProvider<Map<String, int>>((ref) async {
+// ── The person's own reviews, as the server sent them ───────────────────────
+final myReviewListProvider =
+    FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final response = await ApiClient.instance.get(AppEndpoints.myReviews);
   final data = response.data;
   final list = data is List
@@ -36,13 +37,41 @@ final myReviewsProvider = FutureProvider<Map<String, int>>((ref) async {
       : data is Map
           ? (data['reviews'] ?? data['data'] ?? const []) as List
           : const [];
+  return [
+    for (final r in list)
+      if (r is Map) Map<String, dynamic>.from(r),
+  ];
+});
+
+String? _orderIdOf(Map<String, dynamic> r) {
+  final order = r['order'];
+  final id = order is Map ? (order['_id'] ?? order['id']) : order;
+  return id == null ? null : '$id';
+}
+
+// ── Orders the person has already reviewed (order id -> stars) ───────────────
+final myReviewsProvider = FutureProvider<Map<String, int>>((ref) async {
+  final list = await ref.watch(myReviewListProvider.future);
   final out = <String, int>{};
   for (final r in list) {
-    if (r is! Map) continue;
-    final order = r['order'];
-    final id = order is Map ? (order['_id'] ?? order['id']) : order;
+    final id = _orderIdOf(r);
     final rating = r['rating'];
-    if (id != null && rating is num) out['$id'] = rating.toInt();
+    if (id != null && rating is num) out[id] = rating.toInt();
+  }
+  return out;
+});
+
+// ── What the shop answered to those reviews (order id -> reply) ──────────────
+final myReviewRepliesProvider =
+    FutureProvider<Map<String, String>>((ref) async {
+  final list = await ref.watch(myReviewListProvider.future);
+  final out = <String, String>{};
+  for (final r in list) {
+    final id = _orderIdOf(r);
+    final reply = r['businessResponse'] is Map
+        ? '${(r['businessResponse'] as Map)['comment'] ?? ''}'.trim()
+        : '';
+    if (id != null && reply.isNotEmpty) out[id] = reply;
   }
   return out;
 });

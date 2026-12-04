@@ -693,3 +693,13 @@ contains `replicaSet` or is not clearly a test database.
   OtherUserContent/Name/Email/PhoneNumber/PreciseLocation/PhotosOrVideos).
 - Keep `pubspec.yaml` free of packages `lib/` does not import (a check: grep `package:<name>/`); unused ones add
   native code and size.
+- **Reviews are one system across web, app and admin (Dec 2026).** A customer reviews a completed order
+  (`POST /reviews`); the shop sees it on the vendor Reviews screen / web dashboard and replies
+  (`POST /reviews/:id/response`, the customer is notified); the public shop page has a **Reviews tab**
+  (`businessReviewsProvider`: summary bars, cards, the shop's reply) and the customer's order screen shows
+  the reply (`myReviewRepliesProvider`). The public list is ALWAYS `status: active` and shows customers as
+  first name + last initial (`reviewerLabel`, `Backend/utils/reviewAdmin.js` `publicCustomer`). A platform admin
+  moderates on the web (Admin > Reviews): hide / restore (`PATCH /reviews/:id/moderate`, recalculates the
+  shop rating, audit-logged) or delete. Hidden reviews vanish from the app on the next load. Backend tests for
+  this (`tests/reviews.test.js`) need a local MongoDB; `tests/reviewAdmin.test.js` runs without one.
+

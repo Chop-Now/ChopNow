@@ -705,7 +705,7 @@ const ProductDetails = () => {
                   <p className="text-sm" style={{ color: 'var(--color-moringa-muted)' }}>
                     {reviewItem.comment}
                   </p>
-                  {reviewItem.response && (
+                  {reviewItem.businessResponse?.comment && (
                     <div
                       className="mt-3 p-3 rounded-lg"
                       style={{ backgroundColor: 'var(--color-primary)' }}
@@ -714,10 +714,10 @@ const ProductDetails = () => {
                         className="text-xs font-semibold mb-1"
                         style={{ color: 'var(--color-solid)' }}
                       >
-                        Business Response:
+                        Reply from the shop:
                       </p>
                       <p className="text-sm" style={{ color: 'var(--color-textColor)' }}>
-                        {reviewItem.response.text}
+                        {reviewItem.businessResponse.comment}
                       </p>
                     </div>
                   )}

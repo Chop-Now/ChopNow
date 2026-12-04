@@ -117,6 +117,7 @@ class OrderDetailView extends ConsumerWidget {
     final reviews =
         ref.watch(myReviewsProvider).valueOrNull ?? const <String, int>{};
     final myRating = reviews[order.id];
+    final shopReply = ref.watch(myReviewRepliesProvider).valueOrNull?[order.id];
     final cancelled = order.isCancelled;
     final delivery = order.isDelivery;
     final code = order.pickupCode;
@@ -202,7 +203,7 @@ class OrderDetailView extends ConsumerWidget {
               onPressed: () => context.push('/orders/${order.id}/review'),
             )
           else
-            _RatedNote(stars: myRating),
+            _RatedNote(stars: myRating, reply: shopReply),
           const SizedBox(height: 12),
         ],
         if (order.canBeCancelled) ...[
@@ -933,9 +934,12 @@ class _ImpactBanner extends StatelessWidget {
 }
 
 class _RatedNote extends StatelessWidget {
-  const _RatedNote({required this.stars});
+  const _RatedNote({required this.stars, this.reply});
 
   final int stars;
+
+  /// What the shop answered, when it did.
+  final String? reply;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -944,15 +948,37 @@ class _RatedNote extends StatelessWidget {
           color: CnColors.surfaceContainerLow,
           borderRadius: BorderRadius.circular(CnRadius.base),
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(Symbols.star,
-                size: 18, fill: 1, color: CnColors.secondaryContainer),
-            const SizedBox(width: 8),
-            Text('You rated this $stars out of 5',
-                style:
-                    CnText.labelMd.copyWith(color: CnColors.primaryContainer)),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Symbols.star,
+                    size: 18, fill: 1, color: CnColors.secondaryContainer),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text('You rated this $stars out of 5',
+                      style: CnText.labelMd
+                          .copyWith(color: CnColors.primaryContainer)),
+                ),
+              ],
+            ),
+            if (reply != null) ...[
+              const SizedBox(height: 12),
+              Text('REPLY FROM THE SHOP',
+                  style: CnText.monoCustom(
+                      size: 10,
+                      line: 14,
+                      tracking: 0.14,
+                      color: CnColors.onSurfaceVariant)),
+              const SizedBox(height: 4),
+              Text(reply!,
+                  style: CnText.bodyMd.copyWith(
+                      color: CnColors.onSurface,
+                      fontWeight: FontWeight.w400,
+                      height: 1.5)),
+            ],
           ],
         ),
       );

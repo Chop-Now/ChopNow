@@ -275,7 +275,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               child: Semantics(
                 header: true,
                 child: Text(
-                  'NEAR YOU',
+                  // "Near you" only when the server measured a distance; with no
+                  // location (or nothing nearby) these are simply the deals on now.
+                  nearShown.any((l) => l.distance != null)
+                      ? 'NEAR YOU'
+                      : 'ON OFFER NOW',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: CnText.antonCustom(

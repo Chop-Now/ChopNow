@@ -385,5 +385,14 @@ void main() {
       expect(find.text('ENDING SOON'), findsNothing);
       expect(find.text('NEAR YOU'), findsOneWidget);
     });
+
+    testHome('deals with no measured distance are not called "near you"',
+        (tester) async {
+      await _pump(tester, listings: [
+        _listing('c', 'Milk', category: 'dairy', distance: null),
+      ]);
+      expect(find.text('NEAR YOU'), findsNothing);
+      expect(find.text('ON OFFER NOW'), findsOneWidget);
+    });
   });
 }

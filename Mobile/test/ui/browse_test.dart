@@ -263,8 +263,21 @@ void main() {
   });
 
   group('Vendor store', () {
-    void api({List<Map<String, dynamic>>? deals, bool bizFails = false}) {
+    void api({
+      List<Map<String, dynamic>>? deals,
+      bool bizFails = false,
+      List<Map<String, dynamic>>? reviews,
+      bool reviewsFail = false,
+    }) {
       calls = installFakeApi(extra: (o) {
+        if (o.path == '${AppEndpoints.reviews}/business/b1') {
+          return reviewsFail
+              ? const FakeResponse(500, {'message': 'boom'})
+              : FakeResponse(200, {
+                  'reviews': reviews ?? const [],
+                  'total': (reviews ?? const []).length,
+                });
+        }
         if (o.path == AppEndpoints.businessById('b1')) {
           return bizFails
               ? const FakeResponse(500, {'message': 'boom'})
@@ -309,6 +322,55 @@ void main() {
       expect(find.text('+250788450120'), findsOneWidget);
       expect(find.text('Call'), findsOneWidget);
       expect(find.text('Artisanal Sourdough Boule'), findsNothing);
+    });
+
+    Map<String, dynamic> review(String id, int rating,
+            {String? comment, String? reply, String first = 'Aline', String last = 'K.'}) =>
+        {
+          '_id': id,
+          'rating': rating,
+          if (comment != null) 'comment': comment,
+          'customer': {'firstName': first, 'lastName': last},
+          'createdAt': kNow.subtract(const Duration(days: 2)).toIso8601String(),
+          if (reply != null)
+            'businessResponse': {'comment': reply, 'respondedAt': kNow.toIso8601String()},
+        };
+
+    testB('the Reviews tab shows the average, what customers wrote and the shop reply',
+        (tester) async {
+      api(reviews: [
+        review('r1', 5, comment: 'Warm and fresh, lovely.', reply: 'Thank you Aline!'),
+        review('r2', 3, comment: 'Good but small.', first: 'Jean', last: 'Kamanzi'),
+      ]);
+      await _pump(tester, BusinessProfileScreen(businessId: 'b1', clock: () => kNow));
+      expect(find.text('Reviews (142)'), findsOneWidget);
+      await _tap(tester, find.text('Reviews (142)'));
+      expect(find.text('4.0'), findsOneWidget);
+      expect(find.text('2 reviews'), findsOneWidget);
+      expect(find.text('Warm and fresh, lovely.'), findsOneWidget);
+      expect(find.text('REPLY FROM THE SHOP'), findsOneWidget);
+      expect(find.text('Thank you Aline!'), findsOneWidget);
+      // A customer is a first name and the initial, even if the server sent the surname.
+      expect(find.text('Aline K.'), findsOneWidget);
+      expect(find.text('Jean K.'), findsOneWidget);
+      expect(find.textContaining('Kamanzi'), findsNothing);
+      // The offers are not shown on this tab.
+      expect(find.text('Artisanal Sourdough Boule'), findsNothing);
+    });
+
+    testB('a shop with no reviews says so', (tester) async {
+      api(reviews: const []);
+      await _pump(tester, BusinessProfileScreen(businessId: 'b1', clock: () => kNow));
+      await _tap(tester, find.text('Reviews (142)'));
+      expect(find.text('NO REVIEWS YET'), findsOneWidget);
+    });
+
+    testB('reviews that fail to load can be retried', (tester) async {
+      api(reviewsFail: true);
+      await _pump(tester, BusinessProfileScreen(businessId: 'b1', clock: () => kNow));
+      await _tap(tester, find.text('Reviews (142)'));
+      expect(find.text("We couldn't load the reviews"), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
     });
 
     testB('a guest adding is asked to log in', (tester) async {

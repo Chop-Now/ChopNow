@@ -72,6 +72,11 @@ void main() {
       expect(reviewerName(r(5, name: 'Emmanuel')), 'Emmanuel');
       expect(reviewerName({}), 'Customer');
       expect(reviewerInitial(r(5, name: 'grace')), 'G');
+      // The public label is a first name and a last initial, never a full surname.
+      expect(reviewerLabel({'customer': {'firstName': 'Jean', 'lastName': 'Kamanzi'}}), 'Jean K.');
+      expect(reviewerLabel({'customer': {'firstName': 'Jean', 'lastName': 'k.'}}), 'Jean K.');
+      expect(reviewerLabel({'customer': {'firstName': 'Jean'}}), 'Jean');
+      expect(reviewerLabel({}), 'A customer');
       expect(reviewOrderLabel(r(5, order: {'orderNumber': 'CN-2841'})), 'Order #CN-2841');
       expect(reviewOrderLabel(r(5, order: {'orderNumber': '#2841'})), 'Order #2841');
       expect(reviewOrderLabel(r(5, order: 'someObjectId')), isNull);

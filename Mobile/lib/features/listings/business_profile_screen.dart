@@ -12,6 +12,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/utils/app_links.dart';
 import '../../core/utils/delivery_spot.dart';
 import '../../core/utils/listing_display.dart';
+import '../../core/utils/vendor_reviews.dart';
 import '../../ui/cn_tokens.dart';
 import '../../ui/widgets/cn_button.dart';
 import '../../ui/widgets/cn_image.dart';
@@ -37,6 +38,21 @@ final businessListingsProvider =
   if (data is List) return data;
   if (data is Map) return (data['listings'] ?? data['data'] ?? []) as List;
   return [];
+});
+
+/// What customers wrote about a shop (newest 50). The server sends only reviews
+/// an admin has not hidden, with customers as first name and last initial.
+final businessReviewsProvider = FutureProvider.autoDispose
+    .family<List<Map<String, dynamic>>, String>((ref, id) async {
+  final res = await ApiClient.instance.get(
+      '${AppEndpoints.reviews}/business/$id',
+      queryParameters: {'limit': 50});
+  final data = res.data;
+  final list = data is Map ? data['reviews'] : data;
+  return [
+    for (final r in (list is List ? list : const []))
+      if (r is Map) Map<String, dynamic>.from(r),
+  ];
 });
 
 /// A shop's page (Stitch: "Vendor Store"): who they are, where, when to pick
@@ -137,6 +153,7 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
                         child: _Tabs(
                           index: _tab,
                           count: listings.length,
+                          reviews: biz.reviewCount ?? 0,
                           onChanged: (i) => setState(() => _tab = i),
                         ),
                       ),
@@ -144,13 +161,18 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
                       Padding(
                         padding: const EdgeInsets.fromLTRB(
                             CnSpace.margin - 4, 0, CnSpace.margin - 4, 32),
-                        child: _tab == 0
-                            ? _Offers(
-                                loading: listingsAsync.isLoading,
-                                listings: listings,
-                                now: now,
-                              )
-                            : _About(biz: biz, raw: raw),
+                        child: switch (_tab) {
+                          0 => _Offers(
+                              loading: listingsAsync.isLoading,
+                              listings: listings,
+                              now: now,
+                            ),
+                          1 => _Reviews(
+                              businessId: widget.businessId,
+                              now: now,
+                            ),
+                          _ => _About(biz: biz, raw: raw),
+                        },
                       ),
                     ],
                   ),
@@ -605,11 +627,16 @@ class _Hero extends StatelessWidget {
 
 // ── Tabs, offers, about ───────────────────────────────────────────────────────
 class _Tabs extends StatelessWidget {
-  const _Tabs(
-      {required this.index, required this.count, required this.onChanged});
+  const _Tabs({
+    required this.index,
+    required this.count,
+    required this.reviews,
+    required this.onChanged,
+  });
 
   final int index;
   final int count;
+  final int reviews;
   final ValueChanged<int> onChanged;
 
   @override
@@ -653,12 +680,19 @@ class _Tabs extends StatelessWidget {
       );
     }
 
-    return Row(
-      children: [
-        tab(0, 'Offers ($count)'),
-        const SizedBox(width: 24),
-        tab(1, 'About'),
-      ],
+    // Three tabs can be wider than a small phone at a large text size: scroll
+    // sideways rather than clip.
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          tab(0, 'Offers ($count)'),
+          const SizedBox(width: 24),
+          tab(1, reviews > 0 ? 'Reviews ($reviews)' : 'Reviews'),
+          const SizedBox(width: 24),
+          tab(2, 'About'),
+        ],
+      ),
     );
   }
 }
@@ -716,6 +750,293 @@ class _Offers extends ConsumerWidget {
           const SizedBox(height: 12),
         ],
       ],
+    );
+  }
+}
+
+class _Reviews extends ConsumerWidget {
+  const _Reviews({required this.businessId, required this.now});
+
+  final String businessId;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(businessReviewsProvider(businessId));
+    return async.when(
+      loading: () => const Padding(
+        padding: EdgeInsets.all(24),
+        child:
+            Center(child: CircularProgressIndicator(color: CnColors.primary)),
+      ),
+      error: (_, __) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 24),
+        child: Column(
+          children: [
+            const Icon(Symbols.cloud_off, size: 40, color: CnColors.outline),
+            const SizedBox(height: 10),
+            Text("We couldn't load the reviews",
+                textAlign: TextAlign.center,
+                style: CnText.titleSm.copyWith(color: CnColors.primary)),
+            const SizedBox(height: 14),
+            CnButton.cta(
+              label: 'Try again',
+              onPressed: () =>
+                  ref.invalidate(businessReviewsProvider(businessId)),
+            ),
+          ],
+        ),
+      ),
+      data: (reviews) {
+        if (reviews.isEmpty) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 24),
+            child: Column(
+              children: [
+                const Icon(Symbols.reviews, size: 48, color: CnColors.outline),
+                const SizedBox(height: 12),
+                Text('NO REVIEWS YET',
+                    textAlign: TextAlign.center,
+                    style: CnText.antonCustom(
+                        size: 24, line: 26, color: CnColors.primaryContainer)),
+                const SizedBox(height: 4),
+                Text(
+                  'Customers can review an order once they have collected it.',
+                  textAlign: TextAlign.center,
+                  style: CnText.bodyMd.copyWith(
+                      color: CnColors.onSurfaceVariant,
+                      fontWeight: FontWeight.w400),
+                ),
+              ],
+            ),
+          );
+        }
+        final summary = summarize(reviews, total: reviews.length);
+        final shown = shownReviews(reviews, onlyComments: false);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _ReviewSummaryCard(summary: summary),
+            const SizedBox(height: 16),
+            for (final r in shown) ...[
+              _ReviewCard(review: r, now: now),
+              const SizedBox(height: 12),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _Stars extends StatelessWidget {
+  const _Stars(this.rating);
+
+  final double rating;
+  static const double size = 16;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = starsFor(rating);
+    return Semantics(
+      label:
+          '${rating.toStringAsFixed(rating == rating.roundToDouble() ? 0 : 1)} out of 5 stars',
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < s.full; i++)
+            const Icon(Symbols.star,
+                size: size, fill: 1, color: CnColors.secondaryContainer),
+          if (s.half)
+            const Icon(Symbols.star_half,
+                size: size, fill: 1, color: CnColors.secondaryContainer),
+          for (var i = 0; i < s.empty; i++)
+            const Icon(Symbols.star,
+                size: size, color: CnColors.outlineVariant),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReviewSummaryCard extends StatelessWidget {
+  const _ReviewSummaryCard({required this.summary});
+
+  final ReviewSummary summary;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: CnColors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(CnRadius.lg),
+        border: Border.all(color: CnColors.outlineVariant),
+      ),
+      child: Row(
+        children: [
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(summary.average.toStringAsFixed(1),
+                  style: CnText.antonCustom(
+                      size: 40, line: 42, color: CnColors.primaryContainer)),
+              const SizedBox(height: 4),
+              _Stars(summary.average),
+              const SizedBox(height: 4),
+              Text(
+                summary.count == 1 ? '1 review' : '${summary.count} reviews',
+                style:
+                    CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant),
+              ),
+            ],
+          ),
+          const SizedBox(width: 20),
+          Expanded(
+            child: Column(
+              children: [
+                for (var n = 5; n >= 1; n--)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 14,
+                          child: Text('$n',
+                              style: CnText.labelMd
+                                  .copyWith(color: CnColors.onSurfaceVariant)),
+                        ),
+                        Expanded(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(CnRadius.full),
+                            child: LinearProgressIndicator(
+                              value: (summary.percent[n] ?? 0) / 100,
+                              minHeight: 6,
+                              backgroundColor: CnColors.surfaceContainerLow,
+                              color: CnColors.secondaryContainer,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReviewCard extends StatelessWidget {
+  const _ReviewCard({required this.review, required this.now});
+
+  final Map<String, dynamic> review;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final comment = commentOf(review);
+    final reply = replyOf(review);
+    final when = reviewWhen(DateTime.tryParse('${review['createdAt']}'), now);
+    final tags = [
+      for (final t
+          in (review['tags'] is List ? review['tags'] as List : const []))
+        if (reviewTagLabel('$t') != null) reviewTagLabel('$t')!,
+    ];
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: CnColors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(CnRadius.lg),
+        border: Border.all(color: CnColors.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(reviewerLabel(review),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: CnText.bodySemibold
+                            .copyWith(color: CnColors.primaryContainer)),
+                    if (when.isNotEmpty)
+                      Text(when,
+                          style: CnText.labelMd
+                              .copyWith(color: CnColors.onSurfaceVariant)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              _Stars(ratingOf(review).toDouble()),
+            ],
+          ),
+          if (comment.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(comment,
+                style: CnText.bodyMd.copyWith(
+                    color: CnColors.onSurface,
+                    fontWeight: FontWeight.w400,
+                    height: 1.5)),
+          ],
+          if (tags.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final t in tags)
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: CnColors.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(CnRadius.full),
+                    ),
+                    child: Text(t,
+                        style: CnText.labelMd
+                            .copyWith(color: CnColors.primaryContainer)),
+                  ),
+              ],
+            ),
+          ],
+          if (reply != null) ...[
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: CnColors.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(CnRadius.md),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('REPLY FROM THE SHOP',
+                      style: CnText.monoCustom(
+                          size: 10,
+                          line: 14,
+                          tracking: 0.14,
+                          color: CnColors.onSurfaceVariant)),
+                  const SizedBox(height: 4),
+                  Text(reply,
+                      style: CnText.bodyMd.copyWith(
+                          color: CnColors.onSurface,
+                          fontWeight: FontWeight.w400,
+                          height: 1.5)),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

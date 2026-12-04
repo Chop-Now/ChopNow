@@ -151,7 +151,7 @@ class _Body extends ConsumerWidget {
     return RefreshIndicator(
       color: CnColors.primary,
       onRefresh: () async {
-        ref.invalidate(myReviewsProvider);
+        ref.invalidate(myReviewListProvider);
         ref.invalidate(ordersProvider);
         await ref.read(ordersProvider.future);
       },

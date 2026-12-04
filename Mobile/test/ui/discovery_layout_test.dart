@@ -96,23 +96,34 @@ final _cases = <_Case>[
       await _settle(t);
     },
   ),
-  _Case('search filters sheet', () => SearchScreen(openFilters: true, clock: () => kNow)),
+  _Case('search filters sheet',
+      () => SearchScreen(openFilters: true, clock: () => kNow)),
   _Case('browse', () => const BrowseScreen()),
-  _Case('category', () => CategoryScreen(category: 'Bakery & Breads', clock: () => kNow)),
-  _Case('category empty', () => CategoryScreen(category: 'Grains & Cereals', clock: () => kNow)),
-  _Case('favourites empty', () => FavoritesScreen(clock: () => kNow), signedIn: true),
+  _Case('category',
+      () => CategoryScreen(category: 'Bakery & Breads', clock: () => kNow)),
+  _Case('category empty',
+      () => CategoryScreen(category: 'Grains & Cereals', clock: () => kNow)),
+  _Case('favourites empty', () => FavoritesScreen(clock: () => kNow),
+      signedIn: true),
   _Case(
     'favourites',
     () => FavoritesScreen(clock: () => kNow),
     signedIn: true,
     favs: [
       {'_id': 'f1', 'listing': listingJson('a', 'Artisanal Sourdough')},
-      {'_id': 'f2', 'listing': listingJson('c', 'Milk & Yogurt Pack', category: 'dairy', shopId: 'b3')},
+      {
+        '_id': 'f2',
+        'listing': listingJson('c', 'Milk & Yogurt Pack',
+            category: 'dairy', shopId: 'b3')
+      },
     ],
   ),
   _Case('favourites as guest', () => FavoritesScreen(clock: () => kNow)),
-  _Case('vendor store', () => BusinessProfileScreen(businessId: 'b1', clock: () => kNow)),
-  _Case('vendor store long names', () => BusinessProfileScreen(businessId: 'b1', clock: () => kNow), longShop: true),
+  _Case('vendor store',
+      () => BusinessProfileScreen(businessId: 'b1', clock: () => kNow)),
+  _Case('vendor store long names',
+      () => BusinessProfileScreen(businessId: 'b1', clock: () => kNow),
+      longShop: true),
   _Case(
     'vendor store about',
     () => BusinessProfileScreen(businessId: 'b1', clock: () => kNow),
@@ -122,14 +133,31 @@ final _cases = <_Case>[
       await t.tap(find.text('About'));
     },
   ),
+  _Case(
+    'vendor store reviews',
+    () => BusinessProfileScreen(businessId: 'b1', clock: () => kNow),
+    longShop: true,
+    act: (t) async {
+      await t.scrollUntilVisible(find.textContaining('Reviews'), 200,
+          scrollable: find.byType(Scrollable).first);
+      await t.tap(find.textContaining('Reviews'));
+    },
+  ),
 ];
 
 Map<String, dynamic> _bizJson(bool long) => {
       '_id': 'b1',
-      'name': long ? 'The Very Long Named Brioche Bakery & Patisserie Cafe Kigali Heights' : 'Brioche Bakery Kigali',
+      'name': long
+          ? 'The Very Long Named Brioche Bakery & Patisserie Cafe Kigali Heights'
+          : 'Brioche Bakery Kigali',
       'type': 'bakery',
-      'description': 'Naturally leavened loaves, croissants and pastries baked every morning in Nyarutarama.',
-      'address': {'street': long ? 'Nyarutarama Extension Sector, KG 9 Ave Plot 1234, Kigali' : 'KG 9 Ave, Nyarutarama, Kigali'},
+      'description':
+          'Naturally leavened loaves, croissants and pastries baked every morning in Nyarutarama.',
+      'address': {
+        'street': long
+            ? 'Nyarutarama Extension Sector, KG 9 Ave Plot 1234, Kigali'
+            : 'KG 9 Ave, Nyarutarama, Kigali'
+      },
       'phone': '+250788450120',
       'rating': {'average': 4.8, 'count': 142},
       'verification': {'status': 'verified'},
@@ -141,19 +169,60 @@ void main() {
   var currentCase = _cases.first;
   setUp(() {
     SharedPreferences.setMockInitialValues({
-      'chopnow_recent_searches': ['Brioche croissants', 'Fresh milk', 'Baguette', 'Kimironko mangoes'],
+      'chopnow_recent_searches': [
+        'Brioche croissants',
+        'Fresh milk',
+        'Baguette',
+        'Kimironko mangoes'
+      ],
     });
     installFakeApi(extra: (o) {
+      if (o.path == '${AppEndpoints.reviews}/business/b1') {
+        return FakeResponse(200, {
+          'reviews': [
+            {
+              '_id': 'r1',
+              'rating': 5,
+              'comment':
+                  'Absolutely wonderful, the bread was still warm and the staff were so kind. ' *
+                      3,
+              'tags': ['fresh_delicious', 'great_value', 'great_packaging'],
+              'customer': {
+                'firstName': 'Maximilienne-Clementine',
+                'lastName': 'N.'
+              },
+              'createdAt':
+                  kNow.subtract(const Duration(days: 3)).toIso8601String(),
+              'businessResponse': {
+                'comment':
+                    'Thank you so much for the kind words, we hope to see you again soon! ' *
+                        3,
+              },
+            },
+            {
+              '_id': 'r2',
+              'rating': 2,
+              'customer': {'firstName': 'Jo', 'lastName': 'K.'},
+              'createdAt':
+                  kNow.subtract(const Duration(days: 30)).toIso8601String(),
+            },
+          ],
+          'total': 2,
+        });
+      }
       if (o.path == AppEndpoints.businessById('b1')) {
         return FakeResponse(200, _bizJson(currentCase.longShop));
       }
       if (o.path == AppEndpoints.listingsByBusiness('b1')) {
         return FakeResponse(200, [
-          listingJson('a', 'Artisanal Sourdough Boule (800g) with a very long name', quantity: 2),
+          listingJson(
+              'a', 'Artisanal Sourdough Boule (800g) with a very long name',
+              quantity: 2),
           listingJson('b', 'Butter Croissants', price: 2200, original: 5000),
         ]);
       }
-      if (o.path == AppEndpoints.favorites) return FakeResponse(200, currentCase.favs);
+      if (o.path == AppEndpoints.favorites)
+        return FakeResponse(200, currentCase.favs);
       return null;
     });
   });
@@ -186,12 +255,18 @@ void main() {
           await _settle(tester);
           final ex = tester.takeException();
           if (ex != null) {
-            fail(ex is FlutterError ? ex.diagnostics.map((d) => d.toStringDeep()).join('\n') : '$ex');
+            fail(ex is FlutterError
+                ? ex.diagnostics.map((d) => d.toStringDeep()).join('\n')
+                : '$ex');
           }
           // SNAP=true: one picture per screen at 390 wide, for comparing with the designs.
-          if (const bool.fromEnvironment('SNAP') && size.key == 'stitch_390x844' && scale == 1.0) {
-            await expectLater(find.byType(MaterialApp),
-                matchesGoldenFile('goldens/snap/discovery_${c.name.replaceAll(RegExp(r'[^A-Za-z0-9]+'), '_')}.png'));
+          if (const bool.fromEnvironment('SNAP') &&
+              size.key == 'stitch_390x844' &&
+              scale == 1.0) {
+            await expectLater(
+                find.byType(MaterialApp),
+                matchesGoldenFile(
+                    'goldens/snap/discovery_${c.name.replaceAll(RegExp(r'[^A-Za-z0-9]+'), '_')}.png'));
           }
           await closeSocket(tester);
         });

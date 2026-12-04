@@ -558,6 +558,24 @@ void main() {
       await closeOrderSocket(t);
     });
 
+    testWidgets('completed, reviewed and the shop replied: the reply is shown', (t) async {
+      _serve(orderJson(status: 'completed'));
+      _myReviews = [
+        {
+          'rating': 4,
+          'order': 'o1',
+          'businessResponse': {'comment': 'Thanks, see you soon!'},
+        },
+      ];
+      await openDetail(t);
+      await t.scrollUntilVisible(find.text('You rated this 4 out of 5'), 300,
+          scrollable: find.byType(Scrollable).first);
+      await t.scrollUntilVisible(find.text('Thanks, see you soon!'), 100,
+          scrollable: find.byType(Scrollable).first);
+      expect(find.text('REPLY FROM THE SHOP'), findsOneWidget);
+      await closeOrderSocket(t);
+    });
+
     testWidgets('cancelled: says so and offers no actions but help', (t) async {
       _serve(orderJson(status: 'cancelled', paymentStatus: 'refunded'));
       await openDetail(t);
