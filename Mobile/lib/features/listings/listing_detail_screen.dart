@@ -1297,6 +1297,19 @@ class _BottomBar extends StatelessWidget {
                   ),
                 ),
               const SizedBox(height: 12),
+              if (listing.shopPaused) ...[
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    '${listing.businessName.isEmpty ? 'This shop' : listing.businessName} '
+                    'is not taking new orders right now.',
+                    textAlign: TextAlign.center,
+                    style: CnText.labelMd
+                        .copyWith(color: CnColors.tertiary),
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
               Row(
                 children: [
                   Expanded(
@@ -1304,7 +1317,7 @@ class _BottomBar extends StatelessWidget {
                       label: 'Add to cart',
                       leading: Symbols.add_shopping_cart,
                       height: 52,
-                      onPressed: onAdd,
+                      onPressed: listing.shopPaused ? null : onAdd,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -1312,7 +1325,7 @@ class _BottomBar extends StatelessWidget {
                     child: CnButton.cta(
                       label: 'Buy now',
                       trailing: Symbols.arrow_forward,
-                      onPressed: onBuyNow,
+                      onPressed: listing.shopPaused ? null : onBuyNow,
                     ),
                   ),
                 ],

@@ -7,6 +7,7 @@ import 'package:chopnow/core/services/auth_service.dart';
 import 'package:chopnow/features/cart/cart_screen.dart';
 import 'package:chopnow/features/home/discovery_providers.dart';
 import 'package:chopnow/features/listings/listing_detail_screen.dart';
+import 'package:chopnow/ui/widgets/cn_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -205,6 +206,22 @@ void main() {
       expect(back.dy, lessThan(120));
       expect(heart.dy, lessThan(120));
       expect(find.bySemanticsLabel('Share this deal'), findsOneWidget);
+    });
+
+    testP('a shop that paused orders is said so and cannot be ordered from', (tester) async {
+      final product = _product();
+      (product['business'] as Map<String, dynamic>)['acceptingOrders'] = false;
+      await _pumpProduct(tester, product: product);
+      expect(find.textContaining('is not taking new orders right now'), findsOneWidget);
+      for (final label in ['Add to cart', 'Buy now']) {
+        final button = tester.widget<CnButton>(find.widgetWithText(CnButton, label));
+        expect(button.onPressed, isNull, reason: '$label must be off while the shop is paused');
+      }
+    });
+
+    testP('a shop taking orders shows no notice', (tester) async {
+      await _pumpProduct(tester);
+      expect(find.textContaining('not taking new orders'), findsNothing);
     });
 
     testP('leaves out what the server did not send', (tester) async {

@@ -259,5 +259,8 @@ class Listing {
   String get businessName =>
       business?['name'] ?? business?['businessName'] ?? '';
   String get businessId => business?['_id'] ?? business?['id'] ?? '';
+
+  /// The shop switched off new orders (an older server sends nothing: orders are taken).
+  bool get shopPaused => business?['acceptingOrders'] == false;
   String? get firstPhoto => photos.isNotEmpty ? photos.first : null;
 }

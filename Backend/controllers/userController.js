@@ -310,7 +310,12 @@ const updateUserProfile = async (req, res) => {
     if (user) {
       if (req.body.firstName !== undefined) user.firstName = req.body.firstName;
       if (req.body.lastName !== undefined) user.lastName = req.body.lastName;
-      if (req.body.phone) user.phone = req.body.phone;
+      if (req.body.phone) {
+        if (typeof req.body.phone !== 'string' || req.body.phone.trim().length > 30) {
+          return res.status(400).json({ message: 'Please enter a valid phone number' });
+        }
+        user.phone = req.body.phone.trim();
+      }
 
       // Only the preferences the app knows about, each of the right type (anything else in the
       // request is ignored rather than stored).
