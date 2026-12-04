@@ -119,19 +119,29 @@ extension ListingDisplay on Listing {
     if (until == null) return null;
     final from = availableFrom?.toLocal();
     final today = DateTime(now.year, now.month, now.day);
-    final day = DateTime(until.year, until.month, until.day);
-    final diff = day.difference(today).inDays;
-    final when = diff == 0
-        ? 'today'
-        : diff == 1
-            ? 'tomorrow'
-            : '${const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][until.weekday - 1]} ${until.day} ${const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][until.month - 1]}';
-    if (from == null) {
-      final h = until.hour % 12 == 0 ? 12 : until.hour % 12;
-      final m = until.minute == 0 ? '' : ':${until.minute.toString().padLeft(2, '0')}';
-      return 'Pickup $when until $h$m${until.hour < 12 ? 'am' : 'pm'}';
+    String dayWord(DateTime d) {
+      final diff = DateTime(d.year, d.month, d.day).difference(today).inDays;
+      if (diff == 0) return 'today';
+      if (diff == 1) return 'tomorrow';
+      return '${const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][d.weekday - 1]} ${d.day} ${const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.month - 1]}';
     }
-    return 'Pickup $when, ${_windowWords(from, until)}';
+
+    String clock(DateTime d) {
+      final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
+      final m = d.minute == 0 ? '' : ':${d.minute.toString().padLeft(2, '0')}';
+      return '$h$m${d.hour < 12 ? 'am' : 'pm'}';
+    }
+
+    final when = dayWord(until);
+    if (from == null) return 'Pickup $when until ${clock(until)}';
+    final sameDay = from.year == until.year &&
+        from.month == until.month &&
+        from.day == until.day;
+    if (sameDay) return 'Pickup $when, ${_windowWords(from, until)}';
+    // A window that spans days: naming only the last day would read as a
+    // same-day window, so say "until" once it is open, else give both ends.
+    if (!from.isAfter(now)) return 'Pickup until $when, ${clock(until)}';
+    return 'Pickup ${dayWord(from)}, ${clock(from)} to $when, ${clock(until)}';
   }
 
   /// "0.8 km" or "350 m"; null when the phone's position is unknown.

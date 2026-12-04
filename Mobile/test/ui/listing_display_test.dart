@@ -108,6 +108,24 @@ void main() {
     });
   });
 
+  group('pickupSentence', () {
+    test('a same-day window keeps the short form', () {
+      final l = _listing(from: DateTime(2026, 11, 22, 17), until: DateTime(2026, 11, 22, 19));
+      expect(l.pickupSentence(now), 'Pickup today, 5 to 7pm');
+    });
+    test('no start reads "until"', () {
+      expect(_listing(until: DateTime(2026, 11, 23, 19)).pickupSentence(now), 'Pickup tomorrow until 7pm');
+    });
+    test('a window spanning days that is already open says "until" with the last day', () {
+      final l = _listing(from: DateTime(2026, 11, 21, 19, 49), until: DateTime(2026, 12, 30, 19, 49));
+      expect(l.pickupSentence(now), 'Pickup until Wed 30 Dec, 7:49pm');
+    });
+    test('a window spanning days that has not opened names both ends', () {
+      final l = _listing(from: DateTime(2026, 11, 23, 9), until: DateTime(2026, 11, 25, 17));
+      expect(l.pickupSentence(now), 'Pickup tomorrow, 9am to Wed 25 Nov, 5pm');
+    });
+  });
+
   group('categoryLabel', () {
     test('known keys and a safe default', () {
       expect(_listing(category: 'baked-goods').categoryLabel, 'Bakery');
