@@ -181,16 +181,30 @@ void main() {
       expect(find.text(' (142)'), findsOneWidget);
       expect(find.text('RWF 1,800'), findsWidgets);
       expect(find.text('RWF 4,500'), findsOneWidget);
-      expect(find.text('-60%'), findsOneWidget);
+      expect(find.text('-60%'), findsWidgets);
       expect(find.text('PICKUP WINDOW'), findsOneWidget);
       expect(find.text('1.2 km'), findsOneWidget);
-      expect(find.text('Saves 2 kg CO2e'), findsOneWidget);
+      expect(find.text('Saves about 2 kg CO2e'), findsOneWidget);
       expect(find.text('Only 4 left'), findsOneWidget);
       expect(find.text('ABOUT THIS RESCUE'), findsOneWidget);
       expect(find.textContaining('Allergen notice: contains Gluten'), findsOneWidget);
-      expect(find.text('Rescue Quantity'), findsOneWidget);
+      expect(find.text('PRODUCT DETAILS'), findsOneWidget);
+      expect(find.text('HOW IT WORKS'), findsOneWidget);
+      expect(find.text('You save RWF 2,700'), findsOneWidget);
       expect(find.text('TOTAL PRICE'), findsOneWidget);
       expect(find.text('Add to cart'), findsOneWidget);
+      expect(find.text('Buy now'), findsOneWidget);
+    });
+
+    testP('the photo controls sit at the top of the photo, not the middle',
+        (tester) async {
+      await _pumpProduct(tester);
+      final back = tester.getTopLeft(find.bySemanticsLabel('Go back'));
+      final heart = tester.getTopLeft(find.bySemanticsLabel('Save to favourites'));
+      // Within the first 120 px of the screen (status bar + one row).
+      expect(back.dy, lessThan(120));
+      expect(heart.dy, lessThan(120));
+      expect(find.bySemanticsLabel('Share this deal'), findsOneWidget);
     });
 
     testP('leaves out what the server did not send', (tester) async {
@@ -209,14 +223,14 @@ void main() {
     testP('the stepper changes quantity and total, within stock',
         (tester) async {
       await _pumpProduct(tester, product: _product(quantity: 3));
-      expect(find.text('3 available'), findsOneWidget);
-      await _tap(tester, find.byIcon(Symbols.add));
-      await _tap(tester, find.byIcon(Symbols.add));
+      expect(find.text('3 left'), findsOneWidget);
+      await _tap(tester, find.byKey(const Key('qty-plus')));
+      await _tap(tester, find.byKey(const Key('qty-plus')));
       expect(find.text('RWF 5,400'), findsOneWidget); // 3 x 1,800
       // At the stock limit the + does nothing more.
-      await _tap(tester, find.byIcon(Symbols.add));
+      await _tap(tester, find.byKey(const Key('qty-plus')));
       expect(find.text('RWF 5,400'), findsOneWidget);
-      await _tap(tester, find.byIcon(Symbols.remove));
+      await _tap(tester, find.byKey(const Key('qty-minus')));
       expect(find.text('RWF 3,600'), findsOneWidget);
     });
 
@@ -235,7 +249,7 @@ void main() {
         (tester) async {
       await AuthService.saveAccessToken('t');
       await _pumpProduct(tester);
-      await _tap(tester, find.byIcon(Symbols.add));
+      await _tap(tester, find.byKey(const Key('qty-plus')));
       await _tap(tester, find.text('Add to cart'));
 
       final cart = ProviderScope.containerOf(tester.element(find.byType(ListingDetailScreen)))
@@ -261,6 +275,25 @@ void main() {
       expect(find.text('ROUTE:/cart'), findsOneWidget);
     });
 
+    testP('Buy now puts it in the cart and opens the cart', (tester) async {
+      await AuthService.saveAccessToken('t');
+      await _pumpProduct(tester);
+      final container =
+          ProviderScope.containerOf(tester.element(find.byType(ListingDetailScreen)));
+      await _tap(tester, find.byKey(const Key('qty-plus')));
+      await _tap(tester, find.text('Buy now'));
+      final cart = container.read(cartProvider);
+      expect(cart.single.quantity, 2);
+      expect(find.text('ROUTE:/cart'), findsOneWidget);
+    });
+
+    testP('a guest tapping Buy now is asked to log in', (tester) async {
+      await _pumpProduct(tester);
+      await _tap(tester, find.text('Buy now'));
+      expect(find.text('LOG IN TO ADD TO YOUR CART'), findsOneWidget);
+      expect(find.text('ROUTE:/cart'), findsNothing);
+    });
+
     testP('the heart saves it (signed in)', (tester) async {
       await AuthService.saveAccessToken('t');
       await _pumpProduct(tester);
@@ -281,12 +314,12 @@ void main() {
       expect(find.text('SOLD OUT TODAY'), findsOneWidget);
       expect(find.text('This surplus item is no longer available'), findsOneWidget);
       expect(find.text('This item is sold out for today.'), findsOneWidget);
-      expect(find.text('All Rescued'), findsOneWidget);
+      expect(find.text('All rescued'), findsOneWidget);
       expect(find.text('Add to cart'), findsNothing);
       expect(find.text('Total Price'), findsNothing);
       // Other bakery deals on offer, not this one.
       expect(find.text('Butter Croissants (Box 4)'), findsOneWidget);
-      expect(find.textContaining('Browse more bakery'), findsOneWidget);
+      expect(find.text('Browse more deals'), findsOneWidget);
     });
 
     // ── The shop's extra details ──
@@ -302,33 +335,53 @@ void main() {
       expect(find.text('Vegetarian'), findsOneWidget);
       expect(find.text('Halal'), findsOneWidget);
       expect(find.text('Vegan'), findsNothing);
-      expect(find.text('INGREDIENTS'), findsOneWidget);
+      expect(find.text('Ingredients'), findsOneWidget);
       expect(find.text('Unbleached wheat flour, water, rye starter, sea salt.'), findsOneWidget);
     });
 
     testP('shows neither badges nor ingredients when the shop left them out', (tester) async {
       await _pumpProduct(tester);
-      expect(find.text('INGREDIENTS'), findsNothing);
+      expect(find.text('Ingredients'), findsNothing);
       expect(find.text('Vegetarian'), findsNothing);
       expect(find.text('Gluten-free'), findsNothing);
+    });
+
+    testP('nutrition left at zero by the shop is not shown as a claim', (tester) async {
+      await _pumpProduct(tester, product: {
+        ..._product(),
+        'nutritionalInfo': {'calories': 0, 'protein': 0, 'carbs': 0, 'fats': 0},
+      });
+      expect(find.text('PRODUCT DETAILS'), findsOneWidget);
+      expect(find.text('Nutrition'), findsNothing);
+      expect(find.textContaining('0 kcal'), findsNothing);
+    });
+
+    testP('real nutrition values are shown and zero ones are left out', (tester) async {
+      await _pumpProduct(tester, product: {
+        ..._product(),
+        'nutritionalInfo': {'calories': 250, 'protein': 0, 'carbs': 30, 'fats': 0},
+      });
+      await tester.scrollUntilVisible(find.text('Nutrition'), 200,
+          scrollable: find.byType(Scrollable).first);
+      expect(find.text('250 kcal · 30 g carbs'), findsOneWidget);
     });
 
     testP('a limit per customer shows on the stepper and caps it', (tester) async {
       await _pumpProduct(tester, product: {..._product(quantity: 10), 'limitPerCustomer': 2});
       expect(find.text('Limit 2 per customer'), findsWidgets);
       expect(find.text('10 available'), findsNothing);
-      await _tap(tester, find.byIcon(Symbols.add));
-      await _tap(tester, find.byIcon(Symbols.add));
+      await _tap(tester, find.byKey(const Key('qty-plus')));
+      await _tap(tester, find.byKey(const Key('qty-plus')));
       // Stuck at the limit even though 10 are in stock.
       expect(find.text('2'), findsOneWidget);
-      await _tap(tester, find.byIcon(Symbols.add));
+      await _tap(tester, find.byKey(const Key('qty-plus')));
       expect(find.text('2'), findsOneWidget);
       expect(find.text('3'), findsNothing);
     });
 
     testP('a limit above the stock changes nothing', (tester) async {
       await _pumpProduct(tester, product: {..._product(quantity: 3), 'limitPerCustomer': 50});
-      expect(find.text('3 available'), findsOneWidget);
+      expect(find.text('3 left'), findsOneWidget);
       expect(find.textContaining('Limit'), findsNothing);
     });
 
@@ -348,8 +401,8 @@ void main() {
     testP('sold out: offers Notify me, and tells you when you are on the list', (tester) async {
       await AuthService.saveAccessToken('t');
       await _pumpProduct(tester, product: _product(quantity: 0));
-      expect(find.text('Notify me when this is available again'), findsOneWidget);
-      await _tap(tester, find.text('Notify me when this is available again'));
+      expect(find.text('Notify me when it is back'), findsOneWidget);
+      await _tap(tester, find.text('Notify me when it is back'));
       expect(_calls.where((c) => c.method == 'POST' && c.path == AppEndpoints.notifyMe('a')), hasLength(1));
       expect(find.text('We will notify you'), findsOneWidget);
       expect(find.text('Tap again to stop waiting.'), findsOneWidget);
@@ -362,26 +415,26 @@ void main() {
       expect(find.text('We will notify you'), findsOneWidget);
       await _tap(tester, find.text('We will notify you'));
       expect(_calls.where((c) => c.method == 'DELETE' && c.path == AppEndpoints.notifyMe('a')), hasLength(1));
-      expect(find.text('Notify me when this is available again'), findsOneWidget);
+      expect(find.text('Notify me when it is back'), findsOneWidget);
     });
 
     testP("shows the server's words when it refuses", (tester) async {
       await AuthService.saveAccessToken('t');
       _notifyFails = const FakeResponse(409, {'message': 'This deal has ended.'});
       await _pumpProduct(tester, product: _product(quantity: 0));
-      await _tap(tester, find.text('Notify me when this is available again'));
+      await _tap(tester, find.text('Notify me when it is back'));
       expect(find.text('This deal has ended.'), findsOneWidget);
-      expect(find.text('Notify me when this is available again'), findsOneWidget);
+      expect(find.text('Notify me when it is back'), findsOneWidget);
     });
 
     testP('not offered once the pickup window has ended', (tester) async {
       await _pumpProduct(tester, product: _product(quantity: 0, endsIn: const Duration(minutes: -5)));
-      expect(find.text('Notify me when this is available again'), findsNothing);
+      expect(find.text('Notify me when it is back'), findsNothing);
     });
 
     testP('a signed-out visitor is asked to log in, and nothing is sent', (tester) async {
       await _pumpProduct(tester, product: _product(quantity: 0));
-      await _tap(tester, find.text('Notify me when this is available again'));
+      await _tap(tester, find.text('Notify me when it is back'));
       expect(find.textContaining('LOG IN TO GET NOTIFIED'), findsOneWidget);
       expect(_calls.where((c) => c.method == 'POST' && c.path == AppEndpoints.notifyMe('a')), isEmpty);
     });
@@ -389,13 +442,15 @@ void main() {
     testP('over: says the window ended', (tester) async {
       await _pumpProduct(tester, product: _product(endsIn: const Duration(minutes: -5)));
       expect(find.text('NO LONGER AVAILABLE'), findsOneWidget);
-      expect(find.text('The pickup window for this item has ended.'), findsOneWidget);
+      expect(find.textContaining('The pickup window for this item has ended'), findsOneWidget);
+      expect(find.text('Pickup ended'), findsOneWidget);
       expect(find.text('Add to cart'), findsNothing);
+      expect(find.text('Buy now'), findsNothing);
     });
 
     testP('Browse more opens the category', (tester) async {
       await _pumpProduct(tester, product: _product(quantity: 0));
-      await _tap(tester, find.textContaining('Browse more bakery'));
+      await _tap(tester, find.text('Browse more deals'));
       expect(find.text('ROUTE:/browse/category'), findsOneWidget);
     });
 

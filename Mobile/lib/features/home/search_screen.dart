@@ -11,10 +11,10 @@ import '../../ui/widgets/cn_top_bar.dart';
 import '../../ui/widgets/cn_button.dart';
 import '../../ui/widgets/cn_sheet.dart';
 import '../listings/listing_detail_screen.dart' show dietaryLabel;
-import '../../ui/widgets/cn_listing_cards.dart';
 import 'discovery_providers.dart';
 import 'filters_sheet.dart';
 import 'listing_actions.dart';
+import 'listing_collection.dart';
 import '../../ui/widgets/cn_logo.dart';
 
 /// Search (Stitch: "Search - start", "Search results", "Filters", "No
@@ -254,6 +254,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             ),
           ),
           const SizedBox(width: 8),
+          const CnLayoutToggle(),
+          const SizedBox(width: 8),
           _SortMenu(
             value: filters.sort,
             onChanged: (s) => ref.read(listingFiltersProvider.notifier).state =
@@ -264,22 +266,19 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       const SizedBox(height: 8),
       _FilterRow(chips: chips, onFilters: _openFilters, onReset: _clearAll),
       const SizedBox(height: CnSpace.md),
-      for (var i = 0; i < items.length; i++) ...[
-        if (i > 0) const SizedBox(height: 12),
-        CnNearbyCard(
-          listing: items[i],
-          now: now,
-          favourite: favourites.contains(items[i].id),
-          onFavourite: () => toggleListingFavourite(context, ref, items[i]),
-          onTap: () {
-            if (q.isNotEmpty) {
-              ref.read(recentSearchesProvider.notifier).add(q);
-            }
-            context.push('/listings/${items[i].id}');
-          },
-          onAdd: () => addListingToCart(context, ref, items[i]),
-        ),
-      ],
+      CnListingCollection(
+        listings: items,
+        now: now,
+        favourites: favourites,
+        onFavourite: (l) => toggleListingFavourite(context, ref, l),
+        onOpen: (l) {
+          if (q.isNotEmpty) {
+            ref.read(recentSearchesProvider.notifier).add(q);
+          }
+          context.push('/listings/${l.id}');
+        },
+        onAdd: (l) => addListingToCart(context, ref, l),
+      ),
     ];
   }
 

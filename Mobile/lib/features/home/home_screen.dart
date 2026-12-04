@@ -20,6 +20,7 @@ import '../../ui/widgets/cn_listing_cards.dart';
 import '../../ui/widgets/cn_logo.dart';
 import 'discovery_providers.dart';
 import 'listing_actions.dart';
+import 'listing_collection.dart';
 
 export 'discovery_providers.dart';
 
@@ -172,9 +173,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
               _CategoryChips(
                 selected: selected,
-                onSelected: (label) => ref
-                    .read(selectedCategoryProvider.notifier)
-                    .state = label == 'All' || selected == label ? 'All' : label,
+                onSelected: (label) =>
+                    ref.read(selectedCategoryProvider.notifier).state =
+                        label == 'All' || selected == label ? 'All' : label,
               ),
               const SizedBox(height: 24),
               ...async.when(
@@ -265,28 +266,54 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ),
         const SizedBox(height: 28),
       ],
-      _SectionTitle(
-        title: 'Near you',
-        linkLabel: 'See all ${near.length} deals',
-        onLink: () => context.go('/browse'),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: CnSpace.margin - 4),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text(
+                  'NEAR YOU',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: CnText.antonCustom(
+                    size: 28,
+                    line: 30,
+                    color: CnColors.primaryContainer,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            const CnLayoutToggle(),
+          ],
+        ),
       ),
       const SizedBox(height: 14),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: CnSpace.margin - 4),
-        child: Column(
-          children: [
-            for (final l in nearShown) ...[
-              CnNearbyCard(
-                listing: l,
-                now: now,
-                onTap: () => _open(l),
-                onAdd: () => addListingToCart(context, ref, l),
-              ),
-              const SizedBox(height: 12),
-            ],
-          ],
+        child: CnListingCollection(
+          listings: nearShown,
+          now: now,
+          favourites: favourites,
+          onFavourite: (l) => toggleListingFavourite(context, ref, l),
+          onOpen: _open,
+          onAdd: (l) => addListingToCart(context, ref, l),
         ),
       ),
+      if (near.length > nearShown.length || near.length > 3) ...[
+        const SizedBox(height: 16),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: CnSpace.margin - 4),
+          child: CnButton.outlined(
+            label: 'See all ${near.length} deals',
+            trailing: Symbols.arrow_forward,
+            onPressed: () => context.go('/browse'),
+          ),
+        ),
+      ],
     ];
   }
 }
@@ -307,7 +334,7 @@ class _HomeHeader extends ConsumerWidget {
     final initials = user == null
         ? ''
         : '${user!.firstName.trim().isEmpty ? '' : user!.firstName.trim()[0]}'
-            '${user!.lastName.trim().isEmpty ? '' : user!.lastName.trim()[0]}'
+                '${user!.lastName.trim().isEmpty ? '' : user!.lastName.trim()[0]}'
             .toUpperCase();
     final insetTop = MediaQuery.of(context).padding.top;
 
@@ -334,7 +361,8 @@ class _HomeHeader extends ConsumerWidget {
                     alignment: Alignment.centerLeft,
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: CnLogoLockup(fontSize: 24, textColor: Colors.white),
+                      child:
+                          CnLogoLockup(fontSize: 24, textColor: Colors.white),
                     ),
                   ),
                 ),
@@ -679,7 +707,8 @@ class _LocationNote extends StatelessWidget {
                           ),
                         ),
                         const TextSpan(
-                          text: ' Turn on location to see how far each deal is.',
+                          text:
+                              ' Turn on location to see how far each deal is.',
                         ),
                       ],
                     ),
@@ -1026,7 +1055,8 @@ class _HomeEmpty extends StatelessWidget {
       child: Column(
         children: [
           const SizedBox(height: 24),
-          const Icon(Symbols.shopping_basket, size: 48, color: CnColors.outline),
+          const Icon(Symbols.shopping_basket,
+              size: 48, color: CnColors.outline),
           const SizedBox(height: 12),
           Text(
             filtered ? 'NOTHING IN THIS CATEGORY' : 'NO DEALS RIGHT NOW',

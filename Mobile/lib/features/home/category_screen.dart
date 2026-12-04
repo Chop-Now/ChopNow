@@ -6,10 +6,10 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../core/models/listing_model.dart';
 import '../../ui/cn_tokens.dart';
 import '../../ui/widgets/cn_button.dart';
-import '../../ui/widgets/cn_listing_cards.dart';
 import 'discovery_header.dart';
 import 'discovery_providers.dart';
 import 'listing_actions.dart';
+import 'listing_collection.dart';
 
 /// One category's deals (Stitch: "Bakery and Breads"): a sort chip and two
 /// quick filters over a grid of deals.
@@ -124,6 +124,7 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
                               on: _within,
                               onTap: () => setState(() => _within = !_within),
                             ),
+                            const CnLayoutToggle(),
                           ],
                         ),
                       ],
@@ -131,7 +132,8 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
                   ),
                   const SizedBox(height: 12),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: CnSpace.margin - 4),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: CnSpace.margin - 4),
                     child: async.when(
                       loading: () => const _Skeleton(),
                       error: (_, __) => _Message(
@@ -148,7 +150,8 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
                           query: '',
                           filters: _filters,
                         )
-                            .map((e) => Listing.fromJson(e as Map<String, dynamic>))
+                            .map((e) =>
+                                Listing.fromJson(e as Map<String, dynamic>))
                             .toList();
                         if (items.isEmpty) {
                           final narrowed = _underPrice || _within;
@@ -158,7 +161,9 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
                             body: narrowed
                                 ? 'Try removing a filter to see more.'
                                 : 'New ${widget.category.toLowerCase()} deals are posted every day. Check back soon.',
-                            action: narrowed ? 'Clear filters' : 'Browse categories',
+                            action: narrowed
+                                ? 'Clear filters'
+                                : 'Browse categories',
                             onAction: narrowed
                                 ? () => setState(() {
                                       _underPrice = false;
@@ -167,18 +172,11 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
                                 : () => context.go('/browse'),
                           );
                         }
-                        return Column(
-                          children: [
-                            for (final l in items) ...[
-                              CnNearbyCard(
-                                listing: l,
-                                now: now,
-                                onTap: () => context.push('/listings/${l.id}'),
-                                onAdd: () => addListingToCart(context, ref, l),
-                              ),
-                              const SizedBox(height: 12),
-                            ],
-                          ],
+                        return CnListingCollection(
+                          listings: items,
+                          now: now,
+                          onOpen: (l) => context.push('/listings/${l.id}'),
+                          onAdd: (l) => addListingToCart(context, ref, l),
                         );
                       },
                     ),
@@ -206,7 +204,8 @@ class _SortChip extends StatelessWidget {
       initialValue: value,
       onSelected: onChanged,
       color: CnColors.cream,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CnRadius.base)),
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(CnRadius.base)),
       itemBuilder: (_) => [
         for (final s in ListingSort.values)
           PopupMenuItem(
@@ -239,7 +238,8 @@ class _SortChip extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 6),
-            const Icon(Symbols.keyboard_arrow_down, size: 20, color: Colors.white),
+            const Icon(Symbols.keyboard_arrow_down,
+                size: 20, color: Colors.white),
           ],
         ),
       ),
@@ -274,7 +274,9 @@ class _ToggleChip extends StatelessWidget {
           height: 44,
           padding: const EdgeInsets.symmetric(horizontal: 18),
           decoration: BoxDecoration(
-            color: on ? CnColors.primaryContainer : CnColors.surfaceContainerLowest,
+            color: on
+                ? CnColors.primaryContainer
+                : CnColors.surfaceContainerLowest,
             borderRadius: BorderRadius.circular(CnRadius.full),
             border: Border.all(
               color: on ? CnColors.primaryContainer : CnColors.outlineVariant,
@@ -347,9 +349,14 @@ class _Message extends StatelessWidget {
         const SizedBox(height: 32),
         Icon(icon, size: 48, color: CnColors.outline),
         const SizedBox(height: 12),
-        Text(title.toUpperCase(), textAlign: TextAlign.center, style: CnText.antonCustom(size: 26, line: 28, color: CnColors.primaryContainer)),
+        Text(title.toUpperCase(),
+            textAlign: TextAlign.center,
+            style: CnText.antonCustom(
+                size: 26, line: 28, color: CnColors.primaryContainer)),
         const SizedBox(height: 4),
-        Text(body, textAlign: TextAlign.center, style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
+        Text(body,
+            textAlign: TextAlign.center,
+            style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant)),
         const SizedBox(height: 20),
         CnButton.cta(label: action, onPressed: onAction),
       ],

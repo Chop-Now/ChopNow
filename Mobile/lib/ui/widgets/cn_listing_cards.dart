@@ -458,29 +458,34 @@ class CnNearbyCard extends StatelessWidget {
   }
 }
 
-/// Search result tile (two per row): photo with countdown and heart, meta,
-/// title, price and add button.
+/// The grid tile (two per row): photo with the discount, countdown and heart,
+/// then the meta line, title, price and the add button. Needs a bounded height
+/// (use [CnResultCard.bodyHeight] with a grid's `mainAxisExtent`).
 class CnResultCard extends StatelessWidget {
   const CnResultCard({
     super.key,
     required this.listing,
-    required this.favourite,
     required this.onTap,
-    required this.onFavourite,
     required this.onAdd,
     required this.now,
+    this.favourite = false,
+    this.onFavourite,
   });
 
   final Listing listing;
   final bool favourite;
   final VoidCallback onTap;
-  final VoidCallback onFavourite;
+  final VoidCallback? onFavourite;
   final VoidCallback onAdd;
   final DateTime now;
+
+  /// Height of the text part under the photo, for a given text scale.
+  static double bodyHeight(double textScale) => 124 * textScale.clamp(1.0, 1.4);
 
   @override
   Widget build(BuildContext context) {
     final ends = listing.endsInLabel(now);
+    final hasDiscount = listing.price > listing.offerPrice;
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
@@ -500,27 +505,33 @@ class CnResultCard extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   CnImage(listing.firstPhoto),
+                  Positioned(
+                    left: 8,
+                    top: 8,
+                    child: CnDiscountBadge(listing: listing),
+                  ),
                   if (ends != null)
                     Positioned(
-                      top: 8,
                       left: 8,
+                      bottom: 8,
                       child: _EndsPill(label: ends),
                     ),
-                  Positioned(
-                    top: 0,
-                    right: 0,
-                    child: CnHeartButton(
-                      active: favourite,
-                      onTap: onFavourite,
-                      size: 30,
+                  if (onFavourite != null)
+                    Positioned(
+                      top: 0,
+                      right: 0,
+                      child: CnHeartButton(
+                        active: favourite,
+                        onTap: onFavourite!,
+                        size: 30,
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -550,8 +561,37 @@ class CnResultCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Expanded(
-                          child: CnPriceRow(listing: listing, size: 24),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  formatRwf(listing.offerPrice),
+                                  style: CnText.antonCustom(
+                                    size: 22,
+                                    line: 24,
+                                    color: CnColors.primaryContainer,
+                                  ),
+                                ),
+                              ),
+                              if (hasDiscount)
+                                Text(
+                                  formatPlainAmount(listing.price),
+                                  maxLines: 1,
+                                  style: CnText.custom(
+                                    size: 13,
+                                    line: 16,
+                                    color: CnColors.onSurfaceVariant,
+                                  ).copyWith(
+                                      decoration: TextDecoration.lineThrough),
+                                ),
+                            ],
+                          ),
                         ),
+                        const SizedBox(width: 6),
                         CnAddButton(
                           onTap: onAdd,
                           size: 40,

@@ -52,23 +52,28 @@ final listingsProvider = FutureProvider.autoDispose<List<dynamic>>((ref) async {
   // With a location, /listings/nearby returns each listing's real distance
   // (km) so the distance filter and sort actually work.
   final response = position != null
-      ? await ApiClient.instance.get(AppEndpoints.nearbyListings, queryParameters: {
+      ? await ApiClient.instance
+          .get(AppEndpoints.nearbyListings, queryParameters: {
           'lat': position.lat,
           'lng': position.lng,
           'radius': (kMaxDistanceKm * 1000).round(),
           'limit': 100,
         })
+      // No `status` here on purpose: when the app names a status the server
+      // skips its "inside the pickup window now" filter and returns deals
+      // whose window ended weeks ago. Without it the server shows only what
+      // can be collected right now.
       : await ApiClient.instance.get(AppEndpoints.listings, queryParameters: {
-          'status': 'active',
           'sort': 'offerPrice',
           'limit': 20,
         });
   final data = response.data;
-  if (data is Map && data['listings'] != null) {
-    return List.from(data['listings']);
-  }
-  if (data is List) return List.from(data);
-  return [];
+  final List raw = data is Map && data['listings'] != null
+      ? List.from(data['listings'])
+      : data is List
+          ? List.from(data)
+          : const [];
+  return raw;
 });
 
 /// What people have been searching for lately in Kigali (words searched at
@@ -108,7 +113,13 @@ const double kMaxPrice = 15000.0;
 
 /// The allergens someone can ask to avoid. A listing is only left out when its
 /// shop says it contains one, so this is "as listed", not a guarantee.
-const List<String> kAllergenChoices = ['Gluten', 'Dairy', 'Nuts', 'Eggs', 'Soy'];
+const List<String> kAllergenChoices = [
+  'Gluten',
+  'Dairy',
+  'Nuts',
+  'Eggs',
+  'Soy'
+];
 
 const Object _keep = Object();
 
@@ -290,8 +301,8 @@ List<dynamic> filterListings(
     case ListingSort.priceDesc:
       entries.sort((a, b) => b.key.offerPrice.compareTo(a.key.offerPrice));
     case ListingSort.rating:
-      entries.sort(
-          (a, b) => (b.key.rating ?? 0.0).compareTo(a.key.rating ?? 0.0));
+      entries
+          .sort((a, b) => (b.key.rating ?? 0.0).compareTo(a.key.rating ?? 0.0));
   }
   return entries.map((e) => e.value).toList();
 }

@@ -43,6 +43,19 @@ class LocalStorageService {
     }
   }
 
+  // ── How deals are listed (rows or a grid) ───────────────────────────────────
+  static const _prefsListingLayoutKey = 'chopnow_listing_layout';
+
+  static Future<String?> loadListingLayout() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_prefsListingLayoutKey);
+  }
+
+  static Future<void> saveListingLayout(String layout) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_prefsListingLayoutKey, layout);
+  }
+
   // ── Theme ───────────────────────────────────────────────────────────────────
   static Future<void> saveThemeMode(String mode) async {
     final prefs = await SharedPreferences.getInstance();

@@ -688,9 +688,9 @@ class _OrderRow extends ConsumerWidget {
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: CnText.monoCustom(
-                                    size: 11,
-                                    line: 16,
-                                    tracking: 0.24,
+                                    size: 10,
+                                    line: 14,
+                                    tracking: 0.12,
                                     color: CnColors.onSurfaceVariant,
                                   ),
                                 ),

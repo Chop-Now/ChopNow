@@ -119,6 +119,11 @@ void main() {
 
   snap('01_home', () => HomeScreen(clock: () => kNow),
       height: 1500, overrides: homeOverrides);
+  snap('01c_home_grid', () => HomeScreen(clock: () => kNow),
+      height: 1900,
+      overrides: homeOverrides, act: (t) async {
+    await t.tap(find.bySemanticsLabel('Grid view'));
+  });
   snap('01b_home_guest', () => HomeScreen(clock: () => kNow),
       height: 844, signedIn: false, overrides: homeOverrides);
 

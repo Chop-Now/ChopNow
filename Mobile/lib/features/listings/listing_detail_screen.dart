@@ -11,7 +11,8 @@ import '../../core/api/api_client.dart';
 import '../../core/api/api_endpoints.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/providers/auth_provider.dart';
-import '../../core/providers/listings_provider.dart' show listingDetailProvider, notifyMeProvider;
+import '../../core/providers/listings_provider.dart'
+    show listingDetailProvider, notifyMeProvider;
 import '../../core/utils/app_links.dart';
 import '../../core/utils/listing_display.dart';
 import '../../ui/cn_tokens.dart';
@@ -19,14 +20,16 @@ import '../../ui/widgets/cn_button.dart';
 import '../../ui/widgets/cn_guest_sheet.dart';
 import '../../ui/widgets/cn_image.dart';
 import '../../ui/widgets/cn_listing_cards.dart';
-import '../../ui/widgets/cn_logo.dart';
 import '../home/discovery_providers.dart';
 import '../home/listing_actions.dart';
 import 'added_to_cart_sheet.dart';
 
 /// Product page (Stitch: "Product Details", and "Product Unavailable" when it
-/// is sold out or over): photos, the shop, price and savings, when and where
-/// to pick up, allergens, a quantity stepper and an "Add to cart" bar.
+/// is sold out or over): a full-width photo gallery with back / share / save
+/// on top, then the price and savings, the key facts (pickup window, distance,
+/// stock, how it is collected), the shop, the product details, how pickup
+/// works, the impact and similar deals. A sticky bar holds the quantity, the
+/// total, "Add to cart" and "Buy now".
 class ListingDetailScreen extends ConsumerWidget {
   final String listingId;
   final DateTime Function() clock;
@@ -57,11 +60,12 @@ class _Loading extends StatelessWidget {
   const _Loading();
 
   @override
-  Widget build(BuildContext context) => const Column(
+  Widget build(BuildContext context) => Column(
         children: [
-          _TopButtons(favourite: null),
-          Expanded(
-            child: Center(child: CircularProgressIndicator(color: CnColors.primary)),
+          _PlainTopBar(),
+          const Expanded(
+            child: Center(
+                child: CircularProgressIndicator(color: CnColors.primary)),
           ),
         ],
       );
@@ -75,14 +79,15 @@ class _Failure extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
         children: [
-          const _TopButtons(favourite: null),
+          _PlainTopBar(),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.all(CnSpace.margin),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Symbols.cloud_off, size: 48, color: CnColors.outline),
+                  const Icon(Symbols.cloud_off,
+                      size: 48, color: CnColors.outline),
                   const SizedBox(height: 12),
                   Text(
                     'We could not load this deal',
@@ -108,91 +113,128 @@ class _Failure extends StatelessWidget {
       );
 }
 
-/// Back, share and heart floating over the top (and used alone on loading).
-/// The controls on the product photo: back, logo pill, share and heart.
-class _TopButtons extends StatelessWidget {
-  const _TopButtons({
-    required this.favourite,
-    this.onShare,
-    this.onFavourite,
+/// A round control sitting on a photo.
+class _RoundButton extends StatelessWidget {
+  const _RoundButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.fill = false,
+    this.color,
   });
 
-  /// null hides the heart (nothing loaded yet).
-  final bool? favourite;
-  final VoidCallback? onShare;
-  final VoidCallback? onFavourite;
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+  final bool fill;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
-    Widget circle(IconData icon, String label, VoidCallback? tap,
-            {Color background = Colors.white, bool fill = false, Color? color}) =>
-        Semantics(
-          button: true,
-          label: label,
-          excludeSemantics: true,
-          onTap: tap,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: tap,
-            child: Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: background,
-                shape: BoxShape.circle,
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(
+                color: Color(0x33000000),
+                blurRadius: 8,
+                offset: Offset(0, 2),
               ),
-              child: Icon(
-                icon,
-                size: 22,
-                fill: fill ? 1 : 0,
-                color: color ?? CnColors.primaryContainer,
-              ),
+            ],
+          ),
+          child: Icon(
+            icon,
+            size: 22,
+            fill: fill ? 1 : 0,
+            color: color ?? CnColors.primaryContainer,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+void _goBack(BuildContext context) {
+  context.canPop() ? context.pop() : context.go('/home');
+}
+
+/// The back button alone, on the loading and error pages (no photo yet).
+class _PlainTopBar extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: _RoundButton(
+              icon: Symbols.arrow_back,
+              label: 'Go back',
+              onTap: () => _goBack(context),
             ),
           ),
-        );
+        ),
+      );
+}
 
+/// Back on the left, share and save on the right, floating on the photo.
+class _PhotoControls extends StatelessWidget {
+  const _PhotoControls({
+    required this.favourite,
+    required this.onShare,
+    required this.onFavourite,
+  });
+
+  final bool favourite;
+  final VoidCallback onShare;
+  final VoidCallback onFavourite;
+
+  @override
+  Widget build(BuildContext context) {
     return SafeArea(
       bottom: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
-        child: SizedBox(
-          height: 44,
-          child: Row(
-            children: [
-              circle(Symbols.chevron_left, 'Go back', () {
-                context.canPop() ? context.pop() : context.go('/home');
-              }),
-              Expanded(
-                child: Center(
-                  child: Container(
-                    height: 44,
-                    margin: const EdgeInsets.symmetric(horizontal: 8),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(
-                      color: CnColors.forest,
-                      borderRadius: BorderRadius.circular(CnRadius.full),
-                    ),
-                    child: const FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: CnLogoLockup(fontSize: 20, textColor: Colors.white),
-                    ),
-                  ),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            _RoundButton(
+              icon: Symbols.arrow_back,
+              label: 'Go back',
+              onTap: () => _goBack(context),
+            ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _RoundButton(
+                  icon: Symbols.share,
+                  label: 'Share this deal',
+                  onTap: onShare,
                 ),
-              ),
-              if (onShare != null)
-                circle(Symbols.share, 'Share this deal', onShare),
-              if (favourite != null) ...[
-                const SizedBox(width: 8),
-                circle(
-                  Symbols.favorite,
-                  favourite! ? 'Remove from favourites' : 'Save to favourites',
-                  onFavourite,
-                  background: CnColors.secondaryContainer,
-                  fill: favourite!,
+                const SizedBox(width: 10),
+                _RoundButton(
+                  icon: Symbols.favorite,
+                  label: favourite
+                      ? 'Remove from favourites'
+                      : 'Save to favourites',
+                  onTap: onFavourite,
+                  fill: favourite,
+                  color: favourite ? CnColors.tertiaryContainer : null,
                 ),
               ],
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -224,7 +266,8 @@ class _ListingViewState extends ConsumerState<_ListingView> {
 
   bool get _unavailable =>
       l.isSoldOut ||
-      (l.status != null && const ['expired', 'inactive', 'deleted'].contains(l.status)) ||
+      (l.status != null &&
+          const ['expired', 'inactive', 'deleted'].contains(l.status)) ||
       (l.endsAt != null && !l.endsAt!.isAfter(widget.now));
 
   void _share() {
@@ -234,18 +277,36 @@ class _ListingViewState extends ConsumerState<_ListingView> {
     );
   }
 
-  Future<void> _add() async {
+  /// Puts [_qty] in the cart. False when the person is signed out (they are
+  /// asked to log in instead).
+  Future<bool> _put() async {
     if (ref.read(authProvider) is! AuthAuthenticated) {
       await showGuestPrompt(context);
-      return;
+      return false;
     }
     HapticFeedback.mediumImpact();
     final cart = ref.read(cartProvider.notifier);
     for (var i = 0; i < _qty; i++) {
       cart.addItem(l);
     }
-    if (!mounted) return;
+    return true;
+  }
+
+  Future<void> _add() async {
+    if (!await _put() || !mounted) return;
     await showAddedToCartSheet(context, listing: l, quantity: _qty);
+  }
+
+  Future<void> _buyNow() async {
+    if (!await _put() || !mounted) return;
+    context.push('/cart');
+  }
+
+  void _browseMore() {
+    final chip = kCategoryChips.where((c) => c.key == l.category);
+    chip.isEmpty
+        ? context.go('/browse')
+        : context.push('/browse/category', extra: chip.first.label);
   }
 
   @override
@@ -253,7 +314,9 @@ class _ListingViewState extends ConsumerState<_ListingView> {
     final favourite = ref.watch(favouriteIdsProvider).contains(l.id);
     final unavailable = _unavailable;
     final photos = l.photos;
-    final insetTop = MediaQuery.of(context).padding.top;
+    final media = MediaQuery.of(context);
+    final heroHeight =
+        (media.size.width * 0.86).clamp(260.0, 400.0) + media.padding.top;
 
     return Column(
       children: [
@@ -262,7 +325,7 @@ class _ListingViewState extends ConsumerState<_ListingView> {
             padding: EdgeInsets.zero,
             children: [
               SizedBox(
-                height: 296 + insetTop,
+                height: heroHeight,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
@@ -275,95 +338,144 @@ class _ListingViewState extends ConsumerState<_ListingView> {
                               onPageChanged: (i) => setState(() => _page = i),
                               itemBuilder: (_, i) => CnImage(photos[i]),
                             )
-                          : CnImage(l.firstPhoto),
+                          : CnImage(l.firstPhoto, iconSize: 56),
                     ),
-                    const DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [Color(0x59000000), Color(0x00000000)],
-                          stops: [0, 0.4],
+                    // Keeps the white controls readable on a bright photo.
+                    const IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [Color(0x66000000), Color(0x00000000)],
+                            stops: [0, 0.35],
+                          ),
                         ),
                       ),
                     ),
-                    if (unavailable) const ColoredBox(color: Color(0x990B3B2C)),
                     if (unavailable)
-                      Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Symbols.block, size: 40, color: CnColors.cream),
-                            const SizedBox(height: 4),
-                            Text(
-                              l.isSoldOut ? 'SOLD OUT TODAY' : 'NO LONGER AVAILABLE',
-                              style: CnText.monoCustom(
-                                size: 13,
-                                line: 18,
-                                tracking: 0.2,
-                                color: CnColors.cream,
+                      IgnorePointer(
+                        child: Container(
+                          color: const Color(0xB30B3B2C),
+                          alignment: Alignment.center,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Symbols.block,
+                                  size: 40, color: CnColors.cream),
+                              const SizedBox(height: 6),
+                              Text(
+                                l.isSoldOut
+                                    ? 'SOLD OUT TODAY'
+                                    : 'NO LONGER AVAILABLE',
+                                style: CnText.monoCustom(
+                                  size: 13,
+                                  line: 18,
+                                  tracking: 0.2,
+                                  color: CnColors.cream,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                    _TopButtons(
-                      favourite: favourite,
-                      onShare: _share,
-                      onFavourite: () => toggleListingFavourite(context, ref, l),
+                    Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      child: _PhotoControls(
+                        favourite: favourite,
+                        onShare: _share,
+                        onFavourite: () =>
+                            toggleListingFavourite(context, ref, l),
+                      ),
                     ),
-                    if (photos.length > 1)
+                    if (l.discountPercent > 0 && !unavailable)
+                      Positioned(
+                        left: 20,
+                        bottom: 44,
+                        child: CnDiscountBadge(listing: l),
+                      ),
+                    if (photos.length > 1) ...[
+                      Positioned(
+                        right: 20,
+                        bottom: 40,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: const Color(0x99000000),
+                            borderRadius: BorderRadius.circular(CnRadius.full),
+                          ),
+                          child: Text(
+                            '${_page + 1} / ${photos.length}',
+                            style: CnText.monoCustom(
+                              size: 11,
+                              line: 14,
+                              tracking: 0.04,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
                       Positioned(
                         bottom: 44,
                         left: 0,
                         right: 0,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            for (var i = 0; i < photos.length; i++)
-                              AnimatedContainer(
-                                duration: const Duration(milliseconds: 150),
-                                width: i == _page ? 18 : 6,
-                                height: 6,
-                                margin: const EdgeInsets.symmetric(horizontal: 2),
-                                decoration: BoxDecoration(
-                                  color: i == _page ? CnColors.secondaryContainer : Colors.white70,
-                                  borderRadius: BorderRadius.circular(CnRadius.full),
+                        child: IgnorePointer(
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              for (var i = 0; i < photos.length; i++)
+                                AnimatedContainer(
+                                  duration: const Duration(milliseconds: 150),
+                                  width: i == _page ? 18 : 6,
+                                  height: 6,
+                                  margin:
+                                      const EdgeInsets.symmetric(horizontal: 2),
+                                  decoration: BoxDecoration(
+                                    color: i == _page
+                                        ? CnColors.secondaryContainer
+                                        : Colors.white70,
+                                    borderRadius:
+                                        BorderRadius.circular(CnRadius.full),
+                                  ),
                                 ),
-                              ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                    if (l.discountPercent > 0 && !unavailable)
-                      Positioned(
-                        left: 20,
-                        bottom: 36,
-                        child: CnDiscountBadge(listing: l),
-                      ),
+                    ],
                   ],
                 ),
               ),
               Transform.translate(
                 offset: const Offset(0, -28),
                 child: Container(
-                  padding: const EdgeInsets.fromLTRB(20, 22, 20, 16),
+                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),
                   decoration: const BoxDecoration(
-                    color: CnColors.surfaceContainerLowest,
-                    borderRadius: BorderRadius.vertical(top: Radius.circular(CnRadius.xl)),
+                    color: CnColors.surface,
+                    borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(CnRadius.xl)),
                   ),
-                  child: unavailable ? _Unavailable(listing: l, now: widget.now) : _Details(
-                    listing: l,
-                    now: widget.now,
-                    quantity: _qty,
-                    onQuantity: (q) => setState(() => _qty = q),
-                  ),
+                  child: unavailable
+                      ? _Unavailable(listing: l, now: widget.now)
+                      : _Details(listing: l, now: widget.now),
                 ),
               ),
             ],
           ),
         ),
-        if (!unavailable)
-          _BottomBar(listing: l, quantity: _qty, onAdd: _add),
+        if (unavailable)
+          _UnavailableBar(onBrowse: _browseMore)
+        else
+          _BottomBar(
+            listing: l,
+            quantity: _qty,
+            onQuantity: (q) => setState(() => _qty = q),
+            onAdd: _add,
+            onBuyNow: _buyNow,
+          ),
       ],
     );
   }
@@ -398,7 +510,8 @@ class _ShopRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final name = listing.businessName;
     final verified = (listing.business?['verification'] is Map &&
-            (listing.business!['verification'] as Map)['status'] == 'verified') ||
+            (listing.business!['verification'] as Map)['status'] ==
+                'verified') ||
         listing.business?['isVerified'] == true;
     final rating = _rating;
     final count = _count;
@@ -460,6 +573,29 @@ class _ShopRow extends StatelessWidget {
                       ],
                     ],
                   ),
+                  if (listing.areaLabel != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Symbols.location_on,
+                            size: 16,
+                            color: CnColors.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              listing.areaLabel!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: CnText.bodyMd
+                                  .copyWith(color: CnColors.onSurfaceVariant),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   if (rating != null && rating > 0)
                     Row(
                       children: [
@@ -498,95 +634,425 @@ class _ShopRow extends StatelessWidget {
   }
 }
 
-class _Details extends StatelessWidget {
-  const _Details({
-    required this.listing,
-    required this.now,
-    required this.quantity,
-    required this.onQuantity,
-  });
+// ── Shared building blocks ───────────────────────────────────────────────────
+
+/// "ABOUT THIS RESCUE": an Anton section heading.
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Semantics(
+          header: true,
+          child: Text(
+            text.toUpperCase(),
+            style: CnText.antonCustom(
+              size: 24,
+              line: 28,
+              color: CnColors.primaryContainer,
+            ),
+          ),
+        ),
+      );
+}
+
+/// A white hairline card.
+class _Card extends StatelessWidget {
+  const _Card({required this.child, this.padding = const EdgeInsets.all(16)});
+
+  final Widget child;
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        padding: padding,
+        decoration: BoxDecoration(
+          color: CnColors.surfaceContainerLowest,
+          borderRadius: BorderRadius.circular(CnRadius.lg),
+          border: Border.all(color: CnColors.outlineVariant),
+        ),
+        child: child,
+      );
+}
+
+/// One key fact: an icon, a mono label and the value.
+class _FactTile extends StatelessWidget {
+  const _FactTile(
+      {required this.icon, required this.label, required this.value});
+
+  final IconData icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: CnColors.surfaceContainerLowest,
+          borderRadius: BorderRadius.circular(CnRadius.lg),
+          border: Border.all(color: CnColors.outlineVariant),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 22, color: CnColors.primaryContainer),
+            const SizedBox(height: 8),
+            Text(
+              label.toUpperCase(),
+              style: CnText.monoCustom(
+                size: 10,
+                line: 14,
+                tracking: 0.14,
+                color: CnColors.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              value,
+              style: CnText.titleSm.copyWith(color: CnColors.primaryContainer),
+            ),
+          ],
+        ),
+      );
+}
+
+/// Facts laid out two to a row, equal heights.
+class _FactGrid extends StatelessWidget {
+  const _FactGrid(this.tiles);
+
+  final List<_FactTile> tiles;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = <Widget>[];
+    for (var i = 0; i < tiles.length; i += 2) {
+      final pair = tiles.skip(i).take(2).toList();
+      rows.add(
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: pair[0]),
+              const SizedBox(width: 12),
+              Expanded(
+                  child: pair.length > 1 ? pair[1] : const SizedBox.shrink()),
+            ],
+          ),
+        ),
+      );
+      if (i + 2 < tiles.length) rows.add(const SizedBox(height: 12));
+    }
+    return Column(children: rows);
+  }
+}
+
+/// "Wed 30 Sep, 10:36 to 11:36pm" for a listing, or null with no window.
+String? _windowText(Listing l, DateTime now) {
+  final sentence = l.pickupSentence(now)?.replaceFirst('Pickup ', '');
+  if (sentence == null) return null;
+  return sentence[0].toUpperCase() + sentence.substring(1);
+}
+
+/// The "Product details" card: only rows the shop filled in.
+class _ProductDetails extends StatelessWidget {
+  const _ProductDetails({required this.listing, required this.now});
 
   final Listing listing;
   final DateTime now;
-  final int quantity;
-  final ValueChanged<int> onQuantity;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = listing;
+    final nutrition = <String>[
+      // A shop that leaves these at 0 has not filled them in; "0 kcal" would
+      // read as a claim, so only real (positive) values are shown.
+      if (l.calories != null && l.calories! > 0) '${l.calories} kcal',
+      if (l.protein != null && l.protein! > 0) '${_trim(l.protein!)} g protein',
+      if (l.carbs != null && l.carbs! > 0) '${_trim(l.carbs!)} g carbs',
+      if (l.fats != null && l.fats! > 0) '${_trim(l.fats!)} g fat',
+    ];
+    final rows = <Widget>[
+      _DetailRow(
+          label: 'Category',
+          value: l.categoryLabel == 'Bakery'
+              ? 'Bakery & Breads'
+              : l.categoryLabel),
+      if (l.dietary.isNotEmpty)
+        _DetailRow(
+            label: 'Dietary', value: l.dietary.map(dietaryLabel).join(', ')),
+      if (l.ingredients != null)
+        _DetailRow(label: 'Ingredients', value: l.ingredients!),
+      if (l.allergens != null && l.allergens!.isNotEmpty)
+        _DetailRow(label: 'Contains', value: l.allergens!.join(', ')),
+      if (nutrition.isNotEmpty)
+        _DetailRow(label: 'Nutrition', value: nutrition.join(' · ')),
+      if (l.limitPerCustomer != null && l.limitPerCustomer! <= l.quantity)
+        _DetailRow(label: 'Limit', value: '${l.limitPerCustomer} per customer'),
+    ];
+    return _Card(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        children: [
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i > 0)
+              const Divider(
+                  height: 1, thickness: 1, color: CnColors.outlineVariant),
+            rows[i],
+          ],
+        ],
+      ),
+    );
+  }
+
+  static String _trim(double v) =>
+      v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
+}
+
+class _DetailRow extends StatelessWidget {
+  const _DetailRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 13),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 112,
+              child: Text(
+                label,
+                style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
+              ),
+            ),
+            Expanded(
+              child: Text(
+                value,
+                style: CnText.bodySemibold
+                    .copyWith(color: CnColors.primaryContainer),
+              ),
+            ),
+          ],
+        ),
+      );
+}
+
+/// The three steps from reserving to eating.
+class _HowItWorks extends StatelessWidget {
+  const _HowItWorks({required this.delivery});
+
+  final bool delivery;
+
+  @override
+  Widget build(BuildContext context) {
+    final steps = <(IconData, String, String)>[
+      (
+        Symbols.shopping_bag,
+        'Reserve it',
+        'Add it to your cart and pay with MTN MoMo or Airtel Money, or pay in person.'
+      ),
+      (
+        delivery ? Symbols.two_wheeler : Symbols.schedule,
+        delivery ? 'Collect or get it delivered' : 'Collect it in the window',
+        delivery
+            ? 'Pick it up during the pickup window, or choose delivery at checkout.'
+            : 'Go to the shop during the pickup window shown above.',
+      ),
+      (
+        Symbols.qr_code_2,
+        'Show your code',
+        'Give the shop your 6-character pickup code or QR, then enjoy.'
+      ),
+    ];
+    return _Card(
+      child: Column(
+        children: [
+          for (var i = 0; i < steps.length; i++) ...[
+            if (i > 0) const SizedBox(height: 14),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: const BoxDecoration(
+                    color: CnColors.secondaryContainer,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(steps[i].$1,
+                      size: 20, color: CnColors.primaryContainer),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        steps[i].$2,
+                        style: CnText.titleSm
+                            .copyWith(color: CnColors.primaryContainer),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        steps[i].$3,
+                        style: CnText.bodyMd
+                            .copyWith(color: CnColors.onSurfaceVariant),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// "Rescuing this saves about 2 kg CO2e" on a Moringa strip.
+class _ImpactStrip extends StatelessWidget {
+  const _ImpactStrip({required this.co2});
+
+  final int co2;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: CnColors.forest,
+          borderRadius: BorderRadius.circular(CnRadius.lg),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: const BoxDecoration(
+                color: CnColors.secondaryContainer,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Symbols.eco,
+                  size: 24, fill: 1, color: CnColors.forest),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Saves about $co2 kg CO2e',
+                    style: CnText.titleSm
+                        .copyWith(color: CnColors.inverseOnSurface),
+                  ),
+                  Text(
+                    'Food rescued is food that is not wasted.',
+                    style: CnText.bodyMd
+                        .copyWith(color: CnColors.onPrimaryContainer),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+}
+
+/// Other live deals (same category first) under the product.
+class _SimilarDeals extends ConsumerWidget {
+  const _SimilarDeals({required this.listing, required this.now, this.title});
+
+  final Listing listing;
+  final DateTime now;
+  final String? title;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = listing;
+    final all = (ref.watch(listingsProvider).valueOrNull ?? const [])
+        .map((e) => Listing.fromJson(e as Map<String, dynamic>))
+        .where((o) =>
+            o.id != l.id &&
+            !o.isSoldOut &&
+            (o.endsAt == null || o.endsAt!.isAfter(now)))
+        .toList();
+    all.sort((a, b) {
+      int score(Listing o) =>
+          (o.category == l.category ? 2 : 0) +
+          (o.businessId == l.businessId ? 1 : 0);
+      return score(b).compareTo(score(a));
+    });
+    final shown = all.take(3).toList();
+    if (shown.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 28),
+        _SectionTitle(title ?? 'You may also like'),
+        for (final o in shown) ...[
+          CnNearbyCard(
+            listing: o,
+            now: now,
+            onTap: () => context.push('/listings/${o.id}'),
+            onAdd: () => addListingToCart(context, ref, o),
+          ),
+          const SizedBox(height: 12),
+        ],
+      ],
+    );
+  }
+}
+
+// ── Available product ────────────────────────────────────────────────────────
+class _Details extends StatelessWidget {
+  const _Details({required this.listing, required this.now});
+
+  final Listing listing;
+  final DateTime now;
 
   @override
   Widget build(BuildContext context) {
     final l = listing;
     final hasDiscount = l.price > l.offerPrice;
-    final sentence = l.pickupSentence(now)?.replaceFirst('Pickup ', '').replaceFirst(',', '');
-    final window = sentence == null
-        ? null
-        : sentence[0].toUpperCase() + sentence.substring(1);
+    final window = _windowText(l, now);
     final km = l.distanceLabel;
     final allergens = l.allergens ?? const [];
     final co2 = l.co2Saved;
 
-    Widget tile(IconData icon, String label, String value) => Expanded(
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: CnColors.surfaceContainerLowest,
-              borderRadius: BorderRadius.circular(CnRadius.lg),
-              border: Border.all(color: CnColors.outlineVariant),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(icon, size: 24, color: CnColors.primaryContainer),
-                const SizedBox(height: 8),
-                Text(
-                  label.toUpperCase(),
-                  style: CnText.monoCustom(
-                    size: 10,
-                    line: 14,
-                    tracking: 0.16,
-                    color: CnColors.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  value,
-                  style: CnText.titleSm.copyWith(color: CnColors.primaryContainer),
-                ),
-              ],
-            ),
-          ),
-        );
-
-    Widget pill(String text, {Color? fill, bool outlined = false, IconData? icon}) =>
+    Widget pill(String text,
+            {required Color fill, Color? textColor, IconData? icon}) =>
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
           decoration: BoxDecoration(
-            color: outlined ? CnColors.surfaceContainerLowest : fill,
+            color: fill,
             borderRadius: BorderRadius.circular(CnRadius.full),
-            border: outlined ? Border.all(color: CnColors.outlineVariant) : null,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               if (icon != null) ...[
-                Icon(icon, size: 16, color: CnColors.primaryContainer),
+                Icon(icon,
+                    size: 16, color: textColor ?? CnColors.primaryContainer),
                 const SizedBox(width: 4),
               ],
               Text(
                 text,
                 style: CnText.custom(
-                  size: 14,
+                  size: 13,
                   line: 18,
                   weight: FontWeight.w600,
-                  color: CnColors.primaryContainer,
+                  color: textColor ?? CnColors.primaryContainer,
                 ),
               ),
             ],
           ),
         );
-
-    final tiles = <Widget>[
-      if (window != null) tile(Symbols.schedule, 'Pickup window', window),
-      tile(Symbols.location_on, 'Distance', km ?? 'Location is off'),
-    ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -595,32 +1061,26 @@ class _Details extends StatelessWidget {
           spacing: 8,
           runSpacing: 8,
           children: [
-            pill(l.categoryLabel == 'Bakery' ? 'Bakery & Breads' : l.categoryLabel,
-                fill: CnColors.surfaceContainerLow),
+            pill(
+              l.categoryLabel == 'Bakery' ? 'Bakery & Breads' : l.categoryLabel,
+              fill: CnColors.surfaceContainerHigh,
+            ),
             if (l.quantity > 0 && l.quantity <= 5)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                decoration: BoxDecoration(
-                  color: CnColors.tertiaryContainer,
-                  borderRadius: BorderRadius.circular(CnRadius.full),
-                ),
-                child: Text(
-                  'Only ${l.quantity} left',
-                  style: CnText.custom(
-                    size: 14,
-                    line: 18,
-                    weight: FontWeight.w700,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
+              pill('Only ${l.quantity} left',
+                  fill: CnColors.tertiaryContainer, textColor: Colors.white),
+            if (l.offersDelivery)
+              pill('Delivery available',
+                  fill: CnColors.secondaryFixed, icon: Symbols.two_wheeler),
+            for (final d in l.dietary)
+              pill(dietaryLabel(d),
+                  fill: CnColors.primaryFixed, icon: Symbols.eco),
           ],
         ),
         const SizedBox(height: 14),
         Text(
           l.title.toUpperCase(),
           style: CnText.antonCustom(
-            size: 38,
+            size: 34,
             line: 36,
             color: CnColors.primaryContainer,
           ),
@@ -629,7 +1089,7 @@ class _Details extends StatelessWidget {
         Wrap(
           crossAxisAlignment: WrapCrossAlignment.end,
           spacing: 12,
-          runSpacing: 4,
+          runSpacing: 6,
           children: [
             Text(
               formatRwf(l.offerPrice),
@@ -651,202 +1111,114 @@ class _Details extends StatelessWidget {
                   ).copyWith(decoration: TextDecoration.lineThrough),
                 ),
               ),
+            if (hasDiscount)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: pill(
+                  'You save ${formatRwf(l.price - l.offerPrice)}',
+                  fill: CnColors.tertiaryFixed,
+                  textColor: CnColors.tertiary,
+                ),
+              ),
           ],
         ),
-        const SizedBox(height: 16),
-        _ShopRow(listing: l),
+        const SizedBox(height: 18),
+        _FactGrid([
+          if (window != null)
+            _FactTile(
+                icon: Symbols.schedule, label: 'Pickup window', value: window),
+          _FactTile(
+            icon: Symbols.location_on,
+            label: 'Distance',
+            value: km ?? 'Location is off',
+          ),
+          _FactTile(
+            icon: Symbols.inventory_2,
+            label: 'Available',
+            value: l.quantity == 1 ? 'Only 1 left' : '${l.quantity} left',
+          ),
+          _FactTile(
+            icon: l.offersDelivery ? Symbols.two_wheeler : Symbols.storefront,
+            label: 'Collection',
+            value: l.offersDelivery ? 'Pickup or delivery' : 'Pickup in store',
+          ),
+        ]),
         const SizedBox(height: 14),
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var i = 0; i < tiles.length; i++) ...[
-                if (i > 0) const SizedBox(width: 12),
-                tiles[i],
-              ],
-            ],
-          ),
-        ),
+        _ShopRow(listing: l),
         if (l.description.trim().isNotEmpty) ...[
-          const SizedBox(height: 20),
-          Text(
-            'ABOUT THIS RESCUE',
-            style: CnText.antonCustom(
-              size: 26,
-              line: 28,
-              color: CnColors.primaryContainer,
-            ),
-          ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 26),
+          const _SectionTitle('About this rescue'),
           Text(
             l.description,
             style: CnText.bodyLg.copyWith(color: CnColors.onSurfaceVariant),
           ),
         ],
-        if (l.ingredients != null) ...[
-          const SizedBox(height: 18),
-          Text(
-            'INGREDIENTS',
-            style: CnText.antonCustom(
-              size: 26,
-              line: 28,
-              color: CnColors.primaryContainer,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            l.ingredients!,
-            style: CnText.bodyLg.copyWith(color: CnColors.onSurfaceVariant),
-          ),
-        ],
+        const SizedBox(height: 26),
+        const _SectionTitle('Product details'),
+        _ProductDetails(listing: l, now: now),
         if (allergens.isNotEmpty) ...[
-          const SizedBox(height: 18),
+          const SizedBox(height: 14),
           Container(
-            padding: const EdgeInsets.all(18),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: CnColors.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(CnRadius.md),
+              color: CnColors.secondaryFixed,
+              borderRadius: BorderRadius.circular(CnRadius.lg),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Icon(
-                  Symbols.help,
-                  size: 24,
-                  weight: 500,
-                  color: CnColors.primaryContainer,
+                  Symbols.warning,
+                  size: 22,
+                  fill: 1,
+                  color: CnColors.secondary,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     'Allergen notice: contains ${allergens.join(', ')}. '
                     'Ask the shop if you are unsure.',
-                    style: CnText.bodyLg
-                        .copyWith(color: CnColors.primaryContainer),
+                    style: CnText.bodyMd.copyWith(
+                      color: CnColors.onSecondaryFixed,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
               ],
             ),
           ),
         ],
-        const SizedBox(height: 16),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final d in l.dietary) pill(dietaryLabel(d), outlined: true),
-            if (l.limitPerCustomer != null && l.limitPerCustomer! <= l.quantity)
-              pill('Limit ${l.limitPerCustomer} per customer',
-                  fill: CnColors.surfaceContainerLow),
-            if (co2 != null && co2 > 0)
-              pill('Saves $co2 kg CO2e', fill: CnColors.secondaryContainer),
-          ],
-        ),
-        const SizedBox(height: 20),
-        _QuantityBox(
-          quantity: quantity,
-          max: l.maxPerCart,
-          limit: l.limitPerCustomer,
-          onChanged: onQuantity,
-        ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 26),
+        const _SectionTitle('How it works'),
+        _HowItWorks(delivery: l.offersDelivery),
+        if (co2 != null && co2 > 0) ...[
+          const SizedBox(height: 14),
+          _ImpactStrip(co2: co2),
+        ],
+        _SimilarDeals(listing: l, now: now),
+        const SizedBox(height: 12),
       ],
     );
   }
 }
 
-class _QuantityBox extends StatelessWidget {
-  const _QuantityBox({
-    required this.quantity,
-    required this.max,
-    required this.onChanged,
-    this.limit,
-  });
+// ── Bottom bars ──────────────────────────────────────────────────────────────
 
-  final int quantity;
-  final int max;
-
-  /// The limit per customer the shop set, if any.
-  final int? limit;
-  final ValueChanged<int> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget step(IconData icon, String label, bool enabled, VoidCallback tap) => Semantics(
-          button: true,
-          enabled: enabled,
-          label: label,
-          excludeSemantics: true,
-          onTap: enabled ? tap : null,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: enabled ? tap : null,
-            child: SizedBox(
-              width: 48,
-              height: 48,
-              child: Opacity(
-                opacity: enabled ? 1 : 0.35,
-                child: Icon(icon, size: 24, color: CnColors.primaryContainer),
-              ),
-            ),
-          ),
-        );
-
-    return Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Rescue Quantity',
-                style: CnText.headlineMd.copyWith(color: CnColors.primaryContainer),
-              ),
-              Text(
-                limit != null && max == limit
-                    ? 'Limit $limit per customer'
-                    : (max == 1 ? 'Only 1 available' : '$max available'),
-                style: CnText.bodyMd.copyWith(color: CnColors.onSurfaceVariant),
-              ),
-            ],
-          ),
-        ),
-        Container(
-          decoration: BoxDecoration(
-            color: CnColors.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(CnRadius.base),
-            border: Border.all(color: CnColors.outlineVariant),
-          ),
-          child: Row(
-            children: [
-              step(Symbols.remove, 'Decrease quantity', quantity > 1, () => onChanged(quantity - 1)),
-              SizedBox(
-                width: 36,
-                child: Text(
-                  '$quantity',
-                  textAlign: TextAlign.center,
-                  style: CnText.antonCustom(
-                    size: 30,
-                    line: 34,
-                    color: CnColors.primaryContainer,
-                  ),
-                ),
-              ),
-              step(Symbols.add, 'Increase quantity', quantity < max, () => onChanged(quantity + 1)),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
+/// The sticky bar: quantity and total on top, "Add to cart" and "Buy now" below.
 class _BottomBar extends StatelessWidget {
-  const _BottomBar({required this.listing, required this.quantity, required this.onAdd});
+  const _BottomBar({
+    required this.listing,
+    required this.quantity,
+    required this.onQuantity,
+    required this.onAdd,
+    required this.onBuyNow,
+  });
 
   final Listing listing;
   final int quantity;
+  final ValueChanged<int> onQuantity;
   final VoidCallback onAdd;
+  final VoidCallback onBuyNow;
 
   @override
   Widget build(BuildContext context) {
@@ -855,43 +1227,92 @@ class _BottomBar extends StatelessWidget {
       decoration: const BoxDecoration(
         color: CnColors.surfaceContainerLowest,
         border: Border(top: BorderSide(color: CnColors.outlineVariant)),
+        boxShadow: [
+          BoxShadow(
+              color: Color(0x14000000), blurRadius: 12, offset: Offset(0, -2)),
+        ],
       ),
       child: SafeArea(
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-          child: Row(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
+              Row(
                 children: [
-                  Text(
-                    'TOTAL PRICE',
-                    style: CnText.monoCustom(
-                      size: 10,
-                      line: 14,
-                      tracking: 0.2,
-                      color: CnColors.onSurfaceVariant,
-                    ),
+                  _QuantityStepper(
+                    quantity: quantity,
+                    max: listing.maxPerCart,
+                    onChanged: onQuantity,
                   ),
-                  Text(
-                    formatRwf(total),
-                    style: CnText.antonCustom(
-                      size: 28,
-                      line: 30,
-                      color: CnColors.primaryContainer,
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          quantity > 1 ? 'TOTAL FOR $quantity' : 'TOTAL PRICE',
+                          style: CnText.monoCustom(
+                            size: 10,
+                            line: 14,
+                            tracking: 0.2,
+                            color: CnColors.onSurfaceVariant,
+                          ),
+                        ),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            formatRwf(total),
+                            style: CnText.antonCustom(
+                              size: 28,
+                              line: 30,
+                              color: CnColors.primaryContainer,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: CnButton.cta(
-                  label: 'Add to cart',
-                  trailing: Symbols.arrow_forward,
-                  onPressed: onAdd,
+              if (listing.limitPerCustomer != null &&
+                  listing.maxPerCart == listing.limitPerCustomer)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Limit ${listing.limitPerCustomer} per customer',
+                      style: CnText.labelMd.copyWith(
+                          color: quantity >= listing.maxPerCart
+                              ? CnColors.tertiary
+                              : CnColors.onSurfaceVariant),
+                    ),
+                  ),
                 ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: CnButton.outlined(
+                      label: 'Add to cart',
+                      leading: Symbols.add_shopping_cart,
+                      height: 52,
+                      onPressed: onAdd,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: CnButton.cta(
+                      label: 'Buy now',
+                      trailing: Symbols.arrow_forward,
+                      onPressed: onBuyNow,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -901,83 +1322,177 @@ class _BottomBar extends StatelessWidget {
   }
 }
 
+class _QuantityStepper extends StatelessWidget {
+  const _QuantityStepper({
+    required this.quantity,
+    required this.max,
+    required this.onChanged,
+  });
+
+  final int quantity;
+  final int max;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget step(Key key, IconData icon, String label, bool enabled,
+            VoidCallback tap) =>
+        Semantics(
+          key: key,
+          button: true,
+          enabled: enabled,
+          label: label,
+          excludeSemantics: true,
+          onTap: enabled ? tap : null,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: enabled
+                ? () {
+                    HapticFeedback.selectionClick();
+                    tap();
+                  }
+                : null,
+            child: SizedBox(
+              width: 48,
+              height: 48,
+              child: Opacity(
+                opacity: enabled ? 1 : 0.35,
+                child: Icon(icon, size: 22, color: CnColors.primaryContainer),
+              ),
+            ),
+          ),
+        );
+
+    return Container(
+      decoration: BoxDecoration(
+        color: CnColors.surface,
+        borderRadius: BorderRadius.circular(CnRadius.full),
+        border: Border.all(color: CnColors.outlineVariant),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          step(const Key('qty-minus'), Symbols.remove, 'Decrease quantity',
+              quantity > 1, () => onChanged(quantity - 1)),
+          Semantics(
+            label: 'Quantity $quantity',
+            excludeSemantics: true,
+            child: SizedBox(
+              width: 32,
+              child: Text(
+                '$quantity',
+                textAlign: TextAlign.center,
+                style: CnText.antonCustom(
+                  size: 26,
+                  line: 30,
+                  color: CnColors.primaryContainer,
+                ),
+              ),
+            ),
+          ),
+          step(const Key('qty-plus'), Symbols.add, 'Increase quantity',
+              quantity < max, () => onChanged(quantity + 1)),
+        ],
+      ),
+    );
+  }
+}
+
+/// The bar on a sold-out or ended deal: one clear way onward.
+class _UnavailableBar extends StatelessWidget {
+  const _UnavailableBar({required this.onBrowse});
+
+  final VoidCallback onBrowse;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+        decoration: const BoxDecoration(
+          color: CnColors.surfaceContainerLowest,
+          border: Border(top: BorderSide(color: CnColors.outlineVariant)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+            child: CnButton.cta(
+              label: 'Browse more deals',
+              trailing: Symbols.arrow_forward,
+              onPressed: onBrowse,
+            ),
+          ),
+        ),
+      );
+}
+
 // ── Sold out / over ───────────────────────────────────────────────────────────
-class _Unavailable extends ConsumerWidget {
+class _Unavailable extends StatelessWidget {
   const _Unavailable({required this.listing, required this.now});
 
   final Listing listing;
   final DateTime now;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l = listing;
-    final key = l.category;
-    final similar = (ref.watch(listingsProvider).valueOrNull ?? const [])
-        .map((e) => Listing.fromJson(e as Map<String, dynamic>))
-        .where((o) => o.id != l.id && !o.isSoldOut && (key == null || o.category == key))
-        .take(2)
-        .toList();
+    final ended = !l.isSoldOut;
+    final window = _windowText(l, now);
+    final canNotify =
+        l.isSoldOut && !(l.endsAt != null && l.endsAt!.isBefore(now));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: CnColors.surfaceContainer,
-            borderRadius: BorderRadius.circular(CnRadius.full),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Symbols.storefront, size: 18, color: CnColors.onSurfaceVariant),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  l.businessName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        Text(l.title, style: CnText.displayMd.copyWith(color: CnColors.primary)),
-        const SizedBox(height: 8),
         Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 12,
+          spacing: 8,
+          runSpacing: 8,
           children: [
-            Text(
-              formatRwf(l.offerPrice),
-              style: CnText.priceDisplay.copyWith(
-                color: CnColors.onSurfaceVariant,
-                decoration: TextDecoration.lineThrough,
-              ),
-            ),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
               decoration: BoxDecoration(
                 color: CnColors.surfaceContainerHigh,
                 borderRadius: BorderRadius.circular(CnRadius.full),
               ),
-              child: Text('All Rescued', style: CnText.labelSm.copyWith(color: CnColors.onSurfaceVariant)),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(ended ? Symbols.event_busy : Symbols.block,
+                      size: 16, color: CnColors.onSurfaceVariant),
+                  const SizedBox(width: 6),
+                  Text(
+                    ended ? 'Pickup ended' : 'All rescued',
+                    style: CnText.labelMd
+                        .copyWith(color: CnColors.onSurfaceVariant),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
-        const SizedBox(height: 20),
-        Container(
-          padding: const EdgeInsets.all(CnSpace.md),
-          decoration: BoxDecoration(
-            color: CnColors.surfaceContainerLow,
-            borderRadius: BorderRadius.circular(CnRadius.base),
+        const SizedBox(height: 14),
+        Text(
+          l.title.toUpperCase(),
+          style: CnText.antonCustom(
+            size: 34,
+            line: 36,
+            color: CnColors.primaryContainer,
           ),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          formatRwf(l.offerPrice),
+          style: CnText.antonCustom(
+            size: 30,
+            line: 32,
+            color: CnColors.outline,
+          ).copyWith(decoration: TextDecoration.lineThrough),
+        ),
+        const SizedBox(height: 18),
+        _Card(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Symbols.notifications_active, size: 24, color: CnColors.secondary),
+              const Icon(Symbols.notifications_active,
+                  size: 24, color: CnColors.secondary),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -985,17 +1500,18 @@ class _Unavailable extends ConsumerWidget {
                   children: [
                     Text(
                       'This surplus item is no longer available',
-                      style: CnText.labelLg.copyWith(color: CnColors.primary),
+                      style: CnText.titleSm
+                          .copyWith(color: CnColors.primaryContainer),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       l.isSoldOut
                           ? 'This item is sold out for today.'
-                          : 'The pickup window for this item has ended.',
-                      style: CnText.bodyMd.copyWith(
-                        color: CnColors.onSurfaceVariant,
-                        fontWeight: FontWeight.w400,
-                      ),
+                          : window == null
+                              ? 'The pickup window for this item has ended.'
+                              : 'The pickup window for this item has ended ($window).',
+                      style: CnText.bodyMd
+                          .copyWith(color: CnColors.onSurfaceVariant),
                     ),
                   ],
                 ),
@@ -1003,40 +1519,26 @@ class _Unavailable extends ConsumerWidget {
             ],
           ),
         ),
-        if (l.isSoldOut && !(l.endsAt != null && l.endsAt!.isBefore(now))) ...[
+        if (canNotify) ...[
           const SizedBox(height: 12),
           _NotifyMeButton(listingId: l.id),
         ],
-        if (similar.isNotEmpty) ...[
-          const SizedBox(height: 24),
-          Text('Similar surplus ${l.categoryLabel.toLowerCase()} items nearby',
-              style: CnText.headlineMd.copyWith(color: CnColors.primary)),
+        const SizedBox(height: 14),
+        _ShopRow(listing: l),
+        if (l.description.trim().isNotEmpty) ...[
+          const SizedBox(height: 26),
+          const _SectionTitle('About this rescue'),
           Text(
-            'Fresh in Kigali, ready for rescue today',
-            style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400),
+            l.description,
+            style: CnText.bodyLg.copyWith(color: CnColors.onSurfaceVariant),
           ),
-          const SizedBox(height: 12),
-          for (final o in similar) ...[
-            CnNearbyCard(
-              listing: o,
-              onTap: () => context.push('/listings/${o.id}'),
-              onAdd: () => addListingToCart(context, ref, o),
-            ),
-            const SizedBox(height: 12),
-          ],
         ],
-        const SizedBox(height: 8),
-        CnButton.outlined(
-          label: 'Browse more ${l.categoryLabel.toLowerCase()} items',
-          leading: Symbols.bakery_dining,
-          onPressed: () {
-            final chip = kCategoryChips.where((c) => c.key == l.category);
-            chip.isEmpty
-                ? context.go('/browse')
-                : context.push('/browse/category', extra: chip.first.label);
-          },
+        _SimilarDeals(
+          listing: l,
+          now: now,
+          title: 'Similar ${l.categoryLabel.toLowerCase()} deals nearby',
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
       ],
     );
   }
@@ -1051,7 +1553,7 @@ String dietaryLabel(String tag) => switch (tag) {
       _ => tag,
     };
 
-/// "Notify me when this is available again": asks the server to tell the
+/// "Notify me when it is back": asks the server to tell the
 /// person once, when the deal is back. Tap again to stop waiting.
 class _NotifyMeButton extends ConsumerStatefulWidget {
   const _NotifyMeButton({required this.listingId});
@@ -1077,7 +1579,8 @@ class _NotifyMeButtonState extends ConsumerState<_NotifyMeButton> {
     });
     try {
       if (waiting) {
-        await ApiClient.instance.delete(AppEndpoints.notifyMe(widget.listingId));
+        await ApiClient.instance
+            .delete(AppEndpoints.notifyMe(widget.listingId));
       } else {
         await ApiClient.instance.post(AppEndpoints.notifyMe(widget.listingId));
       }
@@ -1085,7 +1588,9 @@ class _NotifyMeButtonState extends ConsumerState<_NotifyMeButton> {
       ref.invalidate(notifyMeProvider(widget.listingId));
       await ref.read(notifyMeProvider(widget.listingId).future);
     } catch (e) {
-      if (mounted) setState(() => _error = ApiException.fromDioError(e).message);
+      if (mounted) {
+        setState(() => _error = ApiException.fromDioError(e).message);
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -1093,12 +1598,13 @@ class _NotifyMeButtonState extends ConsumerState<_NotifyMeButton> {
 
   @override
   Widget build(BuildContext context) {
-    final waiting = ref.watch(notifyMeProvider(widget.listingId)).valueOrNull ?? false;
+    final waiting =
+        ref.watch(notifyMeProvider(widget.listingId)).valueOrNull ?? false;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         CnButton.filled(
-          label: waiting ? 'We will notify you' : 'Notify me when this is available again',
+          label: waiting ? 'We will notify you' : 'Notify me when it is back',
           height: 52,
           background: CnColors.surfaceContainerLowest,
           foreground: CnColors.tertiaryContainer,
@@ -1114,7 +1620,8 @@ class _NotifyMeButtonState extends ConsumerState<_NotifyMeButton> {
               'Tap again to stop waiting.',
               textAlign: TextAlign.center,
               style: CnText.labelSm.copyWith(
-                  color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w500),
+                  color: CnColors.onSurfaceVariant,
+                  fontWeight: FontWeight.w500),
             ),
           ),
         if (_error != null)
