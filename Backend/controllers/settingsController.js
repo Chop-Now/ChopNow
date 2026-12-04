@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 const PlatformSettings = require('../models/PlatformSettings');
 const logger = require('../utils/logger');
+const { cashPaymentsAvailable } = require('../utils/cashPayments');
 
 // Hashing both sides to a fixed-length digest before timingSafeEqual avoids
 // leaking the recovery key's length via a length-check short-circuit, which
@@ -37,7 +38,7 @@ const getPublicSettings = async (req, res) => {
       enableNotifications: settings.enableNotifications,
       maintenanceMode: settings.maintenanceMode,
       // Checkout options the clients show before the server quote arrives
-      cashPaymentsEnabled: settings.cashPaymentsEnabled,
+      cashPaymentsEnabled: cashPaymentsAvailable(settings),
       deliveryFee: settings.deliveryFee,
       taxPercent: settings.taxPercent,
       taxLabel: settings.taxLabel,

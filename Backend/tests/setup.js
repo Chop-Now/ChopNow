@@ -14,6 +14,8 @@ process.env.JWT_SECRET =
   process.env.JWT_SECRET || 'test-jwt-secret-that-is-at-least-32-characters-long';
 process.env.MONGO_URI = process.env.MONGO_URI_TEST || 'mongodb://localhost:27017/chopnow-test';
 process.env.NODE_ENV = 'test';
+// Cash is off in production unless this is set; suites that test cash need it.
+process.env.ALLOW_CASH_PAYMENTS = 'true';
 process.env.FIELD_ENCRYPTION_KEY =
   process.env.FIELD_ENCRYPTION_KEY || require('crypto').randomBytes(32).toString('base64');
 // M6: verifySignature now requires this explicit opt-in to accept an

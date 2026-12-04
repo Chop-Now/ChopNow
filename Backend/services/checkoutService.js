@@ -8,6 +8,7 @@ const PlatformSettings = require('../models/PlatformSettings');
 const { impactForItems } = require('../config/impactFactors');
 const courier = require('./movingManService');
 const { normalizeRwandaMobile } = require('../utils/phone');
+const { cashPaymentsAvailable } = require('../utils/cashPayments');
 
 /**
  * Multi-vendor checkout.
@@ -138,7 +139,7 @@ const buildQuote = async (
   if (paymentMethod && !['mobile_money', 'cash'].includes(paymentMethod)) {
     throw new CheckoutError('Payment method must be mobile_money or cash');
   }
-  if (paymentMethod === 'cash' && !settings.cashPaymentsEnabled) {
+  if (paymentMethod === 'cash' && !cashPaymentsAvailable(settings)) {
     throw new CheckoutError('Cash payments are not available. Please pay with mobile money.');
   }
 
@@ -318,7 +319,7 @@ const buildQuote = async (
       currency: vendors[0]?.pricing.currency || 'RWF',
     },
     options: {
-      cashPaymentsEnabled: !!settings.cashPaymentsEnabled,
+      cashPaymentsEnabled: cashPaymentsAvailable(settings),
       deliveryFeePerVendor: settings.deliveryFee || 0,
       // True when delivery is priced by the courier per address, so the cart knows to ask for
       // the delivery location before it can show a delivery price.

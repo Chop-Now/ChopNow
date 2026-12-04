@@ -220,6 +220,24 @@ describe('POST /api/v1/orders/checkout', () => {
     expect(on.status).toBe(201);
   });
 
+  it('keeps cash off, even when the stored setting is on, unless the server allows it', async () => {
+    const { buyer, items } = await twoVendorCart();
+    await enableCashPayments();
+    const saved = process.env.ALLOW_CASH_PAYMENTS;
+    delete process.env.ALLOW_CASH_PAYMENTS;
+    try {
+      const res = await checkout(buyer, deliveryBody(items, 'cash'));
+      expect(res.status).toBe(400);
+      expect(res.body.message).toMatch(/Cash payments are not available/);
+      const settings = await request(app).get('/api/v1/settings/public');
+      expect(settings.body.data?.cashPaymentsEnabled ?? settings.body.cashPaymentsEnabled).toBe(
+        false
+      );
+    } finally {
+      process.env.ALLOW_CASH_PAYMENTS = saved;
+    }
+  });
+
   it('refuses a mixed cart on the legacy single-order endpoint instead of mis-charging it', async () => {
     const { a1, b1, buyer } = await twoVendorCart();
     const res = await request(app)

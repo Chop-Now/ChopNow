@@ -1678,7 +1678,8 @@ const Settings = ({ initialTab = 'profile' }) => {
                   <label className="flex items-start gap-3 pt-2 cursor-pointer">
                     <input
                       type="checkbox"
-                      checked={!!platformSettings.cashPaymentsEnabled}
+                      checked={false}
+                      disabled
                       onChange={(e) =>
                         handlePlatformSettingChange('cashPaymentsEnabled', e.target.checked)
                       }
@@ -1689,8 +1690,9 @@ const Settings = ({ initialTab = 'profile' }) => {
                         Allow cash payments
                       </span>
                       <span className="block text-xs text-slate-600 dark:text-slate-400">
-                        Off by default: with cash the vendor keeps the money, so ChopNow can't
-                        collect its commission and riders aren't paid through the app.
+                        Switched off for the whole platform: customers pay with MTN Mobile Money or
+                        Airtel Money only. (With cash the vendor keeps the money, so ChopNow can't
+                        collect its commission.) Turning it back on needs a server setting.
                       </span>
                     </span>
                   </label>
