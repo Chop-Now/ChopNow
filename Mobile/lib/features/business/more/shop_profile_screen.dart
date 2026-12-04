@@ -274,6 +274,9 @@ class _ShopProfileScreenState extends ConsumerState<ShopProfileScreen> {
             onChanged: (_) => setState(() {}),
             style: CnText.bodyLg.copyWith(color: CnColors.primary),
             decoration: InputDecoration(
+              // The box has its own padding; the theme's would stack on it.
+              contentPadding: EdgeInsets.zero,
+              isCollapsed: true,
               border: InputBorder.none,
               enabledBorder: InputBorder.none,
               focusedBorder: InputBorder.none,

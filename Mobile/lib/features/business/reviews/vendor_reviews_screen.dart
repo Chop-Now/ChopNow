@@ -344,6 +344,9 @@ class _ReviewCardState extends ConsumerState<_ReviewCard> {
                 onChanged: (_) => setState(() => _problem = null),
                 style: CnText.bodyLg.copyWith(color: CnColors.primary),
                 decoration: InputDecoration(
+                  // The box has its own padding; the theme's would stack on it.
+                  contentPadding: EdgeInsets.zero,
+                  isCollapsed: true,
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,
                   focusedBorder: InputBorder.none,
