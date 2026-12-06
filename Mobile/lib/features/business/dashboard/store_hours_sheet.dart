@@ -168,12 +168,14 @@ class _HoursSheetState extends ConsumerState<_HoursSheet> {
       ref.invalidate(myBusinessesProvider);
       if (mounted) Navigator.pop(context);
     } on DioException catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() => _problem = ApiException.fromDioError(e).message);
+      }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
             () => _problem = "We couldn't save your hours. Please try again.");
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }

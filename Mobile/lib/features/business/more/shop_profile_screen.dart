@@ -127,12 +127,14 @@ class _ShopProfileScreenState extends ConsumerState<ShopProfileScreen> {
         context.go('/business/more');
       }
     } on DioException catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() => _problem = ApiException.fromDioError(e).message);
+      }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() =>
             _problem = "We couldn't save your profile. Please try again.");
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -150,12 +152,14 @@ class _ShopProfileScreenState extends ConsumerState<ShopProfileScreen> {
         if (mounted) setState(() => _logoUrl = url);
       }
     } on DioException catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() => _problem = ApiException.fromDioError(e).message);
+      }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() =>
             _problem = "We couldn't upload that picture. Please try again.");
+      }
     } finally {
       if (mounted) setState(() => _logoBusy = false);
     }

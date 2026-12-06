@@ -220,8 +220,9 @@ StoreState storeState(List<DayHours> hours, DateTime now,
       if (nowMin >= from && nowMin < to) {
         return StoreState(open: true, detail: 'Closing ${t.to}');
       }
-      if (nowMin < from)
+      if (nowMin < from) {
         return StoreState(open: false, detail: 'Opens ${t.from}');
+      }
     }
   }
   // Closed now: find the next day it opens.

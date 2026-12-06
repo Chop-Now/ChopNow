@@ -218,10 +218,11 @@ String _initials(String name) {
   final words =
       name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
   if (words.isEmpty) return 'CN';
-  if (words.length == 1)
+  if (words.length == 1) {
     return words.first
         .substring(0, words.first.length >= 2 ? 2 : 1)
         .toUpperCase();
+  }
   return (words[0][0] + words[1][0]).toUpperCase();
 }
 

@@ -55,9 +55,10 @@ class _RiderDashboardState extends ConsumerState<RiderDashboardScreen> {
     } on ApiException catch (e) {
       if (mounted) setState(() => _message = e.message);
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() =>
             _message = "We couldn't change your status. Please try again.");
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }

@@ -849,11 +849,13 @@ void main() {
         vListing('l3', 'Baguette', status: 'sold_out', qty: 0)
       ];
       _override = (o) async {
-        if (o.method == 'PUT' && o.path.startsWith('/listings/'))
+        if (o.method == 'PUT' && o.path.startsWith('/listings/')) {
           return const FakeResponse(200, {'ok': true});
-        if (o.method == 'DELETE' && o.path.startsWith('/listings/'))
+        }
+        if (o.method == 'DELETE' && o.path.startsWith('/listings/')) {
           return const FakeResponse(
               200, {'message': 'Listing deleted successfully'});
+        }
         return null;
       };
     });
