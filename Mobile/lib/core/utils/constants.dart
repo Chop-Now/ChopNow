@@ -4,21 +4,19 @@ class AppConstants {
 
   AppConstants._();
 
-  // API base URL — points at the deployed Render backend by default, so
-  // `flutter run` works out of the box with no local backend needed.
-  // The custom domain api.chopnow.app is currently misconfigured (points at
-  // a dead Vercel deployment) — use the Render URL directly until that's
-  // fixed. Shares the same MongoDB Atlas DB as the web app, so data added by
-  // anyone (any device, any teammate) shows up for everyone automatically.
+  // API base URL: the production API on our own domain. api.chopnow.app is a CNAME to the Render
+  // service (valid certificate; the API, Socket.IO and CORS all answer through it), so the app does
+  // not depend on the hosting provider's address and the backend can move without a new release.
+  // The pawaPay callback is NOT this URL: it stays on the onrender.com address set in the pawaPay
+  // dashboard. Shares the same MongoDB Atlas DB as the web app.
   // To point at a local backend instead (e.g. for testing backend changes),
   // override at run time:
-  //   flutter run --dart-define=API_BASE_URL=http://<your-lan-ip>:5001/api/v1 \
-  //               --dart-define=SOCKET_URL=http://<your-lan-ip>:5001
+  //   flutter run --dart-define=API_BASE_URL=http://<your-lan-ip>:5001/api/v1   //               --dart-define=SOCKET_URL=http://<your-lan-ip>:5001
   static const String apiBaseUrl = String.fromEnvironment('API_BASE_URL',
-      defaultValue: 'https://chopnow-backend.onrender.com/api/v1');
+      defaultValue: 'https://api.chopnow.app/api/v1');
 
   static const String socketUrl = String.fromEnvironment('SOCKET_URL',
-      defaultValue: 'https://chopnow-backend.onrender.com');
+      defaultValue: 'https://api.chopnow.app');
 
   // Token keys for secure storage
   static const String accessTokenKey = 'chopnow_access_token';

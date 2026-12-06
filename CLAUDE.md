@@ -23,9 +23,9 @@ All three apps share **one deployed backend** (Render:
 data created by anyone on any client shows up for everyone. The custom domain
 `api.chopnow.app` is a CNAME to `chopnow-backend.onrender.com` (checked 6 Dec 2026: valid
 certificate, `/ready` 200, Socket.IO polling 200, CORS allows `https://www.chopnow.app`); the
-`chopnow.app` zone is on Vercel DNS. Clients still default to the `onrender.com` address: switch
-them to `api.chopnow.app` in one place (mobile `constants.dart`, web `VITE_API_URL`) when cutting
-the release build, and keep the pawaPay callback on `onrender.com` unless it is changed in the
+`chopnow.app` zone is on Vercel DNS. The mobile app defaults to `api.chopnow.app` (`constants.dart`, switched 6 Dec 2026). The website reaches
+the API through the Vercel `/api` rewrite (same-origin on purpose, so the refresh cookie stays first-party) and
+uses `VITE_API_URL` only for Socket.IO. Keep the pawaPay callback on `onrender.com` unless it is changed in the
 pawaPay dashboard too.
 
 ## Brand colours

@@ -16,7 +16,7 @@ Checked 2026-12-03 against the code. Engineering checklist, not legal advice.
 | 10 | Signing keys not in git | pass | - | `key.properties` ignored; release build refuses to fall back to the debug key | - |
 | 11 | Server auth, validation, rate limits | pass | - | `protect`/`authorize` on sensitive routes, global sanitiser, rate limiters (server.js) | - |
 | 12 | Cleartext traffic / backups | pass | - | `usesCleartextTraffic=false`, `allowBackup=false` | - |
-| 13 | Hosts contacted | pass | - | chopnow-backend.onrender.com, www.chopnow.app, Google, Play | Repoint `api.chopnow.app` when DNS is fixed |
+| 13 | Hosts contacted | pass | - | api.chopnow.app (the API, since 2026-12-06), www.chopnow.app, Google, Play | - |
 | 14 | KYC documents private | pass (pending deploy + migration) | high | `Backend/utils/kycDocuments.js`, `cloudinaryUpload.js` privateAsset, `scripts/migrateKycToPrivate.js` | Deploy with the Cloudinary keys set; run the migration (dry run first, with a backup) for documents uploaded before this change |
 | 15 | Device attestation (Play Integrity / App Attest) | not checked | - | Not configured | Optional for launch |
 | 16 | Dependency audit | pass | - | 2026-12-06: Backend `npm audit` 0 vulnerabilities (fixed `minimatch`, `glob`, `ws` pinned through `overrides`; swagger-jsdoc verified working with them), Frontend 0, GitHub Dependabot 0 open alerts. `archiver` stays on v7 (v8 removes `archiver('zip')`) | Revisit when archiver 8 is worth the migration |

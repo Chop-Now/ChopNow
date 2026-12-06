@@ -429,16 +429,14 @@ Deliveries use the outside courier partner (Moving Man), same as the website.
 ## Backend connection
 
 - Default `apiBaseUrl`/`socketUrl` (`lib/core/utils/constants.dart`) point at
-  the **deployed Render backend** (`https://chopnow-backend.onrender.com`),
-  not a local server. `flutter run` works with zero local setup — no backend
-  needs to be started on the dev machine. It shares one MongoDB Atlas DB with
-  the web app and every teammate's mobile build, so data added by anyone
-  shows up for everyone.
-- The custom domain `api.chopnow.app` works (6 Dec 2026): it is a CNAME to the
-  Render service with a valid certificate, and `/ready`, the API and Socket.IO polling all
-  answer through it. The app still defaults to the `onrender.com` address; switch
-  `apiBaseUrl`/`socketUrl` in `constants.dart` to `https://api.chopnow.app` when cutting the
-  release build (a Play build must be HTTPS either way).
+  the **production API on our own domain** (`https://api.chopnow.app`, switched 6 Dec 2026), not a
+  local server. `api.chopnow.app` is a CNAME to the Render service (`chopnow-backend.onrender.com`)
+  with a valid certificate; `/ready`, the API, Socket.IO and CORS all answer through it. `flutter run`
+  works with zero local setup — no backend needs to be started on the dev machine. It shares one
+  MongoDB Atlas DB with the web app and every teammate's mobile build, so data added by anyone
+  shows up for everyone. The pawaPay callback is NOT this URL: it stays on `onrender.com` (set in the
+  pawaPay dashboard). The website is unaffected: it reaches the API through the Vercel `/api` rewrite
+  (same-origin on purpose) and only uses `VITE_API_URL` for Socket.IO.
 - Render free tier cold-starts after inactivity (~30-50s to wake up on first
   request) — a "timeout" on the very first request after a while can just be
   that, not a real bug. `connectTimeout`/`receiveTimeout` are 30s each.
