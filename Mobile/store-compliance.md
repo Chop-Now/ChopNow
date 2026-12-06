@@ -19,7 +19,7 @@ Checked 2026-12-03 against the code. Engineering checklist, not legal advice.
 | 13 | Hosts contacted | pass | - | chopnow-backend.onrender.com, www.chopnow.app, Google, Play | Repoint `api.chopnow.app` when DNS is fixed |
 | 14 | KYC documents private | pass (pending deploy + migration) | high | `Backend/utils/kycDocuments.js`, `cloudinaryUpload.js` privateAsset, `scripts/migrateKycToPrivate.js` | Deploy with the Cloudinary keys set; run the migration (dry run first, with a backup) for documents uploaded before this change |
 | 15 | Device attestation (Play Integrity / App Attest) | not checked | - | Not configured | Optional for launch |
-| 16 | Dependency audit | pass (moderate only) | low | 2026-12-03 `npm audit --omit=dev`: Frontend 0; Backend 7 moderate, all in `archiver` (backup script) and `swagger-jsdoc` (docs) via glob/minimatch. The fix needs archiver 8 (breaking), and minimatch is pinned below v11 on purpose (newer crashes swagger-jsdoc) | Revisit when swagger-jsdoc ships a fix |
+| 16 | Dependency audit | pass | - | 2026-12-06: Backend `npm audit` 0 vulnerabilities (fixed `minimatch`, `glob`, `ws` pinned through `overrides`; swagger-jsdoc verified working with them), Frontend 0, GitHub Dependabot 0 open alerts. `archiver` stays on v7 (v8 removes `archiver('zip')`) | Revisit when archiver 8 is worth the migration |
 | 17 | Accessibility | pass | - | Layout tests at 6 sizes x text 1.0/1.3, semantics on controls | Screen-reader pass on a real device |
 | 18 | Dark mode | n/a | - | Design is light only; text follows system size (capped 130%) | - |
 
