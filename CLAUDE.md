@@ -159,7 +159,7 @@ MongoDB 5.0 or newer.
   a second identical request from the same user while the first is running gets 409.
 - pawaPay callbacks are verified over the raw request bytes (RFC 9421 `content-digest` is
   required and checked, keys are cached and re-fetched once on a miss). Check the Render log for
-  "signature verified" after the first live payment.
+  "pawaPay signature verified successfully." (info level) after the first live payment.
 - A shop can pause orders: `Business.acceptingOrders` (default true), set with
   `PUT /businesses/:id {acceptingOrders}`; quotes and checkouts for a paused shop are refused with
   "<shop> is not taking new orders right now", and it is included in public shop/listing payloads.

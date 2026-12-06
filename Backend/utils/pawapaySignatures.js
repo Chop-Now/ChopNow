@@ -356,7 +356,7 @@ async function verifySignature(req) {
       return false;
     }
 
-    logger.debug('pawaPay signature verified successfully.');
+    logger.info('pawaPay signature verified successfully.');
     return true;
   } catch (error) {
     logger.error({ err: error.message }, 'Error during signature verification.');
