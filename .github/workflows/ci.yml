@@ -106,9 +106,11 @@ jobs:
       # vm sandbox has no import() callback unless this flag is set, so the handshake loses its
       # required `driver` field and the server answers "Missing required sub-document 'driver'"
       # (every suite then fails to connect). Drop the flag once the driver ships NODE-7832.
+      # The suite plus coverage instrumentation outgrew Node's default heap on the runner (the job
+      # died with "JavaScript heap out of memory" after ~1000 log lines, no test had failed).
       - name: Run tests
         env:
-          NODE_OPTIONS: --experimental-vm-modules
+          NODE_OPTIONS: --experimental-vm-modules --max-old-space-size=4096
         run: npm test -- --coverage --forceExit
 
       - name: Upload coverage

@@ -248,23 +248,32 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final countText =
         items.length == 1 ? '1 RESULT' : '${items.length} RESULTS';
     return [
-      Row(
+      // A Wrap, not a Row: the "Sort by: ..." pill is wide, and in a Row it squeezed the count
+      // until "1 RESULT" broke one letter per line. Now the controls drop under the count when
+      // there is no room for both.
+      Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        runSpacing: 8,
         children: [
-          Expanded(
-            child: Semantics(
-              header: true,
-              child: Text(countText,
-                  style: CnText.antonCustom(
-                      size: 34, line: 36, color: CnColors.primaryContainer)),
-            ),
+          Semantics(
+            header: true,
+            child: Text(countText,
+                style: CnText.antonCustom(
+                    size: 34, line: 36, color: CnColors.primaryContainer)),
           ),
-          const SizedBox(width: 8),
-          const CnLayoutToggle(),
-          const SizedBox(width: 8),
-          _SortMenu(
-            value: filters.sort,
-            onChanged: (s) => ref.read(listingFiltersProvider.notifier).state =
-                filters.copyWith(sort: s),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const CnLayoutToggle(),
+              const SizedBox(width: 8),
+              _SortMenu(
+                value: filters.sort,
+                onChanged: (s) => ref
+                    .read(listingFiltersProvider.notifier)
+                    .state = filters.copyWith(sort: s),
+              ),
+            ],
           ),
         ],
       ),
