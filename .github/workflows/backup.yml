@@ -34,8 +34,13 @@ jobs:
 
       - name: Install MongoDB Database Tools (mongodump)
         run: |
-          wget -q https://fastdl.mongodb.org/tools/db/mongodb-database-tools-ubuntu2204-x86_64-100.9.4.deb
-          sudo apt-get install -y ./mongodb-database-tools-ubuntu2204-x86_64-100.9.4.deb
+          # MongoDB publishes no checksum file for this package, so the SHA-256 of the version we
+          # tested is pinned here. A changed or tampered download fails the job instead of running
+          # with the database secrets. When bumping the version, hash the new file and update this.
+          DEB=mongodb-database-tools-ubuntu2204-x86_64-100.9.4.deb
+          wget -q "https://fastdl.mongodb.org/tools/db/$DEB"
+          echo "041e939a99a5b169930b705b8d422c748364aa293fdec0e0da47c5708e36f5dd  $DEB" | sha256sum --check -
+          sudo apt-get install -y "./$DEB"
 
       - name: Run backup
         run: node scripts/backup.js

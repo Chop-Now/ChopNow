@@ -154,7 +154,11 @@ class _InAppBannerState extends State<_InAppBanner>
           ),
         );
       },
-      child: GestureDetector(
+      // A live region: a screen reader announces the banner when it appears.
+      child: Semantics(
+        liveRegion: true,
+        container: true,
+        child: GestureDetector(
         onVerticalDragUpdate: (d) {
           if (d.primaryDelta! < 0) {
             setState(() => _dragOffset += d.primaryDelta!);
@@ -333,6 +337,7 @@ class _InAppBannerState extends State<_InAppBanner>
             ),
           ),
         ),
+      ),
       ),
     );
   }
