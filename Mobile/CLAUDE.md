@@ -434,11 +434,11 @@ Deliveries use the outside courier partner (Moving Man), same as the website.
   needs to be started on the dev machine. It shares one MongoDB Atlas DB with
   the web app and every teammate's mobile build, so data added by anyone
   shows up for everyone.
-- The custom domain `api.chopnow.app` (referenced in `.env.example` and old
-  comments) is currently **broken** — it resolves to a dead Vercel
-  deployment, not Render. Don't point anything at it until that's fixed
-  (whoever owns the DNS/Vercel project needs to repoint it at Render, or the
-  Render service needs the custom domain attached).
+- The custom domain `api.chopnow.app` works (6 Dec 2026): it is a CNAME to the
+  Render service with a valid certificate, and `/ready`, the API and Socket.IO polling all
+  answer through it. The app still defaults to the `onrender.com` address; switch
+  `apiBaseUrl`/`socketUrl` in `constants.dart` to `https://api.chopnow.app` when cutting the
+  release build (a Play build must be HTTPS either way).
 - Render free tier cold-starts after inactivity (~30-50s to wake up on first
   request) — a "timeout" on the very first request after a while can just be
   that, not a real bug. `connectTimeout`/`receiveTimeout` are 30s each.
