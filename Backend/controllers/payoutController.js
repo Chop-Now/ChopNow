@@ -93,7 +93,7 @@ const requestPayout = async (req, res) => {
 
   try {
     const { minimumWithdrawal, intervalDays } = await payoutRules();
-    if (!Number.isFinite(amount) || amount < minimumWithdrawal) {
+    if (!Number.isInteger(amount) || amount < minimumWithdrawal) {
       return res.status(400).json({
         message: `Minimum withdrawal amount is ${minimumWithdrawal} RWF`,
         minimumWithdrawal,

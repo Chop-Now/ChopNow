@@ -366,7 +366,10 @@ const validateVerifyOTP = [
 
 // Payout request validation
 const validatePayoutRequest = [
-  body('amount').isFloat({ min: 1 }).withMessage('Amount must be a positive number'),
+  // RWF has no cents: a fractional amount could not be sent to a mobile money wallet.
+  body('amount')
+    .custom((value) => Number.isInteger(Number(value)) && Number(value) >= 1)
+    .withMessage('Amount must be a whole number of RWF'),
   body('method').isIn(['bank', 'mobile']).withMessage('Payment method must be bank or mobile'),
   handleValidationErrors,
 ];
