@@ -42,7 +42,7 @@ const { checkListingOwnership } = require('../middleware/ownership');
 router.get('/', optionalAuth, cacheListings, getListings);
 router.get('/nearby', optionalAuth, getNearbyListings);
 router.get('/trending', getTrendingSearches);
-router.get('/business/:businessId', getListingsByBusiness);
+router.get('/business/:businessId', optionalAuth, getListingsByBusiness);
 router.get('/:id/notify-me', protect, getNotifyMe);
 router.post('/:id/notify-me', protect, addNotifyMe);
 router.delete('/:id/notify-me', protect, removeNotifyMe);

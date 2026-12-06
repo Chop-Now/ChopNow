@@ -409,7 +409,9 @@ const sendNewOrderNotifications = async (orderId) => {
  */
 const getOrders = async (req, res) => {
   try {
-    const { status, fulfillmentType } = req.query;
+    // A repeated query key (?status=a&status=b) arrives as an array: only a single value is a filter.
+    const status = typeof req.query.status === 'string' ? req.query.status : undefined;
+    const { fulfillmentType } = req.query;
     const page = Math.max(parseInt(req.query.page) || 1, 1);
     const limit = Math.min(parseInt(req.query.limit) || 10, 500);
     const skip = (page - 1) * limit;
@@ -453,7 +455,9 @@ const getOrders = async (req, res) => {
         query.status = status;
       }
     }
-    if (fulfillmentType) query.fulfillmentType = fulfillmentType;
+    if (typeof fulfillmentType === 'string' && fulfillmentType) {
+      query.fulfillmentType = fulfillmentType;
+    }
 
     const orders = await Order.find(query)
       .populate('customer', 'firstName lastName email phone')
@@ -1326,7 +1330,8 @@ const verifyPickupCodeDirect = async (req, res) => {
  */
 const getAdminOrders = async (req, res) => {
   try {
-    const { status, fulfillmentType, business, customer } = req.query;
+    const status = typeof req.query.status === 'string' ? req.query.status : undefined;
+    const { fulfillmentType, business, customer } = req.query;
     const page = Math.max(parseInt(req.query.page) || 1, 1);
     const limit = Math.min(parseInt(req.query.limit) || 10, 500);
     const skip = (page - 1) * limit;
@@ -1344,9 +1349,11 @@ const getAdminOrders = async (req, res) => {
         query.status = status;
       }
     }
-    if (fulfillmentType) query.fulfillmentType = fulfillmentType;
-    if (business) query.business = business;
-    if (customer) query.customer = customer;
+    if (typeof fulfillmentType === 'string' && fulfillmentType) {
+      query.fulfillmentType = fulfillmentType;
+    }
+    if (typeof business === 'string' && business) query.business = business;
+    if (typeof customer === 'string' && customer) query.customer = customer;
 
     const orders = await Order.find(query)
       .populate('customer', 'firstName lastName email phone')

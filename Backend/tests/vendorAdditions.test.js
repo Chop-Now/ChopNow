@@ -50,9 +50,13 @@ describe('draft listings', () => {
     const publicList = await request(app).get('/api/v1/listings');
     expect(publicList.body.listings.map((l) => String(l._id))).not.toContain(String(made.body._id));
 
-    // The shop still sees it among its own listings.
-    const mine = await request(app).get(`/api/v1/listings/business/${business._id}`);
+    // The shop still sees it among its own listings (signed in); the public does not.
+    const mine = await request(app)
+      .get(`/api/v1/listings/business/${business._id}`)
+      .set(auth(token));
     expect(mine.body.listings.map((l) => l.status)).toContain('draft');
+    const publicShop = await request(app).get(`/api/v1/listings/business/${business._id}`);
+    expect(publicShop.body.listings.map((l) => l.status)).not.toContain('draft');
 
     const live = await request(app)
       .put(`/api/v1/listings/${made.body._id}`)

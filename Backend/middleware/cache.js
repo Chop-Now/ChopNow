@@ -20,11 +20,13 @@ const cacheMiddleware = (options = {}) => {
     keyGenerator = (req) => req.originalUrl,
     ttl = cache.TTL.MEDIUM,
     condition = () => true,
+    // A request that sees more than the public does is neither served from nor stored in the cache
+    bypass = () => false,
   } = options;
 
   return async (req, res, next) => {
     // Skip caching if Redis is not available or method is not GET
-    if (!cache.isAvailable() || req.method !== 'GET') {
+    if (!cache.isAvailable() || req.method !== 'GET' || bypass(req)) {
       return next();
     }
 
@@ -82,6 +84,8 @@ const cacheListings = cacheMiddleware({
     return cache.keys.listingList(params);
   },
   ttl: cache.TTL.SHORT,
+  // Only the public view (live listings) is cached; an owner's or admin's wider view never is
+  bypass: (req) => typeof req.query.status === 'string' && req.query.status !== 'active',
 });
 
 /**
@@ -90,6 +94,8 @@ const cacheListings = cacheMiddleware({
 const cacheListing = cacheMiddleware({
   keyGenerator: (req) => cache.keys.listing(req.params.id),
   ttl: cache.TTL.MEDIUM,
+  // A signed-in reader may be the shop owner looking at a draft: keep that out of the shared cache
+  bypass: (req) => Boolean(req.user),
 });
 
 /**

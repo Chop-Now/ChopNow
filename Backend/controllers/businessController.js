@@ -614,7 +614,10 @@ const uploadKYC = async (req, res) => {
     const alreadyApprovedShop = ['approved', 'verified'].includes(business.verification?.status);
     if (!alreadyApprovedShop) {
       const missing = missingForApproval(
-        { phone: req.body.phone || business.phone, location: sentLocation || business.location },
+        {
+          phone: (typeof req.body.phone === 'string' && req.body.phone) || business.phone,
+          location: sentLocation || business.location,
+        },
         (business.verification?.documents?.length || 0) + req.files.length
       );
       if (missing.length) {

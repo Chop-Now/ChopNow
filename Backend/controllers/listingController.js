@@ -7,6 +7,7 @@ const { friendlyDbError } = require('../utils/dbErrors');
 const { DIETARY_TAGS, FULFILLMENT_VALUES } = require('../config/listingOptions');
 const { recordSearch, trendingTerms } = require('../services/searchTermService');
 const { notifyBackInStock } = require('../services/stockAlertService');
+const { canSeeUnpublished, publicStatusFilter } = require('../utils/listingVisibility');
 
 /**
  * Adds the optional ?dietary= (all listed tags must match) and ?fulfillment= filters
@@ -125,7 +126,14 @@ const createListing = async (req, res) => {
  */
 const getListings = async (req, res) => {
   try {
-    const { category, status, business, search } = req.query;
+    // Each filter is a single value: a repeated key (?status=a&status=b) arrives as an array.
+    const one = (v) => (typeof v === 'string' && v ? v : undefined);
+    const [category, status, business, search] = [
+      req.query.category,
+      req.query.status,
+      req.query.business,
+      req.query.search,
+    ].map(one);
     const page = Math.max(parseInt(req.query.page) || 1, 1);
     const limit = Math.min(parseInt(req.query.limit) || 20, 500);
     const skip = (page - 1) * limit;
@@ -135,8 +143,13 @@ const getListings = async (req, res) => {
     // Filter by category
     if (category) query.category = category;
 
-    // Filter by status (default to active only). Special-case 'all' to disable status filtering.
-    if (status && status !== 'all') {
+    // Filter by status (default to active only). Only an admin, or the owner of the shop being
+    // asked about, may see listings that are not live (drafts, paused, expired, 'all').
+    const wantsUnpublished = Boolean(status) && status !== 'active';
+    const seeUnpublished = wantsUnpublished && (await canSeeUnpublished(req, business));
+    if (wantsUnpublished && !seeUnpublished) {
+      query.status = publicStatusFilter(status);
+    } else if (status && status !== 'all') {
       query.status = status;
     } else if (!status) {
       query.status = 'active';
@@ -315,6 +328,11 @@ const getListingById = async (req, res) => {
     );
 
     if (!listing) {
+      return res.status(404).json({ message: 'Listing not found' });
+    }
+
+    // A draft was never published: only its shop (or an admin) can open it.
+    if (listing.status === 'draft' && !(await canSeeUnpublished(req, listing.business))) {
       return res.status(404).json({ message: 'Listing not found' });
     }
 
@@ -522,15 +540,18 @@ const uploadPhotos = async (req, res) => {
  */
 const getListingsByBusiness = async (req, res) => {
   try {
-    const { status } = req.query;
+    const status = typeof req.query.status === 'string' ? req.query.status : undefined;
     const page = Math.max(parseInt(req.query.page) || 1, 1);
     const limit = Math.min(parseInt(req.query.limit) || 20, 500);
     const skip = (page - 1) * limit;
 
     const query = { business: req.params.businessId };
 
-    if (status) {
-      query.status = status;
+    // The shop's owner (and an admin) see every listing; everyone else only live ones.
+    if (await canSeeUnpublished(req, req.params.businessId)) {
+      if (status && status !== 'all') query.status = status;
+    } else {
+      query.status = publicStatusFilter(status);
     }
 
     const [listings, total] = await Promise.all([
