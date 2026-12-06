@@ -322,7 +322,12 @@ const updateBusiness = async (req, res) => {
 
     for (const field of ['email', 'contactEmail']) {
       const value = req.body[field];
-      if (value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+      if (
+        value &&
+        (typeof value !== 'string' ||
+          value.length > 254 ||
+          !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))
+      ) {
         return res.status(400).json({ message: 'Please enter a valid email address' });
       }
     }

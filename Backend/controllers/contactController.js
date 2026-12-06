@@ -19,7 +19,7 @@ const sendContact = async (req, res) => {
   if (name.length < 2 || name.length > 100) {
     return res.status(400).json({ message: 'Please enter your name' });
   }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) {
+  if (email.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return res.status(400).json({ message: 'Please enter a valid email address' });
   }
   if (message.length < 10 || message.length > 2000) {
