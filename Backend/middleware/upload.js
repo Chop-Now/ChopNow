@@ -1,8 +1,12 @@
 const multer = require('multer');
 const path = require('path');
+const { isImage, checkedMemoryStorage } = require('../utils/fileSignature');
 
-// Configure multer for memory storage (Cloudinary will handle the actual storage)
-const storage = multer.memoryStorage();
+// Memory storage (Cloudinary does the real storage), and the bytes must really be an image.
+const storage = checkedMemoryStorage(
+  isImage,
+  'That file is not a valid image (jpeg, png, gif or webp)'
+);
 
 // File filter to accept only images
 const fileFilter = (req, file, cb) => {

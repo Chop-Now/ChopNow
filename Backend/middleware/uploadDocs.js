@@ -1,8 +1,12 @@
 const multer = require('multer');
 const path = require('path');
+const { isAllowedDocument, checkedMemoryStorage } = require('../utils/fileSignature');
 
-// Configure multer for memory storage
-const storage = multer.memoryStorage();
+// Memory storage, and the bytes must really be an image, PDF, Word or text file.
+const storage = checkedMemoryStorage(
+  isAllowedDocument,
+  'That file is not a valid image, PDF, Word or text document'
+);
 
 // Both the extension and the declared type must be on the list, and each is matched in full
 // (an unanchored pattern would let ".jpgx", or any "image/..." such as SVG, through).

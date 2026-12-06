@@ -1183,7 +1183,7 @@ const verifyPickupCode = async (req, res) => {
 
     // Check authorization
     const businessDoc = await Business.findById(order.business._id);
-    if (businessDoc.owner.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
+    if (businessDoc.owner.toString() !== req.user._id.toString() && !isAdminUser(req.user)) {
       return res.status(403).json({ message: 'Not authorized' });
     }
 
@@ -1245,9 +1245,11 @@ const verifyPickupCodeDirect = async (req, res) => {
       return res.status(400).json({ message: 'Please provide pickup code' });
     }
 
-    // Find businesses owned by this user
+    // Everyone except a platform admin is limited to the shops they own (fail closed: this must
+    // not depend on which role happens to be active).
+    const isAdmin = isAdminUser(req.user);
     let allowedBusinesses = [];
-    if (req.user.role === 'business_owner') {
+    if (!isAdmin) {
       const businesses = await Business.find({ owner: req.user._id }).select('_id').lean();
       allowedBusinesses = businesses.map((b) => b._id.toString());
     }
@@ -1259,7 +1261,7 @@ const verifyPickupCodeDirect = async (req, res) => {
       status: { $in: ['paid', 'confirmed', 'preparing', 'ready_for_pickup'] },
     };
 
-    if (req.user.role === 'business_owner') {
+    if (!isAdmin) {
       query.business = { $in: allowedBusinesses };
     }
 

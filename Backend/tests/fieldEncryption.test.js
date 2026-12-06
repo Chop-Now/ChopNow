@@ -108,6 +108,9 @@ describe('User model: riderDetails.nationalId/licensePlate encryption', () => {
   });
 });
 
+// Uploads are checked by content, so the stand-in photo needs a real JPEG header.
+const JPEG_BYTES = Buffer.from('ffd8ffe000104a46494600010100000100010000', 'hex');
+
 describe('POST /api/v1/users/apply-rider - response and storage', () => {
   it('should store nationalId/licensePlate encrypted but return decrypted values in the response', async () => {
     const { token, user } = await createConsumer();
@@ -119,8 +122,8 @@ describe('POST /api/v1/users/apply-rider - response and storage', () => {
       .field('vehicleType', 'motorcycle')
       .field('nationalId', '1199580005556667')
       .field('licensePlate', 'RAD 789 E')
-      .attach('vehiclePhoto', Buffer.from('fake-image-bytes'), 'vehicle.jpg')
-      .attach('nationalIdPhoto', Buffer.from('fake-image-bytes'), 'id.jpg');
+      .attach('vehiclePhoto', JPEG_BYTES, 'vehicle.jpg')
+      .attach('nationalIdPhoto', JPEG_BYTES, 'id.jpg');
 
     expect(res.status).toBe(200);
     expect(res.body.riderDetails.nationalId).toBe('1199580005556667');
