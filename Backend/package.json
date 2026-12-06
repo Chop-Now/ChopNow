@@ -68,13 +68,15 @@
   "overrides": {
     "test-exclude": "^8.0.0",
     "rimraf": ">=6.0.0",
-    "minimatch": ">=10.2.1 <11.0.0",
+    "minimatch": "^11.0.10",
     "uuid": ">=11.1.1",
     "@sentry/node": {
       "minimatch": ">=10.2.1 <11.0.0"
     },
     "@sentry/profiling-node": {
       "minimatch": ">=10.2.1 <11.0.0"
-    }
+    },
+    "glob": "^14.0.7",
+    "ws": "^8.23.1"
   }
 }
