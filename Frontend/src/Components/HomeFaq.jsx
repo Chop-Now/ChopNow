@@ -220,7 +220,7 @@ const HomeFaq = () => {
         <div className="mt-10 flex justify-center">
           <Link
             to="/login"
-            className="inline-flex h-11 items-center justify-center rounded-lg bg-moringa px-12 text-sm font-semibold text-fufu transition hover:bg-moringa-dark active:scale-95"
+            className="inline-flex h-14 items-center justify-center rounded-xl bg-moringa px-10 text-lg font-semibold text-fufu transition hover:bg-moringa-dark active:scale-95"
           >
             Get started
           </Link>
