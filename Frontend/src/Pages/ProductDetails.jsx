@@ -4,7 +4,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useAppContext } from '../context/AppContext';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import {
-  Check,
   ChevronRight,
   Clock,
   Flame,
@@ -21,7 +20,6 @@ import {
 import { reviewService } from '../services';
 import toast from 'react-hot-toast';
 import ExpiryCountdown from '../Components/ui/ExpiryCountdown';
-import SegmentedToggle from '../Components/ui/SegmentedToggle';
 import Avatar from '../Components/ui/Avatar';
 import { BrandLoader } from '../Components/brand/Kit';
 import { getCategoryDisplay } from '../utils/transforms';
@@ -57,13 +55,6 @@ const Stars = ({ value, size = 'h-4 w-4' }) => (
   </span>
 );
 
-const Chip = ({ children }) => (
-  <li className="flex items-center gap-1.5 rounded-full border border-moringa/15 bg-surface px-3 py-1.5 text-[13px] text-char">
-    <Check className="h-3.5 w-3.5 text-pepper-dark" aria-hidden="true" />
-    {children}
-  </li>
-);
-
 /**
  * One deal: photos, the facts and Add to cart, then "You might also like"
  * (same shop first, then same category) and the shop's customer reviews.
@@ -74,7 +65,6 @@ const ProductDetails = () => {
   const { id } = useParams();
   const [photo, setPhoto] = useState(0);
   const [qty, setQty] = useState(1);
-  const [tab, setTab] = useState('about');
   const [reviews, setReviews] = useState([]);
   const [reviewsLoading, setReviewsLoading] = useState(true);
   const { isSaved, toggle } = useSavedDeals(isAuthenticated ? user?._id : null);
@@ -84,7 +74,6 @@ const ProductDetails = () => {
   useEffect(() => {
     setPhoto(0);
     setQty(1);
-    setTab('about');
   }, [id]);
 
   // Same shop first, then the same category; live deals only, never this one.
@@ -127,7 +116,7 @@ const ProductDetails = () => {
 
   if (!product) {
     return (
-      <div className="min-h-screen bg-fufu pt-16 md:pt-[72px]">
+      <div className="min-h-screen bg-surface pt-16 md:pt-[72px]">
         <PageNavbar />
         <div className="mx-auto max-w-xl px-6 py-24 text-center">
           {products.length === 0 ? (
@@ -206,7 +195,7 @@ const ProductDetails = () => {
   const categoryLabel = product.category ? getCategoryDisplay(product.category) : 'Deal';
 
   return (
-    <div className="min-h-screen bg-fufu pt-16 md:pt-[72px]">
+    <div className="min-h-screen bg-surface pt-16 md:pt-[72px]">
       <SEO
         title={product.name || 'Deal'}
         description={(description || 'A discounted surplus food deal on ChopNow.').slice(0, 160)}
@@ -373,40 +362,6 @@ const ProductDetails = () => {
               </div>
             )}
 
-            <div className="mt-6">
-              <SegmentedToggle
-                size="sm"
-                options={[
-                  { key: 'about', label: 'About this deal' },
-                  { key: 'pickup', label: 'Pickup' },
-                ]}
-                value={tab}
-                onChange={setTab}
-                layoutId="dealTabPill"
-                label="Deal details"
-              />
-            </div>
-            <ul className="mt-4 flex flex-wrap gap-2">
-              {tab === 'about' ? (
-                <>
-                  <Chip>{categoryLabel}</Chip>
-                  {stock > 0 && <Chip>{stock} left today</Chip>}
-                  {discountPercent > 0 && <Chip>Save {rwf(price - offerPrice)}</Chip>}
-                  {(product.dietary || []).map((d) => (
-                    <Chip key={d}>{d}</Chip>
-                  ))}
-                  <Chip>Pay with MTN MoMo or Airtel Money</Chip>
-                </>
-              ) : (
-                <>
-                  <Chip>{pickup ? `Collect ${pickup}` : 'Flexible pickup time'}</Chip>
-                  <Chip>From {product.vendor}</Chip>
-                  <Chip>Show your pickup code at the shop</Chip>
-                  <Chip>Delivery at checkout where the shop offers it</Chip>
-                </>
-              )}
-            </ul>
-
             {product.acceptingOrders === false && (
               <p
                 role="status"
@@ -495,7 +450,7 @@ const ProductDetails = () => {
 
       {/* ── You might also like ── */}
       {related.length > 0 && (
-        <section className="bg-fufu-dim/60 px-4 py-12 sm:px-6" aria-labelledby="also-like">
+        <section className="px-4 py-12 sm:px-6" aria-labelledby="also-like">
           <div className="mx-auto max-w-6xl">
             <div className="flex items-end justify-between gap-4">
               <div>
@@ -522,7 +477,7 @@ const ProductDetails = () => {
                 return (
                   <li
                     key={p._id}
-                    className="isolate relative flex flex-col overflow-hidden rounded-3xl bg-surface shadow-sm transition hover:shadow-md"
+                    className="isolate relative flex flex-col overflow-hidden rounded-3xl border border-moringa/10 bg-surface transition hover:shadow-md"
                   >
                     <img
                       src={optimizedImage(p.image?.[0], 480) || PLACEHOLDER_IMAGE}
@@ -583,7 +538,7 @@ const ProductDetails = () => {
             </div>
           ) : (
             <>
-              <div className="mt-6 grid items-center gap-8 rounded-3xl bg-surface p-6 md:grid-cols-[220px_1fr] md:p-8">
+              <div className="mt-6 grid items-center gap-8 rounded-3xl bg-moringa/5 p-6 md:grid-cols-[220px_1fr] md:p-8">
                 <div className="text-center">
                   <p className="text-5xl font-bold text-char">
                     {ratingStats.n ? ratingStats.avg.toFixed(1) : '–'}
@@ -646,7 +601,7 @@ const ProductDetails = () => {
                         </div>
                         {r.comment && <p className="mt-2 text-sm text-char">{r.comment}</p>}
                         {r.businessResponse?.comment && (
-                          <div className="mt-3 rounded-2xl bg-surface p-3">
+                          <div className="mt-3 rounded-2xl bg-moringa/5 p-3">
                             <p className="text-xs font-semibold text-moringa">
                               Reply from the shop
                             </p>
