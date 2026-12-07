@@ -42,8 +42,8 @@ const Home = () => {
       {/* <Testimonials /> */}
       {/* <Advisors /> */}
       <WhyChopNow />
-      <HomeFaq />
       <Apps />
+      <HomeFaq />
       <Footer />
     </div>
   );
