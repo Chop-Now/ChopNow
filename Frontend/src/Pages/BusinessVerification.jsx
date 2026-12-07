@@ -3,14 +3,15 @@ import {
   LocateFixed,
   CloudUpload,
   X,
-  ChevronRight,
-  BadgeAlert,
-  CircleCheck,
+  ShieldCheck,
   Loader2,
   Tractor,
   Store,
   Croissant,
   UtensilsCrossed,
+  FileText,
+  Search,
+  CircleAlert,
 } from 'lucide-react';
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -23,6 +24,16 @@ import { useAppContext } from '../context/AppContext';
 import toast from 'react-hot-toast';
 import { compressImages } from '../utils/compressImage';
 import UploadProgress from '../Components/ui/UploadProgress';
+import { OnboardingShell, Section, Note } from '../Components/onboarding/OnboardingShell';
+import {
+  fieldLabel,
+  fieldInput,
+  primaryBtn,
+  secondaryBtn,
+  BUSINESS_STEPS,
+} from '../Components/onboarding/styles';
+
+const PHONE_OK = /^(250)?7[2389]\d{7}$/;
 
 // Document requirements by business category
 const CATEGORY_REQUIREMENTS = {
@@ -60,6 +71,7 @@ const BusinessVerification = () => {
   const [address, setAddress] = useState('');
   const [manualAddress, setManualAddress] = useState('');
   const [isLoadingLocation, setIsLoadingLocation] = useState(false);
+  const [isSearching, setIsSearching] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [uploadPercent, setUploadPercent] = useState(null);
   const [uploadedFiles, setUploadedFiles] = useState([]);
@@ -177,7 +189,7 @@ const BusinessVerification = () => {
 
     // Validate all fields
     const newErrors = {
-      phone: !/^(250)?7[2389]\d{7}$/.test(String(phone || '').replace(/\D/g, '')),
+      phone: !PHONE_OK.test(String(phone || '').replace(/\D/g, '')),
       location: !location || !address,
       files: uploadedFiles.length === 0,
     };
@@ -240,391 +252,311 @@ const BusinessVerification = () => {
     setUploadedFiles((prev) => prev.filter((_, index) => index !== indexToRemove));
   };
 
+  // One address search, used by the Search button and the Enter key.
+  const findAddress = async () => {
+    if (!manualAddress.trim()) return;
+    setIsSearching(true);
+    try {
+      const results = await searchAddress(manualAddress);
+      if (results && results.length > 0) {
+        const result = results[0];
+        setLocation({ lat: parseFloat(result.lat), lng: parseFloat(result.lon) });
+        setAddress(result.display_name);
+        setErrors((prev) => ({ ...prev, location: false }));
+        toast.success('Address found. Check the pin on the map.');
+      } else {
+        toast.error('Address not found. Try a nearby landmark or street.');
+      }
+    } catch {
+      toast.error('Could not search address');
+    } finally {
+      setIsSearching(false);
+    }
+  };
+
+  const req = businessType && CATEGORY_REQUIREMENTS[businessType];
+  const TypeIcon = req?.icon;
+  const phoneDone = PHONE_OK.test(String(phone || '').replace(/\D/g, ''));
+  const locationDone = Boolean(location && address);
+  const filesDone = uploadedFiles.length > 0;
+  const doneCount = [phoneDone, locationDone, filesDone].filter(Boolean).length;
+
   return (
-    <div className="min-h-screen w-full bg-gray-100">
-      <div className="max-w-3xl mx-auto px-4 py-8">
-        {/* Breadcrumbs */}
-        <div
-          className="flex items-center justify-center space-x-4 text-xs mb-8"
-          style={{ color: 'var(--color-moringa-muted)' }}
-        >
-          <p className="text-green-700 font-medium">Account creation</p>
-          <ChevronRight className="w-3 h-3" />
-          <p style={{ color: 'var(--color-textColor)' }} className="font-medium">
-            Business details
-          </p>
-          <ChevronRight className="w-3 h-3" />
-          <p>Dashboard</p>
-        </div>
-
-        {/* Header - Outside container */}
-        <div className="mb-8 text-center">
-          <h1 className="text-2xl font-semibold mb-2" style={{ color: 'var(--color-textColor)' }}>
-            Business Verification
-          </h1>
-          <p className="text-sm" style={{ color: 'var(--color-moringa-muted)' }}>
-            Just a few more details to get your business live on ChopNow and start selling surplus
-            food.
-          </p>
-        </div>
-
-        {/* Main Content */}
-        <div className="bg-white rounded-2xl border border-gray-200 p-8 md:p-12">
-          {/* Outcome of the last admin review, so the vendor knows what to fix */}
-          {(review?.status === 'info_requested' || review?.status === 'rejected') && (
-            <div
-              role="alert"
-              className="mb-8 p-4 bg-amber-50 border border-amber-300 rounded-lg"
-              data-testid="review-feedback"
-            >
-              <h3 className="font-semibold text-sm text-amber-900 mb-1">
-                {review.status === 'rejected'
+    <OnboardingShell
+      steps={BUSINESS_STEPS}
+      current={1}
+      eyebrow="Step 2 of 4"
+      title="Tell us about your shop"
+      intro="Three quick things so we can check your business and put it on ChopNow. It takes about 5 minutes."
+    >
+      <div className="space-y-4">
+        {/* Outcome of the last admin review, so the vendor knows what to fix */}
+        {(review?.status === 'info_requested' || review?.status === 'rejected') && (
+          <div data-testid="review-feedback">
+            <Note
+              tone="warn"
+              icon={CircleAlert}
+              title={
+                review.status === 'rejected'
                   ? 'Your application was not approved'
-                  : 'We need a little more information'}
-              </h3>
-              <p className="text-sm text-amber-900">
+                  : 'We need a little more information'
+              }
+            >
+              <p>
                 {(review.status === 'rejected'
                   ? review.rejectionReason
                   : review.infoRequestMessage) || 'Please review your details and documents.'}
               </p>
-              <p className="text-xs text-amber-800 mt-2">
+              <p className="mt-1 opacity-80">
                 Fix the details below and submit again; our team will review it right away.
               </p>
-            </div>
-          )}
-
-          {/* Information Notice */}
-          <div className="mb-8 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-            <div className="flex items-center gap-2 mb-2">
-              <BadgeAlert className="w-4 h-4" style={{ color: 'var(--color-textColor)' }} />
-              <h3 className="font-semibold text-xs" style={{ color: 'var(--color-textColor)' }}>
-                Why we need this information
-              </h3>
-            </div>
-            <p className="text-xs" style={{ color: 'var(--color-moringa-muted)' }}>
-              To ensure the safety of our customers and maintain a trustworthy marketplace we need
-              to verify your business's identity and confirm you're authorized to handle food. This
-              helps prevent fraud and ensures compliance with local health regulations.
-            </p>
+            </Note>
           </div>
+        )}
 
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Contact Information */}
-            <div>
-              <h3
-                className="text-base font-medium mb-3"
-                style={{ color: 'var(--color-textColor)' }}
-              >
-                Contact Information
-              </h3>
-              <div>
-                <label
-                  className="block text-xs font-medium mb-2"
-                  style={{ color: 'var(--color-textColor)' }}
-                >
-                  Business Phone Number{' '}
-                  {errors.phone && <span className="text-red-500 text-xs">*Required</span>}
-                </label>
-                <PhoneField
-                  country={'rw'}
-                  disableCountryGuess={true}
-                  value={phone}
-                  onChange={(value) => {
-                    setPhone(value);
-                    if (value && value.length >= 10) {
-                      setErrors((prev) => ({ ...prev, phone: false }));
-                    }
-                  }}
-                  enableSearch={true}
-                  searchPlaceholder="Search country"
-                  placeholder="Enter phone number"
-                  containerClass="w-full"
-                  inputClass={`!w-full !h-12 !rounded-lg !text-base !bg-transparent ${errors.phone ? '!border-red-500' : '!border-gray-300'}`}
-                  buttonClass={`!rounded-l-lg !bg-transparent !h-12 !hover:bg-gray-100 ${errors.phone ? '!border-red-500' : '!border-gray-300'}`}
-                  dropdownClass="!text-sm !bg-white !border !border-gray-300 !rounded-lg !shadow-lg"
-                  searchClass="!text-sm !p-2 !border-gray-300 !m-2 !rounded-md"
-                  inputStyle={{ color: 'var(--color-textColor)' }}
-                />
-              </div>
-            </div>
+        <Note tone="info" icon={ShieldCheck} title="Why we ask">
+          We check every business so customers can trust the food they buy. Your documents are only
+          seen by the ChopNow team.
+        </Note>
 
-            {/* Business Location */}
-            <div>
-              <h3
-                className="text-base font-medium mb-3"
-                style={{ color: 'var(--color-textColor)' }}
-              >
-                Business Location{' '}
-                {errors.location && <span className="text-red-500 text-xs">*Required</span>}
-              </h3>
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          {/* 1. Phone */}
+          <Section
+            number={1}
+            done={phoneDone}
+            title="Your shop's phone number"
+            hint="Customers and riders call this number about orders. Use a Rwandan mobile number."
+            error={errors.phone ? 'Enter a Rwandan mobile number, for example 0788 123 456.' : null}
+          >
+            <label className={fieldLabel} htmlFor="business-phone">
+              Phone number
+            </label>
+            <PhoneField
+              inputProps={{ id: 'business-phone' }}
+              country={'rw'}
+              disableCountryGuess={true}
+              value={phone}
+              onChange={(value) => {
+                setPhone(value);
+                if (value && value.length >= 10) {
+                  setErrors((prev) => ({ ...prev, phone: false }));
+                }
+              }}
+              enableSearch={true}
+              searchPlaceholder="Search country"
+              placeholder="0788 123 456"
+              containerClass="w-full"
+              inputClass={`!w-full !h-11 !rounded-lg !text-[13px] !bg-white ${errors.phone ? '!border-red-400' : '!border-surface-border'}`}
+              buttonClass={`!rounded-l-lg !bg-white !h-11 ${errors.phone ? '!border-red-400' : '!border-surface-border'}`}
+              dropdownClass="!text-sm !bg-white !border !border-gray-300 !rounded-lg !shadow-lg"
+              searchClass="!text-sm !p-2 !border-gray-300 !m-2 !rounded-md"
+            />
+          </Section>
 
-              {/* Use Current Location Button */}
+          {/* 2. Location */}
+          <Section
+            number={2}
+            done={locationDone}
+            title="Where is your shop?"
+            hint="Customers come here to pick up, and riders collect deliveries here. Drag the pin if it is not exactly right."
+            error={
+              errors.location
+                ? 'Choose your shop location: use your location, search, or tap the map.'
+                : null
+            }
+          >
+            <div className="flex flex-col gap-2 sm:flex-row">
               <button
                 type="button"
                 onClick={() => detectLocation()}
                 disabled={isLoadingLocation}
-                className={`w-full flex items-center justify-center gap-2 h-12 rounded-lg border hover:bg-gray-50 transition-colors disabled:opacity-50 mb-3 ${errors.location ? 'border-red-500' : 'border-gray-300'}`}
+                className={`${secondaryBtn} h-11 shrink-0 disabled:opacity-60`}
               >
-                <LocateFixed className="w-5 h-5" style={{ color: 'var(--color-solid)' }} />
-                <span className="text-sm font-medium" style={{ color: 'var(--color-textColor)' }}>
-                  {isLoadingLocation ? 'Detecting location...' : 'Use my current location'}
-                </span>
-              </button>
-
-              {/* Manual Address Input */}
-              <div className="relative mb-3">
-                <div
-                  className={`flex items-center w-full bg-transparent border h-12 rounded-lg overflow-hidden px-4 gap-3 ${errors.location ? 'border-red-500' : 'border-gray-300'}`}
-                >
-                  <MapPin className="w-5 h-5" style={{ color: 'var(--color-moringa-muted)' }} />
-                  <input
-                    type="text"
-                    placeholder="Or enter address manually"
-                    value={manualAddress}
-                    onChange={(e) => setManualAddress(e.target.value)}
-                    onKeyDown={async (e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        if (manualAddress.trim()) {
-                          try {
-                            const results = await searchAddress(manualAddress);
-                            if (results && results.length > 0) {
-                              const result = results[0];
-                              setLocation({
-                                lat: parseFloat(result.lat),
-                                lng: parseFloat(result.lon),
-                              });
-                              setAddress(result.display_name);
-                              setErrors((prev) => ({ ...prev, location: false }));
-                              toast.success('Address found!');
-                            } else {
-                              toast.error('Address not found');
-                            }
-                          } catch {
-                            toast.error('Could not search address');
-                          }
-                        }
-                      }
-                    }}
-                    className="bg-transparent outline-none text-sm w-full h-full"
-                    style={{ color: 'var(--color-textColor)' }}
-                  />
-                </div>
-                {manualAddress && (
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      if (manualAddress.trim()) {
-                        try {
-                          const results = await searchAddress(manualAddress);
-                          if (results && results.length > 0) {
-                            const result = results[0];
-                            setLocation({
-                              lat: parseFloat(result.lat),
-                              lng: parseFloat(result.lon),
-                            });
-                            setAddress(result.display_name);
-                            setErrors((prev) => ({ ...prev, location: false }));
-                            toast.success('Address found!');
-                          } else {
-                            toast.error('Address not found');
-                          }
-                        } catch {
-                          toast.error('Could not search address');
-                        }
-                      }
-                    }}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 px-3 py-1 text-xs rounded-md text-white"
-                    style={{ backgroundColor: 'var(--color-solid)' }}
-                  >
-                    Search
-                  </button>
+                {isLoadingLocation ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <LocateFixed className="h-4 w-4" aria-hidden="true" />
                 )}
-              </div>
-
-              {/* Selected Address Display */}
-              {address && (
-                <p className="mb-3 text-xs" style={{ color: 'var(--color-moringa-muted)' }}>
-                  Selected: {address}
-                </p>
-              )}
-
-              {/* Map */}
-              <div>
-                <LocationPicker
-                  selectedLocation={location}
-                  onLocationSelect={async (latlng) => {
-                    setLocation({ lat: latlng.lat, lng: latlng.lng });
-                    setErrors((prev) => ({ ...prev, location: false }));
-                    try {
-                      const result = await reverseGeocode(latlng.lat, latlng.lng);
-                      setAddress(result.display_name || 'Location selected');
-                    } catch {
-                      setAddress(`${latlng.lat.toFixed(4)}, ${latlng.lng.toFixed(4)}`);
+                {isLoadingLocation ? 'Finding you...' : 'Use my location'}
+              </button>
+              <div className="relative flex-1">
+                <MapPin
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-moringa-muted"
+                  aria-hidden="true"
+                />
+                <input
+                  type="text"
+                  aria-label="Search for your shop's address"
+                  placeholder="Or search an address or landmark"
+                  value={manualAddress}
+                  onChange={(e) => setManualAddress(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      findAddress();
                     }
                   }}
+                  className={`${fieldInput} pl-9 pr-24`}
                 />
+                <button
+                  type="button"
+                  onClick={findAddress}
+                  disabled={!manualAddress.trim() || isSearching}
+                  className="absolute right-1.5 top-1/2 flex h-8 -translate-y-1/2 cursor-pointer items-center gap-1 rounded-md bg-moringa px-3 text-xs font-semibold text-fufu disabled:opacity-40"
+                >
+                  {isSearching ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Search className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  Search
+                </button>
               </div>
             </div>
 
-            {/* Certification */}
-            <div>
-              <h3
-                className="text-base font-medium mb-3"
-                style={{ color: 'var(--color-textColor)' }}
-              >
-                Certification{' '}
-                {errors.files && (
-                  <span className="text-red-500 text-xs">
-                    *Required - Upload at least one certificate
-                  </span>
-                )}
-              </h3>
-
-              {/* Category-specific requirements */}
-              {businessType && CATEGORY_REQUIREMENTS[businessType] && (
-                <div className="mb-4 p-4 bg-orange-50 border border-orange-200 rounded-lg">
-                  <div className="flex items-center gap-2 mb-2">
-                    {(() => {
-                      const IconComponent = CATEGORY_REQUIREMENTS[businessType]?.icon;
-                      return IconComponent ? (
-                        <IconComponent className="w-5 h-5 text-orange-600" />
-                      ) : null;
-                    })()}
-                    <h4 className="text-sm font-semibold text-orange-700">
-                      Required for {CATEGORY_REQUIREMENTS[businessType].label}
-                    </h4>
-                  </div>
-                  <p className="text-xs text-orange-600 mb-2">
-                    {CATEGORY_REQUIREMENTS[businessType].requiredDocs}
-                  </p>
-                  <div className="text-xs text-gray-600">
-                    <p className="font-medium mb-1">Accepted documents:</p>
-                    <ul className="list-disc list-inside space-y-0.5">
-                      {CATEGORY_REQUIREMENTS[businessType].examples.map((doc, idx) => (
-                        <li key={idx}>{doc}</li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              )}
-
-              <h4 className="text-xs font-medium mb-2" style={{ color: 'var(--color-textColor)' }}>
-                Upload Verification Documents
-              </h4>
-              <p className="text-xs mb-4" style={{ color: 'var(--color-moringa-muted)' }}>
-                {businessType && CATEGORY_REQUIREMENTS[businessType]
-                  ? `Please upload ${CATEGORY_REQUIREMENTS[businessType].requiredDocs.toLowerCase()}. This document is required for verification.`
-                  : 'Please upload a valid business document or certificate. This document is required for verification.'}
+            {address && (
+              <p className="mt-3 flex items-start gap-2 rounded-lg bg-mint/50 px-3 py-2 text-xs text-moringa">
+                <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>
+                  <span className="font-semibold">Pin is at: </span>
+                  {address}
+                </span>
               </p>
+            )}
 
-              {/* File Upload Area */}
-              <label
-                htmlFor="fileInput"
-                className={`border-2 border-dashed bg-white rounded-lg text-xs p-8 flex flex-col items-center gap-3 cursor-pointer hover:border-indigo-500 transition-colors ${errors.files ? 'border-red-500' : 'border-indigo-600/60'}`}
-              >
-                <CloudUpload className="w-10 h-10" style={{ color: 'var(--color-solid)' }} />
-                <p style={{ color: 'var(--color-moringa-muted)' }}>Drag & drop your files here</p>
-                <p className="text-gray-500 text-xs">
-                  Or{' '}
-                  <span className="underline" style={{ color: 'var(--color-solid)' }}>
-                    click
-                  </span>{' '}
-                  to upload
-                </p>
-                <input
-                  id="fileInput"
-                  type="file"
-                  className="hidden"
-                  accept=".pdf,.jpg,.jpeg,.png"
-                  onChange={handleFileUpload}
-                />
-              </label>
+            <div className="mt-3 overflow-hidden rounded-lg border border-surface-border">
+              <LocationPicker
+                selectedLocation={location}
+                onLocationSelect={async (latlng) => {
+                  setLocation({ lat: latlng.lat, lng: latlng.lng });
+                  setErrors((prev) => ({ ...prev, location: false }));
+                  try {
+                    const result = await reverseGeocode(latlng.lat, latlng.lng);
+                    setAddress(result.display_name || 'Location selected');
+                  } catch {
+                    setAddress(`${latlng.lat.toFixed(4)}, ${latlng.lng.toFixed(4)}`);
+                  }
+                }}
+              />
+            </div>
+          </Section>
 
-              {/* Uploaded Files List */}
-              {uploadedFiles.length > 0 && (
-                <div className="mt-4 space-y-2">
-                  {uploadedFiles.map((file, index) => (
-                    <div
-                      key={index}
-                      className="border border-gray-300 rounded-lg p-3 flex items-center justify-between"
+          {/* 3. Documents */}
+          <Section
+            number={3}
+            done={filesDone}
+            title="Upload a business document"
+            hint={
+              req
+                ? `As a ${req.label.toLowerCase()}, upload your ${req.requiredDocs.toLowerCase()}. A clear phone photo is fine.`
+                : 'Upload a valid business document or certificate. A clear phone photo is fine.'
+            }
+            error={errors.files ? 'Upload at least one document.' : null}
+          >
+            {req && (
+              <div className="mb-3 flex gap-3 rounded-lg border border-surface-border bg-scaffold px-3 py-2.5 text-xs">
+                {TypeIcon && (
+                  <TypeIcon className="mt-0.5 h-4 w-4 shrink-0 text-moringa" aria-hidden="true" />
+                )}
+                <div>
+                  <p className="font-semibold text-moringa">Any one of these works:</p>
+                  <ul className="mt-1 list-inside list-disc space-y-0.5 text-moringa-muted">
+                    {req.examples.map((doc) => (
+                      <li key={doc}>{doc}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            )}
+
+            <label
+              htmlFor="fileInput"
+              className={`flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed px-4 py-7 text-center transition-colors hover:border-moringa hover:bg-mint/30 ${errors.files ? 'border-red-300' : 'border-moringa/25'}`}
+            >
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-mint text-moringa">
+                <CloudUpload className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <span className="text-[13px] font-semibold text-moringa">
+                {filesDone ? 'Add another document' : 'Choose a file or take a photo'}
+              </span>
+              <span className="text-xs text-moringa-muted">PDF, JPG or PNG, up to 10 MB</span>
+              <input
+                id="fileInput"
+                type="file"
+                className="sr-only"
+                accept=".pdf,.jpg,.jpeg,.png"
+                onChange={handleFileUpload}
+              />
+            </label>
+
+            {filesDone && (
+              <ul className="mt-3 space-y-2">
+                {uploadedFiles.map((file, index) => (
+                  <li
+                    key={`${file.name}-${index}`}
+                    className="flex items-center justify-between gap-3 rounded-lg border border-surface-border px-3 py-2"
+                  >
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-mint text-moringa">
+                        <FileText className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block truncate text-xs font-semibold text-char">
+                          {file.name}
+                        </span>
+                        <span className="block text-[11px] text-moringa-muted">
+                          {(file.size / 1024 / 1024).toFixed(2)} MB
+                        </span>
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => removeFile(index)}
+                      aria-label={`Remove ${file.name}`}
+                      className="cursor-pointer rounded-full p-1.5 text-moringa-muted transition hover:bg-red-50 hover:text-red-700"
                     >
-                      <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded bg-gray-100 flex items-center justify-center">
-                          <CloudUpload
-                            className="w-4 h-4"
-                            style={{ color: 'var(--color-solid)' }}
-                          />
-                        </div>
-                        <div>
-                          <p
-                            className="text-xs font-medium"
-                            style={{ color: 'var(--color-textColor)' }}
-                          >
-                            {file.name}
-                          </p>
-                          <p className="text-xs" style={{ color: 'var(--color-moringa-muted)' }}>
-                            {(file.size / 1024 / 1024).toFixed(2)} MB
-                          </p>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => removeFile(index)}
-                        className="p-1 hover:bg-gray-100 rounded-full transition-colors"
-                      >
-                        <X className="w-4 h-4 text-red-500" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
+                      <X className="h-4 w-4" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
+
+          {/* Submit */}
+          <Section>
+            <div className="mb-4 flex items-center justify-between gap-3 text-xs">
+              <span className="font-semibold text-moringa">
+                {doneCount === 3 ? 'All set, ready to send' : `${doneCount} of 3 done`}
+              </span>
+              <span
+                className="h-1.5 w-32 overflow-hidden rounded-full bg-moringa/10"
+                aria-hidden="true"
+              >
+                <span
+                  className="block h-full rounded-full bg-moringa transition-[width] duration-300"
+                  style={{ width: `${(doneCount / 3) * 100}%` }}
+                />
+              </span>
+            </div>
+            <button type="submit" disabled={isSubmitting} className={primaryBtn}>
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  Sending...
+                </>
+              ) : (
+                'Send for review'
               )}
-
-              {/* File Upload Notice */}
-              <div
-                className="mt-3 text-xs space-y-1"
-                style={{ color: 'var(--color-moringa-muted)' }}
-              >
-                <div className="flex items-center gap-1">
-                  <CircleCheck className="w-3 h-3" />
-                  <p>Accepted formats: PDF, JPG, PNG</p>
-                </div>
-                <div className="flex items-center gap-1">
-                  <CircleCheck className="w-3 h-3" />
-                  <p>Maximum file size: 10 MB</p>
-                </div>
-              </div>
-            </div>
-
-            {/* Submit Button */}
-            <div className="pt-4">
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full h-11 rounded-lg text-white text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-70 flex items-center justify-center gap-2"
-                style={{ backgroundColor: 'var(--color-solid)' }}
-              >
-                {isSubmitting ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    Submitting...
-                  </>
-                ) : (
-                  'Submit for Verification'
-                )}
-              </button>
-              <UploadProgress percent={isSubmitting ? uploadPercent : null} />
-              <p
-                className="text-xs text-center mt-3"
-                style={{ color: 'var(--color-moringa-muted)' }}
-              >
-                Our team will review your submission within 1-3 business days.
-              </p>
-            </div>
-          </form>
-        </div>
+            </button>
+            <UploadProgress percent={isSubmitting ? uploadPercent : null} />
+            <p className="mt-3 text-center text-xs text-moringa-muted">
+              We usually review within 1 to 3 business days and email you the result.
+            </p>
+          </Section>
+        </form>
       </div>
-    </div>
+    </OnboardingShell>
   );
 };
 
