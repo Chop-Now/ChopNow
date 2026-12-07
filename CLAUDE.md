@@ -74,6 +74,22 @@ Yellow wordmark on Moringa; Moringa on Yellow; two-tone "Chop" (Moringa) +
 "Now" (Pepper) on Fufu; Char wordmark on Fufu. App icon tiles exist in
 Moringa, Yellow, and Pepper.
 
+### Fonts (web + mobile)
+
+Same set as the Mobile app, all Google Fonts:
+
+| Font           | Use                                                  | Web token / class                 |
+| -------------- | ---------------------------------------------------- | --------------------------------- |
+| Anton          | UPPERCASE headlines and prices only                  | `--font-display` / `font-display` |
+| Inter          | Everything else: body, buttons, UI (the default)     | `--font-sans` / `font-sans`       |
+| JetBrains Mono | Eyebrows and small badges, uppercase + letter-spaced | `--font-mono` / `font-mono`       |
+| Poppins        | Logo wordmark only                                   | —                                 |
+
+On the web they are **bundled** via `@fontsource` packages (imported in
+`Frontend/src/main.jsx`), not linked from fonts.googleapis.com: the
+production CSP in `Frontend/vercel.json` allows `font-src 'self'` only, so a
+Google Fonts `<link>` works in dev and silently fails in production.
+
 ### Contrast pairings — measured, not guessed
 
 Never put **white on Yellow** (1.58:1). Yellow carries Moringa (7.69:1) or

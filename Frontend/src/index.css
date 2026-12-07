@@ -6,6 +6,15 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
+  /* ── Brand fonts ── (loaded in main.jsx; see root CLAUDE.md)
+     font-display: Anton, UPPERCASE headlines and prices only.
+     font-sans:    Inter, everything else (body, buttons, UI).
+     font-mono:    JetBrains Mono, eyebrows and small badges, uppercase + tracked. */
+  --font-display: 'Anton', 'Impact', 'Arial Narrow', sans-serif;
+  --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-mono:
+    'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace;
+
   /* ── ChopNow brand palette ──
      Source of truth: root CLAUDE.md. Now Yellow is LIGHT — it carries
      Moringa/Char text, never white. Pepper takes white only at large sizes
@@ -53,8 +62,7 @@ body {
   background-color: var(--color-primary);
   scroll-behavior: smooth;
   font-family:
-    ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
-    'Noto Color Emoji';
+    var(--font-sans), 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 }
 
 ::-webkit-scrollbar {
