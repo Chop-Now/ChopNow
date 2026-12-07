@@ -1245,7 +1245,7 @@ const verifyPickupCodeDirect = async (req, res) => {
   try {
     const pickupCode = req.body.pickupCode || req.body.code;
 
-    if (!pickupCode) {
+    if (!pickupCode || typeof pickupCode !== 'string') {
       return res.status(400).json({ message: 'Please provide pickup code' });
     }
 
