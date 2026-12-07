@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useLocation } from 'react-router-dom';
 // eslint-disable-next-line no-unused-vars
 import { motion } from 'motion/react';
@@ -6,6 +7,68 @@ import { assets } from '../assets/assets.js';
 import Navbar from './Navbar.jsx';
 import { useAppContext } from '../context/AppContext';
 import { LayoutDashboard, LogIn, Menu, Smartphone, X } from 'lucide-react';
+
+/**
+ * Phone menu: a panel that slides in from the right over a dimmed page, like the
+ * shop's cart drawer. Escape, the backdrop or picking a link closes it.
+ */
+const MobileMenu = ({ open, onClose, children }) => {
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => e.key === 'Escape' && onClose();
+    document.addEventListener('keydown', onKey);
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = previous;
+    };
+  }, [open, onClose]);
+
+  return (
+    <div
+      className={`fixed inset-0 z-[60] lg:hidden transition-[visibility] duration-300 ${open ? 'visible' : 'pointer-events-none invisible'}`}
+      aria-hidden={!open}
+    >
+      <div
+        onClick={onClose}
+        className={`absolute inset-0 bg-char/50 transition-opacity duration-300 ${open ? 'opacity-100' : 'opacity-0'}`}
+      />
+      <aside
+        id="mobile-menu"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Menu"
+        className={`absolute inset-y-0 right-0 flex w-[85vw] max-w-sm flex-col bg-moringa shadow-2xl transition-transform duration-300 ease-out ${
+          open ? 'translate-x-0' : 'translate-x-full'
+        }`}
+      >
+        <div className="flex items-center justify-between border-b border-fufu/10 px-5 py-4">
+          <Link
+            to="/"
+            onClick={onClose}
+            aria-label="ChopNow home"
+            className="flex items-center gap-2"
+          >
+            <img src={assets.logomarkyellow} alt="" className="h-7 w-7" />
+            <span className="font-wordmark text-xl font-extrabold tracking-tight text-fufu">
+              ChopNow
+            </span>
+          </Link>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close menu"
+            className="cursor-pointer rounded-md p-1.5 text-fufu hover:bg-fufu/10"
+          >
+            <X size={22} strokeWidth={2} />
+          </button>
+        </div>
+        {children}
+      </aside>
+    </div>
+  );
+};
 
 const Header = () => {
   const [menuOpened, setMenuOpened] = useState(false);
@@ -59,16 +122,12 @@ const Header = () => {
             </span>
           </Link>
         </motion.div>
-        {/*Navbar*/}
+        {/*Navbar (desktop). On phones the same links live in the side menu below.*/}
         <div className="flex items-center justify-center flex-1">
           <Navbar
             setMenuOpened={setMenuOpened}
-            menuOpened={menuOpened}
-            containerStyles={`${
-              menuOpened
-                ? 'flex items-start flex-col gap-y-4 fixed top-[4.25rem] left-0 right-0 p-6 bg-moringa shadow-md w-full border-b border-fufu/10 z-50'
-                : 'hidden lg:flex gap-x-5 xl:gap-x-1 medium-15 p-1'
-            }`}
+            menuOpened={false}
+            containerStyles="hidden lg:flex gap-x-5 xl:gap-x-1 medium-15 p-1"
           />
         </div>
         {/*Button and menu*/}
@@ -78,6 +137,7 @@ const Header = () => {
             className="relative lg:hidden w-7 h-6 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow text-fufu rounded"
             aria-label={menuOpened ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={menuOpened}
+            aria-controls="mobile-menu"
           >
             <Menu
               className={`absolute inset-0 transition-opacity duration-700 ${
@@ -124,6 +184,18 @@ const Header = () => {
           </motion.div>
         </div>
       </div>
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <MobileMenu open={menuOpened} onClose={() => setMenuOpened(false)}>
+            <Navbar
+              setMenuOpened={setMenuOpened}
+              menuOpened={menuOpened}
+              large
+              containerStyles="flex flex-1 flex-col items-stretch gap-1 overflow-y-auto px-4 py-4"
+            />
+          </MobileMenu>,
+          document.body
+        )}
     </motion.header>
   );
 };

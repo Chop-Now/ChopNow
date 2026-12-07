@@ -7,9 +7,10 @@ services:
     name: chopnow-backend
     runtime: node
     region: oregon
-    # The free plan sleeps after ~15 minutes without traffic and the next request waits 30-50 s.
-    # Use `starter` (always on) for real customers.
-    plan: free
+    # Paid, always-on plan (the free plan slept after ~15 minutes and the next request waited
+    # 30-50 s). If the dashboard shows a bigger plan than `starter`, put that name here so a
+    # blueprint sync never moves the service back down.
+    plan: starter
     buildCommand: npm ci --omit=dev
     startCommand: node server.js
     healthCheckPath: /health

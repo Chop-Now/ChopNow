@@ -16,7 +16,11 @@ const underline = (active) =>
       : 'after:origin-left after:scale-x-0 after:bg-fufu/70 group-hover:after:scale-x-100'
   }`;
 
-const Navbar = ({ containerStyles, setMenuOpened, menuOpened }) => {
+// Links inside the phone side menu: full-width rows, a little larger.
+const drawerLinkClass =
+  'block rounded-lg px-3 py-3 text-[15px] font-medium text-fufu transition-colors hover:bg-fufu/10';
+
+const Navbar = ({ containerStyles, setMenuOpened, menuOpened, large = false }) => {
   const [activeSection, setActiveSection] = useState('');
   const { pathname } = useLocation();
   const onHome = pathname === '/';
@@ -57,12 +61,16 @@ const Navbar = ({ containerStyles, setMenuOpened, menuOpened }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onHome]);
 
+  // From the phone menu, scroll once it has closed (the page is scroll-locked while it is open).
+  const scrollTo = (id) => {
+    const go = () => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+    if (menuOpened) setTimeout(go, 60);
+    else go();
+  };
+
   const handleClick = (path) => {
     setMenuOpened(false);
-    const element = document.getElementById(path.substring(1));
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth' });
-    }
+    scrollTo(path.substring(1));
   };
 
   return (
@@ -78,19 +86,23 @@ const Navbar = ({ containerStyles, setMenuOpened, menuOpened }) => {
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3, delay: index * 0.1 }}
-          className={linkClass}
+          className={large ? drawerLinkClass : linkClass}
         >
-          <span className={underline(activeSection === link.path)}>{link.title}</span>
+          <span className={large ? '' : underline(activeSection === link.path)}>{link.title}</span>
         </motion.a>
       ))}
       {!onHome && (
-        <Link to="/" onClick={() => setMenuOpened(false)} className={linkClass}>
-          <span className={underline(false)}>Home</span>
+        <Link
+          to="/"
+          onClick={() => setMenuOpened(false)}
+          className={large ? drawerLinkClass : linkClass}
+        >
+          <span className={large ? '' : underline(false)}>Home</span>
         </Link>
       )}
       {menuOpened && (
         <motion.div
-          className="w-full"
+          className="mt-auto w-full border-t border-fufu/10 pt-4"
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3 }}
@@ -109,7 +121,7 @@ const Navbar = ({ containerStyles, setMenuOpened, menuOpened }) => {
               setMenuOpened(false);
               if (!onHome) return;
               e.preventDefault();
-              document.getElementById('getTheApp')?.scrollIntoView({ behavior: 'smooth' });
+              scrollTo('getTheApp');
             }}
             className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-yellow px-6 text-[13px] font-semibold text-char transition hover:bg-yellow-dark active:scale-95"
           >

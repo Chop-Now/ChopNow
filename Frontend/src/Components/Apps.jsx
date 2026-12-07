@@ -3,9 +3,9 @@ import { assets } from '../assets/assets';
 // eslint-disable-next-line no-unused-vars
 import { motion } from 'motion/react';
 
-// Store pages for the mobile app. Empty until the listings are public: the badges then
-// show "Coming soon" instead of a button that goes nowhere. Paste the real store URL here
-// when the app is published.
+// Store pages for the mobile app. Empty until the listings are public (the badges are then
+// plain pictures). Paste the real store URL here when the app is published and the badge
+// becomes a link.
 const STORES = [
   {
     name: 'Google Play',
@@ -95,23 +95,16 @@ const Apps = () => {
                   />
                 </a>
               ) : (
-                <span
+                // No store page yet: the section already says the app is coming, so the
+                // badge is shown as a plain picture, not a button.
+                <img
                   key={store.name}
-                  className="relative rounded-2xl overflow-hidden shadow-lg"
-                  aria-label={`ChopNow on ${store.name}: coming soon`}
-                  role="img"
-                >
-                  <img
-                    loading="lazy"
-                    decoding="async"
-                    className="md:w-44 w-28 rounded-2xl opacity-60 grayscale-[30%]"
-                    src={store.badge}
-                    alt=""
-                  />
-                  <span className="absolute -top-2 right-1 rounded-full bg-yellow px-2 py-0.5 text-[10px] font-semibold text-char shadow">
-                    Coming soon
-                  </span>
-                </span>
+                  loading="lazy"
+                  decoding="async"
+                  className="md:w-44 w-28 rounded-2xl shadow-lg"
+                  src={store.badge}
+                  alt={`ChopNow on ${store.name}`}
+                />
               )
             )}
           </motion.div>
