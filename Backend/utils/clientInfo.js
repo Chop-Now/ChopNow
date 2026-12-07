@@ -14,7 +14,12 @@ const Bowser = require('bowser');
 const COUNTRY_HEADERS = ['x-vercel-ip-country', 'cf-ipcountry', 'x-country-code'];
 
 const countryFor = (headers = {}) => {
-  for (const name of COUNTRY_HEADERS) {
+  // A request the website forwarded through Vercel's /api rewrite reaches Render from a
+  // Vercel data centre, so Cloudflare's country header is that data centre's country
+  // (Cape Town for visitors in Rwanda), not the visitor's. Only Vercel's own header counts then.
+  const viaVercel = typeof headers['x-vercel-id'] === 'string';
+  const names = viaVercel ? ['x-vercel-ip-country'] : COUNTRY_HEADERS;
+  for (const name of names) {
     const v = headers[name];
     if (typeof v === 'string' && /^[A-Z]{2}$/i.test(v) && !/^(XX|T1)$/i.test(v)) {
       return v.toUpperCase();
