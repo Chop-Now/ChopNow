@@ -726,7 +726,11 @@ const MyOrders = () => {
                     </button>
                   </div>
                   <div className="relative hidden md:block bg-moringa min-h-[280px]">
-                    <Bag className="absolute w-[240px] -right-10 -bottom-12" rotate={-12} />
+                    <Bag
+                      fill="var(--color-moringa-2)"
+                      className="absolute w-[240px] -right-10 -bottom-12"
+                      rotate={-12}
+                    />
                   </div>
                 </div>
               ) : (
