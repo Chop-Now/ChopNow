@@ -19,14 +19,19 @@ const sizes = {
 const SegmentedToggle = ({ options, value, onChange, layoutId, label, size = 'md' }) => {
   const s = sizes[size];
   return (
-    <div className={`glass inline-flex gap-1 ${s.wrap}`} role="group" aria-label={label}>
+    <div
+      // One row always; when the options don't fit (a phone) it scrolls sideways.
+      className={`glass inline-flex max-w-full gap-1 overflow-x-auto ${s.wrap}`}
+      role="group"
+      aria-label={label}
+    >
       {options.map(({ key, label: text }) => (
         <button
           key={key}
           type="button"
           onClick={() => onChange(key)}
           aria-pressed={value === key}
-          className={`relative cursor-pointer font-semibold transition-colors duration-300 ${s.pill} ${s.btn} ${
+          className={`relative shrink-0 cursor-pointer whitespace-nowrap font-semibold transition-colors duration-300 ${s.pill} ${s.btn} ${
             value === key ? 'text-fufu' : 'text-moringa-muted hover:text-moringa'
           }`}
         >

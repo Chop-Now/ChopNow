@@ -9,7 +9,7 @@ import SegmentedToggle from './ui/SegmentedToggle';
 // fee, are admin settings (PlatformSettings), so no figures for them here:
 // they would go stale the moment an admin changes them.
 const faqs = {
-  customers: [
+  orders: [
     {
       q: 'What is in a surplus bag?',
       a: 'Good food a shop could not sell today. Each listing says what is inside, the price and when to collect it. Some shops pack a mix of items, others list specific items you can choose.',
@@ -31,6 +31,12 @@ const faqs = {
       a: 'Open the order in My Orders and use "Report a problem". Our team looks into it and refunds you if the problem is upheld.',
     },
     {
+      q: 'How does ChopNow reduce food waste?',
+      a: 'Every order is food a shop would otherwise have thrown away. My Impact shows how much food and CO2e your orders have saved.',
+    },
+  ],
+  payments: [
+    {
       q: 'Can I pay with MTN Mobile Money?',
       a: 'Yes. Enter your MTN number at checkout and approve the prompt on your phone. Airtel Money works the same way.',
     },
@@ -42,6 +48,8 @@ const faqs = {
       q: 'How do refunds work?',
       a: 'Refunds go back to the mobile money number you paid with. You get a notice in the app and by email when your refund has been sent.',
     },
+  ],
+  pickup: [
     {
       q: 'How does pickup work?',
       a: "After you pay, your order shows a pickup code and QR code in My Orders, with the shop's address. Go there during the pickup window and show the code.",
@@ -54,12 +62,8 @@ const faqs = {
       q: 'What if I miss my pickup window?',
       a: 'If you know you cannot make it, cancel from My Orders before the shop starts preparing your food and you are refunded. If something else went wrong, use "Report a problem" on the order.',
     },
-    {
-      q: 'How does ChopNow reduce food waste?',
-      a: 'Every order is food a shop would otherwise have thrown away. My Impact shows how much food and CO2e your orders have saved.',
-    },
   ],
-  businesses: [
+  vendorsRiders: [
     {
       q: 'How do I sell surplus food?',
       a: 'Sign up as a business and submit your business details for verification. Our team reviews them, usually within 48 to 72 hours, and once you are approved you can start listing.',
@@ -92,8 +96,6 @@ const faqs = {
       q: 'Do I need special equipment?',
       a: 'No. You run everything from the ChopNow app on your phone or computer: listings, orders, pickups and payouts.',
     },
-  ],
-  riders: [
     {
       q: 'How do I become a rider?',
       a: 'Create an account, then choose "Become a rider" in your profile and submit your details. Once you are approved, you can start taking deliveries.',
@@ -117,10 +119,11 @@ const faqs = {
   ],
 };
 
-const audiences = [
-  { key: 'customers', label: 'Customers' },
-  { key: 'businesses', label: 'Businesses' },
-  { key: 'riders', label: 'Riders' },
+const categories = [
+  { key: 'orders', label: 'Orders' },
+  { key: 'payments', label: 'Payments' },
+  { key: 'pickup', label: 'Pickup and delivery' },
+  { key: 'vendorsRiders', label: 'Vendors and riders' },
 ];
 
 const FaqItem = ({ id, index, q, a, open, onToggle }) => (
@@ -164,11 +167,11 @@ const FaqItem = ({ id, index, q, a, open, onToggle }) => (
 );
 
 const HomeFaq = () => {
-  const [audience, setAudience] = useState('customers');
+  const [category, setCategory] = useState('orders');
   const [openId, setOpenId] = useState(null);
 
   const choose = (key) => {
-    setAudience(key);
+    setCategory(key);
     setOpenId(null);
   };
 
@@ -189,17 +192,17 @@ const HomeFaq = () => {
         <div className="mt-6 flex justify-center">
           <SegmentedToggle
             size="sm"
-            options={audiences}
-            value={audience}
+            options={categories}
+            value={category}
             onChange={choose}
             layoutId="faqAudiencePill"
-            label="Questions for"
+            label="Question topics"
           />
         </div>
 
-        <ul key={audience} className="mt-8 space-y-3">
-          {faqs[audience].map((item, i) => {
-            const id = `faq-${audience}-${i}`;
+        <ul key={category} className="mt-8 space-y-3">
+          {faqs[category].map((item, i) => {
+            const id = `faq-${category}-${i}`;
             return (
               <FaqItem
                 key={id}

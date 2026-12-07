@@ -31,7 +31,7 @@ const Footer = () => {
   const linkSections = [
     {
       title: 'Quick Links',
-      links: ['Contact Us', 'FAQs', 'Privacy Policy'],
+      links: ['Contact Us', 'Privacy Policy'],
     },
     {
       // 'Delivery Information' and 'Return & Refund Policy' used to be listed
@@ -73,14 +73,7 @@ const Footer = () => {
               <ul className="text-sm space-y-1">
                 {section.links.map((link, i) => (
                   <li key={i}>
-                    {link === 'FAQs' ? (
-                      <Link
-                        to="/#faqs"
-                        className="inline-flex min-h-11 items-center hover:underline transition"
-                      >
-                        {link}
-                      </Link>
-                    ) : link === 'Contact Us' ? (
+                    {link === 'Contact Us' ? (
                       <Link
                         to="/contact-us"
                         className="inline-flex min-h-11 items-center hover:underline transition"
