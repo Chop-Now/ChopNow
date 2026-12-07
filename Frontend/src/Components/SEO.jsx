@@ -1,4 +1,5 @@
 import { Helmet } from 'react-helmet-async';
+import { fullTitle } from '../seo/pages';
 
 const SEO = ({
   title = 'ChopNow',
@@ -12,7 +13,7 @@ const SEO = ({
   url,
   type = 'website',
 }) => {
-  const siteTitle = title === 'ChopNow' ? title : `${title} | ChopNow`;
+  const siteTitle = fullTitle(title);
 
   return (
     <Helmet>

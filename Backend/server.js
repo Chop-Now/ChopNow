@@ -30,6 +30,7 @@ const contactRoutes = require('./routes/contactRoutes');
 const newsletterRoutes = require('./routes/newsletterRoutes');
 const clientErrorRoutes = require('./routes/clientErrorRoutes');
 const eventRoutes = require('./routes/eventRoutes');
+const sitemapRoutes = require('./routes/sitemapRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
 const analyticsRoutes = require('./routes/analyticsRoutes');
 const disputeRoutes = require('./routes/disputeRoutes');
@@ -502,6 +503,7 @@ const API_ROUTES = [
   ['newsletter', newsletterLimiter, newsletterRoutes],
   ['client-errors', clientErrorLimiter, clientErrorRoutes],
   ['events', eventLimiter, eventRoutes],
+  ['sitemap', sitemapRoutes],
   ['notifications', notificationRoutes],
   ['analytics', analyticsRoutes],
   ['disputes', disputeRoutes],

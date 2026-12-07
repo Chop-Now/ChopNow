@@ -3,6 +3,7 @@ import PageNavbar from '../Components/PageNavbar';
 import Products from '../Components/Products';
 import ShopFilters from '../Components/shop/ShopFilters';
 import { DEFAULT_FILTERS, priceBounds } from '../Components/shop/filterLogic';
+import { PAGES } from '../seo/pages';
 import SEO from '../Components/SEO';
 import { useAppContext } from '../context/AppContext';
 import React, { useMemo, useRef, useState } from 'react';
@@ -16,8 +17,8 @@ const Shop = () => {
   return (
     <div className="bg-white min-h-screen pt-16 md:pt-[72px]">
       <SEO
-        title="Shop"
-        description="Browse surplus food deals from local businesses near you. Save up to 70% on quality food while reducing waste."
+        title={PAGES['/shop'].title}
+        description={PAGES['/shop'].description}
         keywords="surplus food, discount food, food deals, Kigali, food near me"
       />
       <PageNavbar onMobileFilterClick={() => productsRef.current?.openMobileSort()} />

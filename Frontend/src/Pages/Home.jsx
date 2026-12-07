@@ -11,6 +11,7 @@ import HowItWorks from '../Components/HowItWorks';
 import AppShowcase from '../Components/AppShowcase';
 import Header from '../Components/Header';
 import Footer from '../Components/Footer';
+import { PAGES, SITE } from '../seo/pages';
 import SEO from '../Components/SEO';
 
 const Home = () => {
@@ -37,10 +38,7 @@ const Home = () => {
     // site is migrated off the legacy green palette, move this to `body` in
     // index.css and drop the wrapper.
     <div className="bg-scaffold">
-      <SEO
-        title="Save Food, Save Money, Save the Planet"
-        description="ChopNow connects you with surplus food from local businesses at discounted prices. Reduce food waste and save money in Kigali, Rwanda."
-      />
+      <SEO title={PAGES['/'].title} description={PAGES['/'].description} url={`${SITE}/`} />
       <Header />
       <Hero />
       <HowItWorks />

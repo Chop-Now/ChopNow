@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import PageNavbar from '../Components/PageNavbar';
+import { Helmet } from 'react-helmet-async';
 import SEO from '../Components/SEO';
 import { BrandLoader } from '../Components/brand/Kit';
 import { Bag } from '../Components/brand/Illustrations';
@@ -235,9 +236,55 @@ const ShopPage = () => {
     </>
   );
 
+  // Tells search engines this page is a local food business (name, place, rating), the
+  // input for showing it in local results such as "bakery Kigali".
+  const SCHEMA_TYPE = { bakery: 'Bakery', restaurant: 'Restaurant', supermarket: 'GroceryStore' };
+  const shopSchema = {
+    '@context': 'https://schema.org',
+    '@type': SCHEMA_TYPE[shop.type] || 'FoodEstablishment',
+    name: shop.name,
+    url: `https://www.chopnow.app/store/${shop._id}`,
+    ...(shop.tagline || shop.description ? { description: shop.tagline || shop.description } : {}),
+    ...(shop.media?.logo || cover ? { image: shop.media?.logo || cover } : {}),
+    ...(address
+      ? {
+          address: {
+            '@type': 'PostalAddress',
+            streetAddress: address,
+            addressLocality: 'Kigali',
+            addressCountry: 'RW',
+          },
+        }
+      : {}),
+    ...(Number.isFinite(lat) && Number.isFinite(lng)
+      ? { geo: { '@type': 'GeoCoordinates', latitude: lat, longitude: lng } }
+      : {}),
+    ...(shop.rating?.count > 0
+      ? {
+          aggregateRating: {
+            '@type': 'AggregateRating',
+            ratingValue: Number(shop.rating.average.toFixed(1)),
+            reviewCount: shop.rating.count,
+          },
+        }
+      : {}),
+  };
+
   return (
     <div className="min-h-screen bg-surface pt-16 md:pt-[72px]">
-      <SEO title={shop.name} description={`Surplus food deals from ${shop.name} on ChopNow.`} />
+      <SEO
+        title={`${shop.name}: surplus food deals in Kigali`}
+        description={
+          (shop.tagline || shop.description || '').slice(0, 110) ||
+          `${shop.name} sells its surplus food on ChopNow at a discount.` +
+            ` See today's deals${address ? ` at ${address.slice(0, 60)}` : ''} and order for pickup or delivery.`
+        }
+        url={`https://www.chopnow.app/store/${shop._id}`}
+        image={cover ? optimizedImage(cover, 1200) : undefined}
+      />
+      <Helmet>
+        <script type="application/ld+json">{JSON.stringify(shopSchema)}</script>
+      </Helmet>
       <PageNavbar />
 
       <div className="mx-auto grid max-w-[1440px] grid-cols-1 lg:grid-cols-[380px_minmax(0,1fr)]">
