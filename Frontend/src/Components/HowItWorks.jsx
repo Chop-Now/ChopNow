@@ -197,20 +197,6 @@ const HowItWorks = () => {
           ))}
         </div>
       </div>
-      <p className="mx-auto mt-8 max-w-2xl px-6 text-center text-sm text-moringa-muted">
-        Coming next: we are planning AI-powered meal recommendations and surplus forecasting.{' '}
-        <a
-          href="#innovation"
-          onClick={(e) => {
-            e.preventDefault();
-            document.getElementById('innovation')?.scrollIntoView({ behavior: 'smooth' });
-          }}
-          className="font-semibold text-moringa underline"
-        >
-          Read about our plans
-        </a>
-        .
-      </p>
       {/* Join-us cards: businesses (Moringa) and riders (Now Yellow). */}
       <div className="mx-auto mt-12 grid max-w-4xl grid-cols-1 gap-5 px-4 md:mt-20 md:grid-cols-2 md:px-6">
         {joinCards.map((card, index) => (
