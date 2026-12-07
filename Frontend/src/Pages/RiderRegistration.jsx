@@ -168,7 +168,7 @@ const RiderRegistration = () => {
           )}
           <span className="min-w-0">
             <span className="block truncate text-xs font-semibold text-char">{file.name}</span>
-            <span className="block text-[11px] text-moringa-muted">
+            <span className="block text-xs text-moringa-muted">
               {(file.size / (1024 * 1024)).toFixed(2)} MB
             </span>
           </span>
@@ -201,7 +201,7 @@ const RiderRegistration = () => {
             <Upload className="h-4 w-4" aria-hidden="true" />
           </span>
           <span className="text-xs font-semibold text-moringa">Choose a file or take a photo</span>
-          <span className="text-[11px] text-moringa-muted">{help}</span>
+          <span className="text-xs text-moringa-muted">{help}</span>
           <input
             id={id}
             aria-labelledby={`${id}-label`}
@@ -253,7 +253,7 @@ const RiderRegistration = () => {
               <span className="flex h-14 w-14 items-center justify-center rounded-full bg-yellow/25 text-moringa">
                 <Clock className="h-7 w-7" aria-hidden="true" />
               </span>
-              <p className="mt-4 font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-pepper-text">
+              <p className="mt-4 font-mono text-xs font-medium uppercase tracking-[0.2em] text-pepper-text">
                 Step 3 of 4
               </p>
               <h1 className="mt-1 text-2xl font-semibold text-moringa">
@@ -342,7 +342,7 @@ const RiderRegistration = () => {
               </span>
               <span>
                 <span className="block text-xs font-semibold text-char">{t}</span>
-                <span className="block text-[11px] text-moringa-muted">{d}</span>
+                <span className="block text-xs text-moringa-muted">{d}</span>
               </span>
             </div>
           ))}
@@ -395,7 +395,7 @@ const RiderRegistration = () => {
                       <span className="block text-[13px] font-semibold text-char">
                         {vehicle.label}
                       </span>
-                      <span className="block text-[11px] leading-snug text-moringa-muted">
+                      <span className="block text-xs leading-snug text-moringa-muted">
                         {vehicle.description}
                       </span>
                     </span>

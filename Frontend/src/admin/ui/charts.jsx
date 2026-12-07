@@ -53,7 +53,7 @@ export function Legend({ range }) {
   if (!range) return null;
   const fmt = (a, b) => `${longDate(a)} – ${longDate(b)}`;
   return (
-    <div className="mt-2 flex flex-wrap justify-center gap-x-6 gap-y-1 text-[11px] text-black/60 dark:text-white/60">
+    <div className="mt-2 flex flex-wrap justify-center gap-x-6 gap-y-1 text-xs text-black/60 dark:text-white/60">
       <span className="flex items-center gap-2">
         <span className="h-0.5 w-4" style={{ background: c.current }} aria-hidden="true" />
         {fmt(range.from, range.to)}

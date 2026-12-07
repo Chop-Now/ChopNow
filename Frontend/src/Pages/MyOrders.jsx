@@ -52,7 +52,7 @@ const STATUS_PILL = {
 
 const StatusPill = ({ category, children }) => (
   <span
-    className={`inline-block eyebrow text-[10px] px-2 py-1 whitespace-nowrap ${STATUS_PILL[category] || STATUS_PILL.processing}`}
+    className={`inline-block eyebrow text-xs px-2 py-1 whitespace-nowrap ${STATUS_PILL[category] || STATUS_PILL.processing}`}
   >
     {children}
   </span>
@@ -624,7 +624,7 @@ const MyOrders = () => {
                 <div className="grid grid-cols-5 gap-3 items-end">
                   {/* Vendor Filter */}
                   <label className="flex flex-col">
-                    <span className="eyebrow text-[11px] text-moringa-muted mb-2">Vendor</span>
+                    <span className="eyebrow text-xs text-moringa-muted mb-2">Vendor</span>
                     <span className="relative">
                       <Utensils
                         className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-moringa pointer-events-none"
@@ -647,7 +647,7 @@ const MyOrders = () => {
 
                   {/* Status Filter */}
                   <label className="flex flex-col">
-                    <span className="eyebrow text-[11px] text-moringa-muted mb-2">Status</span>
+                    <span className="eyebrow text-xs text-moringa-muted mb-2">Status</span>
                     <span className="relative">
                       <Truck
                         className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-moringa pointer-events-none"
@@ -670,7 +670,7 @@ const MyOrders = () => {
 
                   {/* Date Range Filter */}
                   <label className="flex flex-col">
-                    <span className="eyebrow text-[11px] text-moringa-muted mb-2">Start date</span>
+                    <span className="eyebrow text-xs text-moringa-muted mb-2">Start date</span>
                     <span className="relative">
                       <Calendar
                         className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-moringa pointer-events-none"
@@ -686,7 +686,7 @@ const MyOrders = () => {
                   </label>
 
                   <label className="flex flex-col">
-                    <span className="eyebrow text-[11px] text-moringa-muted mb-2">End date</span>
+                    <span className="eyebrow text-xs text-moringa-muted mb-2">End date</span>
                     <span className="relative">
                       <Calendar
                         className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-moringa pointer-events-none"
@@ -739,11 +739,11 @@ const MyOrders = () => {
                   <div className="hidden md:block bg-white border border-char/10">
                     <div className="grid grid-cols-6 gap-3 px-5 py-3 bg-moringa text-fufu rounded-t-lg">
                       {['Order ID', 'Date', 'Vendor', 'Total', 'Status'].map((h) => (
-                        <div key={h} className="eyebrow text-[11px]">
+                        <div key={h} className="eyebrow text-xs">
                           {h}
                         </div>
                       ))}
-                      <div className="eyebrow text-[11px] text-right">Action</div>
+                      <div className="eyebrow text-xs text-right">Action</div>
                     </div>
                     {currentOrders.map((order, index) => (
                       <div
@@ -798,7 +798,7 @@ const MyOrders = () => {
                           />
                           <div className="flex-1 min-w-0 flex flex-col">
                             <div className="flex items-start justify-between gap-2">
-                              <p className="font-mono text-[11px] text-moringa-muted truncate">
+                              <p className="font-mono text-xs text-moringa-muted truncate">
                                 {order._id}
                               </p>
                               <StatusPill category={getStatusCategory(order.status)}>
@@ -825,7 +825,7 @@ const MyOrders = () => {
 
                   {/* Pagination */}
                   <div className="flex justify-between items-center mt-6 flex-wrap gap-4">
-                    <p className="eyebrow text-[11px] text-moringa-muted">
+                    <p className="eyebrow text-xs text-moringa-muted">
                       Showing {indexOfFirstItem + 1} to{' '}
                       {Math.min(indexOfLastItem, filteredOrders.length)} of {filteredOrders.length}{' '}
                       results
@@ -861,7 +861,7 @@ const MyOrders = () => {
             <div className="bg-fufu w-full h-full sm:h-auto sm:max-w-2xl sm:max-h-[90vh] overflow-y-auto sm:rounded-lg">
               <div className="sticky top-0 z-20 bg-moringa text-fufu px-5 sm:px-6 py-4 flex justify-between items-center gap-4">
                 <div className="min-w-0">
-                  <p className="eyebrow text-yellow text-[11px]">Order details</p>
+                  <p className="eyebrow text-yellow text-xs">Order details</p>
                   <h3 className="display text-[24px] sm:text-[28px] mt-1 truncate">
                     {selectedOrder._id}
                   </h3>
@@ -991,7 +991,7 @@ const MyOrders = () => {
                       ['Payment status', selectedOrder.isPaid ? 'Paid' : 'Unpaid'],
                     ].map(([label, value]) => (
                       <div key={label} className="min-w-0">
-                        <dt className="eyebrow text-[10px] text-moringa-muted">{label}</dt>
+                        <dt className="eyebrow text-xs text-moringa-muted">{label}</dt>
                         <dd className="mt-1 font-semibold text-moringa break-words">{value}</dd>
                       </div>
                     ))}
@@ -1107,9 +1107,9 @@ const MyOrders = () => {
 
                             {/* Code details & Copy */}
                             <div className="flex-1 text-center sm:text-left space-y-2 w-full">
-                              <p className="eyebrow text-[11px]">Your store pickup pass</p>
+                              <p className="eyebrow text-xs">Your store pickup pass</p>
                               <div>
-                                <p className="eyebrow text-[10px] opacity-80 mt-1">Pickup code</p>
+                                <p className="eyebrow text-xs opacity-80 mt-1">Pickup code</p>
                                 <div className="flex items-center justify-center sm:justify-start gap-2 mt-1">
                                   <span className="display text-[32px] sm:text-[40px] tracking-widest">
                                     {orderDetails.pickupDetails?.pickupCode || 'N/A'}
@@ -1142,7 +1142,7 @@ const MyOrders = () => {
                           {/* Store Info Card */}
                           <div className="bg-white border border-char/10 text-left">
                             <div className="px-4 py-3 border-b border-hairline flex justify-between items-center gap-3">
-                              <h5 className="eyebrow text-[11px] text-moringa">
+                              <h5 className="eyebrow text-xs text-moringa">
                                 Store info and directions
                               </h5>
                               {(orderDetails.business?.phone ||
@@ -1160,7 +1160,7 @@ const MyOrders = () => {
                               {/* Name and Address */}
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div className="space-y-1">
-                                  <span className="eyebrow text-[10px] text-moringa-muted block">
+                                  <span className="eyebrow text-xs text-moringa-muted block">
                                     Store name
                                   </span>
                                   <p className="font-bold text-moringa">
@@ -1169,7 +1169,7 @@ const MyOrders = () => {
                                 </div>
                                 {orderDetails.pickupDetails?.pickupTime && (
                                   <div className="space-y-1">
-                                    <span className="eyebrow text-[10px] text-moringa-muted block">
+                                    <span className="eyebrow text-xs text-moringa-muted block">
                                       Pickup window
                                     </span>
                                     <p className="font-semibold text-moringa">
@@ -1181,7 +1181,7 @@ const MyOrders = () => {
 
                               <div className="border-t border-hairline pt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                 <div className="space-y-1 max-w-md">
-                                  <span className="eyebrow text-[10px] text-moringa-muted block">
+                                  <span className="eyebrow text-xs text-moringa-muted block">
                                     Store address
                                   </span>
                                   <div className="flex items-start gap-1">
@@ -1237,7 +1237,7 @@ const MyOrders = () => {
                           {/* Store Location Map */}
                           {getPickupCoords() && (
                             <div className="space-y-2 text-left">
-                              <span className="eyebrow text-[11px] text-moringa-muted block">
+                              <span className="eyebrow text-xs text-moringa-muted block">
                                 Store location map
                               </span>
                               <div className="w-full h-60 overflow-hidden relative border-2 border-moringa z-10">
@@ -1348,7 +1348,7 @@ const MyOrders = () => {
                         ) : selectedOrder.rawStatus === 'completed' ? (
                           <div className="bg-lime text-moringa p-4 flex items-center justify-between gap-3 text-[13px] rounded-lg">
                             <span className="font-semibold">Order delivered successfully</span>
-                            <span className="eyebrow text-[10px] bg-moringa text-lime px-2.5 py-1">
+                            <span className="eyebrow text-xs bg-moringa text-lime px-2.5 py-1">
                               Delivered
                             </span>
                           </div>
@@ -1356,7 +1356,7 @@ const MyOrders = () => {
                           <div className="bg-white border border-char/10 p-4 text-[13px]">
                             <div className="flex items-center justify-between gap-3">
                               <span className="text-moringa-muted">Your order is on its way</span>
-                              <span className="eyebrow text-[10px] bg-mint text-moringa px-2.5 py-1">
+                              <span className="eyebrow text-xs bg-mint text-moringa px-2.5 py-1">
                                 On the way
                               </span>
                             </div>
@@ -1383,7 +1383,7 @@ const MyOrders = () => {
                             <span className="text-moringa-muted">
                               Assigning a delivery agent...
                             </span>
-                            <span className="eyebrow text-[10px] bg-yellow text-moringa px-2.5 py-1 animate-pulse">
+                            <span className="eyebrow text-xs bg-yellow text-moringa px-2.5 py-1 animate-pulse">
                               Pending
                             </span>
                           </div>
@@ -1391,7 +1391,7 @@ const MyOrders = () => {
 
                         {/* Address */}
                         <div className="text-[13px] bg-white border border-char/10 p-4">
-                          <p className="eyebrow text-[10px] text-moringa-muted mb-1 flex items-center gap-1.5">
+                          <p className="eyebrow text-xs text-moringa-muted mb-1 flex items-center gap-1.5">
                             <Home className="w-3.5 h-3.5" aria-hidden="true" />
                             Delivery address
                           </p>
@@ -1412,11 +1412,11 @@ const MyOrders = () => {
                         {getPickupCoords() && getDropoffCoords() ? (
                           <div className="space-y-2">
                             <div className="flex justify-between items-center gap-3">
-                              <span className="eyebrow text-[11px] text-moringa">
+                              <span className="eyebrow text-xs text-moringa">
                                 Live delivery route
                               </span>
                               {riderLocation && (
-                                <span className="eyebrow text-[10px] flex items-center gap-1.5 bg-pepper text-char px-2 py-1">
+                                <span className="eyebrow text-xs flex items-center gap-1.5 bg-pepper text-char px-2 py-1">
                                   <span className="w-1.5 h-1.5 rounded-full bg-char animate-ping"></span>
                                   Live GPS connected
                                 </span>

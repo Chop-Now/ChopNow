@@ -131,12 +131,12 @@ const Favorites = () => {
                       />
                     </Link>
                     {off > 0 && !gone && (
-                      <span className="eyebrow absolute left-3 top-3 bg-pepper-dark px-2 py-1 text-[10px] text-white">
+                      <span className="eyebrow absolute left-3 top-3 bg-pepper-dark px-2 py-1 text-xs text-white">
                         -{off}%
                       </span>
                     )}
                     {gone && (
-                      <span className="eyebrow absolute left-3 top-3 bg-char px-2 py-1 text-[10px] text-fufu">
+                      <span className="eyebrow absolute left-3 top-3 bg-char px-2 py-1 text-xs text-fufu">
                         No longer available
                       </span>
                     )}
@@ -152,7 +152,7 @@ const Favorites = () => {
                   </div>
 
                   <div className="flex flex-1 flex-col p-4">
-                    <p className="eyebrow truncate text-[10px] text-moringa-muted">
+                    <p className="eyebrow truncate text-xs text-moringa-muted">
                       {listing.business?.name || 'Local shop'} ·{' '}
                       {getCategoryDisplay(listing.category)}
                     </p>

@@ -26,7 +26,7 @@ import { rangeToQuery, useAdminFetch, useLiveVisitors } from '../../ui/data';
 function Trend({ cur, prev }) {
   if (!prev && cur > 0)
     return (
-      <span className="rounded-full bg-[#d8f5e1] px-1.5 text-[10px] font-semibold text-[#0a5c27] dark:bg-[#1f3a2c] dark:text-[#8fd4ac]">
+      <span className="rounded-full bg-[#d8f5e1] px-1.5 text-xs font-semibold text-[#0a5c27] dark:bg-[#1f3a2c] dark:text-[#8fd4ac]">
         New
       </span>
     );
@@ -222,7 +222,7 @@ function SiteOverview({ onNavigate }) {
                 {fmt(data.current[key])}
                 <Trend cur={data.current[key]} prev={data.previous[key]} />
               </p>
-              <p className="mt-1 text-[11px] text-black/45 dark:text-white/45">
+              <p className="mt-1 text-xs text-black/45 dark:text-white/45">
                 {compareLabel(range)}
               </p>
             </Card>
@@ -344,7 +344,7 @@ function ShopOverview({ onNavigate }) {
           value={(k) => (data ? k.format(data[k.key]) : '–')}
           delta={(k) => data?.previous && <Trend cur={data[k.key]} prev={data.previous[k.key]} />}
         />
-        <p className="-mt-2 mb-3 text-[11px] text-black/45 dark:text-white/45">
+        <p className="-mt-2 mb-3 text-xs text-black/45 dark:text-white/45">
           {range === 'week'
             ? 'Compared with the 7 days before'
             : range === 'month'

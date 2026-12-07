@@ -243,7 +243,7 @@ const Sidebar = ({
               {iconOf(item)}
               <span className={`flex-1 ${childActive ? 'font-semibold' : ''}`}>{item.label}</span>
               {item.count && (
-                <span className="rounded-full bg-yellow px-1.5 text-[11px] font-semibold text-char">
+                <span className="rounded-full bg-yellow px-1.5 text-xs font-semibold text-char">
                   {item.count}
                 </span>
               )}

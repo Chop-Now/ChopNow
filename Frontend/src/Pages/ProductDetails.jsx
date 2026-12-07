@@ -300,7 +300,7 @@ const ProductDetails = () => {
 
           {/* Facts and buying */}
           <div>
-            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.15em] text-pepper-text">
+            <p className="font-mono text-xs font-semibold uppercase tracking-[0.15em] text-pepper-text">
               <span className="mb-1 block h-0.5 w-6 bg-pepper-text" aria-hidden="true" />
               {categoryLabel}
               {sellingFast ? ' · Selling fast' : lowStock ? ` · Only ${stock} left` : ''}
@@ -454,7 +454,7 @@ const ProductDetails = () => {
           <div className="mx-auto max-w-6xl">
             <div className="flex items-end justify-between gap-4">
               <div>
-                <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.15em] text-pepper-text">
+                <p className="font-mono text-xs font-semibold uppercase tracking-[0.15em] text-pepper-text">
                   You might also like
                 </p>
                 <h2 id="also-like" className="mt-1 text-2xl font-bold text-char">
@@ -525,7 +525,7 @@ const ProductDetails = () => {
       {/* ── Customer reviews ── */}
       <section className="px-4 py-12 sm:px-6" aria-labelledby="reviews-title">
         <div className="mx-auto max-w-6xl">
-          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.15em] text-pepper-text">
+          <p className="font-mono text-xs font-semibold uppercase tracking-[0.15em] text-pepper-text">
             Customer notes
           </p>
           <h2 id="reviews-title" className="mt-1 text-2xl font-bold text-char">

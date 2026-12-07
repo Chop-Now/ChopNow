@@ -178,7 +178,7 @@ const MyImpact = () => {
                 key={key}
                 className={`${tone} p-4 sm:p-6 min-h-[168px] sm:min-h-[200px] flex flex-col`}
               >
-                <p className={`eyebrow text-[11px] flex items-center gap-2 ${eyebrow}`}>
+                <p className={`eyebrow text-xs flex items-center gap-2 ${eyebrow}`}>
                   <Icon className="w-4 h-4" aria-hidden="true" />
                   {label}
                 </p>
@@ -253,7 +253,7 @@ const MyImpact = () => {
                       <h3 className="font-bold text-base text-moringa">{m.title}</h3>
                       <p className="text-[13px] text-moringa-muted mt-1">{m.copy}</p>
                     </div>
-                    <span className="eyebrow text-[10px] flex items-center gap-1 bg-yellow text-moringa px-2 py-1 whitespace-nowrap">
+                    <span className="eyebrow text-xs flex items-center gap-1 bg-yellow text-moringa px-2 py-1 whitespace-nowrap">
                       <Award className="w-3.5 h-3.5" aria-hidden="true" />
                       {m.next}
                     </span>
@@ -289,18 +289,18 @@ const MyImpact = () => {
               <div className="flex flex-wrap gap-x-6 gap-y-2 mb-5">
                 <div className="flex items-center gap-2">
                   <span className="w-3 h-3 bg-moringa"></span>
-                  <span className="eyebrow text-[11px] text-moringa">Meals rescued</span>
+                  <span className="eyebrow text-xs text-moringa">Meals rescued</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="w-3 h-3 bg-pepper"></span>
-                  <span className="eyebrow text-[11px] text-moringa">CO2e saved (kg)</span>
+                  <span className="eyebrow text-xs text-moringa">CO2e saved (kg)</span>
                 </div>
               </div>
 
               {/* Chart */}
               <div className="relative h-64">
                 {/* Y-axis labels */}
-                <div className="absolute left-0 top-0 bottom-8 flex flex-col justify-between font-mono text-[11px] text-moringa-muted w-8 tabular-nums">
+                <div className="absolute left-0 top-0 bottom-8 flex flex-col justify-between font-mono text-xs text-moringa-muted w-8 tabular-nums">
                   <span>{chartMax}</span>
                   <span>{chartMax * 0.75}</span>
                   <span>{chartMax * 0.5}</span>
@@ -379,7 +379,7 @@ const MyImpact = () => {
                 </div>
 
                 {/* X-axis labels */}
-                <div className="absolute left-10 right-0 bottom-0 flex justify-between font-mono text-[10px] sm:text-[11px] uppercase text-moringa-muted">
+                <div className="absolute left-10 right-0 bottom-0 flex justify-between font-mono text-xs sm:text-xs uppercase text-moringa-muted">
                   {/* Twelve labels don't fit a phone: show every other month there */}
                   {chartData.map((d, i) => (
                     <span key={d.month} className={i % 2 ? 'invisible sm:visible' : ''}>

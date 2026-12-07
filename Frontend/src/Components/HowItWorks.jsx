@@ -200,7 +200,7 @@ const HowItWorks = () => {
             />
             <div className="flex flex-1 flex-col items-start p-5 md:p-6">
               <p
-                className={`font-mono text-[11px] font-medium uppercase tracking-[0.2em] ${card.eyebrowColor}`}
+                className={`font-mono text-xs font-medium uppercase tracking-[0.2em] ${card.eyebrowColor}`}
               >
                 {card.eyebrow}
               </p>

@@ -11,7 +11,7 @@ import PageNavbar from '../Components/PageNavbar';
 import { PageHero, BrandLoader } from '../Components/brand/Kit';
 import Avatar from '../Components/ui/Avatar';
 
-const LABEL = 'block eyebrow text-[11px] text-moringa-muted mb-2';
+const LABEL = 'block eyebrow text-xs text-moringa-muted mb-2';
 const INPUT =
   'w-full h-12 px-3 bg-white border-2 border-moringa text-[13px] font-medium text-moringa placeholder:text-moringa-muted/70 focus:outline-none focus:bg-fufu';
 
@@ -260,7 +260,7 @@ const MyProfile = () => {
               Back
             </button>
             <nav className="hidden lg:block bg-white border border-char/10">
-              <p className="eyebrow text-[11px] text-moringa-muted px-4 pt-4 pb-2">Personal</p>
+              <p className="eyebrow text-xs text-moringa-muted px-4 pt-4 pb-2">Personal</p>
               <a
                 href="#profile"
                 className="block px-4 h-11 leading-[44px] text-[13px] font-bold bg-moringa text-yellow"
@@ -292,7 +292,7 @@ const MyProfile = () => {
                 {!availableRoles.includes('rider') && (
                   <div className="relative overflow-hidden bg-yellow text-moringa p-6 flex flex-col justify-between gap-4 md:col-span-2 rounded-lg">
                     <div className="space-y-2 max-w-xl">
-                      <p className="eyebrow text-[11px] flex items-center gap-2">
+                      <p className="eyebrow text-xs flex items-center gap-2">
                         <Bike className="w-4 h-4" aria-hidden="true" />
                         Deliver and earn
                       </p>
@@ -317,7 +317,7 @@ const MyProfile = () => {
                 {!availableRoles.includes('business_owner') && (
                   <div className="bg-lime text-moringa p-6 flex flex-col justify-between gap-4">
                     <div className="space-y-2">
-                      <p className="eyebrow text-[11px] flex items-center gap-2">
+                      <p className="eyebrow text-xs flex items-center gap-2">
                         <Store className="w-4 h-4" />
                         Sell surplus
                       </p>

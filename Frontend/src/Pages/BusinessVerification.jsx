@@ -504,7 +504,7 @@ const BusinessVerification = () => {
                         <span className="block truncate text-xs font-semibold text-char">
                           {file.name}
                         </span>
-                        <span className="block text-[11px] text-moringa-muted">
+                        <span className="block text-xs text-moringa-muted">
                           {(file.size / 1024 / 1024).toFixed(2)} MB
                         </span>
                       </span>

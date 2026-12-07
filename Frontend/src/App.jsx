@@ -15,10 +15,15 @@ import HomeRoute from './Components/HomeRoute';
 import ConfirmHost from './Components/ConfirmHost';
 import VisitTracker from './Components/VisitTracker';
 import RouteMeta from './Components/RouteMeta';
-// The landing page is most visitors' first page, so it ships in the main
-// bundle: lazy-loading it meant a full-screen spinner on every first visit
-// while its chunk downloaded.
-import Home from './Pages/Home';
+// The landing page is loaded on demand so it (and its animation library) stays out of the
+// main bundle, which CI caps for phones (scripts/check-mobile-budget.mjs). To avoid a
+// spinner on a first visit: the download starts at once when someone lands on "/", in
+// parallel with the app starting, and while it finishes the page shows the header's
+// green (HomeFallback) instead of a spinner.
+const loadHome = () => import('./Pages/Home');
+if (typeof window !== 'undefined' && window.location.pathname === '/') loadHome();
+const Home = lazyWithRetry(loadHome);
+const HomeFallback = () => <div className="min-h-dvh bg-moringa" aria-busy="true" />;
 
 // Lazy-loaded page components for code splitting
 const Login = lazyWithRetry(() => import('./Pages/Login'));
@@ -110,7 +115,9 @@ const App = () => {
               path="/"
               element={
                 <HomeRoute>
-                  <Home />
+                  <Suspense fallback={<HomeFallback />}>
+                    <Home />
+                  </Suspense>
                 </HomeRoute>
               }
             />

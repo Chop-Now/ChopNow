@@ -494,7 +494,7 @@ export default function VendorProfile({ vendorId, onBack, onChanged, backLabel =
                       </span>
                       <span className="min-w-0">
                         <span className="block truncate text-[13px] font-medium">{label}</span>
-                        <span className="block text-[11px] text-black/50 dark:text-white/50">
+                        <span className="block text-xs text-black/50 dark:text-white/50">
                           {!d.url
                             ? 'Link unavailable'
                             : d.kind === 'pdf'

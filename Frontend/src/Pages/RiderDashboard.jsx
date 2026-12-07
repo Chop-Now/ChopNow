@@ -134,7 +134,7 @@ const RiderDashboard = () => {
   const statusBadge = (status) => {
     const [label, cls] = STATUS[status] || [status, 'bg-scaffold text-moringa-muted'];
     return (
-      <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${cls}`}>{label}</span>
+      <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${cls}`}>{label}</span>
     );
   };
 
@@ -175,7 +175,7 @@ const RiderDashboard = () => {
               <Wallet className="h-5 w-5" aria-hidden="true" />
             </span>
             <div>
-              <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-yellow">
+              <p className="font-mono text-xs uppercase tracking-[0.2em] text-yellow">
                 Ready to cash out
               </p>
               <p className="mt-0.5 text-2xl font-semibold">{formatCurrency(balance)}</p>
@@ -211,7 +211,7 @@ const RiderDashboard = () => {
                   <div>
                     <p className="text-xs font-medium text-moringa-muted">{label}</p>
                     <p className="mt-1 text-xl font-semibold text-moringa">{value}</p>
-                    {sub && <p className="mt-1 text-[11px] text-moringa-muted">{sub}</p>}
+                    {sub && <p className="mt-1 text-xs text-moringa-muted">{sub}</p>}
                   </div>
                   <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-mint text-moringa">
                     <Icon className="h-4 w-4" aria-hidden="true" />
@@ -239,7 +239,7 @@ const RiderDashboard = () => {
                       key={bar.day}
                       className="group flex h-full flex-1 flex-col items-center justify-end gap-2"
                     >
-                      <span className="text-[11px] font-semibold text-moringa opacity-0 transition group-hover:opacity-100">
+                      <span className="text-xs font-semibold text-moringa opacity-0 transition group-hover:opacity-100">
                         {bar.amount > 0 ? formatCurrency(bar.amount) : ''}
                       </span>
                       <div
@@ -249,7 +249,7 @@ const RiderDashboard = () => {
                         }}
                         title={`${bar.day}: ${formatCurrency(bar.amount)}`}
                       />
-                      <span className="text-[11px] text-moringa-muted">{bar.day}</span>
+                      <span className="text-xs text-moringa-muted">{bar.day}</span>
                     </div>
                   ))}
                 </div>
@@ -280,7 +280,7 @@ const RiderDashboard = () => {
                       <p className="text-[13px] font-semibold text-char">
                         {formatCurrency(pay.amount)}
                       </p>
-                      <p className="text-[11px] text-moringa-muted">
+                      <p className="text-xs text-moringa-muted">
                         {new Date(pay.createdAt).toLocaleDateString(undefined, {
                           month: 'short',
                           day: 'numeric',
@@ -344,7 +344,7 @@ const RiderDashboard = () => {
                   onChange={(e) => setPayoutAmount(e.target.value)}
                   className={fieldInput}
                 />
-                <p className="mt-1 text-[11px] text-moringa-muted">The minimum is RWF 5,000.</p>
+                <p className="mt-1 text-xs text-moringa-muted">The minimum is RWF 5,000.</p>
               </div>
 
               <div>

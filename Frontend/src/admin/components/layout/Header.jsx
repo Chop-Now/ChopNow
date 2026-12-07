@@ -1309,7 +1309,7 @@ const Header = ({ onMenuClick, onNavigateToSettings, onPageChange, isAdminDashbo
                   <h3 className="flex items-center gap-2 text-[13px] font-semibold">
                     Notifications
                     {unreadCount > 0 && (
-                      <span className="rounded-full bg-yellow px-1.5 text-[11px] font-semibold text-char">
+                      <span className="rounded-full bg-yellow px-1.5 text-xs font-semibold text-char">
                         {unreadCount}
                       </span>
                     )}
@@ -1374,7 +1374,7 @@ const Header = ({ onMenuClick, onNavigateToSettings, onPageChange, isAdminDashbo
                               <p className="mt-0.5 line-clamp-2 text-[12px] text-black/60 dark:text-white/60">
                                 {notif.message}
                               </p>
-                              <p className="mt-1 text-[11px] text-black/45 dark:text-white/45">
+                              <p className="mt-1 text-xs text-black/45 dark:text-white/45">
                                 {formatNotifTime(notif.createdAt)}
                               </p>
                             </div>
@@ -1435,7 +1435,7 @@ const Header = ({ onMenuClick, onNavigateToSettings, onPageChange, isAdminDashbo
                   <p className="mt-0.5 truncate text-[12px] text-black/55 dark:text-white/55">
                     {user?.email}
                   </p>
-                  <p className="mt-1 text-[11px] font-medium uppercase tracking-wide text-black/45 dark:text-white/45">
+                  <p className="mt-1 text-xs font-medium uppercase tracking-wide text-black/45 dark:text-white/45">
                     {user?.activeRole === 'admin'
                       ? 'Administrator'
                       : user?.activeRole === 'business_owner'

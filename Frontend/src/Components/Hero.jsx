@@ -118,7 +118,7 @@ const Hero = () => (
               className="h-full w-full rounded-2xl border-4 border-moringa object-cover shadow-2xl"
             />
             {/* pepper-dark, not pepper: white small text needs 4.5:1 */}
-            <span className="absolute -right-4 bottom-8 rounded-md bg-pepper-dark px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-white shadow-lg">
+            <span className="absolute -right-4 bottom-8 rounded-md bg-pepper-dark px-2.5 py-1 font-mono text-xs font-semibold uppercase tracking-wider text-white shadow-lg">
               Up to 70% off
             </span>
           </div>

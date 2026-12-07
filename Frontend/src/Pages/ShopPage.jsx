@@ -204,7 +204,7 @@ const ShopPage = () => {
   // the deals, so the deals are not pushed below a week of opening hours.
   const findUs = (
     <>
-      <p className="eyebrow text-[11px] text-char">Find us</p>
+      <p className="eyebrow text-xs text-char">Find us</p>
       <div className="mt-3 rounded-2xl bg-fufu p-4">
         <p className="flex items-start gap-2 text-sm text-char">
           <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-moringa" aria-hidden="true" />
@@ -290,7 +290,7 @@ const ShopPage = () => {
       <div className="mx-auto grid max-w-[1440px] grid-cols-1 lg:grid-cols-[380px_minmax(0,1fr)]">
         {/* ── The shop ── */}
         <aside className="border-moringa/10 px-4 pb-8 pt-8 sm:px-8 lg:sticky lg:top-[72px] lg:h-[calc(100dvh-72px)] lg:overflow-y-auto lg:border-r lg:px-10">
-          <nav aria-label="Breadcrumb" className="eyebrow flex items-center gap-2 text-[11px]">
+          <nav aria-label="Breadcrumb" className="eyebrow flex items-center gap-2 text-xs">
             <Link to="/shop" className="text-moringa-muted hover:text-moringa">
               Home
             </Link>
@@ -370,7 +370,7 @@ const ShopPage = () => {
               <span className="text-moringa-muted">New on ChopNow</span>
             )}
           </p>
-          {opening && <p className="eyebrow mt-3 text-[11px] text-char">{opening}</p>}
+          {opening && <p className="eyebrow mt-3 text-xs text-char">{opening}</p>}
           {shop.acceptingOrders === false && (
             <p className="mt-2 text-sm font-medium text-pepper-dark">
               Not taking orders right now.

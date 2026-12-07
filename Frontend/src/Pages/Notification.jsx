@@ -431,7 +431,7 @@ const Notification = () => {
               {/* Pickup Code - Prominent Display */}
               {meta.pickupCode && (
                 <div className="bg-lime text-moringa p-5 mb-4 text-center rounded-lg">
-                  <p className="eyebrow text-[11px]">Your pickup code</p>
+                  <p className="eyebrow text-xs">Your pickup code</p>
                   <p className="display text-[48px] tracking-widest mt-1">{meta.pickupCode}</p>
                   <p className="text-xs font-medium mt-1">
                     Show this code when you pick up your order
@@ -444,7 +444,7 @@ const Notification = () => {
                 <div className="flex items-start gap-2 text-sm mb-4 bg-mint text-moringa p-4 rounded-lg">
                   <MapPin size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
                   <div>
-                    <span className="eyebrow text-[10px]">Delivery address</span>
+                    <span className="eyebrow text-xs">Delivery address</span>
                     <p className="font-medium mt-1">{meta.deliveryAddress}</p>
                   </div>
                 </div>
@@ -458,7 +458,7 @@ const Notification = () => {
                   ) : (
                     <Store size={16} aria-hidden="true" />
                   )}
-                  <span className="eyebrow text-[11px]">{meta.fulfillmentType}</span>
+                  <span className="eyebrow text-xs">{meta.fulfillmentType}</span>
                 </div>
               )}
 
@@ -520,7 +520,7 @@ const Notification = () => {
             <h3 className="eyebrow text-moringa mb-4">Filter by</h3>
 
             {/* Status Title */}
-            <h4 className="eyebrow text-[11px] text-moringa-muted mb-2">Status</h4>
+            <h4 className="eyebrow text-xs text-moringa-muted mb-2">Status</h4>
 
             {/* All/Unread Buttons */}
             <div className="grid grid-cols-2 border-2 border-moringa mb-6">
@@ -542,7 +542,7 @@ const Notification = () => {
 
             {/* Categories */}
             <div className="mb-6">
-              <h4 className="eyebrow text-[11px] text-moringa-muted mb-3">Categories</h4>
+              <h4 className="eyebrow text-xs text-moringa-muted mb-3">Categories</h4>
               <div className="space-y-3">
                 {categories.map((category) => (
                   <label key={category.id} className="flex items-center gap-3 cursor-pointer">
@@ -611,7 +611,7 @@ const Notification = () => {
               {(selectedFilter !== 'all' || selectedCategories.length > 0) && (
                 <button
                   onClick={clearFilters}
-                  className="eyebrow text-[11px] text-moringa underline underline-offset-4 cursor-pointer"
+                  className="eyebrow text-xs text-moringa underline underline-offset-4 cursor-pointer"
                 >
                   Clear filters
                 </button>
@@ -689,7 +689,7 @@ const Notification = () => {
 
                             {/* Quick info preview */}
                             <div className="flex flex-wrap items-center gap-2 text-xs text-moringa-muted">
-                              <span className="eyebrow text-[10px]">{notification.timestamp}</span>
+                              <span className="eyebrow text-xs">{notification.timestamp}</span>
                               {meta.orderNumber && (
                                 <span className="font-mono bg-fufu-dim text-moringa px-2 py-0.5">
                                   #{meta.orderNumber}
@@ -745,7 +745,7 @@ const Notification = () => {
                         </div>
 
                         {/* Tap to view indicator */}
-                        <div className="flex items-center gap-1 eyebrow text-[10px] text-moringa mt-2">
+                        <div className="flex items-center gap-1 eyebrow text-xs text-moringa mt-2">
                           <span>View details</span>
                           <ChevronRight size={14} aria-hidden="true" />
                         </div>

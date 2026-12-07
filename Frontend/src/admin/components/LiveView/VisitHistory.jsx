@@ -113,17 +113,17 @@ export default function VisitHistory() {
                       {dateTime(v.startedAt)}
                       <div className="mt-1 flex flex-wrap gap-1">
                         {v.returning && (
-                          <span className="rounded-full bg-black/[0.06] px-1.5 text-[10px] dark:bg-white/10">
+                          <span className="rounded-full bg-black/[0.06] px-1.5 text-xs dark:bg-white/10">
                             Returning
                           </span>
                         )}
                         {v.addedToCart && (
-                          <span className="rounded-full bg-yellow/40 px-1.5 text-[10px] text-char dark:bg-yellow/20 dark:text-yellow">
+                          <span className="rounded-full bg-yellow/40 px-1.5 text-xs text-char dark:bg-yellow/20 dark:text-yellow">
                             Added to cart
                           </span>
                         )}
                         {v.checkout && (
-                          <span className="rounded-full bg-mint px-1.5 text-[10px] text-moringa dark:bg-[#1f3a2c] dark:text-[#B9E07A]">
+                          <span className="rounded-full bg-mint px-1.5 text-xs text-moringa dark:bg-[#1f3a2c] dark:text-[#B9E07A]">
                             Reached checkout
                           </span>
                         )}

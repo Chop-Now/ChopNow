@@ -43,7 +43,7 @@ const PendingReview = () => {
             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-yellow/25 text-moringa">
               <Hourglass className="h-7 w-7" aria-hidden="true" />
             </span>
-            <p className="mt-4 font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-pepper-text">
+            <p className="mt-4 font-mono text-xs font-medium uppercase tracking-[0.2em] text-pepper-text">
               Step 3 of 4
             </p>
             <h1 className="mt-1 text-2xl font-semibold text-moringa">
@@ -78,7 +78,7 @@ const PendingReview = () => {
                   <p className="text-[13px] font-semibold text-char">
                     {i + 1}. {title}
                     {now && (
-                      <span className="ml-2 rounded-full bg-yellow/30 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-char">
+                      <span className="ml-2 rounded-full bg-yellow/30 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-char">
                         Now
                       </span>
                     )}

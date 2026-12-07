@@ -304,7 +304,7 @@ export default function RiderProfile({ rider: initial, onBack, onChanged, backLa
                     )}
                     <span className="min-w-0">
                       <span className="block truncate text-[13px] font-medium">{doc.label}</span>
-                      <span className="flex items-center gap-1 text-[11px] text-black/50 dark:text-white/50">
+                      <span className="flex items-center gap-1 text-xs text-black/50 dark:text-white/50">
                         <ImageIcon size={12} /> Click to view
                       </span>
                     </span>

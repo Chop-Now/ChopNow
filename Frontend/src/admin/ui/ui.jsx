@@ -30,12 +30,12 @@ export function Card({ title, action, className = '', children }) {
 // Up/down arrow + signed percentage. Direction is in the icon and sign, not colour alone.
 export function Delta({ value }) {
   if (value === null || value === undefined || !Number.isFinite(value))
-    return <span className="text-[11px] text-black/40 dark:text-white/40">—</span>;
+    return <span className="text-xs text-black/40 dark:text-white/40">—</span>;
   const up = value >= 0;
   const Icon = up ? ArrowUpRightIcon : ArrowDownRightIcon;
   return (
     <span
-      className={`inline-flex items-center gap-0.5 text-[11px] font-medium ${up ? 'text-[#0a7d32] dark:text-[#7ed99a]' : 'text-[#b42318] dark:text-[#ff9b8f]'}`}
+      className={`inline-flex items-center gap-0.5 text-xs font-medium ${up ? 'text-[#0a7d32] dark:text-[#7ed99a]' : 'text-[#b42318] dark:text-[#ff9b8f]'}`}
     >
       <Icon size={11} weight="bold" aria-hidden="true" />
       {up ? '+' : '−'}

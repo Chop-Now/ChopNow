@@ -33,7 +33,7 @@ const Categories = () => {
                   isActive ? 'bg-moringa text-yellow' : `${TINTS[i % TINTS.length]} text-moringa`
                 }`}
               >
-                <span className="relative z-10 font-mono text-[10px] font-medium uppercase tracking-[0.2em]">
+                <span className="relative z-10 font-mono text-xs font-medium uppercase tracking-[0.2em]">
                   0{i + 1}
                 </span>
                 <img

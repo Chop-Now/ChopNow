@@ -38,7 +38,7 @@ export function ProfileShell({ backLabel, onBack, header, tabs, tab, onTab, chil
             >
               {t.label}
               {t.count != null && (
-                <span className="ml-1.5 rounded-full bg-black/[0.06] px-1.5 text-[11px] dark:bg-white/[0.1]">
+                <span className="ml-1.5 rounded-full bg-black/[0.06] px-1.5 text-xs dark:bg-white/[0.1]">
                   {t.count}
                 </span>
               )}
@@ -89,7 +89,7 @@ const BADGE = {
   blue: 'bg-[#dcefe3] text-moringa dark:bg-[#1f3a2c] dark:text-[#B9E07A]',
 };
 export const Badge = ({ tone = 'grey', children }) => (
-  <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${BADGE[tone]}`}>
+  <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${BADGE[tone]}`}>
     {children}
   </span>
 );
@@ -100,7 +100,7 @@ export function Facts({ rows }) {
     <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
       {rows.filter(Boolean).map(([label, value, wide]) => (
         <div key={label} className={wide ? 'sm:col-span-2' : ''}>
-          <dt className="text-[11px] font-medium uppercase tracking-wide text-black/45 dark:text-white/45">
+          <dt className="text-xs font-medium uppercase tracking-wide text-black/45 dark:text-white/45">
             {label}
           </dt>
           <dd className="mt-0.5 break-words text-[13px]">

@@ -45,7 +45,7 @@ export const OnboardingShell = ({
       {(eyebrow || title) && (
         <div className={cx('mb-6', steps && 'mt-8')}>
           {eyebrow && (
-            <p className="mb-2 font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-pepper-text">
+            <p className="mb-2 font-mono text-xs font-medium uppercase tracking-[0.2em] text-pepper-text">
               {eyebrow}
             </p>
           )}
@@ -93,7 +93,7 @@ export const Stepper = ({ steps, current }) => (
           </span>
           <span
             className={cx(
-              'mt-2 px-1 text-[11px] leading-tight sm:text-xs',
+              'mt-2 px-1 text-xs leading-tight sm:text-xs',
               now ? 'font-semibold text-moringa' : 'text-moringa-muted'
             )}
           >

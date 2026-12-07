@@ -502,7 +502,7 @@ const PageNavbar = ({ onMobileFilterClick, hideTabBar = false, tabBarOnly = fals
                 {unread > 0 && (
                   <span
                     aria-hidden="true"
-                    className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-pepper-dark px-1 text-[11px] font-semibold text-white"
+                    className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-pepper-dark px-1 text-xs font-semibold text-white"
                   >
                     {unreadLabel}
                   </span>
@@ -573,7 +573,7 @@ const PageNavbar = ({ onMobileFilterClick, hideTabBar = false, tabBarOnly = fals
             {unread > 0 && (
               <span
                 aria-hidden="true"
-                className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-pepper-dark px-1 text-[11px] font-semibold text-white"
+                className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-pepper-dark px-1 text-xs font-semibold text-white"
               >
                 {unreadLabel}
               </span>
