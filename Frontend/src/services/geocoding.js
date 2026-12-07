@@ -39,7 +39,7 @@ export async function searchAddress(query) {
 
   return fetchJson(`${NOMINATIM_URL}/search?format=json&q=${encodeURIComponent(query)}`, {
     headers: {
-      'User-Agent': 'ChopNow/1.0 (chopnow.app@gmail.com)',
+      'User-Agent': 'ChopNow/1.0 (contact@chopnow.app)',
     },
   });
 }
@@ -57,7 +57,7 @@ export async function reverseGeocode(lat, lon) {
 
   return fetchJson(`${NOMINATIM_URL}/reverse?format=json&lat=${lat}&lon=${lon}`, {
     headers: {
-      'User-Agent': 'ChopNow/1.0 (chopnow.app@gmail.com)',
+      'User-Agent': 'ChopNow/1.0 (contact@chopnow.app)',
     },
   });
 }

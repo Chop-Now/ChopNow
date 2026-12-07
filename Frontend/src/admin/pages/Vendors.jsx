@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import DocumentViewer from '../components/DocumentViewer';
+import VendorProfile from '../components/profile/VendorProfile';
 import {
   Search,
   ListFilter,
@@ -20,424 +20,9 @@ import {
   XSquare,
   BadgeCheck,
   Loader2,
-} from 'lucide-react';
+} from '../icons';
 import { businessService } from '../../services';
 import toast from 'react-hot-toast';
-
-// Vendor Details Modal Component
-const VendorDetailsModal = ({
-  vendor,
-  onClose,
-  onApprove,
-  onReject,
-  onRequestInfo,
-  onRescind,
-  showActions = false,
-}) => {
-  const [actionNote, setActionNote] = useState('');
-  const [showActionDialog, setShowActionDialog] = useState(null);
-
-  const handleAction = (action) => {
-    if (action === 'approve') {
-      onApprove(vendor.id, actionNote);
-    } else if (action === 'reject') {
-      onReject(vendor.id, actionNote);
-    } else if (action === 'requestInfo') {
-      onRequestInfo(vendor.id, actionNote);
-    } else if (action === 'rescind') {
-      onRescind(vendor.id, actionNote);
-    }
-    setActionNote('');
-    setShowActionDialog(null);
-    onClose();
-  };
-
-  const [viewing, setViewing] = useState(null);
-  const handleDocumentClick = (doc, index) => {
-    setViewing({ url: doc, label: `${vendor.name} - document ${index + 1}` });
-  };
-
-  return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[100] flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto border border-slate-200/50 dark:border-slate-700/50 my-auto">
-        {viewing && (
-          <DocumentViewer
-            url={viewing.url}
-            label={viewing.label}
-            onClose={() => setViewing(null)}
-          />
-        )}
-        {/* Header */}
-        <div className="sticky top-0 z-10 bg-white dark:bg-slate-900 p-6 border-b border-slate-200/50 dark:border-slate-700/50 flex items-center justify-between">
-          <div>
-            <h2 className="text-xl font-bold text-slate-800 dark:text-white">{vendor.name}</h2>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Vendor Details</p>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
-          >
-            <X className="w-5 h-5 text-slate-600 dark:text-slate-400" />
-          </button>
-        </div>
-
-        {/* Content */}
-        <div className="p-6">
-          <div className="space-y-6">
-            {/* Status Badge */}
-            <div className="flex items-center gap-2">
-              <span
-                className={`inline-flex px-3 py-1 rounded-full text-xs font-medium ${
-                  vendor.status === 'approved'
-                    ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'
-                    : vendor.status === 'pending'
-                      ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400'
-                      : vendor.status === 'moreInfoRequested'
-                        ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400'
-                        : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400'
-                }`}
-              >
-                {vendor.status === 'moreInfoRequested'
-                  ? 'More Info Requested'
-                  : vendor.status.charAt(0).toUpperCase() + vendor.status.slice(1)}
-              </span>
-            </div>
-
-            {/* Basic Information */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                  Business Type
-                </p>
-                <div className="flex items-center gap-2">
-                  <Building2 className="w-4 h-4 text-solid" />
-                  <p className="text-sm text-slate-800 dark:text-white">{vendor.businessType}</p>
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Location</p>
-                <div className="flex items-center gap-2">
-                  <MapPin className="w-4 h-4 text-solid" />
-                  <p className="text-sm text-slate-800 dark:text-white">{vendor.location}</p>
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Phone</p>
-                <div className="flex items-center gap-2">
-                  <Phone className="w-4 h-4 text-solid" />
-                  <p className="text-sm text-slate-800 dark:text-white">{vendor.phone}</p>
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Email</p>
-                <div className="flex items-center gap-2">
-                  <Mail className="w-4 h-4 text-solid" />
-                  <p className="text-sm text-slate-800 dark:text-white">{vendor.email}</p>
-                </div>
-              </div>
-
-              <div className="space-y-1 md:col-span-2">
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                  Business Registration
-                </p>
-                <div className="flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-solid" />
-                  <p className="text-sm text-slate-800 dark:text-white">
-                    {vendor.businessRegistration}
-                  </p>
-                </div>
-              </div>
-
-              <div className="space-y-1 md:col-span-2">
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Address</p>
-                <p className="text-sm text-slate-800 dark:text-white">{vendor.address}</p>
-              </div>
-            </div>
-
-            {/* Description */}
-            <div className="space-y-2">
-              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Description</p>
-              <p className="text-sm text-slate-800 dark:text-white">{vendor.description}</p>
-            </div>
-
-            {/* Documents */}
-            <div className="space-y-2">
-              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                Submitted Documents
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {vendor.documents.map((doc, index) => (
-                  <button
-                    key={index}
-                    onClick={() => handleDocumentClick(doc, index)}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 bg-solid/10 text-solid rounded-lg text-xs hover:bg-solid/20 transition-colors cursor-pointer"
-                  >
-                    <FileText className="w-3 h-3" />
-                    Document {index + 1}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Bank Details */}
-            <div className="space-y-2">
-              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Bank Details</p>
-              <p className="text-sm text-slate-800 dark:text-white">{vendor.bankDetails}</p>
-            </div>
-
-            {/* Contact Person Details */}
-            {vendor.contactPerson && (
-              <div className="p-4 bg-solid/5 dark:bg-solid/10 rounded-lg border border-solid/20 dark:border-solid/30">
-                <div className="flex items-center gap-2 mb-3">
-                  <BadgeCheck className="w-5 h-5 text-solid" />
-                  <p className="text-sm font-semibold text-slate-800 dark:text-white">
-                    Contact Person Details
-                  </p>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-1">
-                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                      Full Name
-                    </p>
-                    <p className="text-sm text-slate-800 dark:text-white font-medium">
-                      {vendor.contactPerson.fullName}
-                    </p>
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Role</p>
-                    <p className="text-sm text-slate-800 dark:text-white">
-                      {vendor.contactPerson.role}
-                    </p>
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                      Email Address
-                    </p>
-                    <div className="flex items-center gap-2">
-                      <Mail className="w-4 h-4 text-solid" />
-                      <p className="text-sm text-slate-800 dark:text-white">
-                        {vendor.contactPerson.email}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                      Mobile Number
-                    </p>
-                    <div className="flex items-center gap-2">
-                      <Phone className="w-4 h-4 text-solid" />
-                      <p className="text-sm text-slate-800 dark:text-white">
-                        {vendor.contactPerson.mobile}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Dates */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-slate-200/50 dark:border-slate-700/50">
-              <div className="space-y-1">
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                  Submission Date
-                </p>
-                <div className="flex items-center gap-2">
-                  <Calendar className="w-4 h-4 text-slate-400" />
-                  <p className="text-sm text-slate-800 dark:text-white">
-                    {new Date(vendor.submissionDate).toLocaleDateString()}
-                  </p>
-                </div>
-              </div>
-
-              {vendor.approvedDate && (
-                <div className="space-y-1">
-                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                    Approved Date
-                  </p>
-                  <div className="flex items-center gap-2">
-                    <Calendar className="w-4 h-4 text-green-500" />
-                    <p className="text-sm text-slate-800 dark:text-white">
-                      {new Date(vendor.approvedDate).toLocaleDateString()}
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {vendor.rejectedDate && (
-                <div className="space-y-1">
-                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                    Rejected Date
-                  </p>
-                  <div className="flex items-center gap-2">
-                    <Calendar className="w-4 h-4 text-red-500" />
-                    <p className="text-sm text-slate-800 dark:text-white">
-                      {new Date(vendor.rejectedDate).toLocaleDateString()}
-                    </p>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {vendor.rejectionReason && (
-              <div className="p-4 bg-red-50 dark:bg-red-900/20 rounded-lg border border-red-200 dark:border-red-800">
-                <p className="text-xs font-medium text-red-800 dark:text-red-400 mb-1">
-                  Rejection Reason
-                </p>
-                <p className="text-sm text-red-700 dark:text-red-300">{vendor.rejectionReason}</p>
-              </div>
-            )}
-
-            {vendor.infoRequestedMessage && (
-              <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
-                <p className="text-xs font-medium text-blue-800 dark:text-blue-400 mb-1">
-                  Information Requested
-                </p>
-                <p className="text-sm text-blue-700 dark:text-blue-300">
-                  {vendor.infoRequestedMessage}
-                </p>
-                {vendor.infoRequestedDate && (
-                  <p className="text-xs text-blue-600 dark:text-blue-400 mt-2">
-                    Requested on: {new Date(vendor.infoRequestedDate).toLocaleDateString()}
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Actions */}
-        {showActions && vendor.status === 'pending' && (
-          <div className="sticky bottom-0 bg-white dark:bg-slate-900 p-6 border-t border-slate-200/50 dark:border-slate-700/50">
-            {showActionDialog ? (
-              <div className="space-y-4">
-                <p className="text-sm font-medium text-slate-800 dark:text-white">
-                  {showActionDialog === 'approve'
-                    ? 'Approve Vendor'
-                    : showActionDialog === 'reject'
-                      ? 'Reject Vendor'
-                      : 'Request More Information'}
-                </p>
-                <textarea
-                  value={actionNote}
-                  onChange={(e) => setActionNote(e.target.value)}
-                  placeholder={
-                    showActionDialog === 'approve'
-                      ? 'Add approval notes (optional)'
-                      : showActionDialog === 'reject'
-                        ? 'Reason for rejection'
-                        : 'Specify what information is needed'
-                  }
-                  className="w-full px-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded-lg text-sm text-slate-800 dark:text-slate-200 placeholder-slate-500 dark:placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-solid focus:border-transparent transition-all resize-none"
-                  rows={3}
-                />
-                <div className="flex gap-3">
-                  <button
-                    onClick={() => handleAction(showActionDialog)}
-                    disabled={
-                      (showActionDialog === 'reject' || showActionDialog === 'requestInfo') &&
-                      !actionNote.trim()
-                    }
-                    className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium text-white transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-                      showActionDialog === 'approve'
-                        ? 'bg-moringa hover:bg-moringa-dark'
-                        : showActionDialog === 'reject'
-                          ? 'bg-red-600 hover:bg-red-700'
-                          : showActionDialog === 'rescind'
-                            ? 'bg-orange-600 hover:bg-orange-700'
-                            : 'bg-solid hover:bg-tertiary'
-                    }`}
-                  >
-                    Confirm
-                  </button>
-                  <button
-                    onClick={() => {
-                      setShowActionDialog(null);
-                      setActionNote('');
-                    }}
-                    className="flex-1 px-4 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-800 dark:text-white rounded-lg text-sm font-medium transition-colors cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="flex gap-3">
-                <button
-                  onClick={() => setShowActionDialog('approve')}
-                  className="flex items-center gap-2 flex-1 px-4 py-2 bg-moringa hover:bg-moringa-dark text-white rounded-lg text-sm font-medium transition-colors cursor-pointer"
-                >
-                  <CheckSquare className="w-4 h-4" />
-                  Approve
-                </button>
-                <button
-                  onClick={() => setShowActionDialog('reject')}
-                  className="flex items-center gap-2 flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium transition-colors cursor-pointer"
-                >
-                  <XSquare className="w-4 h-4" />
-                  Reject
-                </button>
-                <button
-                  onClick={() => setShowActionDialog('requestInfo')}
-                  className="flex items-center gap-2 flex-1 px-4 py-2 bg-solid hover:bg-tertiary text-white rounded-lg text-sm font-medium transition-colors cursor-pointer"
-                >
-                  <AlertCircle className="w-4 h-4" />
-                  Request Info
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Rescind Approval Button for Approved Vendors */}
-        {vendor.status === 'approved' && onRescind && (
-          <div className="sticky bottom-0 bg-white dark:bg-slate-900 p-6 border-t border-slate-200/50 dark:border-slate-700/50">
-            {showActionDialog === 'rescind' ? (
-              <div className="space-y-4">
-                <p className="text-sm font-medium text-slate-800 dark:text-white">
-                  Rescind Vendor Approval
-                </p>
-                <textarea
-                  value={actionNote}
-                  onChange={(e) => setActionNote(e.target.value)}
-                  placeholder="Reason for rescinding approval"
-                  className="w-full px-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded-lg text-sm text-slate-800 dark:text-slate-200 placeholder-slate-500 dark:placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-solid focus:border-transparent transition-all resize-none"
-                  rows={3}
-                />
-                <div className="flex gap-3">
-                  <button
-                    onClick={() => handleAction('rescind')}
-                    className="flex-1 px-4 py-2 rounded-lg text-sm font-medium text-white transition-colors bg-orange-600 hover:bg-orange-700 cursor-pointer"
-                  >
-                    Confirm Rescind
-                  </button>
-                  <button
-                    onClick={() => {
-                      setShowActionDialog(null);
-                      setActionNote('');
-                    }}
-                    className="flex-1 px-4 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-800 dark:text-white rounded-lg text-sm font-medium transition-colors cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <button
-                onClick={() => setShowActionDialog('rescind')}
-                className="w-full px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg text-sm font-medium transition-colors cursor-pointer"
-              >
-                Rescind Approval
-              </button>
-            )}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-};
 
 export const AllVendors = () => {
   const [vendors, setVendors] = useState([]);
@@ -546,88 +131,6 @@ export const AllVendors = () => {
     }
   };
 
-  // Handle vendor approval
-  const handleApprove = async (vendorId, note) => {
-    try {
-      await businessService.approveBusiness(vendorId, note);
-      setVendors((prev) =>
-        prev.map((v) =>
-          v.id === vendorId
-            ? { ...v, status: 'approved', approvedDate: new Date().toISOString().split('T')[0] }
-            : v
-        )
-      );
-      setSelectedVendor(null);
-      toast.success('Business approved successfully. Email notification sent to vendor.');
-    } catch (error) {
-      console.error('Error approving business:', error);
-      toast.error(error.message || 'Failed to approve business');
-    }
-  };
-
-  // Handle vendor rejection
-  const handleReject = async (vendorId, reason) => {
-    try {
-      await businessService.rejectBusiness(vendorId, reason);
-      setVendors((prev) =>
-        prev.map((v) =>
-          v.id === vendorId
-            ? {
-                ...v,
-                status: 'rejected',
-                rejectedDate: new Date().toISOString().split('T')[0],
-                rejectionReason: reason,
-              }
-            : v
-        )
-      );
-      setSelectedVendor(null);
-      toast.success('Business rejected. Email notification sent to vendor.');
-    } catch (error) {
-      console.error('Error rejecting business:', error);
-      toast.error(error.message || 'Failed to reject business');
-    }
-  };
-
-  // Handle request more info
-  const handleRequestInfo = async (vendorId, message) => {
-    try {
-      await businessService.requestMoreInfo(vendorId, message);
-      setVendors((prev) =>
-        prev.map((v) =>
-          v.id === vendorId
-            ? {
-                ...v,
-                status: 'moreInfoRequested',
-                infoRequestedDate: new Date().toISOString(),
-                infoRequestedMessage: message,
-              }
-            : v
-        )
-      );
-      setSelectedVendor(null);
-      toast.success('Information request sent. Email notification sent to vendor.');
-    } catch (error) {
-      console.error('Error requesting info:', error);
-      toast.error(error.message || 'Failed to send request');
-    }
-  };
-
-  // Handle vendor rescind
-  const handleRescind = async (vendorId, reason) => {
-    try {
-      await businessService.rescindBusiness(vendorId, reason);
-      setVendors((prev) =>
-        prev.map((v) => (v.id === vendorId ? { ...v, status: 'pending', approvedDate: null } : v))
-      );
-      setSelectedVendor(null);
-      toast.success('Vendor approval rescinded. Email notification sent to vendor.');
-    } catch (error) {
-      console.error('Error rescinding business:', error);
-      toast.error(error.message || 'Failed to rescind vendor approval');
-    }
-  };
-
   // Get unique business types and locations for filter
   const businessTypes = ['all', ...new Set(vendors.map((v) => v.businessType))];
   const locations = ['all', ...new Set(vendors.map((v) => v.location))];
@@ -731,6 +234,18 @@ export const AllVendors = () => {
     },
   ];
 
+  // A vendor opens as a full page (VendorProfile), not a pop-up.
+  if (selectedVendor) {
+    return (
+      <VendorProfile
+        vendorId={selectedVendor.id}
+        backLabel="All vendors"
+        onBack={() => setSelectedVendor(null)}
+        onChanged={fetchBusinesses}
+      />
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* Stats Cards */}
@@ -738,14 +253,14 @@ export const AllVendors = () => {
         {statsCards.map((stat, index) => (
           <div
             key={index}
-            className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-4 border border-slate-200/50 dark:border-slate-700/50 hover:shadow-xl transition-all duration-300 group"
+            className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-black/[0.06] dark:border-white/[0.08] transition-all duration-300 group"
           >
             <div className="flex items-start justify-between">
               <div className="flex-1">
                 <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
                   {stat.title}
                 </p>
-                <p className="text-xl font-bold text-slate-800 dark:text-white">{stat.value}</p>
+                <p className="text-xl font-semibold text-slate-800 dark:text-white">{stat.value}</p>
               </div>
               <div
                 className={`p-2.5 rounded-xl ${stat.bgColor} group-hover:scale-110 transition-all duration-300`}
@@ -758,7 +273,7 @@ export const AllVendors = () => {
       </div>
 
       {/* Search and Filter Section */}
-      <div className="relative z-20 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-4 border border-slate-200/50 dark:border-slate-700/50">
+      <div className="relative z-20 bg-white dark:bg-slate-900 rounded-xl p-4 border border-black/[0.06] dark:border-white/[0.08]">
         <div className="flex flex-col md:flex-row gap-4">
           <div className="flex-1 relative">
             <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" />
@@ -892,9 +407,9 @@ export const AllVendors = () => {
       </div>
 
       {/* Vendors Table */}
-      <div className="relative z-10 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-200/50 dark:border-slate-700/50 overflow-hidden">
-        <div className="p-6 border-b border-slate-200/50 dark:border-slate-700/50">
-          <h3 className="text-base font-bold text-slate-800 dark:text-white">All Vendors</h3>
+      <div className="relative z-10 bg-white dark:bg-slate-900 rounded-xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+        <div className="p-6 border-b border-black/[0.06] dark:border-white/[0.08]">
+          <h3 className="text-base font-semibold text-slate-800 dark:text-white">All Vendors</h3>
           <p className="text-xs text-slate-500 dark:text-slate-400">Manage vendor accounts</p>
         </div>
 
@@ -921,7 +436,15 @@ export const AllVendors = () => {
                 <tr
                   key={vendor.id}
                   onClick={() => setSelectedVendor(vendor)}
-                  className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setSelectedVendor(vendor);
+                    }
+                  }}
+                  tabIndex={0}
+                  aria-label={`Open ${vendor.name}`}
+                  className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer focus:outline-none focus-visible:bg-slate-50 dark:focus-visible:bg-slate-800/50"
                 >
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center gap-3">
@@ -971,7 +494,7 @@ export const AllVendors = () => {
 
         {/* Pagination */}
         {filteredVendors.length > 0 && (
-          <div className="px-6 py-4 border-t border-slate-200/50 dark:border-slate-700/50 flex items-center justify-between">
+          <div className="px-6 py-4 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between">
             <p className="text-xs text-slate-600 dark:text-slate-400">
               Showing {showingFrom} to {showingTo} of {filteredVendors.length} vendors
             </p>
@@ -1019,21 +542,6 @@ export const AllVendors = () => {
           </div>
         )}
       </div>
-
-      {/* Vendor Details Modal */}
-      {selectedVendor && (
-        <VendorDetailsModal
-          vendor={selectedVendor}
-          onClose={() => setSelectedVendor(null)}
-          onApprove={handleApprove}
-          onReject={handleReject}
-          onRequestInfo={handleRequestInfo}
-          onRescind={handleRescind}
-          showActions={
-            selectedVendor.status === 'pending' || selectedVendor.status === 'moreInfoRequested'
-          }
-        />
-      )}
     </div>
   );
 };
@@ -1152,57 +660,6 @@ export const VendorApproval = () => {
   const businessTypes = ['all', ...new Set(vendors.map((v) => v.businessType))];
   const locations = ['all', ...new Set(vendors.map((v) => v.location))];
 
-  // Handle vendor approval
-  const handleApprove = async (vendorId, note) => {
-    try {
-      await businessService.approveBusiness(vendorId, note);
-      setVendors((prev) => prev.filter((v) => v.id !== vendorId));
-      setSelectedVendor(null);
-      toast.success('Business approved successfully. Email notification sent to vendor.');
-    } catch (error) {
-      console.error('Error approving business:', error);
-      toast.error(error.message || 'Failed to approve business');
-    }
-  };
-
-  // Handle vendor rejection
-  const handleReject = async (vendorId, reason) => {
-    try {
-      await businessService.rejectBusiness(vendorId, reason);
-      setVendors((prev) => prev.filter((v) => v.id !== vendorId));
-      setSelectedVendor(null);
-      toast.success('Business rejected. Email notification sent to vendor.');
-    } catch (error) {
-      console.error('Error rejecting business:', error);
-      toast.error(error.message || 'Failed to reject business');
-    }
-  };
-
-  // Handle request more info
-  const handleRequestInfo = async (vendorId, message) => {
-    try {
-      await businessService.requestMoreInfo(vendorId, message);
-      // Update the vendor status locally instead of removing
-      setVendors((prev) =>
-        prev.map((v) =>
-          v.id === vendorId
-            ? {
-                ...v,
-                status: 'moreInfoRequested',
-                infoRequestedMessage: message,
-                infoRequestedDate: new Date().toISOString(),
-              }
-            : v
-        )
-      );
-      setSelectedVendor(null);
-      toast.success('Information request sent. Email notification sent to vendor.');
-    } catch (error) {
-      console.error('Error requesting info:', error);
-      toast.error(error.message || 'Failed to send request');
-    }
-  };
-
   // Filter and sort vendors
   const filteredVendors = vendors
     .filter((vendor) => {
@@ -1246,10 +703,22 @@ export const VendorApproval = () => {
   const showingFrom = filteredVendors.length > 0 ? startIndex + 1 : 0;
   const showingTo = Math.min(endIndex, filteredVendors.length);
 
+  // A vendor opens as a full page (VendorProfile), not a pop-up.
+  if (selectedVendor) {
+    return (
+      <VendorProfile
+        vendorId={selectedVendor.id}
+        backLabel="Pending applications"
+        onBack={() => setSelectedVendor(null)}
+        onChanged={fetchPendingBusinesses}
+      />
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* Search Section */}
-      <div className="relative z-20 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-4 border border-slate-200/50 dark:border-slate-700/50">
+      <div className="relative z-20 bg-white dark:bg-slate-900 rounded-xl p-4 border border-black/[0.06] dark:border-white/[0.08]">
         <div className="flex flex-col md:flex-row gap-4">
           <div className="flex-1 relative">
             <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" />
@@ -1366,9 +835,9 @@ export const VendorApproval = () => {
       </div>
 
       {/* Pending Applications Table */}
-      <div className="relative z-10 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-200/50 dark:border-slate-700/50 overflow-hidden">
-        <div className="p-6 border-b border-slate-200/50 dark:border-slate-700/50">
-          <h3 className="text-base font-bold text-slate-800 dark:text-white">
+      <div className="relative z-10 bg-white dark:bg-slate-900 rounded-xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+        <div className="p-6 border-b border-black/[0.06] dark:border-white/[0.08]">
+          <h3 className="text-base font-semibold text-slate-800 dark:text-white">
             Pending Applications
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -1402,7 +871,15 @@ export const VendorApproval = () => {
                 <tr
                   key={vendor.id}
                   onClick={() => setSelectedVendor(vendor)}
-                  className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setSelectedVendor(vendor);
+                    }
+                  }}
+                  tabIndex={0}
+                  aria-label={`Open ${vendor.name}`}
+                  className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer focus:outline-none focus-visible:bg-slate-50 dark:focus-visible:bg-slate-800/50"
                 >
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center gap-3">
@@ -1454,7 +931,7 @@ export const VendorApproval = () => {
 
         {/* Pagination */}
         {filteredVendors.length > 0 && (
-          <div className="px-6 py-4 border-t border-slate-200/50 dark:border-slate-700/50 flex items-center justify-between">
+          <div className="px-6 py-4 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between">
             <p className="text-xs text-slate-600 dark:text-slate-400">
               Showing {showingFrom} to {showingTo} of {filteredVendors.length} applications
             </p>
@@ -1502,18 +979,6 @@ export const VendorApproval = () => {
           </div>
         )}
       </div>
-
-      {/* Vendor Details Modal with Actions */}
-      {selectedVendor && (
-        <VendorDetailsModal
-          vendor={selectedVendor}
-          onClose={() => setSelectedVendor(null)}
-          onApprove={handleApprove}
-          onReject={handleReject}
-          onRequestInfo={handleRequestInfo}
-          showActions={true}
-        />
-      )}
     </div>
   );
 };

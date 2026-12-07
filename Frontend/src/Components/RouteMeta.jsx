@@ -1,15 +1,13 @@
 import { Helmet } from 'react-helmet-async';
 import { useLocation } from 'react-router-dom';
-
-const SITE = 'https://www.chopnow.app';
+import { PAGES, SITE, fullTitle } from '../seo/pages';
 
 // Pages a search engine should list. Everything else (carts, orders, dashboards, sign-in
 // flows, admin, and any address that does not exist) is kept out of search results.
 const INDEXABLE = [
   /^\/$/,
   /^\/shop(\/[^/]+){0,2}$/,
-  /^\/faq$/,
-  /^\/vendors$/,
+  /^\/store\/[^/]+$/, // a shop's own page
   /^\/contact-us$/,
   /^\/terms-of-service$/,
   /^\/privacy-policy$/,
@@ -20,7 +18,6 @@ const INDEXABLE = [
 
 // Titles for pages that do not set their own with <SEO>.
 const TITLES = {
-  '/faq': 'FAQ',
   '/contact-us': 'Contact us',
   '/terms-of-service': 'Terms of service',
   '/privacy-policy': 'Privacy policy',
@@ -31,7 +28,7 @@ const TITLES = {
   '/verify-email': 'Verify your email',
   '/admin/login': 'Admin log in',
   '/login/admin': 'Admin log in',
-  '/cart': 'Your cart',
+  '/checkout': 'Checkout',
   '/my-orders': 'My orders',
   '/my-profile': 'My profile',
   '/notifications': 'Notifications',
@@ -52,13 +49,16 @@ const RouteMeta = () => {
   const { pathname } = useLocation();
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
   const indexable = INDEXABLE.some((re) => re.test(path));
-  const title = TITLES[path];
+  const title = PAGES[path]?.title || TITLES[path];
+  const description = PAGES[path]?.description;
 
   return (
     <Helmet>
       <link rel="canonical" href={`${SITE}${path === '/' ? '/' : path}`} />
       <meta name="robots" content={indexable ? 'index, follow' : 'noindex, nofollow'} />
-      {title && <title>{`${title} | ChopNow`}</title>}
+      {title && <title>{fullTitle(title)}</title>}
+      {description && <meta name="description" content={description} />}
+      {description && <meta property="og:description" content={description} />}
     </Helmet>
   );
 };

@@ -1,3 +1,4 @@
+import { track } from '../services/visitTracker';
 import React, { createContext, useContext, useEffect, useState, useRef, useCallback } from 'react';
 import toast from 'react-hot-toast';
 import { authService, api, listingService, userService, cartService } from '../services';
@@ -503,6 +504,9 @@ const AppContextProvider = ({ children }) => {
             quantity: transformed.quantity || 0,
             inStock: transformed.isAvailable !== false,
             status: transformed.status || 'active',
+            // Raw pickup window, for the shop's Open now / Ending soon filters.
+            pickupFrom: transformed.pickupFrom || null,
+            pickupTo: transformed.pickupTo || null,
             pickupTime:
               transformed.pickupFrom && transformed.pickupTo
                 ? `${new Date(transformed.pickupFrom).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} - ${new Date(transformed.pickupTo).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
@@ -592,6 +596,7 @@ const AppContextProvider = ({ children }) => {
       cartData[itemId] = 1;
     }
     setCartItems(cartData);
+    track('add_to_cart');
     toast.success('Added to cart');
   };
 

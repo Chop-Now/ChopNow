@@ -36,11 +36,12 @@ import {
   Star,
   Megaphone,
   PartyPopper,
-} from 'lucide-react';
+} from '../../icons';
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAdminMode } from '../../context/AdminModeContext';
 import { useAppContext } from '../../../context/AppContext';
+import { assets } from '../../../assets/assets';
 import ConfirmationModal from '../ConfirmationModal';
 import notificationService from '../../../services/notificationService';
 
@@ -262,6 +263,13 @@ const Header = ({ onMenuClick, onNavigateToSettings, onPageChange, isAdminDashbo
       ],
     },
     // Finance
+    {
+      id: 'complaints',
+      label: 'Problems reported',
+      path: 'Problems',
+      icon: 'AlertCircle',
+      keywords: ['problems', 'complaints', 'disputes', 'issues', 'refund', 'missing item'],
+    },
     {
       id: 'payouts',
       label: 'Payouts',
@@ -550,6 +558,25 @@ const Header = ({ onMenuClick, onNavigateToSettings, onPageChange, isAdminDashbo
         'analysis',
         'growth rate',
         'retention',
+      ],
+    },
+    {
+      id: 'live',
+      label: 'Live View',
+      path: 'Analytics > Live View',
+      icon: 'Activity',
+      keywords: [
+        'live',
+        'visitors',
+        'who is online',
+        'right now',
+        'traffic',
+        'visits',
+        'history',
+        'pages',
+        'sessions',
+        'devices',
+        'countries',
       ],
     },
     {
@@ -1089,6 +1116,7 @@ const Header = ({ onMenuClick, onNavigateToSettings, onPageChange, isAdminDashbo
           handleAccountSettings();
           break;
         case 'support':
+          window.open('/contact-us', '_blank');
           break;
         case 'storefront':
           window.open('/shop', '_blank');
@@ -1149,243 +1177,265 @@ const Header = ({ onMenuClick, onNavigateToSettings, onPageChange, isAdminDashbo
     navigate('/login');
   };
 
+  const menuRow =
+    'flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left hover:bg-black/[0.04] dark:hover:bg-white/[0.06]';
+
   return (
     <>
-      <div className="z-50 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border-b border-slate-200/50 dark:border-slate-700/50 px-3 py-2 sm:px-6 sm:py-4">
-        <div className="flex items-center justify-between">
-          {/*Left section*/}
-          <div className="flex items-center gap-2 sm:gap-4">
+      <header className="sticky top-0 z-40 flex h-12 shrink-0 items-center justify-between gap-3 bg-moringa px-3 text-white sm:px-4 dark:bg-[#071a14]">
+        {/* Left: menu (phones/tablets), brand */}
+        <span className="flex shrink-0 items-center gap-2 text-[15px] font-semibold tracking-[-0.04em]">
+          <button
+            type="button"
+            onClick={onMenuClick}
+            aria-label="Open menu"
+            aria-controls="dashboard-nav"
+            className="-ml-1 mr-1 rounded-md p-1.5 text-white/80 hover:bg-white/10 hover:text-white cursor-pointer lg:hidden"
+          >
+            <MenuIcon size={20} />
+          </button>
+          <img src={assets.logomarkyellow} alt="" className="h-5 w-5" />
+          ChopNow{' '}
+          <span className="font-normal text-white/55">
+            {isAdminDashboard ? 'admin' : 'business'}
+          </span>
+        </span>
+
+        {/* Middle: search (same index and results as before) */}
+        <div className="relative hidden max-w-[420px] flex-1 sm:block" ref={searchRef}>
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/55" />
+          <input
+            type="text"
+            placeholder="Search or type command..."
+            aria-label="Search the dashboard"
+            value={searchQuery}
+            onChange={handleSearchChange}
+            onFocus={() => {
+              if (searchQuery.trim().length > 0) {
+                setIsSearchOpen(true);
+              }
+            }}
+            className="h-8 w-full rounded-lg border border-white/15 bg-white/10 pl-8 pr-8 text-[13px] text-white placeholder:text-white/55 focus:border-white/30 focus:bg-white/15 focus:outline-none"
+          />
+          {searchQuery && (
             <button
-              onClick={onMenuClick}
-              aria-label="Open menu"
-              aria-controls="dashboard-nav"
-              className="p-3 rounded-lg border-2 border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              type="button"
+              aria-label="Clear search"
+              onClick={() => {
+                setSearchQuery('');
+                setIsSearchOpen(false);
+                setSearchResults([]);
+              }}
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 cursor-pointer rounded p-1 text-white/60 hover:text-white"
             >
-              <MenuIcon className="w-5 h-5" />
+              <X className="h-3.5 w-3.5" />
             </button>
+          )}
+        </div>
 
-            {/* Mobile search button */}
+        {/* Right */}
+        <div className="flex shrink-0 items-center gap-1 text-[12px] sm:gap-2">
+          <button
+            type="button"
+            onClick={() => setIsSearchOpen(true)}
+            aria-label="Search"
+            className="rounded-md p-1.5 text-white/80 hover:bg-white/10 hover:text-white cursor-pointer sm:hidden"
+          >
+            <Search className="h-[18px] w-[18px]" />
+          </button>
+
+          {/* Shop as Buyer - only if the user also has the consumer role */}
+          {availableRoles && availableRoles.includes('consumer') && (
             <button
-              onClick={() => setIsSearchOpen(true)}
-              aria-label="Search"
-              className="sm:hidden p-3 rounded-lg border-2 border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              type="button"
+              onClick={async () => {
+                try {
+                  await switchRole('consumer');
+                  navigate('/shop');
+                } catch (error) {
+                  console.error('Failed to switch role:', error);
+                }
+              }}
+              className="hidden cursor-pointer items-center gap-1.5 rounded-md px-2 py-1.5 text-white/80 hover:bg-white/10 hover:text-white lg:flex"
             >
-              <Search className="w-5 h-5" />
+              <ShoppingCart className="h-4 w-4" /> Shop as Buyer
             </button>
+          )}
 
-            {/* Desktop search input */}
-            <div className="relative hidden sm:block" ref={searchRef}>
-              <Search className="w-5 h-5 absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-500 dark:text-slate-400" />
-              <input
-                type="text"
-                placeholder="Search or type command..."
-                value={searchQuery}
-                onChange={handleSearchChange}
-                onFocus={() => {
-                  if (searchQuery.trim().length > 0) {
-                    setIsSearchOpen(true);
-                  }
-                }}
-                className="w-64 md:w-80 lg:w-96 pl-10 pr-12 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded-lg text-slate-800 dark:text-slate-200 placeholder-slate-500 dark:placeholder-slate-400 placeholder:text-sm focus:outline-none focus:ring-2 focus:ring-solid focus:border-transparent transition-all"
-              />
-              {searchQuery && (
-                <button
-                  onClick={() => {
-                    setSearchQuery('');
-                    setIsSearchOpen(false);
-                    setSearchResults([]);
-                  }}
-                  className="absolute right-2 top-1/2 transform -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 rounded-md hover:bg-slate-100 dark:hover:bg-slate-700"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              )}
-            </div>
-          </div>
+          <a
+            href={isAdminDashboard ? '/' : '/shop'}
+            target="_blank"
+            rel="noreferrer"
+            className="hidden items-center gap-1.5 rounded-md px-2 py-1.5 text-white/80 hover:bg-white/10 hover:text-white md:flex"
+          >
+            <Store className="h-4 w-4" /> {isAdminDashboard ? 'View website' : 'View store'}
+          </a>
 
-          {/*Right side*/}
-          <div className="flex items-center gap-2 sm:gap-3">
-            {/* Shop as Buyer Button - Only show if user has consumer role */}
-            {availableRoles && availableRoles.includes('consumer') && (
-              <button
-                onClick={async () => {
-                  try {
-                    await switchRole('consumer');
-                    navigate('/shop');
-                  } catch (error) {
-                    console.error('Failed to switch role:', error);
-                  }
-                }}
-                className="hidden lg:flex items-center gap-2 px-4 py-2.5 bg-white dark:bg-slate-800 border-2 border-solid text-solid rounded-lg hover:bg-solid hover:text-white transition-all duration-200"
-              >
-                <ShoppingCart className="w-4 h-4" />
-                <span className="text-sm font-medium">Shop as Buyer</span>
-              </button>
-            )}
-
-            {/* Dashboard Label - Shows current dashboard type */}
-            {isAdminDashboard ? (
-              <div className="hidden lg:flex shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2.5 bg-linear-to-r from-solid to-tertiary text-white rounded-lg">
-                <Building2 className="w-4 h-4" />
-                <span className="text-sm font-medium">Admin Panel</span>
-              </div>
+          <button
+            type="button"
+            onClick={toggleDarkMode}
+            aria-label={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="rounded-md p-1.5 text-white/80 hover:bg-white/10 hover:text-white cursor-pointer"
+          >
+            {isDarkMode ? (
+              <Sun className="h-[18px] w-[18px]" />
             ) : (
-              <div className="hidden lg:flex shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2.5 bg-linear-to-r from-solid to-tertiary text-white rounded-lg">
-                <Store className="w-4 h-4" />
-                <span className="text-sm font-medium">Vendor Dashboard</span>
-              </div>
+              <Moon className="h-[18px] w-[18px]" />
             )}
+          </button>
 
-            {/*Toggle switch*/}
+          {/* Notifications */}
+          <div className="relative" ref={notificationRef}>
             <button
-              onClick={toggleDarkMode}
-              aria-label="Toggle dark mode"
-              className="p-3 rounded-lg border-2 border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              type="button"
+              onClick={() => {
+                setIsNotificationOpen(!isNotificationOpen);
+                if (!isNotificationOpen) fetchNotifications();
+              }}
+              aria-label={
+                unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'
+              }
+              className="relative rounded-md p-1.5 text-white/80 hover:bg-white/10 hover:text-white cursor-pointer"
             >
-              {isDarkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+              <Bell className="h-[18px] w-[18px]" />
+              {unreadCount > 0 && (
+                <span className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-yellow ring-2 ring-moringa dark:ring-[#071a14]" />
+              )}
             </button>
-            {/*Notification*/}
-            <div className="relative" ref={notificationRef}>
-              <button
-                onClick={() => {
-                  setIsNotificationOpen(!isNotificationOpen);
-                  if (!isNotificationOpen) fetchNotifications();
-                }}
-                aria-label="Notifications"
-                className="relative p-3 rounded-lg border-2 border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-              >
-                <Bell className="w-5 h-5" />
-                {unreadCount > 0 && (
-                  <>
-                    <span className="absolute top-0.5 right-0.5 w-3 h-3 bg-orange-500 rounded-full animate-ping"></span>
-                    <span className="absolute top-0.5 right-0.5 w-3 h-3 bg-orange-500 rounded-full flex items-center justify-center"></span>
-                  </>
-                )}
-              </button>
 
-              {/* Notification Dropdown */}
-              {isNotificationOpen && (
-                <div className="fixed inset-x-3 top-16 max-h-[80dvh] overflow-y-auto sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-3 sm:max-h-none sm:overflow-visible sm:w-90 bg-white dark:bg-slate-800 rounded-lg shadow-xl border border-slate-200 dark:border-slate-700 z-9999">
-                  {/* Header */}
-                  <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-slate-700">
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-base font-semibold text-slate-800 dark:text-white">
-                        Notifications
-                      </h3>
-                      {unreadCount > 0 && (
-                        <span className="px-2 py-0.5 bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400 text-xs font-semibold rounded-full">
-                          {unreadCount}
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {unreadCount > 0 && (
-                        <button
-                          onClick={handleMarkAllRead}
-                          className="min-h-11 px-2 text-xs text-solid hover:underline cursor-pointer"
-                        >
-                          Mark all read
-                        </button>
-                      )}
-                      <button
-                        onClick={() => setIsNotificationOpen(false)}
-                        aria-label="Close notifications"
-                        className="p-3 rounded-md hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                      >
-                        <X className="w-5 h-5 text-slate-500 dark:text-slate-400" />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Notifications List */}
-                  <div className="max-h-80 overflow-y-auto">
-                    {notifLoading ? (
-                      <div className="flex items-center justify-center py-8">
-                        <div className="w-6 h-6 border-2 border-solid border-t-transparent rounded-full animate-spin"></div>
-                      </div>
-                    ) : notifications.length === 0 ? (
-                      <div className="flex flex-col items-center justify-center py-8 px-4 text-center">
-                        <Bell className="w-10 h-10 text-slate-300 dark:text-slate-600 mb-2" />
-                        <p className="text-sm text-slate-500 dark:text-slate-400">
-                          No notifications yet
-                        </p>
-                      </div>
-                    ) : (
-                      notifications.map((notif, index) => {
-                        const { icon: Icon, iconBg, iconColor } = getNotifIconConfig(notif.type);
-                        return (
-                          <div
-                            key={notif._id}
-                            onClick={() => {
-                              if (!notif.read) handleMarkNotifRead(notif._id);
-                            }}
-                            className={`px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors cursor-pointer ${
-                              !notif.read ? 'bg-orange-50/40 dark:bg-orange-900/10' : ''
-                            } ${index < notifications.length - 1 ? 'border-b border-slate-100 dark:border-slate-700' : ''}`}
-                          >
-                            <div className="flex items-start space-x-3">
-                              <div className={`p-2 ${iconBg} rounded-full shrink-0 relative`}>
-                                <Icon className={`w-4 h-4 ${iconColor}`} />
-                                {!notif.read && (
-                                  <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-blue-500 rounded-full"></span>
-                                )}
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <p
-                                  className={`text-sm font-medium text-slate-800 dark:text-white truncate ${!notif.read ? 'font-semibold' : ''}`}
-                                >
-                                  {notif.title}
-                                </p>
-                                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-2">
-                                  {notif.message}
-                                </p>
-                                <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
-                                  {formatNotifTime(notif.createdAt)}
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })
+            {isNotificationOpen && (
+              <div className="fixed inset-x-3 top-14 max-h-[80dvh] overflow-y-auto sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:max-h-none sm:overflow-visible rounded-xl border border-black/[0.08] bg-white text-[13px] text-char shadow-xl dark:border-white/[0.1] dark:bg-[#131c19] dark:text-white z-9999 sm:w-[340px]">
+                <div className="flex items-center justify-between border-b border-black/[0.06] px-4 py-2.5 dark:border-white/[0.08]">
+                  <h3 className="flex items-center gap-2 text-[13px] font-semibold">
+                    Notifications
+                    {unreadCount > 0 && (
+                      <span className="rounded-full bg-yellow px-1.5 text-xs font-semibold text-char">
+                        {unreadCount}
+                      </span>
                     )}
-                  </div>
-
-                  {/* Footer Button */}
-                  <div className="p-4 border-t border-slate-200 dark:border-slate-700 flex justify-center">
+                  </h3>
+                  <div className="flex items-center gap-1">
+                    {unreadCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleMarkAllRead}
+                        className="min-h-9 cursor-pointer px-2 text-[12px] font-medium text-moringa hover:underline dark:text-[#B9E07A]"
+                      >
+                        Mark all read
+                      </button>
+                    )}
                     <button
-                      onClick={() => {
-                        setIsNotificationOpen(false);
-                        if (onPageChange) onPageChange('notifications');
-                      }}
-                      className="w-9/10 px-4 py-2.5 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-600 rounded-lg font-medium text-sm hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors cursor-pointer"
+                      type="button"
+                      onClick={() => setIsNotificationOpen(false)}
+                      aria-label="Close notifications"
+                      className="cursor-pointer rounded-md p-2 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
                     >
-                      View All Notifications
+                      <X className="h-4 w-4 opacity-60" />
                     </button>
                   </div>
                 </div>
-              )}
-            </div>
 
-            {/*User profile*/}
-            <div className="relative" ref={profileRef}>
-              <button
-                onClick={() => setIsProfileOpen(!isProfileOpen)}
-                aria-label="Account menu"
-                className="flex min-h-11 items-center gap-2 pl-2 ml-1 sm:gap-3 sm:pl-4 sm:ml-2 border-l border-slate-200 dark:border-slate-700 cursor-pointer hover:opacity-80 transition-opacity"
-              >
-                <img
-                  src={
-                    user?.avatar ||
-                    `https://api.dicebear.com/7.x/avataaars/svg?seed=${user?.email || 'default'}`
-                  }
-                  alt="user"
-                  className="w-9 h-9 rounded-full object-cover border-2 border-slate-200 dark:border-slate-600 flex-shrink-0"
-                />
-                <div className="hidden md:flex md:flex-col md:justify-center text-left min-w-0">
-                  <p className="text-sm font-medium text-slate-700 dark:text-slate-300 truncate max-w-[120px]">
-                    {user?.firstName || 'User'}
+                <div className="max-h-80 overflow-y-auto">
+                  {notifLoading ? (
+                    <div className="flex items-center justify-center py-8">
+                      <div className="h-5 w-5 animate-spin rounded-full border-2 border-moringa border-t-transparent dark:border-white dark:border-t-transparent" />
+                    </div>
+                  ) : notifications.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center px-4 py-8 text-center">
+                      <Bell className="mb-2 h-8 w-8 opacity-25" />
+                      <p className="text-black/55 dark:text-white/55">No notifications yet</p>
+                    </div>
+                  ) : (
+                    notifications.map((notif) => {
+                      const { icon: Icon, iconBg, iconColor } = getNotifIconConfig(notif.type);
+                      return (
+                        <div
+                          key={notif._id}
+                          onClick={() => {
+                            if (!notif.read) handleMarkNotifRead(notif._id);
+                          }}
+                          className={`cursor-pointer border-b border-black/[0.05] px-4 py-3 last:border-0 hover:bg-black/[0.03] dark:border-white/[0.06] dark:hover:bg-white/[0.04] ${
+                            !notif.read ? 'bg-yellow/10' : ''
+                          }`}
+                        >
+                          <div className="flex items-start gap-3">
+                            <div className={`relative shrink-0 rounded-full p-2 ${iconBg}`}>
+                              <Icon className={`h-4 w-4 ${iconColor}`} />
+                              {!notif.read && (
+                                <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-pepper" />
+                              )}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p
+                                className={`truncate ${!notif.read ? 'font-semibold' : 'font-medium'}`}
+                              >
+                                {notif.title}
+                              </p>
+                              <p className="mt-0.5 line-clamp-2 text-[12px] text-black/60 dark:text-white/60">
+                                {notif.message}
+                              </p>
+                              <p className="mt-1 text-xs text-black/45 dark:text-white/45">
+                                {formatNotifTime(notif.createdAt)}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                <div className="border-t border-black/[0.06] p-2 dark:border-white/[0.08]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsNotificationOpen(false);
+                      if (onPageChange) onPageChange('notifications');
+                    }}
+                    className="w-full cursor-pointer rounded-lg py-2 text-center font-medium hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
+                  >
+                    View all notifications
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Account */}
+          <div className="relative" ref={profileRef}>
+            <button
+              type="button"
+              onClick={() => setIsProfileOpen(!isProfileOpen)}
+              aria-label="Account menu"
+              aria-expanded={isProfileOpen}
+              className="ml-1 flex min-h-9 cursor-pointer items-center gap-2 rounded-md py-1 pl-1 pr-1.5 hover:bg-white/10"
+            >
+              <img
+                src={
+                  user?.avatar ||
+                  `https://api.dicebear.com/7.x/avataaars/svg?seed=${user?.email || 'default'}`
+                }
+                alt=""
+                className="h-7 w-7 shrink-0 rounded-full bg-white/15 object-cover"
+              />
+              <span className="hidden max-w-[120px] truncate text-white/85 md:block">
+                {user?.firstName || 'User'}
+              </span>
+              <ChevronDown
+                className={`hidden h-3.5 w-3.5 shrink-0 text-white/60 transition-transform md:block ${isProfileOpen ? 'rotate-180' : ''}`}
+              />
+            </button>
+
+            {isProfileOpen && (
+              <div className="fixed inset-x-3 top-14 max-h-[80dvh] overflow-y-auto sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:max-h-none sm:overflow-visible rounded-xl border border-black/[0.08] bg-white text-[13px] text-char shadow-xl dark:border-white/[0.1] dark:bg-[#131c19] dark:text-white z-9999 p-1.5 sm:w-64">
+                <div className="border-b border-black/[0.06] px-2.5 pb-2.5 pt-1.5 dark:border-white/[0.08]">
+                  <p className="font-semibold">
+                    {user?.firstName} {user?.lastName}
                   </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 truncate max-w-[120px]">
+                  <p className="mt-0.5 truncate text-[12px] text-black/55 dark:text-white/55">
+                    {user?.email}
+                  </p>
+                  <p className="mt-1 text-xs font-medium uppercase tracking-wide text-black/45 dark:text-white/45">
                     {user?.activeRole === 'admin'
                       ? 'Administrator'
                       : user?.activeRole === 'business_owner'
@@ -1393,70 +1443,30 @@ const Header = ({ onMenuClick, onNavigateToSettings, onPageChange, isAdminDashbo
                         : 'Member'}
                   </p>
                 </div>
-                <ChevronDown
-                  className={`w-4 h-4 text-slate-400 transition-transform duration-200 flex-shrink-0 ${isProfileOpen ? 'rotate-180' : ''}`}
-                />
-              </button>
-
-              {/* Profile Dropdown */}
-              {isProfileOpen && (
-                <div className="fixed inset-x-3 top-16 max-h-[80dvh] overflow-y-auto sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-3 sm:max-h-none sm:overflow-visible sm:w-72 bg-white dark:bg-slate-800 rounded-lg shadow-xl border border-slate-200 dark:border-slate-700 py-2 z-9999">
-                  {/* User Info Section */}
-                  <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-700">
-                    <p className="text-sm font-semibold text-slate-800 dark:text-white">
-                      {user?.firstName} {user?.lastName}
-                    </p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                      {user?.email}
-                    </p>
-                  </div>
-
-                  {/* Menu Items */}
-                  <div className="py-2">
-                    <button
-                      onClick={handleEditProfile}
-                      className="w-full px-4 py-2.5 flex items-center space-x-3 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors text-left cursor-pointer"
-                    >
-                      <CircleUserRound className="w-5 h-5 text-slate-600 dark:text-slate-400" />
-                      <span className="text-sm text-slate-700 dark:text-slate-300">
-                        Edit Profile
-                      </span>
-                    </button>
-
-                    <button
-                      onClick={handleAccountSettings}
-                      className="w-full px-4 py-2.5 flex items-center space-x-3 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors text-left cursor-pointer"
-                    >
-                      <Settings className="w-5 h-5 text-slate-600 dark:text-slate-400" />
-                      <span className="text-sm text-slate-700 dark:text-slate-300">
-                        Account Settings
-                      </span>
-                    </button>
-
-                    <button className="w-full px-4 py-2.5 flex items-center space-x-3 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors text-left cursor-pointer">
-                      <BadgeInfo className="w-5 h-5 text-slate-600 dark:text-slate-400" />
-                      <span className="text-sm text-slate-700 dark:text-slate-300">Support</span>
-                    </button>
-                  </div>
-
-                  {/* Divider */}
-                  <div className="border-t border-slate-200 dark:border-slate-700 my-2"></div>
-
-                  {/* Sign Out */}
-                  <div className="py-2">
-                    <button
-                      onClick={handleSignOut}
-                      className="w-full px-4 py-2.5 flex items-center space-x-3 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors text-left cursor-pointer"
-                    >
-                      <LogOut className="w-5 h-5 text-red-600 dark:text-red-400" />
-                      <span className="text-sm text-red-600 dark:text-red-400 font-medium">
-                        Sign Out
-                      </span>
-                    </button>
-                  </div>
+                <div className="py-1">
+                  <button type="button" onClick={handleEditProfile} className={menuRow}>
+                    <CircleUserRound className="h-4 w-4 opacity-70" /> Edit Profile
+                  </button>
+                  <button type="button" onClick={handleAccountSettings} className={menuRow}>
+                    <Settings className="h-4 w-4 opacity-70" /> Account Settings
+                  </button>
+                  {!isAdminDashboard && (
+                    <a href="/contact-us" target="_blank" rel="noreferrer" className={menuRow}>
+                      <BadgeInfo className="h-4 w-4 opacity-70" /> Help & support
+                    </a>
+                  )}
                 </div>
-              )}
-            </div>
+                <div className="border-t border-black/[0.06] pt-1 dark:border-white/[0.08]">
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    className={`${menuRow} font-medium text-red-700 dark:text-red-400`}
+                  >
+                    <LogOut className="h-4 w-4" /> Sign Out
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -1469,7 +1479,7 @@ const Header = ({ onMenuClick, onNavigateToSettings, onPageChange, isAdminDashbo
           title="Sign Out?"
           message="Do you really want to sign out from your account?"
         />
-      </div>
+      </header>
 
       {/* Search Results Overlay and Modal */}
       {isSearchOpen && (
@@ -1486,12 +1496,12 @@ const Header = ({ onMenuClick, onNavigateToSettings, onPageChange, isAdminDashbo
 
           {/* Search Results Modal */}
           <div
-            className="fixed top-24 left-1/2 transform -translate-x-1/2 w-full max-w-2xl z-9999"
+            className="fixed top-16 left-1/2 transform -translate-x-1/2 w-full max-w-2xl z-9999"
             onMouseDown={(e) => e.stopPropagation()}
           >
-            <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden mx-4">
+            <div className="bg-white dark:bg-[#131c19] rounded-xl shadow-2xl border border-black/[0.08] dark:border-white/[0.1] overflow-hidden mx-4 text-[13px]">
               {/* Search Input in Modal */}
-              <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700">
+              <div className="px-6 py-4 border-b border-black/[0.06] dark:border-white/[0.08]">
                 <div className="relative">
                   <Search className="w-5 h-5 absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-600 dark:text-slate-400" />
                   <input
@@ -1500,7 +1510,7 @@ const Header = ({ onMenuClick, onNavigateToSettings, onPageChange, isAdminDashbo
                     value={searchQuery}
                     onChange={handleSearchChange}
                     autoFocus
-                    className="w-full pl-10 pr-10 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-600 rounded-xl text-slate-800 dark:text-slate-200 placeholder-slate-500 dark:placeholder-slate-400 placeholder:text-sm focus:outline-none focus:ring-2 focus:ring-solid focus:border-transparent transition-all"
+                    className="w-full pl-10 pr-10 py-3 bg-[#f3f4f3] dark:bg-[#0b1210] border border-black/[0.08] dark:border-white/[0.1] rounded-lg text-char dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none focus:ring-2 focus:ring-moringa/40 transition-all"
                   />
                   {searchQuery && (
                     <button
@@ -1517,7 +1527,7 @@ const Header = ({ onMenuClick, onNavigateToSettings, onPageChange, isAdminDashbo
               </div>
 
               {/* Header */}
-              <div className="px-6 py-3 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50">
+              <div className="px-6 py-3 border-b border-black/[0.06] dark:border-white/[0.08] bg-[#f7f8f7] dark:bg-white/[0.03]">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-semibold text-slate-600 dark:text-slate-400">
                     {searchResults.length > 0 ? (
@@ -1613,6 +1623,9 @@ const Header = ({ onMenuClick, onNavigateToSettings, onPageChange, isAdminDashbo
                                 case 'storefront':
                                   window.open('/shop', '_blank');
                                   break;
+                                case 'support':
+                                  window.open('/contact-us', '_blank');
+                                  break;
                                 default:
                                   break;
                               }
@@ -1636,13 +1649,15 @@ const Header = ({ onMenuClick, onNavigateToSettings, onPageChange, isAdminDashbo
                               setSearchResults([]);
                             }
                           }}
-                          className="w-full px-6 py-3 flex items-center space-x-4 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors text-left border-b border-slate-100 dark:border-slate-700 last:border-0 cursor-pointer"
+                          className="w-full px-6 py-3 flex items-center space-x-4 hover:bg-black/[0.03] dark:hover:bg-white/[0.05] transition-colors text-left border-b border-black/[0.05] dark:border-white/[0.08] last:border-0 cursor-pointer"
                         >
-                          <div className="p-2 bg-solid/10 dark:bg-solid/20 rounded-lg shrink-0">
-                            {IconComponent && <IconComponent className="w-5 h-5 text-solid" />}
+                          <div className="p-2 bg-moringa/10 dark:bg-white/[0.08] rounded-lg shrink-0">
+                            {IconComponent && (
+                              <IconComponent className="w-4 h-4 text-moringa dark:text-[#B9E07A]" />
+                            )}
                           </div>
                           <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium text-slate-800 dark:text-white truncate">
+                            <p className="text-sm font-medium text-char dark:text-white truncate">
                               {item.label}
                             </p>
                             <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
@@ -1669,14 +1684,14 @@ const Header = ({ onMenuClick, onNavigateToSettings, onPageChange, isAdminDashbo
 
               {/* Footer Hint */}
               {searchResults.length > 0 && (
-                <div className="px-6 py-3 bg-slate-50 dark:bg-slate-900/50 border-t border-slate-200 dark:border-slate-700">
+                <div className="px-6 py-3 bg-[#f7f8f7] dark:bg-white/[0.03] border-t border-black/[0.06] dark:border-white/[0.08]">
                   <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
                     <span>Press ESC to close</span>
                     <span className="flex items-center gap-1">
-                      <kbd className="px-2 py-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded text-xs">
+                      <kbd className="px-2 py-1 bg-white dark:bg-slate-800 border border-black/[0.06] dark:border-slate-600 rounded text-xs">
                         ↑
                       </kbd>
-                      <kbd className="px-2 py-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded text-xs">
+                      <kbd className="px-2 py-1 bg-white dark:bg-slate-800 border border-black/[0.06] dark:border-slate-600 rounded text-xs">
                         ↓
                       </kbd>
                       <span className="ml-1">to navigate</span>

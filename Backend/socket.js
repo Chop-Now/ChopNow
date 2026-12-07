@@ -8,6 +8,7 @@ const Delivery = require('./models/Delivery');
 const Business = require('./models/Business');
 const redis = require('./config/redis');
 const logger = require('./utils/logger');
+const { attachLiveNamespaces } = require('./utils/liveSocket');
 
 // A connection is checked once when it opens (below) and again on this timer, so a person who
 // was suspended or signed out everywhere does not keep receiving live events until they happen
@@ -71,6 +72,9 @@ module.exports = {
     });
 
     await attachRedisAdapter();
+
+    // Website visitors (/live) and the admin Live View (/admin-live): their own rules.
+    attachLiveNamespaces(io);
 
     // Authenticate socket connection — look up user from DB so we have activeRole
     io.use(async (socket, next) => {

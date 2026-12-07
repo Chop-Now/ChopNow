@@ -13,7 +13,7 @@ const platformSettingsSchema = new mongoose.Schema(
     },
     supportEmail: {
       type: String,
-      default: 'chopnow.app@gmail.com',
+      default: 'contact@chopnow.app',
     },
     // Moving Man's dispatch line: shown on a delivery order once the rider is booked.
     courierHelpPhone: {
@@ -156,6 +156,29 @@ const platformSettingsSchema = new mongoose.Schema(
 );
 
 // Ensure only one settings document exists (singleton pattern)
+// Hot-path reads (the maintenance check runs before every request) keep a copy for a few
+// seconds instead of asking the database each time: the database is far from the server,
+// so each read costs a long round trip. Any save clears it. Read-only: never save it.
+const CACHE_MS = 10 * 1000;
+let cached = null; // { value, expires }
+const clearCachedSettings = () => {
+  cached = null;
+};
+platformSettingsSchema.post('save', clearCachedSettings);
+platformSettingsSchema.post('findOneAndUpdate', clearCachedSettings);
+platformSettingsSchema.post('updateOne', clearCachedSettings);
+
+platformSettingsSchema.statics.getCachedSettings = async function () {
+  if (process.env.NODE_ENV !== 'test' && cached && cached.expires > Date.now()) {
+    return cached.value;
+  }
+  const settings = await this.getSettings();
+  const value = settings.toObject();
+  cached = { value, expires: Date.now() + CACHE_MS };
+  return value;
+};
+platformSettingsSchema.statics.clearCachedSettings = clearCachedSettings;
+
 platformSettingsSchema.statics.getSettings = async function () {
   let settings = await this.findOne();
   if (!settings) {

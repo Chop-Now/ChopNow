@@ -1,51 +1,38 @@
 import Categories from '../Components/Categories';
-import Footer from '../Components/Footer';
 import PageNavbar from '../Components/PageNavbar';
 import Products from '../Components/Products';
-import ShopSidebar from '../Components/ShopSidebar';
+import ShopFilters from '../Components/shop/ShopFilters';
+import { DEFAULT_FILTERS, priceBounds } from '../Components/shop/filterLogic';
+import { PAGES } from '../seo/pages';
 import SEO from '../Components/SEO';
-import React, { useState, useRef } from 'react';
+import { useAppContext } from '../context/AppContext';
+import React, { useMemo, useRef, useState } from 'react';
 
 const Shop = () => {
-  const [sortBy, setSortBy] = useState('Distance (Nearest First)');
-  const [priceRange, setPriceRange] = useState(50000);
+  const { products } = useAppContext();
+  const [filters, setFilters] = useState(DEFAULT_FILTERS);
+  const bounds = useMemo(() => priceBounds(products), [products]);
   const productsRef = useRef();
 
   return (
-    <div className="bg-white min-h-screen pt-20">
+    <div className="bg-white min-h-screen pt-16 md:pt-[72px]">
       <SEO
-        title="Shop"
-        description="Browse surplus food deals from local businesses near you. Save up to 70% on quality food while reducing waste."
+        title={PAGES['/shop'].title}
+        description={PAGES['/shop'].description}
         keywords="surplus food, discount food, food deals, Kigali, food near me"
       />
       <PageNavbar onMobileFilterClick={() => productsRef.current?.openMobileSort()} />
       <h1 className="sr-only">Shop surplus food deals</h1>
-      <Categories />
-
-      <div className="px-6 md:px-8 lg:px-12 xl:px-16 py-6">
-        <div className="flex gap-6 items-start pb-12">
-          {/* Left Sidebar */}
-          <aside className="hidden lg:block w-72 shrink-0 self-stretch">
-            <ShopSidebar
-              sortBy={sortBy}
-              setSortBy={setSortBy}
-              priceRange={priceRange}
-              setPriceRange={setPriceRange}
-            />
-          </aside>
-          {/* Main Content Area */}
-          <div className="flex-1">
-            <Products
-              ref={productsRef}
-              sortBy={sortBy}
-              priceRange={priceRange}
-              setSortBy={setSortBy}
-              setPriceRange={setPriceRange}
-            />
-          </div>
-        </div>
+      {/* Categories and filters stay under the navbar while the deals scroll
+          (desktop; on phones the tall tile strip would cover too much). */}
+      <div className="md:sticky md:top-[72px] md:z-20">
+        <Categories />
+        <ShopFilters filters={filters} setFilters={setFilters} bounds={bounds} />
       </div>
-      <Footer />
+
+      <div className="mx-auto max-w-[1440px] px-6 pb-12 pt-6 md:px-8 lg:px-12 xl:px-16">
+        <Products ref={productsRef} filters={filters} setFilters={setFilters} />
+      </div>
     </div>
   );
 };

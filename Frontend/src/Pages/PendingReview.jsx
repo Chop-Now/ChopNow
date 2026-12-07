@@ -1,169 +1,112 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Hourglass,
-  Clock,
   FileSearch,
   MailCheck,
   LayoutDashboard,
   MessageCircleQuestion,
   Mail,
+  RefreshCw,
 } from 'lucide-react';
+import { OnboardingShell, Section } from '../Components/onboarding/OnboardingShell';
+import { primaryBtn, secondaryBtn, BUSINESS_STEPS } from '../Components/onboarding/styles';
 
+const NEXT = [
+  {
+    icon: FileSearch,
+    title: 'We check your details',
+    text: 'Our team looks at your phone number, location and document.',
+    now: true,
+  },
+  {
+    icon: MailCheck,
+    title: 'You get an email',
+    text: 'We email you when your shop is approved, or if we need anything else.',
+  },
+  {
+    icon: LayoutDashboard,
+    title: 'You start selling',
+    text: 'Your dashboard opens: add your first surplus deal and customers can buy it.',
+  },
+];
+
+/** What a business sees after sending its details, while the team reviews them. */
 const PendingReview = () => {
   const navigate = useNavigate();
 
   return (
-    <div className="min-h-screen w-full bg-gray-100 flex items-center justify-center px-4 py-8">
-      <div className="max-w-2xl w-full">
-        <div className="bg-white rounded-2xl border border-gray-200 p-8 md:p-12">
-          {/* Hourglass Icon */}
-          <div className="flex justify-center mb-5">
-            <div className="w-16 h-16 rounded-full bg-orange-100 flex items-center justify-center">
-              <Hourglass className="w-8 h-8 text-orange-500" />
-            </div>
-          </div>
-
-          {/* Title */}
-          <h1
-            className="text-xl font-semibold text-center mb-2"
-            style={{ color: 'var(--color-textColor)' }}
-          >
-            We're reviewing your details
-          </h1>
-
-          {/* Description */}
-          <p className="text-xs text-center mb-5" style={{ color: 'var(--color-moringa-muted)' }}>
-            Thank you for submitting your details. Your application is now under manual review by
-            our team to ensure everything is in order.
-          </p>
-
-          {/* Estimated Review Time */}
-          <div className="flex items-center justify-center mb-5">
-            <div className="flex items-center gap-2 p-2.5 bg-blue-50 rounded-lg border border-blue-200">
-              <Clock className="w-3.5 h-3.5 text-black" />
-              <p className="text-xs font-medium" style={{ color: 'var(--color-textColor)' }}>
-                Estimated Review Time: 2-3 business days
-              </p>
-            </div>
-          </div>
-
-          {/* Dashboard Button */}
-          <div className="flex justify-center mb-6">
-            <button
-              onClick={() => navigate('/')}
-              className="w-64 h-10 rounded-lg text-white text-xs font-medium hover:opacity-90 transition-opacity cursor-pointer"
-              style={{ backgroundColor: 'var(--color-solid)' }}
-            >
-              Go to My Dashboard
-            </button>
-          </div>
-
-          {/* Divider */}
-          <div className="w-full h-px bg-gray-300 mb-6"></div>
-
-          {/* What's Next Section */}
-          <div className="mb-6">
-            <h2
-              className="text-base font-semibold mb-5"
-              style={{ color: 'var(--color-textColor)' }}
-            >
-              What's next?
-            </h2>
-
-            <div className="space-y-5">
-              {/* Step 1 */}
-              <div className="flex gap-3">
-                <div className="w-10 h-10 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-center shrink-0">
-                  <FileSearch className="w-5 h-5 text-black" />
-                </div>
-                <div>
-                  <h3
-                    className="text-xs font-semibold mb-1"
-                    style={{ color: 'var(--color-textColor)' }}
-                  >
-                    1. Admin review
-                  </h3>
-                  <p className="text-xs" style={{ color: 'var(--color-moringa-muted)' }}>
-                    Our team is carefully reviewing your application.
-                  </p>
-                </div>
-              </div>
-
-              {/* Step 2 */}
-              <div className="flex gap-3">
-                <div className="w-10 h-10 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-center shrink-0">
-                  <MailCheck className="w-5 h-5 text-black" />
-                </div>
-                <div>
-                  <h3
-                    className="text-xs font-semibold mb-1"
-                    style={{ color: 'var(--color-textColor)' }}
-                  >
-                    2. Approval email
-                  </h3>
-                  <p className="text-xs" style={{ color: 'var(--color-moringa-muted)' }}>
-                    We will notify you via email once the review is complete.
-                  </p>
-                </div>
-              </div>
-
-              {/* Step 3 */}
-              <div className="flex gap-3">
-                <div className="w-10 h-10 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-center shrink-0">
-                  <LayoutDashboard className="w-5 h-5 text-black" />
-                </div>
-                <div>
-                  <h3
-                    className="text-xs font-semibold mb-1"
-                    style={{ color: 'var(--color-textColor)' }}
-                  >
-                    3. Full dashboard access
-                  </h3>
-                  <p className="text-xs" style={{ color: 'var(--color-moringa-muted)' }}>
-                    Once approved, you'll gain full access to your vendor dashboard.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Divider */}
-          <div className="w-full h-px bg-gray-300 mb-5"></div>
-
-          {/* Have Questions Section */}
-          <div>
-            <h2
-              className="text-base font-semibold mb-2"
-              style={{ color: 'var(--color-textColor)' }}
-            >
-              Have Questions?
-            </h2>
-            <p className="text-xs mb-3" style={{ color: 'var(--color-moringa-muted)' }}>
-              Find answers to common questions in our FAQ or contact our support.
+    <OnboardingShell steps={BUSINESS_STEPS} current={2}>
+      <div className="mt-8 space-y-4">
+        <Section>
+          <div className="flex flex-col items-center text-center">
+            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-yellow/25 text-moringa">
+              <Hourglass className="h-7 w-7" aria-hidden="true" />
+            </span>
+            <p className="mt-4 font-mono text-xs font-medium uppercase tracking-[0.2em] text-pepper-text">
+              Step 3 of 4
             </p>
-
-            {/* Action Buttons */}
-            <div className="flex flex-row gap-2">
-              <button
-                className="flex-1 h-9 rounded-lg border border-gray-300 flex items-center justify-center gap-2 text-xs font-medium hover:bg-gray-50 transition-colors cursor-pointer"
-                style={{ color: 'var(--color-textColor)' }}
-              >
-                <MessageCircleQuestion className="w-3.5 h-3.5" />
-                Visit FAQ
+            <h1 className="mt-1 text-2xl font-semibold text-moringa">
+              Thanks! We're checking your shop
+            </h1>
+            <p className="mt-2 max-w-md text-[13px] leading-relaxed text-moringa-muted">
+              You've done your part. Reviews usually take 1 to 3 business days. You don't need to
+              keep this page open: we'll email you.
+            </p>
+            <div className="mt-5 flex w-full max-w-sm flex-col gap-2">
+              <button type="button" onClick={() => navigate('/dashboard')} className={primaryBtn}>
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                Check my status
               </button>
-              <button
-                className="flex-1 h-9 rounded-lg border border-gray-300 flex items-center justify-center gap-2 text-xs font-medium hover:bg-gray-50 transition-colors cursor-pointer"
-                style={{ color: 'var(--color-textColor)' }}
-              >
-                <Mail className="w-3.5 h-3.5" />
-                Email Support
-              </button>
+              <Link to="/" className={`${secondaryBtn} h-11`}>
+                Back to the ChopNow home page
+              </Link>
             </div>
           </div>
-        </div>
+        </Section>
+
+        <Section title="What happens next">
+          <ol className="space-y-4">
+            {NEXT.map(({ icon: Icon, title, text, now }, i) => (
+              <li key={title} className="flex gap-3">
+                <span
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${now ? 'bg-yellow text-char' : 'bg-mint text-moringa'}`}
+                >
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="text-[13px] font-semibold text-char">
+                    {i + 1}. {title}
+                    {now && (
+                      <span className="ml-2 rounded-full bg-yellow/30 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-char">
+                        Now
+                      </span>
+                    )}
+                  </p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-moringa-muted">{text}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </Section>
+
+        <Section
+          title="Questions?"
+          hint="Most answers are in our FAQs. Or write to us and we'll reply."
+        >
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Link to="/#faqs" className={`${secondaryBtn} flex-1`}>
+              <MessageCircleQuestion className="h-4 w-4" aria-hidden="true" />
+              Read the FAQs
+            </Link>
+            <a href="mailto:contact@chopnow.app" className={`${secondaryBtn} flex-1`}>
+              <Mail className="h-4 w-4" aria-hidden="true" />
+              contact@chopnow.app
+            </a>
+          </div>
+        </Section>
       </div>
-    </div>
+    </OnboardingShell>
   );
 };
 

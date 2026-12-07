@@ -15,6 +15,16 @@ export const hasStoredUser = () => {
   }
 };
 
+/** The role of the user remembered from a previous visit, or null. */
+export const storedRole = () => {
+  try {
+    const u = JSON.parse(localStorage.getItem('user') || 'null');
+    return u ? u.activeRole || u.role || 'consumer' : null;
+  } catch {
+    return null;
+  }
+};
+
 /**
  * True when the person is (or is probably about to be confirmed as) signed in.
  * The marketing website - landing page, footer - is for visitors; once signed in

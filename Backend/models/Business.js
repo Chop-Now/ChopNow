@@ -38,6 +38,16 @@ const businessSchema = new Schema(
     website: {
       type: String,
       trim: true,
+      maxlength: 300,
+      // Only a real web address: "shop.rw" becomes "https://shop.rw"; anything that is not
+      // http(s) (javascript:, data:, ...) is dropped, so it is always safe to show as a link.
+      set: (v) => {
+        if (typeof v !== 'string') return v;
+        const t = v.trim();
+        if (!t) return '';
+        const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(t) ? t : `https://${t}`;
+        return /^https?:\/\/[^\s<>"']+$/i.test(withScheme) ? withScheme : '';
+      },
     },
     tagline: {
       type: String,

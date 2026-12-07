@@ -3,18 +3,19 @@ import { useNavigate } from 'react-router-dom';
 import {
   Bike,
   Car,
+  Footprints,
   Loader2,
-  Info,
   CheckCircle2,
-  ShieldAlert,
-  ChevronRight,
+  ShieldCheck,
   Upload,
   FileText,
   Clock,
   RefreshCw,
   X,
-  File,
-  AlertCircle,
+  CircleAlert,
+  Wallet,
+  Leaf,
+  CalendarClock,
 } from 'lucide-react';
 import PhoneField from '../Components/ui/PhoneField';
 import { useAppContext } from '../context/AppContext';
@@ -22,6 +23,14 @@ import userService from '../services/userService';
 import toast from 'react-hot-toast';
 import { compressImage } from '../utils/compressImage';
 import UploadProgress from '../Components/ui/UploadProgress';
+import { OnboardingShell, Section, Note } from '../Components/onboarding/OnboardingShell';
+import {
+  fieldLabel,
+  fieldInput,
+  primaryBtn,
+  secondaryBtn,
+  RIDER_STEPS,
+} from '../Components/onboarding/styles';
 
 const VEHICLES = [
   { key: 'bicycle', label: 'Bicycle', icon: Bike, description: 'Best for short urban trips' },
@@ -32,7 +41,7 @@ const VEHICLES = [
     description: 'Fastest for standard delivery',
   },
   { key: 'car', label: 'Car', icon: Car, description: 'Ideal for bulk orders/weather' },
-  { key: 'walking', label: 'Walking', icon: Bike, description: 'Eco-friendly hyper-local' },
+  { key: 'walking', label: 'Walking', icon: Footprints, description: 'Eco-friendly hyper-local' },
 ];
 
 const RiderRegistration = () => {
@@ -140,401 +149,431 @@ const RiderRegistration = () => {
 
   const renderFilePreview = (file, setFile, label) => {
     if (!file) return null;
-
     const isImage = file.type.startsWith('image/');
-    const fileSizeMB = (file.size / (1024 * 1024)).toFixed(2);
-
     return (
-      <div className="mt-3 p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-4 transition-all animate-fadeIn">
-        <div className="flex items-center gap-3 min-w-0">
+      <div className="mt-2 flex items-center justify-between gap-3 rounded-lg border border-surface-border px-3 py-2">
+        <span className="flex min-w-0 items-center gap-2.5">
           {isImage ? (
             <img
               loading="lazy"
               decoding="async"
               src={URL.createObjectURL(file)}
               alt={label}
-              className="w-10 h-10 object-cover rounded-lg border border-slate-200 shrink-0"
+              className="h-9 w-9 shrink-0 rounded object-cover"
             />
           ) : (
-            <div className="w-10 h-10 bg-green-100 text-green-700 rounded-lg flex items-center justify-center shrink-0">
-              {file.name.endsWith('.pdf') ? (
-                <FileText className="w-5 h-5" />
-              ) : (
-                <File className="w-5 h-5" />
-              )}
-            </div>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-mint text-moringa">
+              <FileText className="h-4 w-4" aria-hidden="true" />
+            </span>
           )}
-          <div className="min-w-0">
-            <p className="text-xs font-semibold text-slate-800 truncate">{file.name}</p>
-            <p className="text-xs text-slate-500 font-medium">{fileSizeMB} MB</p>
-          </div>
-        </div>
+          <span className="min-w-0">
+            <span className="block truncate text-xs font-semibold text-char">{file.name}</span>
+            <span className="block text-xs text-moringa-muted">
+              {(file.size / (1024 * 1024)).toFixed(2)} MB
+            </span>
+          </span>
+        </span>
         <button
           type="button"
           onClick={() => setFile(null)}
-          className="p-1 hover:bg-slate-200 rounded-lg text-slate-400 hover:text-slate-600 transition-colors"
+          aria-label={`Remove ${label}`}
+          className="cursor-pointer rounded-full p-1.5 text-moringa-muted transition hover:bg-red-50 hover:text-red-700"
         >
-          <X className="w-4 h-4" />
+          <X className="h-4 w-4" />
         </button>
       </div>
     );
   };
 
+  const uploadBox = (id, label, help, file, setFile, field) => (
+    <div>
+      <p className={fieldLabel} id={`${id}-label`}>
+        {label}
+      </p>
+      {file ? (
+        renderFilePreview(file, setFile, label)
+      ) : (
+        <label
+          htmlFor={id}
+          className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-lg border-2 border-dashed px-3 py-5 text-center transition-colors hover:border-moringa hover:bg-mint/30 ${errors[field] ? 'border-red-300' : 'border-moringa/25'}`}
+        >
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-mint text-moringa">
+            <Upload className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <span className="text-xs font-semibold text-moringa">Choose a file or take a photo</span>
+          <span className="text-xs text-moringa-muted">{help}</span>
+          <input
+            id={id}
+            aria-labelledby={`${id}-label`}
+            type="file"
+            accept=".png,.jpg,.jpeg,.webp,.pdf,.doc,.docx,.txt"
+            onChange={(e) => handleFileChange(e, setFile, field)}
+            className="sr-only"
+          />
+        </label>
+      )}
+      {errors[field] && <p className="mt-1 text-xs font-medium text-red-700">{errors[field]}</p>}
+    </div>
+  );
+
   const showPlateField = ['motorcycle', 'car'].includes(selectedVehicle);
 
-  // Status screens mapping
   if (user?.riderStatus === 'approved') {
     return (
-      <div className="min-h-screen bg-slate-50 py-12 px-4 sm:px-6 lg:px-8 mt-16 flex items-center justify-center">
-        <div className="max-w-md w-full bg-white rounded-2xl border border-slate-200 shadow-xl p-8 text-center">
-          <div className="mx-auto w-16 h-16 bg-green-100 text-green-700 rounded-full flex items-center justify-center mb-6">
-            <CheckCircle2 className="w-10 h-10" />
+      <OnboardingShell steps={RIDER_STEPS} current={3}>
+        <Section className="mt-8">
+          <div className="flex flex-col items-center text-center">
+            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-mint text-moringa">
+              <CheckCircle2 className="h-7 w-7" aria-hidden="true" />
+            </span>
+            <h1 className="mt-4 text-2xl font-semibold text-moringa">You're approved!</h1>
+            <p className="mt-2 max-w-sm text-[13px] leading-relaxed text-moringa-muted">
+              Welcome to the ChopNow rider team. Open your rider dashboard to see your earnings and
+              get the app to start delivering.
+            </p>
+            <button
+              type="button"
+              onClick={handleSwitchToRider}
+              className={`${primaryBtn} mt-5 max-w-sm`}
+            >
+              Go to my rider dashboard
+            </button>
           </div>
-          <h2 className="text-2xl font-bold text-slate-900 mb-2">Application Approved!</h2>
-          <p className="text-sm text-slate-500 mb-6">
-            Your rider application has been approved by the admin. You are now ready to start
-            delivering!
-          </p>
-          <button
-            onClick={handleSwitchToRider}
-            className="w-full py-3 px-4 bg-moringa hover:bg-moringa-dark text-white rounded-xl text-sm font-bold transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 cursor-pointer"
-          >
-            Go to Rider Dashboard 🚴
-          </button>
-        </div>
-      </div>
+        </Section>
+      </OnboardingShell>
     );
   }
 
   if (user?.riderStatus === 'pending') {
     return (
-      <div className="min-h-screen bg-slate-50 py-12 px-4 sm:px-6 lg:px-8 mt-16 flex items-center justify-center">
-        <div className="max-w-lg w-full bg-white rounded-2xl border border-slate-200 shadow-xl overflow-hidden">
-          <div className="bg-gradient-to-r from-amber-500 to-amber-600 p-8 text-white text-center">
-            <div className="mx-auto w-12 h-12 bg-white/20 rounded-full flex items-center justify-center mb-4">
-              <Clock className="w-6 h-6 animate-pulse" />
+      <OnboardingShell steps={RIDER_STEPS} current={2}>
+        <div className="mt-8 space-y-4">
+          <Section>
+            <div className="flex flex-col items-center text-center">
+              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-yellow/25 text-moringa">
+                <Clock className="h-7 w-7" aria-hidden="true" />
+              </span>
+              <p className="mt-4 font-mono text-xs font-medium uppercase tracking-[0.2em] text-pepper-text">
+                Step 3 of 4
+              </p>
+              <h1 className="mt-1 text-2xl font-semibold text-moringa">
+                Thanks! We're checking your details
+              </h1>
+              <p className="mt-2 max-w-md text-[13px] leading-relaxed text-moringa-muted">
+                Approval usually takes 12 to 24 hours. You don't need to keep this page open.
+              </p>
+              <div className="mt-5 flex w-full max-w-sm flex-col gap-2">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const toastId = toast.loading('Checking your status...');
+                    try {
+                      await refreshUser();
+                      toast.success('Status updated', { id: toastId });
+                    } catch {
+                      toast.error('Could not check your status.', { id: toastId });
+                    }
+                  }}
+                  className={primaryBtn}
+                >
+                  <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                  Check my status
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/')}
+                  className={`${secondaryBtn} h-11`}
+                >
+                  Back to the ChopNow home page
+                </button>
+              </div>
             </div>
-            <h2 className="text-xl font-bold">Application Pending Review</h2>
-            <p className="text-xs text-white mt-1">We are currently verifying your credentials</p>
-          </div>
-          <div className="p-8 text-center space-y-6">
-            <p className="text-sm text-slate-600 leading-relaxed">
-              Thank you for applying to become a ChopNow Rider! Our admin team is currently
-              reviewing your documents and vehicle details.
-            </p>
-            <div className="p-4 bg-amber-50 rounded-xl border border-amber-200 text-left text-xs text-amber-800 space-y-2">
-              <p className="font-semibold">What happens next?</p>
-              <ul className="list-disc pl-4 space-y-1">
-                <li>We verify your National ID and Vehicle Photo.</li>
-                <li>Approval usually takes between 12 to 24 hours.</li>
-                <li>Once approved, you'll be able to switch to Rider mode and accept orders!</li>
-              </ul>
-            </div>
-            <button
-              onClick={async () => {
-                const toastId = toast.loading('Refreshing application status...');
-                try {
-                  await refreshUser();
-                  toast.success('Status updated!', { id: toastId });
-                } catch {
-                  toast.error('Failed to update status.', { id: toastId });
-                }
-              }}
-              className="w-full py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-2 cursor-pointer border border-slate-200"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-              Refresh Status
-            </button>
-            <button
-              onClick={() => navigate('/')}
-              className="text-xs text-slate-500 hover:text-slate-600 underline font-medium block mx-auto"
-            >
-              Back to Home
-            </button>
-          </div>
+          </Section>
+          <Section title="What happens next">
+            <ol className="space-y-3 text-xs leading-relaxed text-moringa-muted">
+              <li>
+                <span className="font-semibold text-char">
+                  1. We check your ID and vehicle photo.
+                </span>
+              </li>
+              <li>
+                <span className="font-semibold text-char">2. You're approved,</span> usually within
+                24 hours.
+              </li>
+              <li>
+                <span className="font-semibold text-char">3. You start delivering</span> from the
+                ChopNow app and earn on every trip.
+              </li>
+            </ol>
+          </Section>
         </div>
-      </div>
+      </OnboardingShell>
     );
   }
 
+  const detailsDone =
+    phone.replace(/\D/g, '').length >= 10 &&
+    nationalId.trim() &&
+    (!showPlateField || licensePlate.trim());
+  const photosDone = Boolean(nationalIdPhoto && vehiclePhoto);
+  const doneCount = [true, Boolean(detailsDone), photosDone, agreedToTerms].filter(Boolean).length;
+
   return (
-    <div className="min-h-screen bg-slate-50 py-12 px-4 sm:px-6 lg:px-8 mt-16">
-      <div className="max-w-3xl mx-auto">
-        {/* Breadcrumbs */}
-        <div className="flex items-center justify-center space-x-2 text-xs text-slate-500 mb-6">
-          <span className="text-green-700 font-medium cursor-pointer" onClick={() => navigate('/')}>
-            ChopNow Account
-          </span>
-          <ChevronRight className="w-3.5 h-3.5" />
-          <span className="text-slate-800 font-medium">Delivery Partner Signup</span>
-          <ChevronRight className="w-3.5 h-3.5" />
-          <span>Verification</span>
-        </div>
-
-        {/* Header Section */}
-        <div className="text-center mb-10">
-          <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">
-            Become a ChopNow Rider
-          </h1>
-          <p className="mt-2 text-sm text-slate-500 max-w-md mx-auto">
-            Earn on your own terms by delivering delicious, rescued food from local vendors to
-            buyers.
-          </p>
-        </div>
-
-        {/* Form Container */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-xl overflow-hidden">
-          {/* Upper Hero Banner Card */}
-          <div className="bg-gradient-to-br from-green-700 via-green-800 to-emerald-950 p-8 text-white">
-            <h2 className="text-xl font-bold mb-2">Flexible Work, Solid Payouts 💸</h2>
-            <p className="text-xs text-green-100 leading-relaxed max-w-xl">
-              As a ChopNow Rider, you help reduce food waste in your community while earning
-              competitive fees. Use your bike, motorcycle, car, or simply walk to complete local
-              deliveries.
-            </p>
-          </div>
-
-          <div className="p-8 sm:p-10">
-            {/* Rejection Alert Box */}
-            {user?.riderStatus === 'rejected' && (
-              <div className="mb-8 p-4 bg-rose-50 border border-rose-200 rounded-xl flex gap-3">
-                <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
-                <div>
-                  <h3 className="font-semibold text-xs text-rose-800">Application Rejected</h3>
-                  <p className="text-xs text-rose-600/90 mt-1 leading-relaxed">
-                    Reason:{' '}
-                    <span className="font-medium text-rose-900">
-                      {user.riderDetails?.rejectedReason || 'No reason provided.'}
-                    </span>
-                  </p>
-                  <p className="text-xs text-rose-600/70 mt-1">
-                    Please correct the information or upload clearer documents and re-apply.
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {/* Info Alert Box */}
-            <div className="mb-8 p-4 bg-blue-50/80 border border-blue-200 rounded-xl flex gap-3">
-              <Info className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
-              <div>
-                <h3 className="font-semibold text-xs text-blue-800">Verification Process</h3>
-                <p className="text-xs text-blue-800 mt-1 leading-relaxed">
-                  We verify all rider credentials to ensure safety. Submit your details along with
-                  verification photos below.
-                </p>
-              </div>
+    <OnboardingShell
+      steps={RIDER_STEPS}
+      current={1}
+      eyebrow="Step 2 of 4"
+      title="Become a ChopNow rider"
+      intro="Deliver rescued food from local shops to customers and get paid for every trip. Fill in the four parts below; it takes about 5 minutes."
+    >
+      <div className="space-y-4">
+        <div className="grid gap-2 sm:grid-cols-3">
+          {[
+            [Wallet, 'Paid per delivery', 'Cash out to Mobile Money'],
+            [CalendarClock, 'Your own hours', 'Deliver when it suits you'],
+            [Leaf, 'Less food wasted', 'Good food reaches people'],
+          ].map(([Icon, t, d]) => (
+            <div
+              key={t}
+              className="flex items-center gap-3 rounded-xl border border-surface-border bg-surface px-3 py-2.5"
+            >
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-yellow/25 text-moringa">
+                <Icon className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <span>
+                <span className="block text-xs font-semibold text-char">{t}</span>
+                <span className="block text-xs text-moringa-muted">{d}</span>
+              </span>
             </div>
+          ))}
+        </div>
 
-            <form onSubmit={handleSubmit} className="space-y-8">
-              {/* Vehicle Type Selection */}
+        {user?.riderStatus === 'rejected' && (
+          <Note tone="warn" icon={CircleAlert} title="Your last application was not approved">
+            <p>Reason: {user.riderDetails?.rejectedReason || 'No reason given.'}</p>
+            <p className="mt-1 opacity-80">
+              Correct the details or upload clearer photos below, then send it again.
+            </p>
+          </Note>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          {/* 1. Vehicle */}
+          <Section
+            number={1}
+            done
+            title="How will you deliver?"
+            hint="Pick one. You can change it later."
+          >
+            <div
+              className="grid grid-cols-2 gap-2"
+              role="radiogroup"
+              aria-label="How you will deliver"
+            >
+              {VEHICLES.map((vehicle) => {
+                const isSelected = selectedVehicle === vehicle.key;
+                const Icon = vehicle.icon;
+                return (
+                  <button
+                    key={vehicle.key}
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    onClick={() => setSelectedVehicle(vehicle.key)}
+                    className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 text-left transition ${
+                      isSelected
+                        ? 'border-moringa bg-mint/50 ring-2 ring-moringa/15'
+                        : 'border-surface-border bg-white hover:border-moringa/40'
+                    }`}
+                  >
+                    <span
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${isSelected ? 'bg-moringa text-fufu' : 'bg-scaffold text-moringa'}`}
+                    >
+                      <Icon className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-[13px] font-semibold text-char">
+                        {vehicle.label}
+                      </span>
+                      <span className="block text-xs leading-snug text-moringa-muted">
+                        {vehicle.description}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </Section>
+
+          {/* 2. Details */}
+          <Section
+            number={2}
+            done={Boolean(detailsDone)}
+            title="Your details"
+            hint="We use your phone number to reach you about deliveries."
+          >
+            <div className="space-y-4">
               <div>
-                <label className="block text-sm font-bold text-slate-800 mb-3">
-                  How will you deliver?
+                <label className={fieldLabel} htmlFor="rider-phone">
+                  Mobile phone number
                 </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {VEHICLES.map((vehicle) => {
-                    const isSelected = selectedVehicle === vehicle.key;
-                    const IconComponent = vehicle.icon;
-                    return (
-                      <button
-                        key={vehicle.key}
-                        type="button"
-                        onClick={() => setSelectedVehicle(vehicle.key)}
-                        className={`flex items-start gap-4 p-4 rounded-xl border text-left transition-all ${
-                          isSelected
-                            ? 'bg-green-50/50 border-green-600 ring-2 ring-green-600/20'
-                            : 'bg-white border-slate-200 hover:border-slate-300'
-                        }`}
-                      >
-                        <div
-                          className={`p-2.5 rounded-lg ${isSelected ? 'bg-green-100 text-green-700' : 'bg-slate-50 text-slate-500'}`}
-                        >
-                          <IconComponent className="w-5 h-5" />
-                        </div>
-                        <div>
-                          <p
-                            className={`text-sm font-bold ${isSelected ? 'text-green-900' : 'text-slate-800'}`}
-                          >
-                            {vehicle.label}
-                          </p>
-                          <p className="text-xs text-slate-500 mt-0.5">{vehicle.description}</p>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
+                <PhoneField
+                  inputProps={{ id: 'rider-phone' }}
+                  country={'rw'}
+                  disableCountryGuess={true}
+                  value={phone}
+                  onChange={(val) => {
+                    setPhone(val);
+                    if (val.length >= 10) setErrors((prev) => ({ ...prev, phone: null }));
+                  }}
+                  placeholder="0788 123 456"
+                  containerClass="w-full"
+                  inputClass={`!w-full !h-11 !rounded-lg !text-[13px] !bg-white ${errors.phone ? '!border-red-400' : '!border-surface-border'}`}
+                  buttonClass={`!bg-white !rounded-l-lg ${errors.phone ? '!border-red-400' : '!border-surface-border'}`}
+                />
+                {errors.phone && (
+                  <p className="mt-1 text-xs font-medium text-red-700">{errors.phone}</p>
+                )}
               </div>
 
-              {/* Form Fields */}
-              <div className="space-y-6">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-2">
-                    Mobile Phone Number
+                  <label className={fieldLabel} htmlFor="rider-id">
+                    National ID or passport number
                   </label>
-                  <PhoneField
-                    country={'rw'}
-                    disableCountryGuess={true}
-                    value={phone}
-                    onChange={(val) => {
-                      setPhone(val);
-                      if (val.length >= 10) {
-                        setErrors((prev) => ({ ...prev, phone: null }));
-                      }
+                  <input
+                    id="rider-id"
+                    type="text"
+                    placeholder="e.g. 1 1990 8 0012345 0 12"
+                    value={nationalId}
+                    onChange={(e) => {
+                      setNationalId(e.target.value);
+                      setErrors((prev) => ({ ...prev, nationalId: null }));
                     }}
-                    containerClass="w-full"
-                    inputClass="!w-full !h-11 !rounded-xl !border-slate-200 !text-base focus:!ring-2 focus:!ring-green-500/20 focus:!border-green-600"
-                    buttonClass="!bg-slate-50 !border-slate-200 !rounded-l-xl"
+                    className={`${fieldInput} ${errors.nationalId ? '!border-red-400' : ''}`}
                   />
+                  {errors.nationalId && (
+                    <p className="mt-1 text-xs font-medium text-red-700">{errors.nationalId}</p>
+                  )}
                 </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {showPlateField && (
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-2">
-                      National ID or Passport No.
+                    <label className={fieldLabel} htmlFor="rider-plate">
+                      Number plate
                     </label>
                     <input
+                      id="rider-plate"
                       type="text"
-                      placeholder="e.g. 11990800..."
-                      value={nationalId}
+                      placeholder="e.g. RA 123 A"
+                      value={licensePlate}
                       onChange={(e) => {
-                        setNationalId(e.target.value);
-                        setErrors((prev) => ({ ...prev, nationalId: null }));
+                        setLicensePlate(e.target.value);
+                        setErrors((prev) => ({ ...prev, licensePlate: null }));
                       }}
-                      className="w-full px-3 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-green-500/20 focus:border-green-600 outline-none"
+                      className={`${fieldInput} ${errors.licensePlate ? '!border-red-400' : ''}`}
                     />
+                    {errors.licensePlate && (
+                      <p className="mt-1 text-xs font-medium text-red-700">{errors.licensePlate}</p>
+                    )}
                   </div>
-
-                  {showPlateField && (
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-2">
-                        Vehicle License Plate
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="e.g. RA 123 A"
-                        value={licensePlate}
-                        onChange={(e) => {
-                          setLicensePlate(e.target.value);
-                          setErrors((prev) => ({ ...prev, licensePlate: null }));
-                        }}
-                        className="w-full px-3 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-green-500/20 focus:border-green-600 outline-none"
-                      />
-                    </div>
-                  )}
-                </div>
-
-                {/* Upload Section */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                  {/* National ID Photo */}
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-2">
-                      National ID or Passport Copy
-                    </label>
-                    <div
-                      className={`border-2 border-dashed ${errors.nationalIdPhoto ? 'border-rose-300 bg-rose-50/20' : 'border-slate-200 bg-slate-50/50'} rounded-xl p-6 text-center hover:border-green-500 hover:bg-green-50/10 transition-all relative overflow-hidden group`}
-                    >
-                      <input
-                        type="file"
-                        accept=".png,.jpg,.jpeg,.webp,.pdf,.doc,.docx,.txt"
-                        onChange={(e) => handleFileChange(e, setNationalIdPhoto, 'nationalIdPhoto')}
-                        className="absolute inset-0 opacity-0 cursor-pointer w-full h-full z-10"
-                      />
-                      <div className="flex flex-col items-center justify-center gap-2">
-                        <div className="p-3 bg-white border border-slate-100 rounded-xl text-slate-400 group-hover:text-green-700 transition-colors shadow-sm">
-                          <Upload className="w-5 h-5" />
-                        </div>
-                        <p className="text-xs font-semibold text-slate-700">
-                          Click to upload document
-                        </p>
-                        <p className="text-xs text-slate-500 font-medium">
-                          PNG, JPG, PDF, DOCX or TXT (Max 5MB)
-                        </p>
-                      </div>
-                    </div>
-                    {renderFilePreview(nationalIdPhoto, setNationalIdPhoto, 'National ID')}
-                  </div>
-
-                  {/* Vehicle Photo */}
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-2">
-                      Vehicle Photo or Ownership Proof
-                    </label>
-                    <div
-                      className={`border-2 border-dashed ${errors.vehiclePhoto ? 'border-rose-300 bg-rose-50/20' : 'border-slate-200 bg-slate-50/50'} rounded-xl p-6 text-center hover:border-green-500 hover:bg-green-50/10 transition-all relative overflow-hidden group`}
-                    >
-                      <input
-                        type="file"
-                        accept=".png,.jpg,.jpeg,.webp,.pdf,.doc,.docx,.txt"
-                        onChange={(e) => handleFileChange(e, setVehiclePhoto, 'vehiclePhoto')}
-                        className="absolute inset-0 opacity-0 cursor-pointer w-full h-full z-10"
-                      />
-                      <div className="flex flex-col items-center justify-center gap-2">
-                        <div className="p-3 bg-white border border-slate-100 rounded-xl text-slate-400 group-hover:text-green-700 transition-colors shadow-sm">
-                          <Upload className="w-5 h-5" />
-                        </div>
-                        <p className="text-xs font-semibold text-slate-700">
-                          Click to upload document
-                        </p>
-                        <p className="text-xs text-slate-500 font-medium">
-                          PNG, JPG, PDF, DOCX or TXT (Max 5MB)
-                        </p>
-                      </div>
-                    </div>
-                    {renderFilePreview(vehiclePhoto, setVehiclePhoto, 'Vehicle Photo')}
-                  </div>
-                </div>
+                )}
               </div>
+            </div>
+          </Section>
 
-              {/* Agreement */}
-              <div className="relative flex items-start gap-3 mt-4">
-                <div className="flex items-center h-5">
-                  <input
-                    id="terms"
-                    type="checkbox"
-                    checked={agreedToTerms}
-                    onChange={(e) => setAgreedToTerms(e.target.checked)}
-                    className="h-4 w-4 text-green-700 border-slate-300 rounded focus:ring-green-500"
-                  />
-                </div>
-                <div className="text-xs">
-                  <label htmlFor="terms" className="font-medium text-slate-700">
-                    I agree to the ChopNow Rider Terms of Service and Code of Conduct.
-                  </label>
-                  <p className="text-slate-500 mt-1 leading-relaxed">
-                    I certify that I am legally authorized to work, have any necessary licenses, and
-                    will comply with food safety standards.
-                  </p>
-                </div>
-              </div>
+          {/* 3. Photos */}
+          <Section
+            number={3}
+            done={photosDone}
+            title="Two photos"
+            hint="Clear phone photos are fine. Only the ChopNow team sees them."
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
+              {uploadBox(
+                'rider-id-photo',
+                'Your national ID or passport',
+                'Photo or PDF, up to 5 MB',
+                nationalIdPhoto,
+                setNationalIdPhoto,
+                'nationalIdPhoto'
+              )}
+              {uploadBox(
+                'rider-vehicle-photo',
+                selectedVehicle === 'walking'
+                  ? 'A photo of you'
+                  : 'Your vehicle, or proof you own it',
+                'Photo or PDF, up to 5 MB',
+                vehiclePhoto,
+                setVehiclePhoto,
+                'vehiclePhoto'
+              )}
+            </div>
+          </Section>
 
-              {/* Submit Button */}
-              <div className="pt-4">
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="w-full py-3.5 px-4 bg-moringa hover:bg-moringa-dark text-white rounded-xl text-sm font-bold transition-all shadow-md hover:shadow-lg disabled:opacity-70 flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  {isSubmitting ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      Uploading documents & submitting...
-                    </>
-                  ) : (
-                    'Submit Application'
-                  )}
-                </button>
-                <UploadProgress percent={isSubmitting ? uploadPercent : null} />
-                <p className="text-xs text-center text-slate-500 mt-3">
-                  Applications are manually reviewed by admins. We will notify you once review is
-                  complete.
-                </p>
-              </div>
-            </form>
-          </div>
-        </div>
+          {/* 4. Agree + send */}
+          <Section number={4} done={agreedToTerms} title="Agree and send">
+            <label
+              htmlFor="terms"
+              className={`flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-3 ${errors.terms && !agreedToTerms ? 'border-red-300' : 'border-surface-border'}`}
+            >
+              <input
+                id="terms"
+                type="checkbox"
+                checked={agreedToTerms}
+                onChange={(e) => setAgreedToTerms(e.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-moringa"
+              />
+              <span className="text-xs leading-relaxed text-moringa-muted">
+                <span className="font-semibold text-char">
+                  I agree to the ChopNow{' '}
+                  <a
+                    href="/terms-of-service"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline"
+                  >
+                    Terms of Service
+                  </a>
+                  .
+                </span>{' '}
+                I'm allowed to work in Rwanda, have any licence my vehicle needs, and will handle
+                food safely.
+              </span>
+            </label>
+
+            <div className="mb-4 mt-5 flex items-center justify-between gap-3 text-xs">
+              <span className="font-semibold text-moringa">
+                {doneCount === 4 ? 'All set, ready to send' : `${doneCount} of 4 done`}
+              </span>
+              <span
+                className="h-1.5 w-32 overflow-hidden rounded-full bg-moringa/10"
+                aria-hidden="true"
+              >
+                <span
+                  className="block h-full rounded-full bg-moringa transition-[width] duration-300"
+                  style={{ width: `${(doneCount / 4) * 100}%` }}
+                />
+              </span>
+            </div>
+            <button type="submit" disabled={isSubmitting} className={primaryBtn}>
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  Uploading and sending...
+                </>
+              ) : (
+                'Send my application'
+              )}
+            </button>
+            <UploadProgress percent={isSubmitting ? uploadPercent : null} />
+            <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-moringa-muted">
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              We review every application and email you the result.
+            </p>
+          </Section>
+        </form>
       </div>
-    </div>
+    </OnboardingShell>
   );
 };
 

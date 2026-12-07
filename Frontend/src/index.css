@@ -6,6 +6,16 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
+  /* ── Brand fonts ── (loaded in main.jsx; see root CLAUDE.md)
+     font-display: Anton, UPPERCASE headlines and prices only.
+     font-sans:    Inter, everything else (body, buttons, UI).
+     font-mono:    JetBrains Mono, eyebrows and small badges, uppercase + tracked. */
+  --font-display: 'Anton', 'Impact', 'Arial Narrow', sans-serif;
+  --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-wordmark: 'Poppins', 'Inter Variable', sans-serif; /* logo wordmark only */
+  --font-mono:
+    'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace;
+
   /* ── ChopNow brand palette ──
      Source of truth: root CLAUDE.md. Now Yellow is LIGHT — it carries
      Moringa/Char text, never white. Pepper takes white only at large sizes
@@ -17,9 +27,20 @@
   --color-yellow-dark: #efb522; /* hover state on yellow */
   --color-pepper: #e8552f; /* secondary accent: discounts, prices, badges */
   --color-pepper-dark: #ce4522; /* hover state on pepper */
+  --color-pepper-text: #c2401f; /* small Pepper text (eyebrows) on light grounds: 4.7:1+ on white, fufu, scaffold */
   --color-fufu: #faf3e4; /* warm off-white: default ground / surfaces */
   --color-fufu-dim: #f2ead6; /* slightly deeper fufu: alternating sections */
   --color-fufu-border: #e6dcc6; /* hairline borders on fufu */
+  /* Revamp tile tints (from the revamp-ui branch): tile and shape fills on
+     the category strip and the account pages (orders, notifications,
+     impact). Moringa text sits on lime, peach and mint; clay is a deep
+     pepper for text on peach. Not brand accents: keep them to tiles. */
+  --color-lime: #b9e07a;
+  --color-peach: #f7c4a5;
+  --color-mint: #cfe3d6;
+  --color-clay: #9e2f14;
+  --color-moringa-2: #1a4d3b; /* tonal shape on Moringa (revamp illustrations) */
+  --color-hairline: var(--color-fufu-border);
   --color-char: #17150f; /* near-black: highest-contrast text, mono wordmark */
 
   /* ── Backgrounds ──
@@ -52,9 +73,10 @@ html,
 body {
   background-color: var(--color-primary);
   scroll-behavior: smooth;
+  /* In-page links and scrollIntoView stop below the fixed header, not under it. */
+  scroll-padding-top: 5rem;
   font-family:
-    ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
-    'Noto Color Emoji';
+    var(--font-sans), 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 }
 
 ::-webkit-scrollbar {
@@ -441,4 +463,285 @@ label[for] {
 .dark .text-slate-500,
 .dark .dark\:text-slate-500 {
   color: #94a3b8;
+}
+
+/* Subtle "liquid glass" surface: translucent white, backdrop blur, a bright
+   top edge and a soft shadow. Needs colour behind it to read as glass (on a
+   flat fill it looks like a plain white card). Shadow keeps the edge, as with
+   every card on the light grounds. */
+@utility glass {
+  background-color: rgb(255 255 255 / 0.55);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  border: 1px solid #d6e1db; /* solid hairline, a step darker than surface-border */
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    inset 0 -1px 0 rgb(15 61 46 / 0.04),
+    0 8px 32px rgb(15 61 46 / 0.08);
+}
+
+/* Long-form pages (Components/LegalPage.jsx). Deliberately unlayered: these
+   rules win over the utility classes still written on the page content
+   (text-2xl, text-moringa-muted...), so the text reads as one document. */
+.legal-prose {
+  color: var(--color-char);
+  font-size: 1.0625rem;
+  line-height: 1.8;
+}
+.legal-prose section {
+  margin: 0 0 2.25rem;
+}
+.legal-prose h2 {
+  margin: 0 0 0.5rem;
+  color: var(--color-char);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.legal-prose h3 {
+  margin: 1.25rem 0 0.25rem;
+  color: var(--color-char);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.legal-prose p,
+.legal-prose li {
+  color: var(--color-char);
+  font-size: 1.0625rem;
+  line-height: 1.8;
+}
+.legal-prose p {
+  margin: 0 0 1rem;
+}
+.legal-prose ul {
+  margin: 0 0 1rem;
+  padding-left: 1.5rem;
+  list-style: disc;
+}
+.legal-prose ol {
+  margin: 0 0 1rem;
+  padding-left: 1.5rem;
+  list-style: decimal;
+}
+.legal-prose li {
+  margin: 0.25rem 0;
+}
+.legal-prose strong {
+  font-weight: 600;
+}
+.legal-prose a {
+  color: var(--color-char);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.legal-prose a:hover {
+  color: var(--color-moringa);
+}
+.legal-prose table {
+  margin-bottom: 1.25rem;
+}
+
+/* Two-thumb range (shop Price filter, Components/shop/ShopFilters.jsx): two
+   range inputs stacked on one track. The inputs are transparent and ignore
+   pointer events; only their thumbs take them, so either thumb can be dragged. */
+.dual-range input[type='range'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: transparent;
+  pointer-events: none;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.dual-range input[type='range']::-webkit-slider-runnable-track {
+  background: transparent;
+}
+.dual-range input[type='range']::-moz-range-track {
+  background: transparent;
+}
+.dual-range input[type='range']::-webkit-slider-thumb {
+  pointer-events: auto;
+  appearance: none;
+  -webkit-appearance: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 1px solid var(--color-surface-border);
+  box-shadow: 0 1px 4px rgb(15 61 46 / 0.15);
+  cursor: pointer;
+}
+.dual-range input[type='range']::-moz-range-thumb {
+  pointer-events: auto;
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 1px solid var(--color-surface-border);
+  box-shadow: 0 1px 4px rgb(15 61 46 / 0.15);
+  cursor: pointer;
+}
+.dual-range input[type='range']:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--color-moringa);
+  outline-offset: 2px;
+}
+
+/* ── Revamp utilities (ported from the revamp-ui branch, used by
+   Components/brand/Kit.jsx and the orders / notifications / impact pages) ── */
+@layer components {
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .display {
+    font-family: var(--font-display);
+    font-weight: 400;
+    text-transform: uppercase;
+    line-height: 0.88;
+    letter-spacing: 0;
+  }
+  .wordmark {
+    font-family: var(--font-wordmark);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+}
+/* C mark as the loading indicator */
+.cm-loader {
+  transform-origin: 50% 50%;
+  animation: cm-spin 0.9s cubic-bezier(0.6, 0.1, 0.4, 0.9) infinite;
+}
+.logo-mark {
+  transform-origin: 50% 50%;
+  transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: cm-spin-in 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s backwards;
+}
+.group:hover .logo-mark {
+  transform: rotate(360deg);
+}
+.rise-in {
+  animation: rise-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.tile-art {
+  transition: translate 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.group:hover .tile-art {
+  translate: -6px -8px;
+}
+@keyframes cm-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes cm-spin-in {
+  from {
+    transform: rotate(-360deg) scale(0.6);
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cm-loader,
+  .logo-mark,
+  .rise-in {
+    animation: none !important;
+  }
+}
+
+/* ── Admin + shop dashboards (Gameroo admin look) ─────────────────────────────
+   The dashboard pages were written with Tailwind's slate greys and blue/indigo
+   accents. Inside .admin-shell those scales are re-pointed: slate becomes a
+   neutral grey (green-tinted in dark mode, to sit on the #0b1210 ground), blue and
+   indigo become Moringa, and the type scale is the denser 12/13px one. One place
+   to tune instead of ~4,000 call sites. */
+.admin-shell {
+  --color-slate-50: #f7f8f7;
+  --color-slate-100: #eff1ef;
+  --color-slate-200: #e4e7e5;
+  --color-slate-300: #d0d5d2;
+  --color-slate-400: #97a09b;
+  --color-slate-500: #6a716d;
+  --color-slate-600: #4d5450;
+  --color-slate-700: #2c3833;
+  --color-slate-800: #1b2622;
+  --color-slate-900: #131c19;
+  --color-slate-950: #0b1210;
+  --color-gray-100: #eff1ef;
+  --color-gray-200: #e4e7e5;
+  --color-gray-300: #d0d5d2;
+  --color-gray-400: #97a09b;
+  --color-gray-500: #6a716d;
+  --color-gray-600: #4d5450;
+  --color-gray-700: #2c3833;
+  --color-gray-800: #1b2622;
+  --color-gray-900: #131c19;
+
+  --color-blue-50: #eef6f1;
+  --color-blue-100: #dcefe3;
+  --color-blue-200: #b9dcc6;
+  --color-blue-300: #8cc3a2;
+  --color-blue-400: #5fa883;
+  --color-blue-500: #1f6b4a;
+  --color-blue-600: #0f3d2e;
+  --color-blue-700: #0a2e22;
+  --color-blue-800: #0a2e22;
+  --color-blue-900: #0f3d2e;
+  --color-indigo-50: #eef6f1;
+  --color-indigo-100: #dcefe3;
+  --color-indigo-200: #b9dcc6;
+  --color-indigo-400: #5fa883;
+  --color-indigo-500: #1f6b4a;
+  --color-indigo-600: #0f3d2e;
+  --color-indigo-700: #0a2e22;
+  --color-indigo-900: #0f3d2e;
+
+  --text-xs: 0.75rem; /* 12px */
+  --text-sm: 0.8125rem; /* 13px */
+  --text-base: 0.875rem; /* 14px */
+  --text-lg: 1rem;
+  --text-xl: 1.125rem;
+  --text-2xl: 1.25rem;
+  --text-3xl: 1.5rem;
+  --text-4xl: 1.875rem;
+}
+
+/* Dark mode: Moringa is too dark to read on the near-black ground, so filled
+   buttons and accent text use a mid green (white text on it: 5:1). */
+.dark .admin-shell {
+  --color-moringa: #2e7d57;
+  --color-solid: #2e7d57;
+  --color-tertiary: #256a49;
+  --color-blue-400: #8fd4ac;
+  --color-blue-500: #2e7d57;
+  --color-blue-600: #2e7d57;
+  --color-blue-700: #256a49;
+  --color-indigo-400: #8fd4ac;
+  --color-indigo-500: #2e7d57;
+  --color-indigo-600: #2e7d57;
+  --color-indigo-700: #256a49;
+}
+
+/* Dashboard dropdowns: the browser's own arrow sat tight against the right edge and at a
+   different height in each browser. Our own chevron, centred, with room around it. */
+.admin-shell select:not([multiple]):not([size]) {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M3 4.5 6 7.5l3-3' stroke='%234d5450' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 12px 12px;
+  padding-right: 2.25rem;
+}
+.dark .admin-shell select:not([multiple]):not([size]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M3 4.5 6 7.5l3-3' stroke='%23c7d0cb' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }

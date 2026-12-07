@@ -31,6 +31,16 @@ const payoutService = {
     }
   },
 
+  // One shop's or one rider's payouts (Admin): { business } or { user }
+  getPayoutsFor: async (filter, limit = 50) => {
+    try {
+      const response = await api.get('/api/payouts/admin', { params: { ...filter, limit } });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error;
+    }
+  },
+
   // Get all payouts (Admin)
   getAllPayouts: async (status) => {
     try {

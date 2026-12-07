@@ -9,7 +9,7 @@ const options = {
       description: 'API documentation for the ChopNow food rescue platform',
       contact: {
         name: 'ChopNow Support',
-        email: 'chopnow.app@gmail.com',
+        email: 'contact@chopnow.app',
       },
     },
     servers: [

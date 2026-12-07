@@ -17,6 +17,24 @@ const listingService = {
     }
   },
 
+  // Count a search toward "Trending". The web shop filters in the browser, so
+  // it never hits GET /api/listings?search=..., which is where the backend
+  // records searches (services/searchTermService.js). Fire-and-forget.
+  recordSearch: (term) => {
+    const t = String(term || '').trim();
+    if (t.length < 2) return;
+    api
+      .get(`/api/listings?search=${encodeURIComponent(t)}&limit=1`, { silent: true })
+      .catch(() => {});
+  },
+
+  // Most-searched terms of the last week (public). Silent: the search popup
+  // falls back to categories when this is empty or unavailable.
+  getTrendingSearches: async (limit = 6) => {
+    const response = await api.get(`/api/listings/trending?limit=${limit}`, { silent: true });
+    return response.data?.terms || [];
+  },
+
   // Get listings near a location, with real per-listing distance in km (public)
   getNearbyListings: async (lat, lng, filters = {}, options = {}) => {
     try {

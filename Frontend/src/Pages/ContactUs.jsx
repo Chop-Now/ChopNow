@@ -1,244 +1,308 @@
 import React, { useState } from 'react';
-import toast from 'react-hot-toast';
+import {
+  ArrowRight,
+  CheckCircle2,
+  ChevronDown,
+  Clock,
+  Mail,
+  MapPin,
+  Phone,
+  User,
+} from 'lucide-react';
 import api from '../services/api';
-// eslint-disable-next-line no-unused-vars
-import { motion } from 'motion/react';
-import { ArrowLeft, Building2, MapPin, Mail, User } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import Header from '../Components/Header';
 import Footer from '../Components/Footer';
 import { company } from '../config/company';
+import { usePlatformSettings } from '../context/PlatformSettingsContext';
+
+// Same topics as the mobile app's contact form (Mobile/lib/features/help/contact_screen.dart),
+// so support sees one set of subjects whichever app a message came from.
+const TOPICS = [
+  'General Inquiry / Order Support',
+  'Partner Bakery or Store Inquiry',
+  'Payment or Refund Inquiry',
+  'Pickup & Delivery Question',
+  'Product Feedback & Suggestions',
+];
+
+// Support hours, from the contact page design. Not stored anywhere else yet:
+// change them here if they are different.
+const SUPPORT_HOURS = 'Monday to Saturday, 8am to 8pm';
+
+// Filled, borderless fields on the white card (bg-moringa/5, not bg-gray-50:
+// see the --color-gray-50 trap in the root CLAUDE.md).
+const fill =
+  'w-full rounded-xl bg-moringa/5 text-sm text-char placeholder:text-moringa-muted transition focus:outline-none focus:ring-2 focus:ring-moringa/30';
+
+const IconField = ({ Icon, id, label, ...props }) => (
+  <div className="relative">
+    <label htmlFor={id} className="sr-only">
+      {label}
+    </label>
+    <Icon
+      size={18}
+      aria-hidden="true"
+      className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-moringa-muted"
+    />
+    <input id={id} placeholder={label} className={`${fill} h-14 pl-11 pr-4`} {...props} />
+  </div>
+);
+
+const InfoItem = ({ Icon, label, children }) => (
+  <div className="flex items-center gap-3">
+    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-yellow text-char">
+      <Icon size={18} aria-hidden="true" />
+    </span>
+    <div className="min-w-0">
+      <p className="text-xs text-moringa-muted">{label}</p>
+      <div className="text-sm font-semibold text-char">{children}</div>
+    </div>
+  </div>
+);
 
 const ContactUs = () => {
-  const navigate = useNavigate();
-  const [form, setForm] = useState({ name: '', email: '', message: '' });
-  const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState(false);
+  const { settings } = usePlatformSettings();
+  // The public contact address is fixed (config/company.js), not the admin
+  // "support email" setting, so this page always shows contact@chopnow.app.
+  const supportEmail = company.email;
+  const supportPhone = settings?.supportPhone;
 
-  const update = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
+  const empty = { subject: '', name: '', email: '', phone: '', message: '' };
+  const [form, setForm] = useState(empty);
+  const [state, setState] = useState({ status: 'idle', message: '', reference: '' });
+  const sending = state.status === 'sending';
+  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
-  const handleSubmit = async (e) => {
+  const onSubmit = async (e) => {
     e.preventDefault();
     if (form.message.trim().length < 10) {
-      toast.error('Please write a little more (at least 10 characters)');
+      setState({
+        status: 'error',
+        message: 'Please write a little more (at least 10 characters).',
+      });
       return;
     }
-    setSending(true);
+    setState({ status: 'sending', message: '' });
     try {
-      await api.post('/api/contact', form, { silent: true });
-      setSent(true);
-      setForm({ name: '', email: '', message: '' });
-    } catch (error) {
-      toast.error(
-        error.response?.data?.errors?.[0]?.msg ||
-          error.response?.data?.message ||
-          'We could not send your message. Please try again.'
+      const { data } = await api.post(
+        '/api/contact',
+        {
+          name: form.name,
+          email: form.email,
+          message: form.message,
+          subject: form.subject || TOPICS[0],
+          ...(form.phone.trim() && { phone: form.phone.trim() }),
+        },
+        { silent: true }
       );
-    } finally {
-      setSending(false);
+      setState({ status: 'sent', message: '', reference: data?.reference || '' });
+      setForm(empty);
+    } catch (error) {
+      setState({
+        status: 'error',
+        message:
+          error.response?.data?.message || 'We could not send your message. Please try again.',
+      });
     }
   };
 
   return (
     <>
-      <style>{`
-            .button-wrapper::before {
-                animation: spin-gradient 4s linear infinite;
-            }
-        
-            @keyframes spin-gradient {
-                from {
-                    transform: rotate(0deg);
-                }
-        
-                to {
-                    transform: rotate(360deg);
-                }
-            }
-        `}</style>
-      <div className="min-h-screen w-full bg-white px-6 md:px-16 lg:px-24 xl:px-32 py-12">
-        {/* Back button */}
-        <motion.div
-          className="mb-8"
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-        >
-          <div className="relative inline-block p-0.5 rounded-full overflow-hidden before:content-[''] before:absolute before:inset-0 before:bg-[conic-gradient(from_0deg,#0F3D2E,#0F3D2E30,#E8552F,#E8552F30,#0F3D2E)] button-wrapper">
-            <motion.button
-              onClick={() => navigate(-1)}
-              className="relative z-10 rounded-full px-6 py-2.5 font-medium text-sm flex items-center gap-2 cursor-pointer text-white"
-              style={{ backgroundColor: 'var(--color-solid)' }}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              transition={{ type: 'spring', stiffness: 400, damping: 17 }}
-            >
-              <ArrowLeft size={18} />
-              Back
-            </motion.button>
-          </div>
-        </motion.div>
+      <Header />
 
-        <motion.div
-          className="flex flex-col items-center text-center"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.1 }}
-        >
-          <h1 className="text-3xl md:text-4xl font-semibold text-slate-800 mt-2">
-            Get in touch with us
+      {/* Hero. pt clears the absolutely positioned header; the deep pb is
+          where the form card overlaps it. */}
+      <section className="relative overflow-hidden bg-moringa pt-[4.5rem]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-48 top-0 h-[36rem] w-[36rem] rounded-full border border-fufu/10"
+        />
+        <div className="relative mx-auto max-w-5xl px-6 pb-40 pt-14 md:pb-48 md:pt-16">
+          <p className="font-mono text-xs font-medium uppercase tracking-[0.25em] text-yellow">
+            Contact
+          </p>
+          <h1
+            className="mt-3 font-display uppercase leading-[0.95] text-fufu"
+            style={{ fontSize: 'clamp(2.75rem, 7vw, 5.5rem)' }}
+          >
+            We read every message.
           </h1>
-          <p className="text-sm text-slate-500 text-center mt-4 max-w-xl">
-            Have questions about ChopNow? We'd love to hear from you.
-            <br />
-            Send us a message and we'll respond as soon as possible.
+          <p className="mt-5 max-w-xl text-base leading-relaxed text-fufu/85 md:text-lg">
+            Questions about an order, selling on ChopNow or riding with us? Send us a note and we
+            will get back to you.
+          </p>
+        </div>
+      </section>
+
+      <section className="bg-surface px-4 pb-24 md:px-6">
+        <div className="relative mx-auto -mt-28 max-w-5xl rounded-3xl border-[3px] border-char bg-surface p-6 md:-mt-36 md:p-12">
+          <h2 className="text-3xl font-bold text-char md:text-5xl">Send us a message</h2>
+          <p className="mt-4 max-w-3xl text-base leading-relaxed text-char md:text-lg">
+            Questions, complaints or suggestions about an order, a payment, selling on ChopNow or
+            riding with us: use this form, or email us at{' '}
+            <a href={`mailto:${supportEmail}`} className="underline hover:text-moringa">
+              {supportEmail}
+            </a>
+            .
           </p>
 
-          {/* Contact Info */}
-          <motion.div
-            className="mt-8 mb-10 w-full max-w-xl rounded-2xl border border-gray-200 p-5 text-left"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.5, delay: 0.2 }}
-          >
-            <ul className="space-y-4 text-sm text-slate-600">
-              <li className="flex items-start gap-3">
-                <Building2
-                  size={18}
-                  className="mt-0.5 shrink-0"
-                  style={{ color: 'var(--color-solid)' }}
-                  aria-hidden="true"
-                />
-                <span>
-                  <span className="block font-semibold text-slate-800">Company</span>
-                  {company.legalName}
-                </span>
-              </li>
-              <li className="flex items-start gap-3">
-                <MapPin
-                  size={18}
-                  className="mt-0.5 shrink-0"
-                  style={{ color: 'var(--color-solid)' }}
-                  aria-hidden="true"
-                />
-                <address className="not-italic">
-                  <span className="block font-semibold text-slate-800">Address</span>
-                  {company.address}
-                </address>
-              </li>
-              <li className="flex items-start gap-3">
-                <Mail
-                  size={18}
-                  className="mt-0.5 shrink-0"
-                  style={{ color: 'var(--color-solid)' }}
-                  aria-hidden="true"
-                />
-                <span>
-                  <span className="block font-semibold text-slate-800">Email</span>
-                  <a
-                    href={`mailto:${company.email}`}
-                    className="break-all underline underline-offset-2 hover:text-slate-900"
-                  >
-                    {company.email}
-                  </a>
-                </span>
-              </li>
-            </ul>
-          </motion.div>
-        </motion.div>
-
-        {sent && (
-          <div
-            role="status"
-            className="max-w-3xl mx-auto mb-8 rounded-lg border border-green-200 bg-green-50 p-4 text-center text-sm text-green-800"
-          >
-            Thanks, your message has been sent. We will reply to your email address as soon as we
-            can.
+          {/* How else to reach us, above the form */}
+          <div className="mt-8 grid gap-4 border-y border-fufu-border py-5 sm:grid-cols-3">
+            <InfoItem Icon={Mail} label="Email">
+              <a href={`mailto:${supportEmail}`} className="break-all hover:underline">
+                {supportEmail}
+              </a>
+            </InfoItem>
+            {supportPhone && (
+              <InfoItem Icon={Phone} label="Phone">
+                <a href={`tel:${supportPhone.replace(/\s+/g, '')}`} className="hover:underline">
+                  {supportPhone}
+                </a>
+              </InfoItem>
+            )}
+            <InfoItem Icon={Clock} label="Hours">
+              {SUPPORT_HOURS}
+            </InfoItem>
           </div>
-        )}
 
-        <motion.form
-          onSubmit={handleSubmit}
-          className="flex flex-col items-center text-sm max-w-3xl mx-auto"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.3 }}
-        >
-          <div className="flex flex-col md:flex-row items-start gap-6 w-full">
-            <div className="w-full">
-              <label className="text-slate-700 font-medium" htmlFor="name">
-                Your Name
-              </label>
-              <div className="relative mt-2">
-                <User
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500"
-                  size={18}
-                />
-                <input
-                  className="h-12 pl-10 pr-4 w-full border-2 border-gray-200 rounded-lg outline-none transition-all duration-200 focus:border-(--color-solid)"
-                  id="name"
-                  name="name"
-                  value={form.name}
-                  onChange={update('name')}
+          {state.status === 'sent' ? (
+            <div role="status" className="mt-8 flex flex-col items-start gap-3">
+              <CheckCircle2 className="h-10 w-10 text-moringa" aria-hidden="true" />
+              <p className="text-lg font-semibold text-char">Thanks, your message has been sent.</p>
+              <p className="text-sm text-moringa-muted">
+                We will reply to the email address you gave us.
+                {state.reference && (
+                  <>
+                    {' '}
+                    Your reference is <strong className="text-char">{state.reference}</strong>.
+                  </>
+                )}
+              </p>
+              <button
+                type="button"
+                onClick={() => setState({ status: 'idle', message: '', reference: '' })}
+                className="mt-2 text-sm font-semibold text-moringa underline"
+              >
+                Send another message
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={onSubmit} className="mt-8 space-y-4">
+              <div className="grid gap-4 md:grid-cols-3">
+                <IconField
+                  Icon={User}
+                  id="contact-name"
+                  label="Your name"
+                  required
+                  minLength={2}
                   maxLength={100}
-                  type="text"
-                  placeholder="John Doe"
                   autoComplete="name"
-                  required
+                  value={form.name}
+                  onChange={set('name')}
                 />
-              </div>
-            </div>
-            <div className="w-full">
-              <label className="text-slate-700 font-medium" htmlFor="email">
-                Your Email
-              </label>
-              <div className="relative mt-2">
-                <Mail
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500"
-                  size={18}
-                />
-                <input
-                  className="h-12 pl-10 pr-4 w-full border-2 border-gray-200 rounded-lg outline-none transition-all duration-200 focus:border-(--color-solid)"
-                  id="email"
-                  name="email"
-                  value={form.email}
-                  onChange={update('email')}
+                <IconField
+                  Icon={Mail}
+                  id="contact-email"
+                  label="Your email address"
                   type="email"
-                  placeholder="john@example.com"
-                  autoComplete="email"
                   required
+                  maxLength={200}
+                  autoComplete="email"
+                  value={form.email}
+                  onChange={set('email')}
+                />
+                <IconField
+                  Icon={Phone}
+                  id="contact-phone"
+                  label="Your phone number (optional)"
+                  type="tel"
+                  maxLength={30}
+                  autoComplete="tel"
+                  value={form.phone}
+                  onChange={set('phone')}
                 />
               </div>
-            </div>
-          </div>
 
-          <div className="mt-6 w-full">
-            <label className="text-slate-700 font-medium" htmlFor="message">
-              Message
-            </label>
-            <textarea
-              className="w-full mt-2 p-4 h-40 border-2 border-gray-200 rounded-lg resize-none outline-none transition-all duration-200 focus:border-(--color-solid)"
-              id="message"
-              name="message"
-              value={form.message}
-              onChange={update('message')}
-              maxLength={2000}
-              placeholder="Tell us how we can help you..."
-              required
-            ></textarea>
-          </div>
+              {/* Topic: a dark bar with a "SELECT" hint; the native select
+                  sits on top, so keyboard and screen readers work as usual. */}
+              <div className="relative">
+                <label htmlFor="contact-topic" className="sr-only">
+                  Topic
+                </label>
+                <select
+                  id="contact-topic"
+                  value={form.subject}
+                  onChange={set('subject')}
+                  className="h-14 w-full cursor-pointer appearance-none rounded-xl bg-char pl-5 pr-32 text-sm text-fufu focus:outline-none focus:ring-2 focus:ring-yellow"
+                >
+                  <option value="" disabled>
+                    Select a topic
+                  </option>
+                  {TOPICS.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-5 top-1/2 flex -translate-y-1/2 items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-[0.2em] text-fufu"
+                >
+                  Select <ChevronDown size={16} />
+                </span>
+              </div>
 
-          <motion.button
-            type="submit"
-            disabled={sending}
-            className="mt-8 disabled:opacity-60 text-white h-12 px-8 rounded-lg font-medium transition-all duration-200 hover:opacity-90"
-            style={{ backgroundColor: 'var(--color-solid)' }}
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-          >
-            {sending ? 'Sending…' : 'Send Message'}
-          </motion.button>
-        </motion.form>
-      </div>
+              <div>
+                <label htmlFor="contact-message" className="sr-only">
+                  Message
+                </label>
+                <textarea
+                  id="contact-message"
+                  required
+                  rows={6}
+                  maxLength={2000}
+                  placeholder="Type a message..."
+                  value={form.message}
+                  onChange={set('message')}
+                  className={`${fill} resize-y px-5 py-4`}
+                />
+              </div>
+
+              {state.status === 'error' && (
+                <p role="alert" className="text-sm text-red-700">
+                  {state.message}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={sending}
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-moringa px-7 text-sm font-semibold text-fufu transition hover:bg-moringa-dark active:scale-95 disabled:opacity-60"
+              >
+                {sending ? 'Sending...' : 'Submit message'}
+                {!sending && <ArrowRight size={16} aria-hidden="true" />}
+              </button>
+            </form>
+          )}
+        </div>
+
+        {/* Office address under the card, with a link to the map */}
+        <p className="mx-auto mt-8 flex max-w-5xl items-start gap-2 text-sm text-moringa-muted">
+          <MapPin size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-moringa" />
+          <span>
+            <span className="font-semibold text-char">Office:</span> {company.address}.{' '}
+            <a
+              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(company.address)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-moringa underline"
+            >
+              Open in Google Maps
+            </a>
+          </span>
+        </p>
+      </section>
+
       <Footer />
     </>
   );

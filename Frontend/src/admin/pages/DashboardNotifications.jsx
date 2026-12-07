@@ -14,7 +14,7 @@ import {
   ChevronRight,
   Clock,
   RefreshCw,
-} from 'lucide-react';
+} from '../icons';
 import { notificationService } from '../../services';
 import toast from 'react-hot-toast';
 import { useAdminMode } from '../context/AdminModeContext';
@@ -176,7 +176,7 @@ const DashboardNotifications = () => {
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Notifications</h1>
+          <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Notifications</h1>
           <p className="text-slate-600 dark:text-slate-400 mt-1">
             {isVendor ? 'Your store activity and updates' : 'Platform-wide alerts and updates'}
             {unreadCount > 0 && (
@@ -242,7 +242,7 @@ const DashboardNotifications = () => {
       </div>
 
       {/* Notifications List */}
-      <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-200/50 dark:border-slate-700/50 overflow-hidden">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
         {loading ? (
           <div className="flex items-center justify-center py-20">
             <Loader2 className="w-8 h-8 animate-spin text-solid" />
