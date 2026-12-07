@@ -40,7 +40,6 @@ const columns = [
       { label: 'Get the app', to: '/#getTheApp' },
       { label: 'Sell on ChopNow', to: '/signup?type=business' },
       { label: 'Become a rider', to: '/rider-verification' },
-      { label: 'Contact us', to: '/contact-us' },
       { label: 'How we calculate impact', to: '/how-we-calculate-impact' },
     ],
   },
@@ -170,11 +169,11 @@ const Footer = () => {
 
           {/* Right: link columns, social icons, legal row */}
           <div className="flex flex-col justify-between gap-10 border-dotted border-fufu/30 lg:border-l lg:pl-12">
-            <div className="grid grid-cols-2 gap-10 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-10 sm:flex sm:justify-between">
               {columns.map((col) => (
                 <nav key={col.title} aria-label={col.title}>
                   <h2 className="mb-4 text-sm font-semibold">{col.title}</h2>
-                  <ul className="space-y-3 text-sm text-fufu/80">
+                  <ul className="space-y-3 text-sm text-fufu/80 sm:whitespace-nowrap">
                     {col.links.map((l) => (
                       <li key={l.label}>
                         <Link to={l.to} className={linkClass}>
@@ -211,6 +210,9 @@ const Footer = () => {
               </Link>
               <Link to="/terms-of-service" className={linkClass}>
                 Terms of Service
+              </Link>
+              <Link to="/contact-us" className={linkClass}>
+                Contact us
               </Link>
               <span className="text-fufu/70 sm:ml-auto">
                 © {company.legalName} {new Date().getFullYear()}
