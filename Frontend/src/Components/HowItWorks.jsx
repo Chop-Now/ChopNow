@@ -212,7 +212,7 @@ const HowItWorks = () => {
         .
       </p>
       {/* Join-us cards: businesses (Moringa) and riders (Now Yellow). */}
-      <div className="mx-auto mt-12 grid max-w-6xl grid-cols-1 gap-5 px-4 md:mt-24 md:grid-cols-2 md:px-6">
+      <div className="mx-auto mt-12 grid max-w-4xl grid-cols-1 gap-5 px-4 md:mt-20 md:grid-cols-2 md:px-6">
         {joinCards.map((card, index) => (
           <motion.article
             key={card.eyebrow}
@@ -227,25 +227,23 @@ const HowItWorks = () => {
               alt={card.alt}
               loading="lazy"
               decoding="async"
-              className="h-48 w-full object-cover md:h-52"
+              className="h-36 w-full object-cover md:h-40"
             />
-            <div className="flex flex-1 flex-col items-start p-6 md:p-7">
+            <div className="flex flex-1 flex-col items-start p-5 md:p-6">
               <p
                 className={`font-mono text-[11px] font-medium uppercase tracking-[0.2em] ${card.eyebrowColor}`}
               >
                 {card.eyebrow}
               </p>
               <h3
-                className={`mt-2 font-display text-3xl uppercase leading-none md:text-4xl ${card.titleColor}`}
+                className={`mt-2 font-display text-2xl uppercase leading-none md:text-3xl ${card.titleColor}`}
               >
                 {card.title}
               </h3>
-              <p className={`mt-3 text-sm leading-relaxed md:text-base ${card.bodyColor}`}>
-                {card.body}
-              </p>
+              <p className={`mt-2 text-sm leading-relaxed ${card.bodyColor}`}>{card.body}</p>
               <Link
                 to={card.to}
-                className={`mt-6 inline-flex h-11 items-center gap-2 rounded-lg px-5 text-sm font-semibold transition active:scale-95 ${card.button}`}
+                className={`mt-5 inline-flex h-10 items-center gap-2 rounded-lg px-4 text-sm font-semibold transition active:scale-95 ${card.button}`}
               >
                 {card.cta}
                 <ArrowRight size={16} aria-hidden="true" />
