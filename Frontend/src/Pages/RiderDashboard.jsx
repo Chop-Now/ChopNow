@@ -133,9 +133,7 @@ const RiderDashboard = () => {
   };
   const statusBadge = (status) => {
     const [label, cls] = STATUS[status] || [status, 'bg-scaffold text-moringa-muted'];
-    return (
-      <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${cls}`}>{label}</span>
-    );
+    return <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${cls}`}>{label}</span>;
   };
 
   const balance = user?.stats?.riderBalance || 0;

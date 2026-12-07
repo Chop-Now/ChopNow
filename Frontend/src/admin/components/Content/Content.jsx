@@ -222,9 +222,7 @@ function SiteOverview({ onNavigate }) {
                 {fmt(data.current[key])}
                 <Trend cur={data.current[key]} prev={data.previous[key]} />
               </p>
-              <p className="mt-1 text-xs text-black/45 dark:text-white/45">
-                {compareLabel(range)}
-              </p>
+              <p className="mt-1 text-xs text-black/45 dark:text-white/45">{compareLabel(range)}</p>
             </Card>
           ))}
         </div>
