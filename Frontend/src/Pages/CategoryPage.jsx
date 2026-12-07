@@ -2,15 +2,19 @@ import Breadcrumb from '../Components/Breadcrumb';
 import PageNavbar from '../Components/PageNavbar';
 import SEO from '../Components/SEO';
 import Products from '../Components/Products';
-import ShopSidebar from '../Components/ShopSidebar';
-import React, { useState, useRef } from 'react';
+import Categories from '../Components/Categories';
+import ShopFilters from '../Components/shop/ShopFilters';
+import { DEFAULT_FILTERS, priceBounds } from '../Components/shop/filterLogic';
+import { useAppContext } from '../context/AppContext';
+import React, { useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { getCategoryBackend, getCategoryDisplay } from '../utils/transforms';
 
 const CategoryPage = () => {
   const { category } = useParams();
-  const [sortBy, setSortBy] = useState('Distance (Nearest First)');
-  const [priceRange, setPriceRange] = useState(50000);
+  const { products } = useAppContext();
+  const [filters, setFilters] = useState(DEFAULT_FILTERS);
+  const bounds = useMemo(() => priceBounds(products), [products]);
   const productsRef = useRef();
 
   // Capitalize first letter of category for display (with fallback)
@@ -24,38 +28,26 @@ const CategoryPage = () => {
       : category.charAt(0).toUpperCase() + category.slice(1).replace(/-/g, ' ');
 
   return (
-    <div className="bg-white min-h-screen pt-20">
+    <div className="bg-white min-h-screen pt-16 md:pt-[4.5rem]">
       <SEO
         title={`${displayCategory} deals`}
         description={`Discounted surplus ${displayCategory.toLowerCase()} from local shops on ChopNow.`}
       />
       <PageNavbar onMobileFilterClick={() => productsRef.current?.openMobileSort()} />
 
-      <div className="px-6 md:px-8 lg:px-12 xl:px-16 py-6">
+      <Categories />
+      <ShopFilters filters={filters} setFilters={setFilters} bounds={bounds} />
+
+      <div className="mx-auto max-w-[1440px] px-6 pb-20 pt-6 md:px-8 lg:px-12 xl:px-16">
         <Breadcrumb category={displayCategory} />
         <h1 className="sr-only">{displayCategory} deals</h1>
-
-        <div className="flex gap-6 mt-6 items-start pb-20">
-          {/* Left Sidebar */}
-          <aside className="hidden lg:block w-72 shrink-0 self-stretch">
-            <ShopSidebar
-              sortBy={sortBy}
-              setSortBy={setSortBy}
-              priceRange={priceRange}
-              setPriceRange={setPriceRange}
-            />
-          </aside>
-          {/* Main Content Area */}
-          <div className="flex-1">
-            <Products
-              ref={productsRef}
-              sortBy={sortBy}
-              priceRange={priceRange}
-              category={category}
-              setSortBy={setSortBy}
-              setPriceRange={setPriceRange}
-            />
-          </div>
+        <div className="mt-6">
+          <Products
+            ref={productsRef}
+            filters={filters}
+            setFilters={setFilters}
+            category={category}
+          />
         </div>
       </div>
     </div>

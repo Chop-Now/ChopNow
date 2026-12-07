@@ -1,91 +1,67 @@
 import { categories } from '../assets/assets';
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
+import { getCategoryBackend } from '../utils/transforms';
 
+const TINTS = [
+  'bg-tile-lime',
+  'bg-tile-peach',
+  'bg-yellow',
+  'bg-tile-mint',
+  'bg-fufu-dim',
+  'bg-tile-peach',
+  'bg-tile-lime',
+];
+
+/*
+ * Category strip (from the revamp-ui branch): a row of square tiles that
+ * scrolls sideways on small screens and fills the width on large ones. The
+ * category you are on is a Moringa tile with yellow text.
+ */
 const Categories = () => {
   const navigate = useNavigate();
+  const { category: active } = useParams();
+  const activeBackend = active ? getCategoryBackend(active) : null;
 
   return (
-    <div className="mt-8 px-6 md:px-8 lg:px-18">
-      <style>{`
-        .marquee-inner {
-          animation: marqueeScroll linear infinite;
-        }
-
-        @keyframes marqueeScroll {
-          0% {
-            transform: translateX(0%);
-          }
-          100% {
-            transform: translateX(-50%);
-          }
-        }
-
-        .marquee-container {
-          position: relative;
-        }
-
-        .marquee-container::before,
-        .marquee-container::after {
-          content: '';
-          position: absolute;
-          top: 0;
-          bottom: 0;
-          width: 100px;
-          z-index: 10;
-          pointer-events: none;
-        }
-
-        .marquee-container::before {
-          left: 0;
-          background: linear-gradient(to right, rgba(246, 255, 249, 1), rgba(246, 255, 249, 0));
-        }
-
-        .marquee-container::after {
-          right: 0;
-          background: linear-gradient(to left, rgba(246, 255, 249, 1), rgba(246, 255, 249, 0));
-        }
-      `}</style>
-
-      <div className="marquee-container overflow-hidden">
-        <div
-          className="marquee-inner flex will-change-transform gap-4"
-          style={{ animationDuration: '30s' }}
-        >
-          {/* Render categories multiple times for seamless loop */}
-          {[...Array(4)].map((_, setIndex) => (
-            <React.Fragment key={setIndex}>
-              {categories.map((category, index) => (
-                <div
-                  key={`${setIndex}-${index}`}
-                  className="group cursor-pointer py-2.5 px-2 gap-1.5 rounded-lg flex flex-col justify-center items-center shrink-0"
-                  style={{
-                    backgroundColor: category.bgColor,
-                    minWidth: '105px',
-                    maxWidth: '105px',
-                  }}
-                  onClick={() => {
-                    navigate(`/shop/${category.path.toLowerCase()}`);
-                    scrollTo(0, 0);
-                  }}
-                >
-                  <img
-                    loading="lazy"
-                    decoding="async"
-                    src={category.image}
-                    alt={category.text}
-                    width={64}
-                    height={64}
-                    className="group-hover:scale-110 transition max-w-16"
-                  />
-                  <p className="text-xs font-medium">{category.text}</p>
-                </div>
-              ))}
-            </React.Fragment>
-          ))}
-        </div>
-      </div>
-    </div>
+    <nav aria-label="Food categories" className="border-b border-fufu-border bg-fufu">
+      <ul className="mx-auto flex max-w-[1440px] snap-x overflow-x-auto lg:grid lg:grid-cols-7">
+        {categories.map((c, i) => {
+          const isActive = activeBackend && activeBackend === getCategoryBackend(c.path);
+          return (
+            <li key={c.path} className="w-[132px] shrink-0 snap-start sm:w-[160px] lg:w-auto">
+              <button
+                type="button"
+                onClick={() => {
+                  navigate(`/shop/${c.path.toLowerCase()}`);
+                  window.scrollTo(0, 0);
+                }}
+                aria-current={isActive ? 'page' : undefined}
+                className={`group relative flex h-[132px] w-full cursor-pointer flex-col justify-between overflow-hidden p-3 text-left transition-colors sm:h-[150px] ${
+                  isActive ? 'bg-moringa text-yellow' : `${TINTS[i % TINTS.length]} text-moringa`
+                }`}
+              >
+                <span className="relative z-10 font-mono text-[10px] font-medium uppercase tracking-[0.2em]">
+                  0{i + 1}
+                </span>
+                <img
+                  loading="lazy"
+                  decoding="async"
+                  src={c.image}
+                  alt=""
+                  width={64}
+                  height={64}
+                  className="absolute bottom-[18%] right-[-10%] h-auto w-[66%] max-w-[110px] transition-transform group-hover:scale-105"
+                />
+                <span className="relative z-10 max-w-[10ch] text-[14px] font-bold leading-tight">
+                  {c.text}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
   );
 };
 

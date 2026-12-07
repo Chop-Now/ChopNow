@@ -21,7 +21,7 @@ import {
   Heart,
 } from 'lucide-react';
 import React, { useEffect } from 'react';
-import { NavLink, useNavigate, useLocation } from 'react-router-dom';
+import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAppContext } from '../context/AppContext';
 
 const TABS = [
@@ -187,273 +187,289 @@ const PageNavbar = ({ onMobileFilterClick, hideTabBar = false, tabBarOnly = fals
   return (
     <>
       {!tabBarOnly && (
-        <nav
-          className="fixed top-0 left-0 right-0 z-30 flex items-center justify-between px-4 sm:px-6 md:px-16 lg:px-24 xl:px-32 py-2.5 md:py-4 border-b transition-all bg-white shadow-sm"
-          style={{ borderColor: '#E5E5E5' }}
-        >
-          <NavLink to="/" aria-label="ChopNow home" className="flex min-h-11 items-center">
-            <img src={assets.wordmarklogo} alt="ChopNow" className="h-8 md:h-9 w-auto" />
+        // Shop bar: logo | search | orders, impact, cart, bell, account (or
+        // Login). Full width and square: not the floating pill of the design
+        // reference. Mobile keeps its own search row and bottom tab bar.
+        <nav className="fixed top-0 left-0 right-0 z-30 flex items-center gap-4 border-b border-surface-border bg-white px-4 py-2.5 sm:px-6 md:gap-6 md:px-8 md:py-3 lg:px-12">
+          <NavLink
+            to="/"
+            aria-label="ChopNow home"
+            className="flex min-h-11 shrink-0 items-center gap-2"
+          >
+            <img src={assets.logomarkgreen} alt="" className="h-8 w-8" />
+            <span className="font-wordmark text-2xl font-extrabold tracking-tight text-moringa">
+              ChopNow
+            </span>
           </NavLink>
 
-          {/* Desktop Menu */}
-          <div className="hidden md:flex items-center gap-6 lg:gap-8">
-            <NavLink to="/shop" className={desktopLink} style={{ color: 'var(--color-textColor)' }}>
-              Shop
-            </NavLink>
-            <NavLink
-              to="/my-orders"
-              className={desktopLink}
-              style={{ color: 'var(--color-textColor)' }}
-            >
-              My orders
-            </NavLink>
-            <NavLink
-              to="/my-impact"
-              className={desktopLink}
-              style={{ color: 'var(--color-textColor)' }}
-            >
-              Impact
-            </NavLink>
+          <span aria-hidden="true" className="hidden h-10 w-px bg-surface-border md:block" />
 
-            {!hideSearch && (
-              <div
-                className="hidden lg:flex items-center text-sm gap-2 px-3 py-1.5 rounded-full"
-                style={{ border: '1px solid var(--color-moringa-muted)', backgroundColor: 'white' }}
-              >
-                <input
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-transparent outline-none text-sm"
+          {!hideSearch ? (
+            <label className="hidden min-w-0 flex-1 items-center gap-3 rounded-xl bg-moringa/5 px-4 md:flex">
+              <Search className="h-5 w-5 shrink-0 text-moringa-muted" aria-hidden="true" />
+              <input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="h-12 w-full min-w-0 bg-transparent text-base text-char outline-none placeholder:text-moringa-muted"
+                type="search"
+                aria-label="Search food, drinks and groceries"
+                placeholder="Food, drinks, groceries etc"
+              />
+            </label>
+          ) : (
+            <span className="hidden flex-1 md:block" />
+          )}
+
+          <span aria-hidden="true" className="hidden h-10 w-px bg-surface-border md:block" />
+
+          {/* Desktop actions */}
+          <div className="hidden shrink-0 items-center gap-3 md:flex lg:gap-4">
+            {isAuthenticated && (
+              <>
+                <NavLink
+                  to="/my-orders"
+                  className={desktopLink}
                   style={{ color: 'var(--color-textColor)' }}
-                  type="text"
-                  placeholder="Search products"
-                />
-                <Search className="w-4 h-4" style={{ color: 'var(--color-moringa-muted)' }} />
-              </div>
+                >
+                  My orders
+                </NavLink>
+                <NavLink
+                  to="/my-impact"
+                  className={desktopLink}
+                  style={{ color: 'var(--color-textColor)' }}
+                >
+                  Impact
+                </NavLink>
+              </>
             )}
 
             <button
               type="button"
               onClick={() => navigate('/cart')}
-              aria-label="Cart"
+              aria-label={`Cart, ${getTotalCartItems()} items`}
               aria-current={onCart ? 'page' : undefined}
-              className={`relative cursor-pointer transition-opacity hover:opacity-70 ${
-                onCart ? '-m-1.5 rounded-full bg-yellow p-1.5' : ''
+              className={`flex h-12 cursor-pointer items-center gap-2 rounded-full px-4 text-base font-medium text-char transition-colors ${
+                onCart ? 'bg-yellow' : 'bg-moringa/5 hover:bg-moringa/10'
               }`}
             >
-              <ShoppingCart className="w-5 h-5" style={{ color: 'var(--color-textColor)' }} />
-              {getTotalCartItems() > 0 && (
-                <span
-                  className="absolute -top-1.5 -right-1.5 text-xs text-white w-4 h-4 rounded-full flex items-center justify-center font-semibold"
+              <ShoppingCart className="h-5 w-5" aria-hidden="true" />
+              <span aria-hidden="true">{getTotalCartItems()}</span>
+            </button>
+
+            {isAuthenticated && (
+              <button
+                type="button"
+                onClick={() => navigate('/notifications')}
+                aria-label="Notifications"
+                aria-current={onNotifications ? 'page' : undefined}
+                className={`relative flex h-12 w-12 cursor-pointer items-center justify-center rounded-full transition-colors ${
+                  onNotifications ? 'bg-yellow' : 'bg-moringa/5 hover:bg-moringa/10'
+                }`}
+              >
+                <Bell className="h-5 w-5 text-char" aria-hidden="true" />
+                <span className="absolute right-3 top-3 h-2 w-2 rounded-full bg-pepper-dark" />
+              </button>
+            )}
+
+            {isAuthenticated ? (
+              <div className="relative">
+                <button
+                  onClick={() => setShowProfileMenu(!showProfileMenu)}
+                  aria-label="Account menu"
+                  aria-expanded={showProfileMenu}
+                  className="flex items-center justify-center w-9 h-9 rounded-full hover:opacity-80 transition-opacity cursor-pointer"
                   style={{ backgroundColor: 'var(--color-solid)' }}
                 >
-                  {getTotalCartItems()}
-                </span>
-              )}
-            </button>
+                  <User className="w-5 h-5 text-white" />
+                </button>
 
-            <button
-              type="button"
-              onClick={() => navigate('/notifications')}
-              aria-label="Notifications"
-              aria-current={onNotifications ? 'page' : undefined}
-              className={`relative cursor-pointer transition-opacity hover:opacity-70 ${
-                onNotifications ? '-m-1.5 rounded-full bg-yellow p-1.5' : ''
-              }`}
-            >
-              <Bell className="w-5 h-5" style={{ color: 'var(--color-textColor)' }} />
-              <span
-                className="absolute -top-1 -right-1 w-2 h-2 rounded-full"
-                style={{ backgroundColor: 'var(--color-solidOne)' }}
-              />
-            </button>
-
-            <div className="relative">
-              <button
-                onClick={() => setShowProfileMenu(!showProfileMenu)}
-                aria-label="Account menu"
-                aria-expanded={showProfileMenu}
-                className="flex items-center justify-center w-9 h-9 rounded-full hover:opacity-80 transition-opacity cursor-pointer"
-                style={{ backgroundColor: 'var(--color-solid)' }}
-              >
-                <User className="w-5 h-5 text-white" />
-              </button>
-
-              {showProfileMenu && (
-                <div
-                  className="absolute right-0 top-12 w-48 rounded-lg shadow-lg py-2 z-50"
-                  style={{ backgroundColor: 'white', border: '1px solid #E5E5E5' }}
-                >
-                  {isAuthenticated && user ? (
-                    <>
-                      <div className="px-4 py-2 border-b" style={{ borderColor: '#E5E5E5' }}>
-                        <p
-                          className="text-sm font-semibold"
-                          style={{ color: 'var(--color-textColor)' }}
-                        >
-                          {user.firstName} {user.lastName}
-                        </p>
-                        <p className="text-xs" style={{ color: 'var(--color-moringa-muted)' }}>
-                          {user.email}
-                        </p>
-                      </div>
-
-                      {/* Role Switcher - Only show if user has multiple roles */}
-                      {availableRoles && availableRoles.length > 1 && (
+                {showProfileMenu && (
+                  <div
+                    className="absolute right-0 top-12 w-48 rounded-lg shadow-lg py-2 z-50"
+                    style={{ backgroundColor: 'white', border: '1px solid #E5E5E5' }}
+                  >
+                    {isAuthenticated && user ? (
+                      <>
                         <div className="px-4 py-2 border-b" style={{ borderColor: '#E5E5E5' }}>
                           <p
-                            className="text-xs font-medium mb-2"
-                            style={{ color: 'var(--color-moringa-muted)' }}
+                            className="text-sm font-semibold"
+                            style={{ color: 'var(--color-textColor)' }}
                           >
-                            Switch Mode
+                            {user.firstName} {user.lastName}
                           </p>
-                          <div className="flex flex-col gap-1.5">
-                            {availableRoles.includes('consumer') && (
-                              <button
-                                onClick={async () => {
-                                  if (activeRole !== 'consumer') {
-                                    await switchRole('consumer');
-                                    setShowProfileMenu(false);
-                                    navigate('/shop');
-                                  }
-                                }}
-                                className={`w-full flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-medium transition-all ${
-                                  activeRole === 'consumer'
-                                    ? 'text-white'
-                                    : 'bg-gray-100 hover:bg-gray-200'
-                                }`}
-                                style={{
-                                  backgroundColor:
-                                    activeRole === 'consumer' ? 'var(--color-solid)' : undefined,
-                                  color:
-                                    activeRole === 'consumer' ? 'white' : 'var(--color-textColor)',
-                                }}
-                              >
-                                <PersonStanding className="w-3.5 h-3.5" />
-                                Buyer Mode
-                              </button>
-                            )}
-                            {availableRoles.includes('business_owner') && (
-                              <button
-                                onClick={async () => {
-                                  if (activeRole !== 'business_owner') {
-                                    await switchRole('business_owner');
-                                    setShowProfileMenu(false);
-                                    navigate('/dashboard');
-                                  }
-                                }}
-                                className={`w-full flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-medium transition-all ${
-                                  activeRole === 'business_owner'
-                                    ? 'text-white'
-                                    : 'bg-gray-100 hover:bg-gray-200'
-                                }`}
-                                style={{
-                                  backgroundColor:
-                                    activeRole === 'business_owner'
-                                      ? 'var(--color-solid)'
-                                      : undefined,
-                                  color:
-                                    activeRole === 'business_owner'
-                                      ? 'white'
-                                      : 'var(--color-textColor)',
-                                }}
-                              >
-                                <Store className="w-3.5 h-3.5" />
-                                Business Mode
-                              </button>
-                            )}
-                            {availableRoles.includes('rider') && (
-                              <button
-                                onClick={async () => {
-                                  if (activeRole !== 'rider') {
-                                    await switchRole('rider');
-                                    setShowProfileMenu(false);
-                                    navigate('/rider-dashboard');
-                                  }
-                                }}
-                                className={`w-full flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-medium transition-all ${
-                                  activeRole === 'rider'
-                                    ? 'text-white'
-                                    : 'bg-gray-100 hover:bg-gray-200'
-                                }`}
-                                style={{
-                                  backgroundColor:
-                                    activeRole === 'rider' ? 'var(--color-solid)' : undefined,
-                                  color:
-                                    activeRole === 'rider' ? 'white' : 'var(--color-textColor)',
-                                }}
-                              >
-                                <Bike className="w-3.5 h-3.5" />
-                                Rider Mode
-                              </button>
-                            )}
-                          </div>
+                          <p className="text-xs" style={{ color: 'var(--color-moringa-muted)' }}>
+                            {user.email}
+                          </p>
                         </div>
-                      )}
 
-                      <NavLink
-                        to="/my-profile"
-                        onClick={() => setShowProfileMenu(false)}
-                        className="block px-4 py-2 text-sm hover:bg-gray-50 transition"
-                        style={{ color: 'var(--color-textColor)' }}
-                      >
-                        My Profile
-                      </NavLink>
-                      <NavLink
-                        to="/favorites"
-                        onClick={() => setShowProfileMenu(false)}
-                        className="block px-4 py-2 text-sm hover:bg-gray-50 transition"
-                        style={{ color: 'var(--color-textColor)' }}
-                      >
-                        Saved deals
-                      </NavLink>
-                      <div className="border-t py-1" style={{ borderColor: '#E5E5E5' }}>
-                        {HELP_LINKS.map(({ to, label }) => (
-                          <NavLink
-                            key={to}
-                            to={to}
-                            onClick={() => setShowProfileMenu(false)}
-                            className="block px-4 py-1.5 text-xs hover:bg-gray-50 transition"
-                            style={{ color: 'var(--color-moringa-muted)' }}
-                          >
-                            {label}
-                          </NavLink>
-                        ))}
-                      </div>
-                      <button
-                        onClick={() => {
-                          logout();
-                          setShowProfileMenu(false);
-                          navigate('/login');
-                        }}
-                        className="block w-full text-left px-4 py-2 text-sm hover:bg-gray-50 transition cursor-pointer"
-                        style={{ color: 'var(--color-solidOne)' }}
-                      >
-                        Logout
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <NavLink
-                        to="/login"
-                        onClick={() => setShowProfileMenu(false)}
-                        className="block px-4 py-2 text-sm hover:bg-gray-50 transition"
-                        style={{ color: 'var(--color-textColor)' }}
-                      >
-                        Login
-                      </NavLink>
-                      <NavLink
-                        to="/signup"
-                        onClick={() => setShowProfileMenu(false)}
-                        className="block px-4 py-2 text-sm hover:bg-gray-50 transition"
-                        style={{ color: 'var(--color-solid)' }}
-                      >
-                        Sign Up
-                      </NavLink>
-                    </>
-                  )}
-                </div>
-              )}
-            </div>
+                        {/* Role Switcher - Only show if user has multiple roles */}
+                        {availableRoles && availableRoles.length > 1 && (
+                          <div className="px-4 py-2 border-b" style={{ borderColor: '#E5E5E5' }}>
+                            <p
+                              className="text-xs font-medium mb-2"
+                              style={{ color: 'var(--color-moringa-muted)' }}
+                            >
+                              Switch Mode
+                            </p>
+                            <div className="flex flex-col gap-1.5">
+                              {availableRoles.includes('consumer') && (
+                                <button
+                                  onClick={async () => {
+                                    if (activeRole !== 'consumer') {
+                                      await switchRole('consumer');
+                                      setShowProfileMenu(false);
+                                      navigate('/shop');
+                                    }
+                                  }}
+                                  className={`w-full flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-medium transition-all ${
+                                    activeRole === 'consumer'
+                                      ? 'text-white'
+                                      : 'bg-gray-100 hover:bg-gray-200'
+                                  }`}
+                                  style={{
+                                    backgroundColor:
+                                      activeRole === 'consumer' ? 'var(--color-solid)' : undefined,
+                                    color:
+                                      activeRole === 'consumer'
+                                        ? 'white'
+                                        : 'var(--color-textColor)',
+                                  }}
+                                >
+                                  <PersonStanding className="w-3.5 h-3.5" />
+                                  Buyer Mode
+                                </button>
+                              )}
+                              {availableRoles.includes('business_owner') && (
+                                <button
+                                  onClick={async () => {
+                                    if (activeRole !== 'business_owner') {
+                                      await switchRole('business_owner');
+                                      setShowProfileMenu(false);
+                                      navigate('/dashboard');
+                                    }
+                                  }}
+                                  className={`w-full flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-medium transition-all ${
+                                    activeRole === 'business_owner'
+                                      ? 'text-white'
+                                      : 'bg-gray-100 hover:bg-gray-200'
+                                  }`}
+                                  style={{
+                                    backgroundColor:
+                                      activeRole === 'business_owner'
+                                        ? 'var(--color-solid)'
+                                        : undefined,
+                                    color:
+                                      activeRole === 'business_owner'
+                                        ? 'white'
+                                        : 'var(--color-textColor)',
+                                  }}
+                                >
+                                  <Store className="w-3.5 h-3.5" />
+                                  Business Mode
+                                </button>
+                              )}
+                              {availableRoles.includes('rider') && (
+                                <button
+                                  onClick={async () => {
+                                    if (activeRole !== 'rider') {
+                                      await switchRole('rider');
+                                      setShowProfileMenu(false);
+                                      navigate('/rider-dashboard');
+                                    }
+                                  }}
+                                  className={`w-full flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-medium transition-all ${
+                                    activeRole === 'rider'
+                                      ? 'text-white'
+                                      : 'bg-gray-100 hover:bg-gray-200'
+                                  }`}
+                                  style={{
+                                    backgroundColor:
+                                      activeRole === 'rider' ? 'var(--color-solid)' : undefined,
+                                    color:
+                                      activeRole === 'rider' ? 'white' : 'var(--color-textColor)',
+                                  }}
+                                >
+                                  <Bike className="w-3.5 h-3.5" />
+                                  Rider Mode
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        )}
+
+                        <NavLink
+                          to="/my-profile"
+                          onClick={() => setShowProfileMenu(false)}
+                          className="block px-4 py-2 text-sm hover:bg-gray-50 transition"
+                          style={{ color: 'var(--color-textColor)' }}
+                        >
+                          My Profile
+                        </NavLink>
+                        <NavLink
+                          to="/favorites"
+                          onClick={() => setShowProfileMenu(false)}
+                          className="block px-4 py-2 text-sm hover:bg-gray-50 transition"
+                          style={{ color: 'var(--color-textColor)' }}
+                        >
+                          Saved deals
+                        </NavLink>
+                        <div className="border-t py-1" style={{ borderColor: '#E5E5E5' }}>
+                          {HELP_LINKS.map(({ to, label }) => (
+                            <NavLink
+                              key={to}
+                              to={to}
+                              onClick={() => setShowProfileMenu(false)}
+                              className="block px-4 py-1.5 text-xs hover:bg-gray-50 transition"
+                              style={{ color: 'var(--color-moringa-muted)' }}
+                            >
+                              {label}
+                            </NavLink>
+                          ))}
+                        </div>
+                        <button
+                          onClick={() => {
+                            logout();
+                            setShowProfileMenu(false);
+                            navigate('/login');
+                          }}
+                          className="block w-full text-left px-4 py-2 text-sm hover:bg-gray-50 transition cursor-pointer"
+                          style={{ color: 'var(--color-solidOne)' }}
+                        >
+                          Logout
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <NavLink
+                          to="/login"
+                          onClick={() => setShowProfileMenu(false)}
+                          className="block px-4 py-2 text-sm hover:bg-gray-50 transition"
+                          style={{ color: 'var(--color-textColor)' }}
+                        >
+                          Login
+                        </NavLink>
+                        <NavLink
+                          to="/signup"
+                          onClick={() => setShowProfileMenu(false)}
+                          className="block px-4 py-2 text-sm hover:bg-gray-50 transition"
+                          style={{ color: 'var(--color-solid)' }}
+                        >
+                          Sign Up
+                        </NavLink>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <Link
+                to="/login"
+                className="flex h-12 items-center gap-2 rounded-full bg-moringa px-5 text-base font-semibold text-fufu transition hover:bg-moringa-dark active:scale-95"
+              >
+                <User className="h-5 w-5" aria-hidden="true" />
+                Login
+              </Link>
+            )}
           </div>
 
           {/* Mobile: the main destinations live in the bottom tab bar; only the bell stays up here. */}
@@ -461,7 +477,7 @@ const PageNavbar = ({ onMobileFilterClick, hideTabBar = false, tabBarOnly = fals
             type="button"
             onClick={() => navigate('/notifications')}
             aria-label="Notifications"
-            className="md:hidden relative flex items-center justify-center rounded-full"
+            className="relative ml-auto flex items-center justify-center rounded-full md:hidden"
           >
             <Bell className="w-6 h-6" style={{ color: 'var(--color-textColor)' }} />
             <span

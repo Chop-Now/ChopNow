@@ -503,6 +503,9 @@ const AppContextProvider = ({ children }) => {
             quantity: transformed.quantity || 0,
             inStock: transformed.isAvailable !== false,
             status: transformed.status || 'active',
+            // Raw pickup window, for the shop's Open now / Ending soon filters.
+            pickupFrom: transformed.pickupFrom || null,
+            pickupTo: transformed.pickupTo || null,
             pickupTime:
               transformed.pickupFrom && transformed.pickupTo
                 ? `${new Date(transformed.pickupFrom).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} - ${new Date(transformed.pickupTo).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`

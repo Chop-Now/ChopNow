@@ -3,8 +3,12 @@ import { useAppContext } from '../context/AppContext';
 import ProductCard from './ProductCard';
 import { MapPin } from 'lucide-react';
 import { getCategoryBackend } from '../utils/transforms';
+import { SORT_OPTIONS, applyShopFilters } from './shop/filterLogic';
 
-const Products = forwardRef(({ sortBy, priceRange, category, setSortBy, setPriceRange }, ref) => {
+// `filters` comes from the shop's filter chips (Components/shop/ShopFilters.jsx).
+const Products = forwardRef(({ filters, setFilters, category }, ref) => {
+  const { sortBy } = filters;
+  const setSortBy = (option) => setFilters((f) => ({ ...f, sortBy: option }));
   const { products, searchQuery, productsLoading, locationStatus, requestNearby } = useAppContext();
   const [filteredProducts, setFilteredProducts] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
@@ -51,8 +55,8 @@ const Products = forwardRef(({ sortBy, priceRange, category, setSortBy, setPrice
       );
     }
 
-    // Filter by price range
-    filtered = filtered.filter((product) => (product?.offerPrice || 0) <= priceRange);
+    // Price, open now, rating, ending soon
+    filtered = applyShopFilters(filtered, filters);
 
     // Sort products
     if (sortBy === 'Distance (Nearest First)') {
@@ -78,7 +82,7 @@ const Products = forwardRef(({ sortBy, priceRange, category, setSortBy, setPrice
 
     setFilteredProducts(filtered);
     setCurrentPage(1); // Reset to page 1 when filters change
-  }, [products, searchQuery, sortBy, priceRange, category]);
+  }, [products, searchQuery, filters, sortBy, category]);
 
   const getSortTitle = () => {
     switch (sortBy) {
@@ -146,18 +150,6 @@ const Products = forwardRef(({ sortBy, priceRange, category, setSortBy, setPrice
             <p className="md:text-2xl text-lg font-medium">{getSortTitle()}</p>
             <div className="w-16 h-0.5 bg-solid rounded-full"></div>
           </div>
-
-          {priceRange < 100000 && (
-            <button
-              type="button"
-              onClick={() => setPriceRange(100000)}
-              className="md:hidden inline-flex items-center gap-1 rounded-full border px-3 text-xs font-medium"
-              style={{ borderColor: 'var(--color-solid)', color: 'var(--color-solid)' }}
-              aria-label={`Remove price limit of RWF ${priceRange.toLocaleString()}`}
-            >
-              Up to RWF {priceRange.toLocaleString()} <span aria-hidden="true">✕</span>
-            </button>
-          )}
         </div>
 
         {/* Mobile Sort Modal */}
@@ -170,13 +162,13 @@ const Products = forwardRef(({ sortBy, priceRange, category, setSortBy, setPrice
             <div
               role="dialog"
               aria-modal="true"
-              aria-label="Sort and filter"
+              aria-label="Sort by"
               className="fixed bottom-0 left-0 right-0 max-h-[85dvh] overflow-y-auto bg-white rounded-t-2xl shadow-2xl z-50 md:hidden animate-slide-up pb-safe"
             >
               <div className="p-6">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="text-lg font-semibold" style={{ color: 'var(--color-textColor)' }}>
-                    Sort &amp; filter
+                    Sort by
                   </h3>
                   <button
                     onClick={() => setShowMobileSort(false)}
@@ -187,36 +179,8 @@ const Products = forwardRef(({ sortBy, priceRange, category, setSortBy, setPrice
                   </button>
                 </div>
 
-                <p className="mb-2 text-sm font-medium" style={{ color: 'var(--color-textColor)' }}>
-                  Maximum price: RWF {priceRange.toLocaleString()}
-                </p>
-                <input
-                  type="range"
-                  min="0"
-                  max="100000"
-                  step="1000"
-                  value={priceRange}
-                  aria-label="Maximum price"
-                  onChange={(e) => setPriceRange(parseInt(e.target.value))}
-                  className="mb-5 w-full cursor-pointer appearance-none rounded-lg"
-                  style={{
-                    height: '6px',
-                    background: `linear-gradient(to right, var(--color-solid) 0%, var(--color-solid) ${(priceRange / 100000) * 100}%, #E5E5E5 ${(priceRange / 100000) * 100}%, #E5E5E5 100%)`,
-                  }}
-                />
-
-                <p className="mb-2 text-sm font-medium" style={{ color: 'var(--color-textColor)' }}>
-                  Sort by
-                </p>
                 <div className="flex flex-col gap-3">
-                  {[
-                    'Distance (Nearest First)',
-                    'Price: Low to High',
-                    'Price: High to Low',
-                    'Date Posted',
-                    'A to Z',
-                    'Vendor Rating',
-                  ].map((option) => (
+                  {SORT_OPTIONS.map((option) => (
                     <button
                       key={option}
                       onClick={() => {
