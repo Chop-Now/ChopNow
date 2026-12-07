@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { Truck, Sprout, Coins, MessageCircleHeart } from 'lucide-react';
-import { assets } from '../assets/assets';
+import { Link } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
+import pastryBox from '../assets/pastry_box.webp';
+import chickenSalad from '../assets/chicken_salad.webp';
 // eslint-disable-next-line no-unused-vars
 import { motion } from 'motion/react';
 
@@ -66,26 +68,37 @@ const audiences = [
   { key: 'rider', label: 'For Riders' },
 ];
 
-const features = [
+// Colour pairs are from the root CLAUDE.md contrast table: Fufu on Moringa
+// 11:1, Yellow on Moringa 7.7:1, Moringa on Yellow 7.7:1. A button on a
+// panel of its own colour would vanish, so each panel takes the other's.
+const joinCards = [
   {
-    icon: <Truck />,
-    title: 'Pickup or Delivery',
-    description: 'Collect from the shop, or have it delivered by courier in Kigali.',
+    eyebrow: 'For businesses',
+    title: 'Turn surplus into sales.',
+    body: 'List what did not sell, reach nearby customers and get paid by Mobile Money.',
+    cta: 'Register your business',
+    to: '/signup?type=business',
+    image: pastryBox,
+    alt: 'Box of fresh pastries',
+    panel: 'bg-moringa',
+    eyebrowColor: 'text-yellow',
+    titleColor: 'text-fufu',
+    bodyColor: 'text-fufu/85',
+    button: 'bg-yellow text-char hover:bg-yellow-dark',
   },
   {
-    icon: <Sprout />,
-    title: 'Good Food, Not Waste',
-    description: 'Every order keeps good surplus food on a plate instead of in the bin.',
-  },
-  {
-    icon: <Coins />,
-    title: 'Affordable Prices',
-    description: 'Save money with discounted surplus food.',
-  },
-  {
-    icon: <MessageCircleHeart />,
-    title: 'Pay with Mobile Money',
-    description: 'Pay securely with MTN Mobile Money or Airtel Money.',
+    eyebrow: 'For riders',
+    title: 'Deliver and earn.',
+    body: 'Pick up orders from local shops and deliver across Kigali on your own schedule.',
+    cta: 'Become a rider',
+    to: '/rider-verification',
+    image: chickenSalad,
+    alt: 'Bowl of chicken salad',
+    panel: 'bg-yellow',
+    eyebrowColor: 'text-moringa',
+    titleColor: 'text-moringa',
+    bodyColor: 'text-moringa',
+    button: 'bg-moringa text-fufu hover:bg-moringa-dark',
   },
 ];
 
@@ -198,75 +211,49 @@ const HowItWorks = () => {
         </a>
         .
       </p>
-      {/* Why We Are The Best Banner */}
-      <motion.div
-        className="mt-12 md:mt-24 max-w-6xl mx-auto px-4 md:px-6"
-        initial={{ y: 50, opacity: 0 }}
-        whileInView={{ y: 0, opacity: 1 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.6 }}
-      >
-        <div className="bg-surface rounded-3xl shadow-md overflow-hidden">
-          <div className="flex flex-col md:flex-row items-center gap-6 p-6 md:p-8">
-            {/* Left Side - Image */}
-            <motion.div
-              className="w-full md:w-1/2 shrink-0 overflow-hidden"
-              initial={{ x: -50, opacity: 0 }}
-              whileInView={{ x: 0, opacity: 1 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: 0.2 }}
-            >
-              <img
-                loading="lazy"
-                decoding="async"
-                src={assets.fresh_produce}
-                alt="Man holding basket"
-                className="w-full h-56 md:h-72 object-cover cursor-pointer transition-transform duration-300 hover:scale-110"
-              />
-            </motion.div>
-
-            {/* Right Side - Content */}
-            <motion.div
-              className="flex-1 md:pl-12"
-              initial={{ x: 50, opacity: 0 }}
-              whileInView={{ x: 0, opacity: 1 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: 0.3 }}
-            >
-              <h1 className="text-2xl md:text-3xl font-bold mb-6 text-moringa">
-                Why We Are the Best?
-              </h1>
-              <div className="space-y-5">
-                {features.map((feature, index) => (
-                  <motion.div
-                    key={index}
-                    className="flex items-center gap-4"
-                    initial={{ x: 30, opacity: 0 }}
-                    whileInView={{ x: 0, opacity: 1 }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 0.4, delay: 0.4 + index * 0.1 }}
-                  >
-                    {/* Cocoa tile + yellow glyph mirrors the brand app icon */}
-                    <div className="shrink-0 w-10 h-10 md:w-11 md:h-11 rounded-lg flex items-center justify-center bg-moringa">
-                      {React.cloneElement(feature.icon, {
-                        className: 'w-5 h-5 md:w-6 md:h-6 text-yellow',
-                      })}
-                    </div>
-                    <div className="flex-1">
-                      <h3 className="text-base md:text-lg font-semibold text-moringa">
-                        {feature.title}
-                      </h3>
-                      <p className="text-sm md:text-base text-moringa-muted">
-                        {feature.description}
-                      </p>
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
-            </motion.div>
-          </div>
-        </div>
-      </motion.div>
+      {/* Join-us cards: businesses (Moringa) and riders (Now Yellow). */}
+      <div className="mx-auto mt-12 grid max-w-6xl grid-cols-1 gap-5 px-4 md:mt-24 md:grid-cols-2 md:px-6">
+        {joinCards.map((card, index) => (
+          <motion.article
+            key={card.eyebrow}
+            className={`flex flex-col overflow-hidden rounded-2xl shadow-lg ${card.panel}`}
+            initial={{ y: 40, opacity: 0 }}
+            whileInView={{ y: 0, opacity: 1 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.5, delay: index * 0.1 }}
+          >
+            <img
+              src={card.image}
+              alt={card.alt}
+              loading="lazy"
+              decoding="async"
+              className="h-48 w-full object-cover md:h-52"
+            />
+            <div className="flex flex-1 flex-col items-start p-6 md:p-7">
+              <p
+                className={`font-mono text-[11px] font-medium uppercase tracking-[0.2em] ${card.eyebrowColor}`}
+              >
+                {card.eyebrow}
+              </p>
+              <h3
+                className={`mt-2 font-display text-3xl uppercase leading-none md:text-4xl ${card.titleColor}`}
+              >
+                {card.title}
+              </h3>
+              <p className={`mt-3 text-sm leading-relaxed md:text-base ${card.bodyColor}`}>
+                {card.body}
+              </p>
+              <Link
+                to={card.to}
+                className={`mt-6 inline-flex h-11 items-center gap-2 rounded-lg px-5 text-sm font-semibold transition active:scale-95 ${card.button}`}
+              >
+                {card.cta}
+                <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            </div>
+          </motion.article>
+        ))}
+      </div>
     </div>
   );
 };

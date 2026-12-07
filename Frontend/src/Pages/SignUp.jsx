@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import React, { useState, useCallback, Suspense } from 'react';
 import lazyWithRetry from '../utils/lazyWithRetry';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import PhoneField from '../Components/ui/PhoneField';
 import { useGeolocation } from '../Components/maps/useGeolocation';
 import { reverseGeocode, searchAddress } from '../services/geocoding';
@@ -77,7 +77,12 @@ const SignUp = () => {
   const { googleAuth, register } = useAppContext();
   const { settings, isFeatureEnabled } = usePlatformSettings();
   const navigate = useNavigate();
-  const [userType, setUserType] = useState(null); // null, 'buyer', or 'business'
+  const [searchParams] = useSearchParams();
+  // "/signup?type=business" (e.g. the home page's "Register your business")
+  // skips the buyer/business chooser.
+  const [userType, setUserType] = useState(() =>
+    searchParams.get('type') === 'business' ? 'business' : null
+  ); // null, 'buyer', or 'business'
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [email, setEmail] = useState('');
