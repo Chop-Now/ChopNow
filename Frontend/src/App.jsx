@@ -34,7 +34,6 @@ const RiderDashboard = lazyWithRetry(() => import('./Pages/RiderDashboard'));
 const PendingReview = lazyWithRetry(() => import('./Pages/PendingReview'));
 const FAQ = lazyWithRetry(() => import('./Pages/FAQ'));
 const ContactUs = lazyWithRetry(() => import('./Pages/ContactUs'));
-const Vendors = lazyWithRetry(() => import('./Pages/Vendors'));
 const TermsOfService = lazyWithRetry(() => import('./Pages/TermsOfService'));
 const PrivacyPolicy = lazyWithRetry(() => import('./Pages/PrivacyPolicy'));
 const DeleteAccount = lazyWithRetry(() => import('./Pages/DeleteAccount'));
@@ -133,7 +132,9 @@ const App = () => {
             <Route path="/shop/:category/:id" element={<ProductDetails />} />
             <Route path="/faq" element={<FAQ />} />
             <Route path="/contact-us" element={<ContactUs />} />
-            <Route path="/vendors" element={<Vendors />} />
+            {/* The /vendors page was removed; old links and search results
+                land on business sign-up instead. */}
+            <Route path="/vendors" element={<Navigate to="/signup?type=business" replace />} />
             <Route path="/terms-of-service" element={<TermsOfService />} />
             <Route path="/privacy-policy" element={<PrivacyPolicy />} />
             <Route path="/delete-account" element={<DeleteAccount />} />

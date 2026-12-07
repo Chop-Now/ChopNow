@@ -69,7 +69,7 @@ const Hero = () => (
               <ArrowRight size={18} aria-hidden="true" />
             </Link>
             <Link
-              to="/vendors"
+              to="/signup?type=business"
               className="flex h-12 w-full items-center justify-center rounded-lg border border-fufu/60 px-6 text-sm font-semibold text-fufu transition hover:bg-fufu/10 active:scale-95 sm:w-auto sm:text-base"
             >
               Sell your surplus

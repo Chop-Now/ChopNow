@@ -79,14 +79,6 @@ const Navbar = ({ containerStyles, setMenuOpened, menuOpened }) => {
           Home
         </Link>
       )}
-      <Link
-        to="/vendors"
-        onClick={() => setMenuOpened(false)}
-        aria-current={pathname === '/vendors' ? 'page' : undefined}
-        className={`${linkClass} ${pathname === '/vendors' ? 'bg-fufu/10 text-fufu' : ''}`}
-      >
-        For Vendors
-      </Link>
       {menuOpened && (
         <motion.div
           className="w-full"

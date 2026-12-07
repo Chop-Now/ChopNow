@@ -1,4 +1,4 @@
-// Who ChopNow is, in one place: the footer, the Contact page and the Vendors page all read this.
+// Who ChopNow is, in one place: the footer and the Contact page read this.
 // Details supplied by the founder. Change them here and every page follows.
 export const company = {
   legalName: 'ChopNow Limited',
