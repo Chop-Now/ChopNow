@@ -5,7 +5,7 @@ import { motion } from 'motion/react';
 import { assets } from '../assets/assets.js';
 import Navbar from './Navbar.jsx';
 import { useAppContext } from '../context/AppContext';
-import { Menu, X } from 'lucide-react';
+import { LayoutDashboard, LogIn, Menu, Smartphone, X } from 'lucide-react';
 
 const Header = () => {
   const [menuOpened, setMenuOpened] = useState(false);
@@ -104,15 +104,21 @@ const Header = () => {
           >
             <Link
               to={isAdmin ? '/admin' : '/login'}
-              className="flex h-11 items-center justify-center whitespace-nowrap rounded-lg px-4 text-sm font-semibold text-fufu transition hover:bg-fufu/10 active:scale-95"
+              className="flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 text-sm font-semibold text-fufu transition hover:bg-fufu/10 active:scale-95"
             >
+              {isAdmin ? (
+                <LayoutDashboard size={16} aria-hidden="true" />
+              ) : (
+                <LogIn size={16} aria-hidden="true" />
+              )}
               {isAdmin ? 'Admin dashboard' : 'Get Started'}
             </Link>
             <a
               href="/#getTheApp"
               onClick={goToApp}
-              className="flex h-11 items-center justify-center whitespace-nowrap rounded-lg bg-yellow px-5 text-sm font-semibold text-char transition hover:bg-yellow-dark active:scale-95"
+              className="flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-yellow px-5 text-sm font-semibold text-char transition hover:bg-yellow-dark active:scale-95"
             >
+              <Smartphone size={16} aria-hidden="true" />
               Get the app
             </a>
           </motion.div>
