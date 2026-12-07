@@ -31,7 +31,6 @@
   --color-fufu: #faf3e4; /* warm off-white: default ground / surfaces */
   --color-fufu-dim: #f2ead6; /* slightly deeper fufu: alternating sections */
   --color-fufu-border: #e6dcc6; /* hairline borders on fufu */
-  --color-mint: #c6f2d6; /* hover accent on Moringa only (nav links): 10:1 on moringa */
   --color-char: #17150f; /* near-black: highest-contrast text, mono wordmark */
 
   /* ── Backgrounds ──
@@ -64,6 +63,8 @@ html,
 body {
   background-color: var(--color-primary);
   scroll-behavior: smooth;
+  /* In-page links and scrollIntoView stop below the fixed header, not under it. */
+  scroll-padding-top: 5rem;
   font-family:
     var(--font-sans), 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 }

@@ -5,7 +5,7 @@ import Apps from '../Components/Apps';
 // import Advisors from '../Components/Advisors';
 // import Testimonials from '../Components/Testimonials';
 import WhyChopNow from '../Components/WhyChopNow';
-import AboutUs from '../Components/AboutUs';
+import HomeFaq from '../Components/HomeFaq';
 import HowItWorks from '../Components/HowItWorks';
 import AppShowcase from '../Components/AppShowcase';
 import Header from '../Components/Header';
@@ -42,7 +42,7 @@ const Home = () => {
       {/* <Testimonials /> */}
       {/* <Advisors /> */}
       <WhyChopNow />
-      <AboutUs />
+      <HomeFaq />
       <Apps />
       <Footer />
     </div>

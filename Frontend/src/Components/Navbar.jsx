@@ -3,16 +3,16 @@ import { Link, useLocation } from 'react-router-dom';
 // eslint-disable-next-line no-unused-vars
 import { motion } from 'motion/react';
 
-// Hover: mint text with a mint underline under the whole label. The section
-// you are in keeps a yellow underline. The underline is the inner span's
+// Hover: a light underline under the whole label (text colour unchanged).
+// The section you are in keeps a yellow underline. The underline is the inner span's
 // ::after, so it spans the text, not the padding.
 const linkClass =
-  'group px-3 py-2 text-[13px] font-medium whitespace-nowrap text-fufu/90 transition-colors hover:text-mint';
+  'group px-3 py-2 text-[13px] font-medium whitespace-nowrap text-fufu/90 transition-colors hover:text-fufu';
 const underline = (active) =>
   `relative after:absolute after:-bottom-1.5 after:left-0 after:h-0.5 after:w-full after:rounded-full after:transition-transform after:duration-200 after:content-[''] ${
     active
       ? 'after:scale-x-100 after:bg-yellow'
-      : 'after:origin-left after:scale-x-0 after:bg-mint group-hover:after:scale-x-100'
+      : 'after:origin-left after:scale-x-0 after:bg-fufu/70 group-hover:after:scale-x-100'
   }`;
 
 const Navbar = ({ containerStyles, setMenuOpened, menuOpened }) => {
@@ -27,7 +27,7 @@ const Navbar = ({ containerStyles, setMenuOpened, menuOpened }) => {
         // { path: '#testimonials', title: 'Testimonials' },
         // { path: '#advisors', title: 'Advisors' },
         { path: '#whyChopNow', title: 'Why ChopNow' },
-        { path: '#AboutUs', title: 'About Us' },
+        { path: '#faqs', title: 'FAQs' },
       ]
     : [];
 
