@@ -100,6 +100,10 @@ Char (11.54:1).
 Use white/Fufu on Pepper for large display text only, never for badges or
 small labels.
 
+For **small Pepper text** on a light ground (eyebrow labels), use
+`pepper-text` `#C2401F`: 5.19:1 on white, 4.70:1 on Fufu. `pepper-dark`
+falls just short on tinted grounds (4.27:1 on `bg-moringa/5`).
+
 On Fufu: Moringa 11.00:1, Char 16.52:1, `moringa-muted` 5.89:1 all pass.
 Pepper on Fufu is 3.29:1 — large text only (prices, display headlines).
 Fufu on Moringa is 11.00:1.

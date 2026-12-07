@@ -27,6 +27,7 @@
   --color-yellow-dark: #efb522; /* hover state on yellow */
   --color-pepper: #e8552f; /* secondary accent: discounts, prices, badges */
   --color-pepper-dark: #ce4522; /* hover state on pepper */
+  --color-pepper-text: #c2401f; /* small Pepper text (eyebrows) on light grounds: 4.7:1+ on white, fufu, scaffold */
   --color-fufu: #faf3e4; /* warm off-white: default ground / surfaces */
   --color-fufu-dim: #f2ead6; /* slightly deeper fufu: alternating sections */
   --color-fufu-border: #e6dcc6; /* hairline borders on fufu */

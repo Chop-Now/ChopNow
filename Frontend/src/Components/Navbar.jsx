@@ -17,7 +17,7 @@ const Navbar = ({ containerStyles, setMenuOpened, menuOpened }) => {
         { path: '#howItWorks', title: 'How It Works' },
         // { path: '#testimonials', title: 'Testimonials' },
         // { path: '#advisors', title: 'Advisors' },
-        { path: '#Milestones', title: 'Milestones' },
+        { path: '#whyChopNow', title: 'Why ChopNow' },
         { path: '#AboutUs', title: 'About Us' },
       ]
     : [];

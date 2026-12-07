@@ -4,7 +4,7 @@ import Hero from '../Components/Hero';
 import Apps from '../Components/Apps';
 // import Advisors from '../Components/Advisors';
 // import Testimonials from '../Components/Testimonials';
-import Milestones from '../Components/Milestones';
+import WhyChopNow from '../Components/WhyChopNow';
 import AboutUs from '../Components/AboutUs';
 import HowItWorks from '../Components/HowItWorks';
 import AppShowcase from '../Components/AppShowcase';
@@ -41,7 +41,7 @@ const Home = () => {
       <AppShowcase />
       {/* <Testimonials /> */}
       {/* <Advisors /> */}
-      <Milestones />
+      <WhyChopNow />
       <AboutUs />
       <Apps />
       <Footer />
