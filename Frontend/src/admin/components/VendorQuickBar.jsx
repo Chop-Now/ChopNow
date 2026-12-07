@@ -13,7 +13,7 @@ export default function VendorQuickBar({ business, onNavigate }) {
   return (
     <section
       aria-label="Your shop"
-      className="rounded-2xl border border-slate-200/50 bg-white/80 p-3 backdrop-blur-xl lg:hidden dark:border-slate-700/50 dark:bg-slate-900/80"
+      className="rounded-xl border border-black/[0.06] bg-white p-3 lg:hidden dark:border-white/[0.08] dark:bg-slate-900"
     >
       <div className="mb-3 flex items-center justify-between gap-3">
         <p className="min-w-0 truncate text-sm font-semibold text-slate-800 dark:text-white">

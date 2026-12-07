@@ -373,18 +373,20 @@ export const AllUsers = () => {
     <div className="p-4 min-h-screen">
       {/* Page Title */}
       <div className="mb-4">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">User Management</h1>
+        <h1 className="text-2xl font-semibold text-gray-900 dark:text-white">User Management</h1>
         <p className="text-xs text-gray-600 mt-1">
           Manage customer, vendor, or rider accounts, track status, and view profiles
         </p>
       </div>
       {/* Stats Cards */}
       <div className="mb-4 flex snap-x gap-3 overflow-x-auto md:grid md:grid-cols-3 md:gap-4 md:overflow-visible [&>*]:min-w-[15rem] [&>*]:shrink-0 [&>*]:snap-start md:[&>*]:min-w-0">
-        <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-lg shadow-sm p-4 border border-slate-200/50 dark:border-slate-700/50">
+        <div className="bg-white dark:bg-slate-900 rounded-lg shadow-sm p-4 border border-black/[0.06] dark:border-white/[0.08]">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs font-medium text-slate-600 dark:text-slate-400">Total Users</p>
-              <p className="text-2xl font-bold text-slate-900 dark:text-white mt-1">{totalUsers}</p>
+              <p className="text-2xl font-semibold text-slate-900 dark:text-white mt-1">
+                {totalUsers}
+              </p>
               <div className="flex items-center gap-1 mt-1">
                 {weeklyChange >= 0 ? (
                   <>
@@ -409,13 +411,13 @@ export const AllUsers = () => {
           </div>
         </div>
 
-        <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-lg shadow-sm p-4 border border-slate-200/50 dark:border-slate-700/50">
+        <div className="bg-white dark:bg-slate-900 rounded-lg shadow-sm p-4 border border-black/[0.06] dark:border-white/[0.08]">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
                 Active Vendors
               </p>
-              <p className="text-2xl font-bold text-slate-900 dark:text-white mt-1">
+              <p className="text-2xl font-semibold text-slate-900 dark:text-white mt-1">
                 {activeVendors}
               </p>
               {pendingVendors > 0 && (
@@ -430,13 +432,13 @@ export const AllUsers = () => {
           </div>
         </div>
 
-        <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-lg shadow-sm p-4 border border-slate-200/50 dark:border-slate-700/50">
+        <div className="bg-white dark:bg-slate-900 rounded-lg shadow-sm p-4 border border-black/[0.06] dark:border-white/[0.08]">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
                 Active Riders
               </p>
-              <p className="text-2xl font-bold text-slate-900 dark:text-white mt-1">
+              <p className="text-2xl font-semibold text-slate-900 dark:text-white mt-1">
                 {activeRiders}
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -451,7 +453,7 @@ export const AllUsers = () => {
       </div>
 
       {/* Search and Filter */}
-      <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-lg shadow-sm p-3 mb-4 border border-slate-200/50 dark:border-slate-700/50">
+      <div className="bg-white dark:bg-slate-900 rounded-lg shadow-sm p-3 mb-4 border border-black/[0.06] dark:border-white/[0.08]">
         <div className="flex flex-col md:flex-row gap-3 items-center">
           {/* Search Input */}
           <div className="relative flex-1 w-full">
@@ -522,7 +524,7 @@ export const AllUsers = () => {
       </div>
 
       {/* Users Table */}
-      <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-lg shadow-sm border border-slate-200/50 dark:border-slate-700/50 overflow-hidden">
+      <div className="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead className="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-700">
@@ -675,7 +677,9 @@ export const AllUsers = () => {
             <div className="p-4">
               {/* Header with Close Button */}
               <div className="flex justify-between items-center mb-3">
-                <h2 className="text-base font-bold text-slate-900 dark:text-white">User Details</h2>
+                <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+                  User Details
+                </h2>
                 <button
                   onClick={() => setSelectedUser(null)}
                   className="text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 transition-colors cursor-pointer p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full"
@@ -856,7 +860,7 @@ export const AllUsers = () => {
                       <p className="text-xs text-slate-600 dark:text-slate-400 mb-0.5">
                         Meals Saved
                       </p>
-                      <p className="text-base font-bold text-green-700 dark:text-green-400">
+                      <p className="text-base font-semibold text-green-700 dark:text-green-400">
                         {selectedUser.impact.meals}
                       </p>
                     </div>
@@ -864,7 +868,7 @@ export const AllUsers = () => {
                       <p className="text-xs text-slate-600 dark:text-slate-400 mb-0.5">
                         CO₂e Saved (kg, est.)
                       </p>
-                      <p className="text-base font-bold text-green-700 dark:text-green-400">
+                      <p className="text-base font-semibold text-green-700 dark:text-green-400">
                         {selectedUser.impact.co2Saved}
                       </p>
                     </div>
@@ -873,7 +877,7 @@ export const AllUsers = () => {
                         <p className="text-xs text-slate-600 dark:text-slate-400 mb-0.5">
                           Water Saved (L, est.)
                         </p>
-                        <p className="text-base font-bold text-green-700 dark:text-green-400">
+                        <p className="text-base font-semibold text-green-700 dark:text-green-400">
                           {selectedUser.impact.waterSaved}
                         </p>
                       </div>
@@ -1007,7 +1011,9 @@ export const RolesPermissions = () => {
     <div className="p-4 min-h-screen">
       <div className="mb-4 flex items-start justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Roles & Permissions</h1>
+          <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">
+            Roles & Permissions
+          </h1>
           <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
             Manage admin roles and their access levels
           </p>
@@ -1021,7 +1027,7 @@ export const RolesPermissions = () => {
         {roles.map((role, index) => (
           <div
             key={index}
-            className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-lg shadow-sm border border-slate-200/50 dark:border-slate-700/50 p-4 flex flex-col h-[400px]"
+            className="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-black/[0.06] dark:border-white/[0.08] p-4 flex flex-col h-[400px]"
           >
             <div className="flex items-start justify-between mb-3">
               <div>
@@ -1161,7 +1167,7 @@ export const UserActivity = () => {
     <div className="p-4 min-h-screen">
       <div className="mb-4 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">User Activity</h1>
+          <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">User Activity</h1>
           <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
             Monitor all user actions across the platform
           </p>
@@ -1201,7 +1207,7 @@ export const UserActivity = () => {
         </div>
       </div>
 
-      <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-lg shadow-sm border border-slate-200/50 dark:border-slate-700/50">
+      <div className="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-black/[0.06] dark:border-white/[0.08]">
         {loading ? (
           <div className="flex items-center justify-center py-12">
             <Loader2 className="w-8 h-8 animate-spin text-green-600" />

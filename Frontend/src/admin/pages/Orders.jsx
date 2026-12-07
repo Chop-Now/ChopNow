@@ -335,7 +335,7 @@ const OrdersTable = ({ title, statusFilter }) => {
   return (
     <div className="space-y-6">
       {/* Search, Filter, and Action Header */}
-      <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-5 border border-slate-200/50 dark:border-slate-700/50 shadow-xs">
+      <div className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-black/[0.06] dark:border-white/[0.08] shadow-xs">
         <div className="flex flex-col gap-4">
           <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
             <div className="flex-1 relative w-full">
@@ -428,10 +428,10 @@ const OrdersTable = ({ title, statusFilter }) => {
         </div>
       </div>
 
-      <div className="bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl rounded-2xl border border-slate-200/50 dark:border-slate-700/50 overflow-hidden shadow-xs">
-        <div className="p-5 border-b border-slate-200/50 dark:border-slate-700/50 flex items-center justify-between">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden shadow-xs">
+        <div className="p-5 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between">
           <div>
-            <h3 className="text-sm font-bold text-slate-800 dark:text-white">{title}</h3>
+            <h3 className="text-sm font-semibold text-slate-800 dark:text-white">{title}</h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               Manage and update order fulfillment processes
             </p>
@@ -443,25 +443,25 @@ const OrdersTable = ({ title, statusFilter }) => {
           <table className="w-full">
             <thead className="bg-slate-50/70 dark:bg-slate-800/30">
               <tr>
-                <th className="px-5 py-3 text-left text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                <th className="px-5 py-3 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                   Order ID
                 </th>
-                <th className="px-5 py-3 text-left text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                <th className="px-5 py-3 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                   Customer
                 </th>
-                <th className="px-5 py-3 text-left text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                <th className="px-5 py-3 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                   Date
                 </th>
-                <th className="px-5 py-3 text-left text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                <th className="px-5 py-3 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                   Fulfillment Type
                 </th>
-                <th className="px-5 py-3 text-left text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                <th className="px-5 py-3 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                   Status
                 </th>
-                <th className="px-5 py-3 text-left text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-right">
+                <th className="px-5 py-3 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-right">
                   Total
                 </th>
-                <th className="px-5 py-3 text-right text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                <th className="px-5 py-3 text-right text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                   Actions
                 </th>
               </tr>
@@ -475,7 +475,7 @@ const OrdersTable = ({ title, statusFilter }) => {
                   <td className="px-5 py-3.5 whitespace-nowrap">
                     <button
                       onClick={() => handleRowClick(order.orderId)}
-                      className="text-xs font-bold text-solid hover:underline cursor-pointer text-left"
+                      className="text-xs font-semibold text-solid hover:underline cursor-pointer text-left"
                     >
                       {order._id}
                     </button>
@@ -516,7 +516,7 @@ const OrdersTable = ({ title, statusFilter }) => {
                       {order.status}
                     </span>
                   </td>
-                  <td className="px-5 py-3.5 whitespace-nowrap text-right font-bold text-slate-900 dark:text-white">
+                  <td className="px-5 py-3.5 whitespace-nowrap text-right font-semibold text-slate-900 dark:text-white">
                     RWF {order.total.toLocaleString()}
                   </td>
                   <td className="px-5 py-3.5 whitespace-nowrap text-right">
@@ -598,7 +598,7 @@ const OrdersTable = ({ title, statusFilter }) => {
                       {order.status === 'Ready' && order.type === 'Pickup' && (
                         <button
                           onClick={() => handleRowClick(order.orderId)}
-                          className="px-2 py-1 bg-moringa hover:bg-moringa-dark text-white rounded text-xs font-bold transition-all cursor-pointer animate-pulse shrink-0"
+                          className="px-2 py-1 bg-moringa hover:bg-moringa-dark text-white rounded text-xs font-semibold transition-all cursor-pointer animate-pulse shrink-0"
                         >
                           Verify Code
                         </button>
@@ -622,7 +622,7 @@ const OrdersTable = ({ title, statusFilter }) => {
 
         {/* Pagination */}
         {filteredOrders.length > 0 && (
-          <div className="px-6 py-4 border-t border-slate-200/50 dark:border-slate-700/50 flex items-center justify-between bg-slate-50/40 dark:bg-slate-900/10">
+          <div className="px-6 py-4 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between bg-slate-50/40 dark:bg-slate-900/10">
             <p className="text-xs text-slate-500 dark:text-slate-400">
               Showing {showingFrom} to {showingTo} of {filteredOrders.length} orders
             </p>
@@ -674,12 +674,12 @@ const OrdersTable = ({ title, statusFilter }) => {
       {/* Order Details Drawer Modal */}
       {showDetailsModal && selectedOrder && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white dark:bg-slate-950 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col animate-in fade-in zoom-in-95 duration-200">
+          <div className="bg-white dark:bg-slate-950 rounded-xl w-full max-w-2xl max-h-[90vh] overflow-hidden border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col animate-in fade-in zoom-in-95 duration-200">
             {/* Modal Header */}
             <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-900/50">
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
                     Order Details
                   </h3>
                   <span
@@ -711,7 +711,7 @@ const OrdersTable = ({ title, statusFilter }) => {
               {/* Order Info & Customer Card */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-3">
-                  <h4 className="font-bold text-slate-900 dark:text-white uppercase tracking-wider text-xs">
+                  <h4 className="font-semibold text-slate-900 dark:text-white uppercase tracking-wider text-xs">
                     Order Information
                   </h4>
                   <div className="bg-slate-50 dark:bg-slate-900/40 border border-slate-100 dark:border-slate-800/80 rounded-xl p-3.5 space-y-2">
@@ -747,7 +747,7 @@ const OrdersTable = ({ title, statusFilter }) => {
                 </div>
 
                 <div className="space-y-3">
-                  <h4 className="font-bold text-slate-900 dark:text-white uppercase tracking-wider text-xs">
+                  <h4 className="font-semibold text-slate-900 dark:text-white uppercase tracking-wider text-xs">
                     Customer Details
                   </h4>
                   <div className="bg-slate-50 dark:bg-slate-900/40 border border-slate-100 dark:border-slate-800/80 rounded-xl p-3.5 space-y-2">
@@ -794,23 +794,23 @@ const OrdersTable = ({ title, statusFilter }) => {
 
               {/* Items List */}
               <div className="space-y-3">
-                <h4 className="font-bold text-slate-900 dark:text-white uppercase tracking-wider text-xs">
+                <h4 className="font-semibold text-slate-900 dark:text-white uppercase tracking-wider text-xs">
                   Items Ordered
                 </h4>
                 <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
                   <table className="w-full text-left">
                     <thead className="bg-slate-50 dark:bg-slate-900">
                       <tr>
-                        <th className="px-4 py-2 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                        <th className="px-4 py-2 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                           Item
                         </th>
-                        <th className="px-4 py-2 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-center">
+                        <th className="px-4 py-2 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-center">
                           Qty
                         </th>
-                        <th className="px-4 py-2 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-right">
+                        <th className="px-4 py-2 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-right">
                           Price
                         </th>
-                        <th className="px-4 py-2 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-right">
+                        <th className="px-4 py-2 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-right">
                           Total
                         </th>
                       </tr>
@@ -825,7 +825,7 @@ const OrdersTable = ({ title, statusFilter }) => {
                           <td className="px-4 py-3 text-right">
                             RWF {item.unitPrice?.toLocaleString() || 0}
                           </td>
-                          <td className="px-4 py-3 text-right font-bold">
+                          <td className="px-4 py-3 text-right font-semibold">
                             RWF {(item.unitPrice * item.quantity).toLocaleString()}
                           </td>
                         </tr>
@@ -846,11 +846,11 @@ const OrdersTable = ({ title, statusFilter }) => {
                       <tr className="bg-slate-50 dark:bg-slate-900">
                         <td
                           colSpan="3"
-                          className="px-4 py-3 text-right font-bold text-slate-900 dark:text-white"
+                          className="px-4 py-3 text-right font-semibold text-slate-900 dark:text-white"
                         >
                           Grand Total:
                         </td>
-                        <td className="px-4 py-3 text-right font-bold text-solid">
+                        <td className="px-4 py-3 text-right font-semibold text-solid">
                           RWF {selectedOrder.pricing?.total?.toLocaleString() || 0}
                         </td>
                       </tr>
@@ -862,7 +862,7 @@ const OrdersTable = ({ title, statusFilter }) => {
               {/* Delivery / Shipping details */}
               {selectedOrder.fulfillmentType === 'delivery' && (
                 <div className="space-y-3">
-                  <h4 className="font-bold text-slate-900 dark:text-white uppercase tracking-wider text-xs">
+                  <h4 className="font-semibold text-slate-900 dark:text-white uppercase tracking-wider text-xs">
                     Delivery Details
                   </h4>
                   <div className="bg-slate-50 dark:bg-slate-900/40 border border-slate-100 dark:border-slate-800/80 rounded-xl p-4">
@@ -980,7 +980,7 @@ const OrdersTable = ({ title, statusFilter }) => {
                     <div className="bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200/60 dark:border-emerald-900/40 rounded-xl p-4 space-y-3">
                       <div className="flex items-center gap-2">
                         <CheckCircle className="w-4.5 h-4.5 text-emerald-600 dark:text-emerald-400" />
-                        <h5 className="font-bold text-emerald-800 dark:text-emerald-300">
+                        <h5 className="font-semibold text-emerald-800 dark:text-emerald-300">
                           Verify Customer Pickup Code
                         </h5>
                       </div>
@@ -995,7 +995,7 @@ const OrdersTable = ({ title, statusFilter }) => {
                           placeholder="Enter pickup code"
                           value={pickupCode}
                           onChange={(e) => setPickupCode(e.target.value)}
-                          className="flex-1 px-3 py-2 bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-800 rounded-lg text-sm text-center font-bold tracking-widest focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent uppercase"
+                          className="flex-1 px-3 py-2 bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-800 rounded-lg text-sm text-center font-semibold tracking-widest focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent uppercase"
                         />
                         <button
                           onClick={() =>
@@ -1005,7 +1005,7 @@ const OrdersTable = ({ title, statusFilter }) => {
                             )
                           }
                           disabled={verifyingCode}
-                          className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-700 text-white rounded-lg font-bold transition-all shadow-md shadow-emerald-500/10 hover:shadow-emerald-500/20 flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed"
+                          className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-700 text-white rounded-lg font-semibold transition-all shadow-md shadow-emerald-500/10 hover:shadow-emerald-500/20 flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed"
                         >
                           {verifyingCode ? (
                             <Loader2 className="w-4 h-4 animate-spin" />
@@ -1179,10 +1179,10 @@ const OrdersTable = ({ title, statusFilter }) => {
       {/* Quick Verify Modal */}
       {showQuickVerify && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-slate-950 rounded-2xl w-full max-w-md border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden zoom-in-95 duration-200">
+          <div className="bg-white dark:bg-slate-950 rounded-xl w-full max-w-md border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden zoom-in-95 duration-200">
             {/* Header */}
             <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-900/50">
-              <h3 className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <h3 className="text-xs font-semibold text-slate-900 dark:text-white flex items-center gap-2">
                 <CheckCircle className="w-4.5 h-4.5 text-green-600" />
                 Quick Verify Pickup Code
               </h3>
@@ -1232,7 +1232,7 @@ const OrdersTable = ({ title, statusFilter }) => {
                   enterKeyHint="go"
                   value={quickCode}
                   onChange={(e) => setQuickCode(e.target.value)}
-                  className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-2xl text-center font-bold tracking-widest uppercase focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent text-slate-800 dark:text-white"
+                  className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-2xl text-center font-semibold tracking-widest uppercase focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent text-slate-800 dark:text-white"
                   required
                 />
               </div>
@@ -1248,13 +1248,13 @@ const OrdersTable = ({ title, statusFilter }) => {
                 >
                   {quickVerifyResult.success ? (
                     <div className="space-y-1">
-                      <p className="font-bold flex items-center gap-1.5 text-green-700 dark:text-green-400">
+                      <p className="font-semibold flex items-center gap-1.5 text-green-700 dark:text-green-400">
                         <CheckCircle className="w-4.5 h-4.5 text-green-600" />
                         Verification Successful!
                       </p>
                       <p className="text-xs text-green-700 dark:text-green-400 mt-1">
-                        Order <span className="font-bold">#{quickVerifyResult.orderId}</span> has
-                        been marked as Completed.
+                        Order <span className="font-semibold">#{quickVerifyResult.orderId}</span>{' '}
+                        has been marked as Completed.
                       </p>
                       <p className="text-xs text-green-700 dark:text-green-400">
                         Customer:{' '}
@@ -1269,7 +1269,7 @@ const OrdersTable = ({ title, statusFilter }) => {
                     </div>
                   ) : (
                     <div className="space-y-1">
-                      <p className="font-bold flex items-center gap-1.5 text-red-700 dark:text-red-400">
+                      <p className="font-semibold flex items-center gap-1.5 text-red-700 dark:text-red-400">
                         <AlertCircle className="w-4.5 h-4.5 text-red-600" />
                         Verification Failed
                       </p>
@@ -1292,7 +1292,7 @@ const OrdersTable = ({ title, statusFilter }) => {
                 <button
                   type="submit"
                   disabled={verifyingCode}
-                  className="px-4 py-2 bg-moringa hover:bg-moringa-dark disabled:bg-moringa text-white rounded-lg font-bold shadow-md shadow-green-500/10 hover:shadow-green-500/20 transition-all cursor-pointer disabled:cursor-not-allowed flex items-center gap-1.5"
+                  className="px-4 py-2 bg-moringa hover:bg-moringa-dark disabled:bg-moringa text-white rounded-lg font-semibold shadow-md shadow-green-500/10 hover:shadow-green-500/20 transition-all cursor-pointer disabled:cursor-not-allowed flex items-center gap-1.5"
                 >
                   {verifyingCode ? (
                     <Loader2 className="w-4 h-4 animate-spin" />

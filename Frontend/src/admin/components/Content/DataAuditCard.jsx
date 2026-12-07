@@ -82,7 +82,7 @@ const DataAuditCard = () => {
   const months = t ? Object.entries(t.revenueByMonth).sort(([a], [b]) => a.localeCompare(b)) : [];
 
   return (
-    <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-4 border border-slate-200/50 dark:border-slate-700/50">
+    <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-black/[0.06] dark:border-white/[0.08]">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h3 className="text-sm font-semibold text-slate-800 dark:text-white">

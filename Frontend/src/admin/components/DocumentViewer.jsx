@@ -89,6 +89,6 @@ export default function DocumentViewer({ url, label = 'Document', onClose }) {
         )}
       </div>
     </div>,
-    document.body
+    document.querySelector('.admin-shell') || document.body
   );
 }

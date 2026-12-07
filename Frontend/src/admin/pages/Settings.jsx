@@ -811,7 +811,7 @@ const Settings = ({ initialTab = 'profile' }) => {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100">Settings</h1>
+          <h1 className="text-2xl font-semibold text-slate-800 dark:text-slate-100">Settings</h1>
           <p className="text-slate-600 dark:text-slate-400 mt-0.5 text-sm">
             Manage your account settings and preferences
           </p>
@@ -822,7 +822,7 @@ const Settings = ({ initialTab = 'profile' }) => {
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
         {/* Sidebar */}
         <div className="lg:col-span-1">
-          <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-lg border border-slate-200/50 dark:border-slate-700/50 p-1.5 lg:p-3">
+          <div className="bg-white dark:bg-slate-900 rounded-lg border border-black/[0.06] dark:border-white/[0.08] p-1.5 lg:p-3">
             {/* A compact scrolling tab row on phones, a vertical list on desktop. */}
             <nav
               role="tablist"
@@ -873,7 +873,7 @@ const Settings = ({ initialTab = 'profile' }) => {
           {activeTab === 'profile' && (
             <div className="space-y-4">
               {/* Profile Form */}
-              <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-lg border border-slate-200/50 dark:border-slate-700/50 p-5">
+              <div className="bg-white dark:bg-slate-900 rounded-lg border border-black/[0.06] dark:border-white/[0.08] p-5">
                 <h2 className="text-lg font-semibold text-slate-800 dark:text-slate-100 mb-4">
                   Profile Information
                 </h2>
@@ -1085,7 +1085,7 @@ const Settings = ({ initialTab = 'profile' }) => {
                   <button
                     onClick={handleUpdateProfile}
                     disabled={profileLoading}
-                    className="inline-flex items-center gap-2 px-4 py-2 text-sm bg-linear-to-r from-solid to-tertiary text-white rounded-lg font-medium hover:shadow-lg transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                    className="inline-flex items-center gap-2 px-4 py-2 text-sm bg-moringa text-white rounded-lg font-medium transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                   >
                     {profileLoading && <Loader2 className="w-4 h-4 animate-spin" />}
                     {profileLoading ? 'Saving...' : 'Update Profile'}
@@ -1094,7 +1094,7 @@ const Settings = ({ initialTab = 'profile' }) => {
               </div>
 
               {/* Account Actions */}
-              <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-lg border border-slate-200/50 dark:border-slate-700/50 p-5">
+              <div className="bg-white dark:bg-slate-900 rounded-lg border border-black/[0.06] dark:border-white/[0.08] p-5">
                 <h2 className="text-lg font-semibold text-slate-800 dark:text-slate-100 mb-4">
                   Account Actions
                 </h2>
@@ -1158,7 +1158,7 @@ const Settings = ({ initialTab = 'profile' }) => {
             <div className="space-y-4">
               {/* Header */}
               <div>
-                <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100">
+                <h1 className="text-2xl font-semibold text-slate-800 dark:text-slate-100">
                   Business Details
                 </h1>
                 <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
@@ -1167,7 +1167,7 @@ const Settings = ({ initialTab = 'profile' }) => {
               </div>
 
               {/* Business Hours Section */}
-              <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-lg border border-slate-200/50 dark:border-slate-700/50 p-5">
+              <div className="bg-white dark:bg-slate-900 rounded-lg border border-black/[0.06] dark:border-white/[0.08] p-5">
                 <h2 className="text-lg font-semibold text-slate-800 dark:text-slate-100 mb-4">
                   Business Hours
                 </h2>
@@ -1280,7 +1280,7 @@ const Settings = ({ initialTab = 'profile' }) => {
               </div>
 
               {/* Business Information Section */}
-              <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-lg border border-slate-200/50 dark:border-slate-700/50 p-5">
+              <div className="bg-white dark:bg-slate-900 rounded-lg border border-black/[0.06] dark:border-white/[0.08] p-5">
                 <h2 className="text-lg font-semibold text-slate-800 dark:text-slate-100 mb-4">
                   Business Information
                 </h2>
@@ -1340,7 +1340,7 @@ const Settings = ({ initialTab = 'profile' }) => {
               </div>
 
               {/* Documents Section: what this business has actually submitted */}
-              <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-lg border border-slate-200/50 dark:border-slate-700/50 p-5">
+              <div className="bg-white dark:bg-slate-900 rounded-lg border border-black/[0.06] dark:border-white/[0.08] p-5">
                 <h2 className="text-lg font-semibold text-slate-800 dark:text-slate-100 mb-4">
                   Certificates & Documents
                 </h2>
@@ -1403,7 +1403,7 @@ const Settings = ({ initialTab = 'profile' }) => {
               </div>
 
               {/* Action Buttons */}
-              <div className="sticky bottom-0 z-10 -mx-3 border-t border-slate-200 bg-white/95 px-3 py-3 backdrop-blur dark:border-slate-700 dark:bg-slate-900/95 sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:pt-2 sm:backdrop-blur-none flex items-center justify-end space-x-3 pt-2">
+              <div className="sticky bottom-0 z-10 -mx-3 border-t border-slate-200 bg-white/95 px-3 py-3 backdrop-blur dark:border-slate-700 dark:bg-slate-900 sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:pt-2 sm:backdrop-blur-none flex items-center justify-end space-x-3 pt-2">
                 <button
                   onClick={handleCancelBusinessDetails}
                   className="px-4 py-2 text-sm bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 transition-all font-medium cursor-pointer"
@@ -1413,7 +1413,7 @@ const Settings = ({ initialTab = 'profile' }) => {
                 <button
                   onClick={handleSaveBusinessDetails}
                   disabled={businessDetailsLoading}
-                  className="inline-flex items-center gap-2 px-4 py-2 text-sm bg-linear-to-r from-solid to-tertiary text-white rounded-lg font-medium hover:shadow-lg transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="inline-flex items-center gap-2 px-4 py-2 text-sm bg-moringa text-white rounded-lg font-medium transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {businessDetailsLoading && <Loader2 className="w-4 h-4 animate-spin" />}
                   {businessDetailsLoading ? 'Saving...' : 'Save Changes'}
@@ -1426,7 +1426,7 @@ const Settings = ({ initialTab = 'profile' }) => {
             <div className="space-y-4">
               {/* Header */}
               <div>
-                <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100">
+                <h1 className="text-2xl font-semibold text-slate-800 dark:text-slate-100">
                   Platform Settings
                 </h1>
                 <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
@@ -1782,7 +1782,7 @@ const Settings = ({ initialTab = 'profile' }) => {
               </SettingsAccordion>
 
               {/* Save Button */}
-              <div className="sticky bottom-0 z-10 -mx-3 border-t border-slate-200 bg-white/95 px-3 py-3 backdrop-blur dark:border-slate-700 dark:bg-slate-900/95 sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:pt-2 sm:backdrop-blur-none flex items-center justify-end gap-3">
+              <div className="sticky bottom-0 z-10 -mx-3 border-t border-slate-200 bg-white/95 px-3 py-3 backdrop-blur dark:border-slate-700 dark:bg-slate-900 sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:pt-2 sm:backdrop-blur-none flex items-center justify-end gap-3">
                 {platformDirty && (
                   <p
                     className="mr-auto text-xs font-medium text-amber-700 dark:text-amber-400"
@@ -1794,7 +1794,7 @@ const Settings = ({ initialTab = 'profile' }) => {
                 <button
                   onClick={handleSavePlatformSettings}
                   disabled={platformSettingsLoading}
-                  className="px-6 py-2.5 text-sm bg-linear-to-r from-solid to-tertiary text-white rounded-lg font-medium hover:shadow-lg transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                  className="px-6 py-2.5 text-sm bg-moringa text-white rounded-lg font-medium transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                 >
                   {platformSettingsLoading && <Loader2 className="w-4 h-4 animate-spin" />}
                   Save Platform Settings
@@ -1806,7 +1806,7 @@ const Settings = ({ initialTab = 'profile' }) => {
           {activeTab === 'security' && (
             <div className="space-y-4">
               {/* Change Password Section */}
-              <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-lg border border-slate-200/50 dark:border-slate-700/50 p-5">
+              <div className="bg-white dark:bg-slate-900 rounded-lg border border-black/[0.06] dark:border-white/[0.08] p-5">
                 <div className="flex items-center justify-between mb-4">
                   <div>
                     <h2 className="text-lg font-semibold text-slate-800 dark:text-slate-100">
@@ -1930,7 +1930,7 @@ const Settings = ({ initialTab = 'profile' }) => {
                     <button
                       onClick={passwordOtpSent ? handleConfirmPasswordChange : handleUpdatePassword}
                       disabled={passwordLoading || (passwordOtpSent && !passwordOtp)}
-                      className="inline-flex items-center gap-2 px-4 py-2 text-sm bg-linear-to-r from-solid to-tertiary text-white rounded-lg font-medium hover:shadow-lg transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                      className="inline-flex items-center gap-2 px-4 py-2 text-sm bg-moringa text-white rounded-lg font-medium transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                     >
                       {passwordLoading && <Loader2 className="w-4 h-4 animate-spin" />}
                       {passwordLoading
@@ -1944,7 +1944,7 @@ const Settings = ({ initialTab = 'profile' }) => {
               </div>
 
               {/* Active Sessions */}
-              <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-lg border border-slate-200/50 dark:border-slate-700/50 p-5">
+              <div className="bg-white dark:bg-slate-900 rounded-lg border border-black/[0.06] dark:border-white/[0.08] p-5">
                 <h2 className="text-lg font-semibold text-slate-800 dark:text-slate-100 mb-4">
                   Active Sessions
                 </h2>
@@ -2001,7 +2001,7 @@ const Settings = ({ initialTab = 'profile' }) => {
               </div>
 
               {/* Recent Login Activity */}
-              <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-lg border border-slate-200/50 dark:border-slate-700/50 p-5">
+              <div className="bg-white dark:bg-slate-900 rounded-lg border border-black/[0.06] dark:border-white/[0.08] p-5">
                 <h2 className="text-lg font-semibold text-slate-800 dark:text-slate-100 mb-4">
                   Recent Login Activity
                 </h2>
@@ -2069,7 +2069,7 @@ const Settings = ({ initialTab = 'profile' }) => {
               </div>
 
               {/* Action Buttons */}
-              <div className="sticky bottom-0 z-10 -mx-3 border-t border-slate-200 bg-white/95 px-3 py-3 backdrop-blur dark:border-slate-700 dark:bg-slate-900/95 sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:pt-2 sm:backdrop-blur-none flex items-center justify-end space-x-3 pt-2">
+              <div className="sticky bottom-0 z-10 -mx-3 border-t border-slate-200 bg-white/95 px-3 py-3 backdrop-blur dark:border-slate-700 dark:bg-slate-900 sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:pt-2 sm:backdrop-blur-none flex items-center justify-end space-x-3 pt-2">
                 <button
                   onClick={handleCancelSecurityChanges}
                   className="px-4 py-2 text-sm bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 transition-all font-medium cursor-pointer"
@@ -2078,7 +2078,7 @@ const Settings = ({ initialTab = 'profile' }) => {
                 </button>
                 <button
                   onClick={handleSaveSecurityChanges}
-                  className="px-4 py-2 text-sm bg-linear-to-r from-solid to-tertiary text-white rounded-lg font-medium hover:shadow-lg transition-all cursor-pointer"
+                  className="px-4 py-2 text-sm bg-moringa text-white rounded-lg font-medium transition-all cursor-pointer"
                 >
                   Save Changes
                 </button>

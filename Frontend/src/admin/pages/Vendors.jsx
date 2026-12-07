@@ -59,7 +59,7 @@ const VendorDetailsModal = ({
 
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[100] flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto border border-slate-200/50 dark:border-slate-700/50 my-auto">
+      <div className="bg-white dark:bg-slate-900 rounded-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto border border-black/[0.06] dark:border-white/[0.08] my-auto">
         {viewing && (
           <DocumentViewer
             url={viewing.url}
@@ -68,9 +68,9 @@ const VendorDetailsModal = ({
           />
         )}
         {/* Header */}
-        <div className="sticky top-0 z-10 bg-white dark:bg-slate-900 p-6 border-b border-slate-200/50 dark:border-slate-700/50 flex items-center justify-between">
+        <div className="sticky top-0 z-10 bg-white dark:bg-slate-900 p-6 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between">
           <div>
-            <h2 className="text-xl font-bold text-slate-800 dark:text-white">{vendor.name}</h2>
+            <h2 className="text-xl font-semibold text-slate-800 dark:text-white">{vendor.name}</h2>
             <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Vendor Details</p>
           </div>
           <button
@@ -239,7 +239,7 @@ const VendorDetailsModal = ({
             )}
 
             {/* Dates */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-slate-200/50 dark:border-slate-700/50">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-black/[0.06] dark:border-white/[0.08]">
               <div className="space-y-1">
                 <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                   Submission Date
@@ -310,7 +310,7 @@ const VendorDetailsModal = ({
 
         {/* Actions */}
         {showActions && vendor.status === 'pending' && (
-          <div className="sticky bottom-0 bg-white dark:bg-slate-900 p-6 border-t border-slate-200/50 dark:border-slate-700/50">
+          <div className="sticky bottom-0 bg-white dark:bg-slate-900 p-6 border-t border-black/[0.06] dark:border-white/[0.08]">
             {showActionDialog ? (
               <div className="space-y-4">
                 <p className="text-sm font-medium text-slate-800 dark:text-white">
@@ -393,7 +393,7 @@ const VendorDetailsModal = ({
 
         {/* Rescind Approval Button for Approved Vendors */}
         {vendor.status === 'approved' && onRescind && (
-          <div className="sticky bottom-0 bg-white dark:bg-slate-900 p-6 border-t border-slate-200/50 dark:border-slate-700/50">
+          <div className="sticky bottom-0 bg-white dark:bg-slate-900 p-6 border-t border-black/[0.06] dark:border-white/[0.08]">
             {showActionDialog === 'rescind' ? (
               <div className="space-y-4">
                 <p className="text-sm font-medium text-slate-800 dark:text-white">
@@ -738,14 +738,14 @@ export const AllVendors = () => {
         {statsCards.map((stat, index) => (
           <div
             key={index}
-            className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-4 border border-slate-200/50 dark:border-slate-700/50 hover:shadow-xl transition-all duration-300 group"
+            className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-black/[0.06] dark:border-white/[0.08] transition-all duration-300 group"
           >
             <div className="flex items-start justify-between">
               <div className="flex-1">
                 <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
                   {stat.title}
                 </p>
-                <p className="text-xl font-bold text-slate-800 dark:text-white">{stat.value}</p>
+                <p className="text-xl font-semibold text-slate-800 dark:text-white">{stat.value}</p>
               </div>
               <div
                 className={`p-2.5 rounded-xl ${stat.bgColor} group-hover:scale-110 transition-all duration-300`}
@@ -758,7 +758,7 @@ export const AllVendors = () => {
       </div>
 
       {/* Search and Filter Section */}
-      <div className="relative z-20 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-4 border border-slate-200/50 dark:border-slate-700/50">
+      <div className="relative z-20 bg-white dark:bg-slate-900 rounded-xl p-4 border border-black/[0.06] dark:border-white/[0.08]">
         <div className="flex flex-col md:flex-row gap-4">
           <div className="flex-1 relative">
             <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" />
@@ -892,9 +892,9 @@ export const AllVendors = () => {
       </div>
 
       {/* Vendors Table */}
-      <div className="relative z-10 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-200/50 dark:border-slate-700/50 overflow-hidden">
-        <div className="p-6 border-b border-slate-200/50 dark:border-slate-700/50">
-          <h3 className="text-base font-bold text-slate-800 dark:text-white">All Vendors</h3>
+      <div className="relative z-10 bg-white dark:bg-slate-900 rounded-xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+        <div className="p-6 border-b border-black/[0.06] dark:border-white/[0.08]">
+          <h3 className="text-base font-semibold text-slate-800 dark:text-white">All Vendors</h3>
           <p className="text-xs text-slate-500 dark:text-slate-400">Manage vendor accounts</p>
         </div>
 
@@ -971,7 +971,7 @@ export const AllVendors = () => {
 
         {/* Pagination */}
         {filteredVendors.length > 0 && (
-          <div className="px-6 py-4 border-t border-slate-200/50 dark:border-slate-700/50 flex items-center justify-between">
+          <div className="px-6 py-4 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between">
             <p className="text-xs text-slate-600 dark:text-slate-400">
               Showing {showingFrom} to {showingTo} of {filteredVendors.length} vendors
             </p>
@@ -1249,7 +1249,7 @@ export const VendorApproval = () => {
   return (
     <div className="space-y-6">
       {/* Search Section */}
-      <div className="relative z-20 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-4 border border-slate-200/50 dark:border-slate-700/50">
+      <div className="relative z-20 bg-white dark:bg-slate-900 rounded-xl p-4 border border-black/[0.06] dark:border-white/[0.08]">
         <div className="flex flex-col md:flex-row gap-4">
           <div className="flex-1 relative">
             <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" />
@@ -1366,9 +1366,9 @@ export const VendorApproval = () => {
       </div>
 
       {/* Pending Applications Table */}
-      <div className="relative z-10 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-200/50 dark:border-slate-700/50 overflow-hidden">
-        <div className="p-6 border-b border-slate-200/50 dark:border-slate-700/50">
-          <h3 className="text-base font-bold text-slate-800 dark:text-white">
+      <div className="relative z-10 bg-white dark:bg-slate-900 rounded-xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+        <div className="p-6 border-b border-black/[0.06] dark:border-white/[0.08]">
+          <h3 className="text-base font-semibold text-slate-800 dark:text-white">
             Pending Applications
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -1454,7 +1454,7 @@ export const VendorApproval = () => {
 
         {/* Pagination */}
         {filteredVendors.length > 0 && (
-          <div className="px-6 py-4 border-t border-slate-200/50 dark:border-slate-700/50 flex items-center justify-between">
+          <div className="px-6 py-4 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between">
             <p className="text-xs text-slate-600 dark:text-slate-400">
               Showing {showingFrom} to {showingTo} of {filteredVendors.length} applications
             </p>

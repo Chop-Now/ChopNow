@@ -282,7 +282,7 @@ const Dashboard = () => {
   return (
     <AdminModeProvider userRole={currentUserRole}>
       <div
-        className="min-h-dvh bg-[#f3f4f3] font-sans text-[13px] text-char dark:bg-[#0b1210] dark:text-white"
+        className="admin-shell min-h-dvh bg-[#f3f4f3] font-sans text-[13px] text-char dark:bg-[#0b1210] dark:text-white"
         style={{ letterSpacing: '-0.005em' }}
       >
         <Header

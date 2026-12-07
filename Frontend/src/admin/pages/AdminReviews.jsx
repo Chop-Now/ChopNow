@@ -116,7 +116,7 @@ const AdminReviews = () => {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-2xl font-bold text-slate-800 dark:text-slate-100">Reviews</h2>
+        <h2 className="text-2xl font-semibold text-slate-800 dark:text-slate-100">Reviews</h2>
         <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
           Everything customers say about shops. Hide a review to take it off the shop page and out
           of its rating; you can restore it later.
@@ -131,9 +131,9 @@ const AdminReviews = () => {
         ].map(([label, n]) => (
           <div
             key={label}
-            className="rounded-2xl border border-slate-200/50 bg-white/80 p-4 dark:border-slate-700/50 dark:bg-slate-900/80"
+            className="rounded-xl border border-black/[0.06] bg-white p-4 dark:border-white/[0.08] dark:bg-slate-900"
           >
-            <p className="text-2xl font-bold text-slate-800 dark:text-slate-100">{n ?? '-'}</p>
+            <p className="text-2xl font-semibold text-slate-800 dark:text-slate-100">{n ?? '-'}</p>
             <p className="text-xs text-slate-500 dark:text-slate-400">{label}</p>
           </div>
         ))}
@@ -210,7 +210,7 @@ const AdminReviews = () => {
           <Loader2 className="h-8 w-8 animate-spin text-slate-400" />
         </div>
       ) : data.reviews.length === 0 ? (
-        <div className="rounded-2xl border border-slate-200/50 bg-white/80 p-8 text-center text-sm text-slate-600 dark:border-slate-700/50 dark:bg-slate-900/80 dark:text-slate-400">
+        <div className="rounded-xl border border-black/[0.06] bg-white p-8 text-center text-sm text-slate-600 dark:border-white/[0.08] dark:bg-slate-900 dark:text-slate-400">
           No reviews match these filters.
         </div>
       ) : (

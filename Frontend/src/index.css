@@ -657,3 +657,76 @@ label[for] {
     animation: none !important;
   }
 }
+
+/* ── Admin + shop dashboards (Gameroo admin look) ─────────────────────────────
+   The dashboard pages were written with Tailwind's slate greys and blue/indigo
+   accents. Inside .admin-shell those scales are re-pointed: slate becomes a
+   neutral grey (green-tinted in dark mode, to sit on the #0b1210 ground), blue and
+   indigo become Moringa, and the type scale is the denser 12/13px one. One place
+   to tune instead of ~4,000 call sites. */
+.admin-shell {
+  --color-slate-50: #f7f8f7;
+  --color-slate-100: #eff1ef;
+  --color-slate-200: #e4e7e5;
+  --color-slate-300: #d0d5d2;
+  --color-slate-400: #97a09b;
+  --color-slate-500: #6a716d;
+  --color-slate-600: #4d5450;
+  --color-slate-700: #2c3833;
+  --color-slate-800: #1b2622;
+  --color-slate-900: #131c19;
+  --color-slate-950: #0b1210;
+  --color-gray-100: #eff1ef;
+  --color-gray-200: #e4e7e5;
+  --color-gray-300: #d0d5d2;
+  --color-gray-400: #97a09b;
+  --color-gray-500: #6a716d;
+  --color-gray-600: #4d5450;
+  --color-gray-700: #2c3833;
+  --color-gray-800: #1b2622;
+  --color-gray-900: #131c19;
+
+  --color-blue-50: #eef6f1;
+  --color-blue-100: #dcefe3;
+  --color-blue-200: #b9dcc6;
+  --color-blue-300: #8cc3a2;
+  --color-blue-400: #5fa883;
+  --color-blue-500: #1f6b4a;
+  --color-blue-600: #0f3d2e;
+  --color-blue-700: #0a2e22;
+  --color-blue-800: #0a2e22;
+  --color-blue-900: #0f3d2e;
+  --color-indigo-50: #eef6f1;
+  --color-indigo-100: #dcefe3;
+  --color-indigo-200: #b9dcc6;
+  --color-indigo-400: #5fa883;
+  --color-indigo-500: #1f6b4a;
+  --color-indigo-600: #0f3d2e;
+  --color-indigo-700: #0a2e22;
+  --color-indigo-900: #0f3d2e;
+
+  --text-xs: 0.75rem; /* 12px */
+  --text-sm: 0.8125rem; /* 13px */
+  --text-base: 0.875rem; /* 14px */
+  --text-lg: 1rem;
+  --text-xl: 1.125rem;
+  --text-2xl: 1.25rem;
+  --text-3xl: 1.5rem;
+  --text-4xl: 1.875rem;
+}
+
+/* Dark mode: Moringa is too dark to read on the near-black ground, so filled
+   buttons and accent text use a mid green (white text on it: 5:1). */
+.dark .admin-shell {
+  --color-moringa: #2e7d57;
+  --color-solid: #2e7d57;
+  --color-tertiary: #256a49;
+  --color-blue-400: #8fd4ac;
+  --color-blue-500: #2e7d57;
+  --color-blue-600: #2e7d57;
+  --color-blue-700: #256a49;
+  --color-indigo-400: #8fd4ac;
+  --color-indigo-500: #2e7d57;
+  --color-indigo-600: #2e7d57;
+  --color-indigo-700: #256a49;
+}

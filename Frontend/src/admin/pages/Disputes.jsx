@@ -253,7 +253,7 @@ export const RefundRequests = () => {
     <div className="p-6">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
-          <h1 className="text-2xl font-bold dark:text-white">Refund Requests</h1>
+          <h1 className="text-2xl font-semibold dark:text-white">Refund Requests</h1>
           <p className="text-sm text-gray-500">
             Send the money back to the customer&apos;s mobile money number, then record it here.
           </p>
@@ -726,7 +726,7 @@ export const CustomerComplaints = () => {
       {/* Header */}
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800 dark:text-white">Problem Queue</h1>
+          <h1 className="text-2xl font-semibold text-slate-800 dark:text-white">Problem Queue</h1>
           <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
             {activeIssues} active issues require immediate resolution
           </p>
@@ -752,14 +752,14 @@ export const CustomerComplaints = () => {
         {statsCards.map((stat, index) => (
           <div
             key={index}
-            className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-5 border border-slate-200/50 dark:border-slate-700/50 hover:shadow-xl transition-all duration-300 group"
+            className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-black/[0.06] dark:border-white/[0.08] transition-all duration-300 group"
           >
             <div className="flex items-start justify-between">
               <div className="flex-1">
                 <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
                   {stat.title}
                 </p>
-                <p className="text-2xl font-bold text-slate-800 dark:text-white mb-1">
+                <p className="text-2xl font-semibold text-slate-800 dark:text-white mb-1">
                   {stat.value}
                 </p>
                 <p className="text-xs text-slate-500 dark:text-slate-500">{stat.subtitle}</p>
@@ -775,7 +775,7 @@ export const CustomerComplaints = () => {
       </div>
 
       {/* Search and Filters */}
-      <div className="relative z-20 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-4 border border-slate-200/50 dark:border-slate-700/50 space-y-4">
+      <div className="relative z-20 bg-white dark:bg-slate-900 rounded-xl p-4 border border-black/[0.06] dark:border-white/[0.08] space-y-4">
         {/* Search Bar */}
         <div className="relative">
           <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" />
@@ -922,9 +922,9 @@ export const CustomerComplaints = () => {
 
       {/* Loading State */}
       {loading && (
-        <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-12 border border-slate-200/50 dark:border-slate-700/50 text-center">
+        <div className="bg-white dark:bg-slate-900 rounded-xl p-12 border border-black/[0.06] dark:border-white/[0.08] text-center">
           <Loader2 className="w-12 h-12 mx-auto text-solid animate-spin mb-4" />
-          <h3 className="text-lg font-bold text-slate-800 dark:text-white mb-2">
+          <h3 className="text-lg font-semibold text-slate-800 dark:text-white mb-2">
             Loading Disputes...
           </h3>
           <p className="text-sm text-slate-600 dark:text-slate-400">
@@ -962,7 +962,7 @@ export const CustomerComplaints = () => {
                 </div>
 
                 {/* Title - Fixed Height */}
-                <h3 className="text-[15px] font-bold text-slate-800 dark:text-white mb-3 h-11 line-clamp-2">
+                <h3 className="text-[15px] font-semibold text-slate-800 dark:text-white mb-3 h-11 line-clamp-2">
                   {issue.title}
                 </h3>
 
@@ -981,7 +981,7 @@ export const CustomerComplaints = () => {
                   <span className="text-[13px] text-slate-600 dark:text-slate-400">
                     {issue.orderId}
                   </span>
-                  <span className="text-[13px] font-bold text-solid">
+                  <span className="text-[13px] font-semibold text-solid">
                     RWF {issue.orderValue.toLocaleString()}
                   </span>
                 </div>
@@ -1024,9 +1024,11 @@ export const CustomerComplaints = () => {
 
       {/* Empty State */}
       {filteredIssues.length === 0 && (
-        <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-12 border border-slate-200/50 dark:border-slate-700/50 text-center">
+        <div className="bg-white dark:bg-slate-900 rounded-xl p-12 border border-black/[0.06] dark:border-white/[0.08] text-center">
           <CheckCircle className="w-16 h-16 mx-auto text-green-500 mb-4" />
-          <h3 className="text-lg font-bold text-slate-800 dark:text-white mb-2">No Issues Found</h3>
+          <h3 className="text-lg font-semibold text-slate-800 dark:text-white mb-2">
+            No Issues Found
+          </h3>
           <p className="text-sm text-slate-600 dark:text-slate-400">
             All complaints matching your filters have been resolved or there are no active issues.
           </p>
@@ -1035,7 +1037,7 @@ export const CustomerComplaints = () => {
 
       {/* Pagination */}
       {filteredIssues.length > 0 && (
-        <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-4 border border-slate-200/50 dark:border-slate-700/50 flex items-center justify-between">
+        <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between">
           <p className="text-sm text-slate-600 dark:text-slate-400">
             Showing {showingFrom} to {showingTo} of {filteredIssues.length} issues
           </p>
@@ -1091,7 +1093,7 @@ export const CustomerComplaints = () => {
             <div className="p-5">
               {/* Header with Close Button */}
               <div className="flex justify-between items-center mb-4">
-                <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+                <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
                   Complaint Details
                 </h2>
                 <button
@@ -1120,13 +1122,13 @@ export const CustomerComplaints = () => {
                 <div className="flex items-center justify-between mb-2">
                   <div>
                     <p className="text-xs text-slate-600 dark:text-slate-400">Order ID</p>
-                    <p className="text-sm font-mono font-bold text-slate-900 dark:text-white">
+                    <p className="text-sm font-mono font-semibold text-slate-900 dark:text-white">
                       {selectedIssue.orderId}
                     </p>
                   </div>
                   <div className="text-right">
                     <p className="text-xs text-slate-600 dark:text-slate-400">Order Value</p>
-                    <p className="text-sm font-bold text-solid">
+                    <p className="text-sm font-semibold text-solid">
                       RWF {selectedIssue.orderValue.toLocaleString()}
                     </p>
                   </div>
@@ -1141,7 +1143,7 @@ export const CustomerComplaints = () => {
 
               {/* Complaint Title */}
               <div className="mb-4">
-                <h3 className="text-base font-bold text-slate-900 dark:text-white mb-2">
+                <h3 className="text-base font-semibold text-slate-900 dark:text-white mb-2">
                   {selectedIssue.title}
                 </h3>
                 <p className="text-xs text-slate-600 dark:text-slate-400">Brief Description</p>

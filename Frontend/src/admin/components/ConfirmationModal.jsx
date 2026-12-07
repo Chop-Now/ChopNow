@@ -81,7 +81,8 @@ const ConfirmationModal = ({
     </div>
   );
 
-  return createPortal(modalContent, document.body);
+  // Inside the dashboard, render in its wrapper so the dashboard's colours and type apply.
+  return createPortal(modalContent, document.querySelector('.admin-shell') || document.body);
 };
 
 export default ConfirmationModal;

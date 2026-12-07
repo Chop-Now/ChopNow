@@ -80,11 +80,11 @@ const TableSection = ({ onNavigate }) => {
   };
 
   return (
-    <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-200/50 dark:border-slate-700/50 overflow-hidden h-full flex flex-col">
-      <div className="p-6 border-b border-slate-200/50 dark:border-slate-700/50 flex-shrink-0">
+    <div className="bg-white dark:bg-slate-900 rounded-xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden h-full flex flex-col">
+      <div className="p-6 border-b border-black/[0.06] dark:border-white/[0.08] flex-shrink-0">
         <div className="flex items-center justify-between">
           <div className="">
-            <h3 className="text-lg font-bold text-slate-800 dark:text-white">Recent Orders</h3>
+            <h3 className="text-lg font-semibold text-slate-800 dark:text-white">Recent Orders</h3>
             <p className="text-sm text-slate-500 dark:text-slate-400">Latest Customer Orders</p>
           </div>
           <div className="flex items-center gap-3">

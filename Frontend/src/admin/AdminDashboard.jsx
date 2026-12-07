@@ -157,7 +157,7 @@ const AdminDashboard = () => {
               />
             </svg>
           </div>
-          <h2 className="text-xl font-bold text-slate-800 dark:text-slate-100 mb-2">
+          <h2 className="text-xl font-semibold text-slate-800 dark:text-slate-100 mb-2">
             Access Denied
           </h2>
           <p className="text-slate-600 dark:text-slate-400 mb-4">
@@ -268,7 +268,7 @@ const AdminDashboard = () => {
   return (
     <AdminModeProvider userRole="admin">
       <div
-        className="min-h-dvh bg-[#f3f4f3] font-sans text-[13px] text-char dark:bg-[#0b1210] dark:text-white"
+        className="admin-shell min-h-dvh bg-[#f3f4f3] font-sans text-[13px] text-char dark:bg-[#0b1210] dark:text-white"
         style={{ letterSpacing: '-0.005em' }}
       >
         <Header

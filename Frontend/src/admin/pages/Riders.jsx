@@ -71,7 +71,7 @@ const RiderDetailsModal = ({ rider, onClose, onApprove, onReject, showActions = 
 
   return (
     <div className="fixed inset-0 bg-black/55 backdrop-blur-sm z-[100] flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto border border-slate-200/50 dark:border-slate-700/50 my-auto shadow-2xl animate-scaleIn">
+      <div className="bg-white dark:bg-slate-900 rounded-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto border border-black/[0.06] dark:border-white/[0.08] my-auto shadow-2xl animate-scaleIn">
         {viewing && (
           <DocumentViewer
             url={viewing.url}
@@ -80,9 +80,9 @@ const RiderDetailsModal = ({ rider, onClose, onApprove, onReject, showActions = 
           />
         )}
         {/* Header */}
-        <div className="sticky top-0 z-10 bg-white dark:bg-slate-900 p-6 border-b border-slate-200/50 dark:border-slate-700/50 flex items-center justify-between">
+        <div className="sticky top-0 z-10 bg-white dark:bg-slate-900 p-6 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between">
           <div>
-            <h2 className="text-xl font-bold text-slate-800 dark:text-white">
+            <h2 className="text-xl font-semibold text-slate-800 dark:text-white">
               {rider.firstName} {rider.lastName}
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -117,7 +117,7 @@ const RiderDetailsModal = ({ rider, onClose, onApprove, onReject, showActions = 
           {/* Details sections */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-4">
-              <h3 className="text-xs font-bold text-slate-500 dark:text-slate-500 uppercase tracking-wider">
+              <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-500 uppercase tracking-wider">
                 Personal Info
               </h3>
               <div className="space-y-2.5">
@@ -142,7 +142,7 @@ const RiderDetailsModal = ({ rider, onClose, onApprove, onReject, showActions = 
             </div>
 
             <div className="space-y-4">
-              <h3 className="text-xs font-bold text-slate-500 dark:text-slate-500 uppercase tracking-wider">
+              <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-500 uppercase tracking-wider">
                 Vehicle & ID Info
               </h3>
               <div className="space-y-2.5">
@@ -173,7 +173,7 @@ const RiderDetailsModal = ({ rider, onClose, onApprove, onReject, showActions = 
           {/* Rejection Detail if rejected */}
           {rider.riderStatus === 'rejected' && rider.riderDetails?.rejectedReason && (
             <div className="p-4 bg-rose-50/50 dark:bg-rose-950/20 border border-rose-100 dark:border-rose-900/50 rounded-xl">
-              <p className="text-xs font-bold text-rose-800 dark:text-rose-400 uppercase tracking-wider">
+              <p className="text-xs font-semibold text-rose-800 dark:text-rose-400 uppercase tracking-wider">
                 Rejection Reason
               </p>
               <p className="text-xs text-rose-700 dark:text-rose-300 mt-1 leading-relaxed">
@@ -184,14 +184,14 @@ const RiderDetailsModal = ({ rider, onClose, onApprove, onReject, showActions = 
 
           {/* Verification documents */}
           <div className="space-y-4">
-            <h3 className="text-xs font-bold text-slate-500 dark:text-slate-500 uppercase tracking-wider">
+            <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-500 uppercase tracking-wider">
               Verification Documents
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* National ID doc */}
               <div className="border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3 bg-slate-50 dark:bg-slate-900/40">
                 <div className="flex justify-between items-center">
-                  <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                     National ID Photo
                   </span>
                   <a
@@ -236,7 +236,7 @@ const RiderDetailsModal = ({ rider, onClose, onApprove, onReject, showActions = 
               {/* Vehicle photo doc */}
               <div className="border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3 bg-slate-50 dark:bg-slate-900/40">
                 <div className="flex justify-between items-center">
-                  <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Vehicle Photo
                   </span>
                   <a
@@ -288,7 +288,7 @@ const RiderDetailsModal = ({ rider, onClose, onApprove, onReject, showActions = 
                   <button
                     onClick={handleApprove}
                     disabled={submittingAction}
-                    className="flex-1 py-3 bg-moringa hover:bg-moringa-dark disabled:opacity-70 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1 cursor-pointer transition-colors shadow-md"
+                    className="flex-1 py-3 bg-moringa hover:bg-moringa-dark disabled:opacity-70 text-white font-semibold rounded-xl text-xs flex items-center justify-center gap-1 cursor-pointer transition-colors shadow-md"
                   >
                     {submittingAction && <Loader2 className="w-4 h-4 animate-spin" />}
                     Approve Application
@@ -296,14 +296,14 @@ const RiderDetailsModal = ({ rider, onClose, onApprove, onReject, showActions = 
                   <button
                     onClick={() => setShowRejectForm(true)}
                     disabled={submittingAction}
-                    className="flex-1 py-3 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold rounded-xl text-xs flex items-center justify-center gap-1 cursor-pointer transition-colors border border-rose-200"
+                    className="flex-1 py-3 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold rounded-xl text-xs flex items-center justify-center gap-1 cursor-pointer transition-colors border border-rose-200"
                   >
                     Reject Application
                   </button>
                 </div>
               ) : (
                 <form onSubmit={handleReject} className="space-y-3 animate-fadeIn">
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Reason for Rejection
                   </label>
                   <textarea
@@ -317,7 +317,7 @@ const RiderDetailsModal = ({ rider, onClose, onApprove, onReject, showActions = 
                     <button
                       type="submit"
                       disabled={submittingAction}
-                      className="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 disabled:opacity-75 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1 cursor-pointer"
+                      className="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 disabled:opacity-75 text-white font-semibold rounded-xl text-xs flex items-center justify-center gap-1 cursor-pointer"
                     >
                       {submittingAction && <Loader2 className="w-4 h-4 animate-spin" />}
                       Confirm Rejection
@@ -325,7 +325,7 @@ const RiderDetailsModal = ({ rider, onClose, onApprove, onReject, showActions = 
                     <button
                       type="button"
                       onClick={() => setShowRejectForm(false)}
-                      className="py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs cursor-pointer"
+                      className="py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-xs cursor-pointer"
                     >
                       Cancel
                     </button>
@@ -431,14 +431,14 @@ const Riders = ({ defaultStatus = 'all' }) => {
 
       {/* Overview Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-        <div className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 rounded-2xl p-3 sm:p-5 shadow-sm">
-          <p className="text-xs text-slate-500 dark:text-slate-500 font-bold uppercase tracking-wider">
+        <div className="bg-white dark:bg-slate-900 border border-black/[0.06] dark:border-slate-800 rounded-xl p-3 sm:p-5 shadow-sm">
+          <p className="text-xs text-slate-500 dark:text-slate-500 font-semibold uppercase tracking-wider">
             Total Applicant Entries
           </p>
           <p className="text-2xl font-black text-slate-900 dark:text-white mt-1">{totalRiders}</p>
         </div>
-        <div className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 rounded-2xl p-3 sm:p-5 shadow-sm border-l-amber-500 border-l-4">
-          <p className="text-xs text-slate-500 dark:text-slate-500 font-bold uppercase tracking-wider">
+        <div className="bg-white dark:bg-slate-900 border border-black/[0.06] dark:border-slate-800 rounded-xl p-3 sm:p-5 shadow-sm border-l-amber-500 border-l-4">
+          <p className="text-xs text-slate-500 dark:text-slate-500 font-semibold uppercase tracking-wider">
             Pending Review
           </p>
           <p className="text-2xl font-black text-amber-600 dark:text-amber-500 mt-1">
@@ -449,8 +449,8 @@ const Riders = ({ defaultStatus = 'all' }) => {
             )}
           </p>
         </div>
-        <div className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 rounded-2xl p-3 sm:p-5 shadow-sm border-l-green-500 border-l-4">
-          <p className="text-xs text-slate-500 dark:text-slate-500 font-bold uppercase tracking-wider">
+        <div className="bg-white dark:bg-slate-900 border border-black/[0.06] dark:border-slate-800 rounded-xl p-3 sm:p-5 shadow-sm border-l-green-500 border-l-4">
+          <p className="text-xs text-slate-500 dark:text-slate-500 font-semibold uppercase tracking-wider">
             Active Approved Riders
           </p>
           <p className="text-2xl font-black text-green-600 dark:text-green-500 mt-1">
@@ -461,8 +461,8 @@ const Riders = ({ defaultStatus = 'all' }) => {
             )}
           </p>
         </div>
-        <div className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 rounded-2xl p-3 sm:p-5 shadow-sm border-l-rose-500 border-l-4">
-          <p className="text-xs text-slate-500 dark:text-slate-500 font-bold uppercase tracking-wider">
+        <div className="bg-white dark:bg-slate-900 border border-black/[0.06] dark:border-slate-800 rounded-xl p-3 sm:p-5 shadow-sm border-l-rose-500 border-l-4">
+          <p className="text-xs text-slate-500 dark:text-slate-500 font-semibold uppercase tracking-wider">
             Rejected Entries
           </p>
           <p className="text-2xl font-black text-rose-600 dark:text-rose-500 mt-1">
@@ -476,9 +476,9 @@ const Riders = ({ defaultStatus = 'all' }) => {
       </div>
 
       {/* Main Filter & Table Area */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+      <div className="bg-white dark:bg-slate-900 border border-black/[0.06] dark:border-slate-800 rounded-xl overflow-hidden shadow-sm">
         {/* Controls Bar */}
-        <div className="p-4 border-b border-slate-200/60 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="p-4 border-b border-black/[0.06] dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="relative w-full sm:max-w-xs">
             <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
@@ -493,7 +493,7 @@ const Riders = ({ defaultStatus = 'all' }) => {
           <div className="flex items-center gap-3 shrink-0">
             <div className="flex items-center gap-1">
               <ListFilter className="w-3.5 h-3.5 text-slate-500" />
-              <span className="text-xs font-bold uppercase text-slate-500 tracking-wider">
+              <span className="text-xs font-semibold uppercase text-slate-500 tracking-wider">
                 Status:
               </span>
             </div>
@@ -528,7 +528,7 @@ const Riders = ({ defaultStatus = 'all' }) => {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-slate-50 dark:bg-slate-800/40 text-xs font-bold text-slate-500 dark:text-slate-500 uppercase border-b border-slate-200/60 dark:border-slate-800">
+                <tr className="bg-slate-50 dark:bg-slate-800/40 text-xs font-semibold text-slate-500 dark:text-slate-500 uppercase border-b border-black/[0.06] dark:border-slate-800">
                   <th className="p-4">Name</th>
                   <th className="p-4">Contact Info</th>
                   <th className="p-4">Vehicle Type</th>
@@ -543,7 +543,7 @@ const Riders = ({ defaultStatus = 'all' }) => {
                     key={rider._id}
                     className="hover:bg-slate-50/50 dark:hover:bg-slate-800/10 text-xs"
                   >
-                    <td className="p-4 font-bold text-slate-800 dark:text-slate-100">
+                    <td className="p-4 font-semibold text-slate-800 dark:text-slate-100">
                       {rider.firstName} {rider.lastName}
                     </td>
                     <td className="p-4 space-y-0.5 text-slate-600 dark:text-slate-400">
@@ -583,7 +583,7 @@ const Riders = ({ defaultStatus = 'all' }) => {
                     <td className="p-4 text-right">
                       <button
                         onClick={() => setSelectedRider(rider)}
-                        className="py-1 px-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-300 rounded-lg font-bold text-xs transition-colors cursor-pointer flex items-center gap-1.5 ml-auto"
+                        className="py-1 px-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-300 rounded-lg font-semibold text-xs transition-colors cursor-pointer flex items-center gap-1.5 ml-auto"
                       >
                         <Eye className="w-3.5 h-3.5" />
                         Review
@@ -598,22 +598,22 @@ const Riders = ({ defaultStatus = 'all' }) => {
 
         {/* Pagination Row */}
         {totalPages > 1 && (
-          <div className="p-4 border-t border-slate-200/60 dark:border-slate-800 flex items-center justify-between">
-            <span className="text-xs text-slate-500 dark:text-slate-500 font-bold uppercase">
+          <div className="p-4 border-t border-black/[0.06] dark:border-slate-800 flex items-center justify-between">
+            <span className="text-xs text-slate-500 dark:text-slate-500 font-semibold uppercase">
               Page {currentPage} of {totalPages}
             </span>
             <div className="flex gap-2">
               <button
                 disabled={currentPage === 1}
                 onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
-                className="py-1 px-3 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 text-slate-800 rounded-lg font-bold text-xs cursor-pointer"
+                className="py-1 px-3 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 text-slate-800 rounded-lg font-semibold text-xs cursor-pointer"
               >
                 Previous
               </button>
               <button
                 disabled={currentPage === totalPages}
                 onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
-                className="py-1 px-3 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 text-slate-800 rounded-lg font-bold text-xs cursor-pointer"
+                className="py-1 px-3 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 text-slate-800 rounded-lg font-semibold text-xs cursor-pointer"
               >
                 Next
               </button>

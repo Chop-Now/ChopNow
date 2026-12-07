@@ -19,7 +19,7 @@ import { chartColors, useAdminTheme } from './theme';
  * dark mode).
  */
 
-function TrendTooltip({ active, payload, label, format, title, c }) {
+function TrendTooltip({ active, payload, label, format, title, c, labelFormat }) {
   if (!active || !payload?.length) return null;
   const row = payload[0].payload;
   return (
@@ -27,7 +27,7 @@ function TrendTooltip({ active, payload, label, format, title, c }) {
       <p className="mb-1.5 font-semibold">{title}</p>
       <div className="flex items-center gap-2">
         <span className="h-0.5 w-3" style={{ background: c.current }} aria-hidden="true" />
-        <span className="text-black/60 dark:text-white/60">{longDate(`${label}T00:00:00Z`)}</span>
+        <span className="text-black/60 dark:text-white/60">{labelFormat(label)}</span>
       </div>
       <p className="mb-1.5 pl-5 font-semibold">{format(row.value)}</p>
       {row.prevDate && (
@@ -38,9 +38,7 @@ function TrendTooltip({ active, payload, label, format, title, c }) {
               style={{ borderColor: c.previous }}
               aria-hidden="true"
             />
-            <span className="text-black/60 dark:text-white/60">
-              {longDate(`${row.prevDate}T00:00:00Z`)}
-            </span>
+            <span className="text-black/60 dark:text-white/60">{labelFormat(row.prevDate)}</span>
           </div>
           <p className="pl-5 font-semibold">{format(row.prevValue)}</p>
         </>
@@ -83,6 +81,9 @@ export function TrendChart({
   title,
   height = 220,
   range,
+  // x-axis ticks and tooltip labels; defaults read `date` as YYYY-MM-DD
+  xFormat = shortDate,
+  labelFormat = (d) => longDate(`${d}T00:00:00Z`),
 }) {
   const { isDark } = useAdminTheme();
   const c = chartColors(isDark);
@@ -108,7 +109,7 @@ export function TrendChart({
             <CartesianGrid vertical={false} stroke={c.grid} />
             <XAxis
               dataKey="date"
-              tickFormatter={shortDate}
+              tickFormatter={xFormat}
               tick={axis}
               axisLine={false}
               tickLine={false}
@@ -122,7 +123,9 @@ export function TrendChart({
               width={56}
             />
             <Tooltip
-              content={<TrendTooltip format={format} title={title} c={c} />}
+              content={
+                <TrendTooltip format={format} title={title} c={c} labelFormat={labelFormat} />
+              }
               cursor={{ stroke: c.cursor, strokeWidth: 1 }}
             />
             <Area
