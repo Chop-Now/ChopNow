@@ -175,15 +175,17 @@ const getBusinesses = async (req, res) => {
       };
     }
 
-    const businesses = await Business.find(query)
-      .select(isAdmin ? '' : PUBLIC_BUSINESS_FIELDS)
-      .populate('owner', isAdmin ? 'firstName lastName email' : 'firstName lastName')
-      .skip(skip)
-      .limit(limit)
-      .sort({ createdAt: -1 })
-      .lean();
-
-    const total = await Business.countDocuments(query);
+    // The page and the total are independent: ask for both at once (one round trip).
+    const [businesses, total] = await Promise.all([
+      Business.find(query)
+        .select(isAdmin ? '' : PUBLIC_BUSINESS_FIELDS)
+        .populate('owner', isAdmin ? 'firstName lastName email' : 'firstName lastName')
+        .skip(skip)
+        .limit(limit)
+        .sort({ createdAt: -1 })
+        .lean(),
+      Business.countDocuments(query),
+    ]);
 
     res.json({
       businesses: isAdmin ? businesses.map(maskPayoutInfo) : businesses,
@@ -831,14 +833,16 @@ const getPendingBusinesses = async (req, res) => {
     // Query by verification.status - include 'pending' (submitted KYC) and 'unverified' (awaiting KYC)
     const query = { 'verification.status': { $in: ['pending', 'unverified'] } };
 
-    const businesses = await Business.find(query)
-      .populate('owner', 'firstName lastName email phone')
-      .skip(skip)
-      .limit(limit)
-      .sort({ createdAt: -1 })
-      .lean();
-
-    const total = await Business.countDocuments(query);
+    // The page and the total are independent: ask for both at once (one round trip).
+    const [businesses, total] = await Promise.all([
+      Business.find(query)
+        .populate('owner', 'firstName lastName email phone')
+        .skip(skip)
+        .limit(limit)
+        .sort({ createdAt: -1 })
+        .lean(),
+      Business.countDocuments(query),
+    ]);
 
     // .lean() skips the model's toJSON, so the document links are signed here
     businesses.forEach((b) => withPresentedDocuments(b));

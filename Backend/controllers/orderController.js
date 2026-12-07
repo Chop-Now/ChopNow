@@ -459,17 +459,19 @@ const getOrders = async (req, res) => {
       query.fulfillmentType = fulfillmentType;
     }
 
-    const orders = await Order.find(query)
-      .populate('customer', 'firstName lastName email phone')
-      .populate('business', 'name type address contact phone')
-      .populate('listing', 'title category photos timeWindow')
-      .populate({ path: 'items.listing', select: 'title category photos pricing timeWindow' })
-      .skip(skip)
-      .limit(limit)
-      .sort({ createdAt: -1 })
-      .lean();
-
-    const total = await Order.countDocuments(query);
+    // The page and the total are independent: ask for both at once (one round trip).
+    const [orders, total] = await Promise.all([
+      Order.find(query)
+        .populate('customer', 'firstName lastName email phone')
+        .populate('business', 'name type address contact phone')
+        .populate('listing', 'title category photos timeWindow')
+        .populate({ path: 'items.listing', select: 'title category photos pricing timeWindow' })
+        .skip(skip)
+        .limit(limit)
+        .sort({ createdAt: -1 })
+        .lean(),
+      Order.countDocuments(query),
+    ]);
 
     // A vendor sees their items and earnings, never the delivery fee (that is ChopNow's with the courier).
     const vendorOnly = filterRole === 'business_owner' && !isAdminUser(req.user);
@@ -1355,16 +1357,18 @@ const getAdminOrders = async (req, res) => {
     if (typeof business === 'string' && business) query.business = business;
     if (typeof customer === 'string' && customer) query.customer = customer;
 
-    const orders = await Order.find(query)
-      .populate('customer', 'firstName lastName email phone')
-      .populate('business', 'name type address contact phone')
-      .populate('listing', 'title category photos')
-      .skip(skip)
-      .limit(limit)
-      .sort({ createdAt: -1 })
-      .lean();
-
-    const total = await Order.countDocuments(query);
+    // The page and the total are independent: ask for both at once (one round trip).
+    const [orders, total] = await Promise.all([
+      Order.find(query)
+        .populate('customer', 'firstName lastName email phone')
+        .populate('business', 'name type address contact phone')
+        .populate('listing', 'title category photos')
+        .skip(skip)
+        .limit(limit)
+        .sort({ createdAt: -1 })
+        .lean(),
+      Order.countDocuments(query),
+    ]);
 
     res.json({
       orders,

@@ -19,7 +19,7 @@ const timingSafeStringEqual = (a, b) => {
  */
 const getPublicSettings = async (req, res) => {
   try {
-    const settings = await PlatformSettings.getSettings();
+    const settings = await PlatformSettings.getCachedSettings();
 
     // Return only public-facing settings
     res.json({

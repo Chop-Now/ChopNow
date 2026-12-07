@@ -1,6 +1,8 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { LogOut, Trash2, X } from '../icons';
+// Named Phosphor imports (not ../icons): this modal is also used on the public site
+// (ConfirmHost), and ../icons would pull the whole admin icon set into every page.
+import { SignOutIcon as LogOut, TrashIcon as Trash2, XIcon as X } from '@phosphor-icons/react';
 
 const ConfirmationModal = ({
   isOpen,

@@ -176,14 +176,16 @@ const getListings = async (req, res) => {
       query['timeWindow.availableUntil'] = { $gt: now };
     }
 
-    const listings = await Listing.find(query)
-      .populate('business', 'name type address media location rating acceptingOrders')
-      .skip(skip)
-      .limit(limit)
-      .sort({ createdAt: -1 })
-      .lean();
-
-    const total = await Listing.countDocuments(query);
+    // The page and the total are independent: ask for both at once (one round trip).
+    const [listings, total] = await Promise.all([
+      Listing.find(query)
+        .populate('business', 'name type address media location rating acceptingOrders')
+        .skip(skip)
+        .limit(limit)
+        .sort({ createdAt: -1 })
+        .lean(),
+      Listing.countDocuments(query),
+    ]);
 
     res.json({
       listings,
@@ -269,14 +271,16 @@ const getNearbyListings = async (req, res) => {
     query['timeWindow.availableFrom'] = { $lte: now };
     query['timeWindow.availableUntil'] = { $gt: now };
 
-    const listings = await Listing.find(query)
-      .populate('business', 'name type address media location rating acceptingOrders')
-      .skip(skip)
-      .limit(limit)
-      .sort({ createdAt: -1 })
-      .lean();
-
-    const total = await Listing.countDocuments(query);
+    // The page and the total are independent: ask for both at once (one round trip).
+    const [listings, total] = await Promise.all([
+      Listing.find(query)
+        .populate('business', 'name type address media location rating acceptingOrders')
+        .skip(skip)
+        .limit(limit)
+        .sort({ createdAt: -1 })
+        .lean(),
+      Listing.countDocuments(query),
+    ]);
 
     res.json({
       // Distance in km (one decimal), from the listing's business.

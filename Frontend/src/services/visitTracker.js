@@ -1,4 +1,3 @@
-import { io } from 'socket.io-client';
 import { BACKEND_ORIGIN } from './api';
 
 /**
@@ -113,14 +112,21 @@ export function track(type, path = window.location.pathname) {
 }
 
 let socket = null;
+let connecting = false;
 let currentPath = '/';
 
 /** Tell the Live View which page this tab is on (one small socket per tab). */
 export function presence(path) {
   currentPath = path;
-  try {
-    if (!socket) {
-      if (DASHBOARD.test(path)) return; // only connect once a website page is open
+  if (socket) {
+    socket.emit('page', path);
+    return;
+  }
+  if (connecting || DASHBOARD.test(path)) return; // only connect once a website page is open
+  connecting = true;
+  // Loaded on demand, after the page is up: the socket library stays out of the main bundle.
+  import('socket.io-client')
+    .then(({ io }) => {
       const origin = BACKEND_ORIGIN
         ? BACKEND_ORIGIN.replace('/api/v1', '')
         : window.location.origin;
@@ -130,10 +136,8 @@ export function presence(path) {
           deviceHints().then((hints) => cb({ visitorId: visitorId(), path: currentPath, hints })),
         transports: ['websocket', 'polling'],
       });
-    } else {
-      socket.emit('page', path);
-    }
-  } catch {
-    // ignore
-  }
+    })
+    .catch(() => {
+      connecting = false; // offline or blocked: try again on the next page
+    });
 }
