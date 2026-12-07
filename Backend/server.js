@@ -29,6 +29,7 @@ const favoriteRoutes = require('./routes/favoriteRoutes');
 const contactRoutes = require('./routes/contactRoutes');
 const newsletterRoutes = require('./routes/newsletterRoutes');
 const clientErrorRoutes = require('./routes/clientErrorRoutes');
+const eventRoutes = require('./routes/eventRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
 const analyticsRoutes = require('./routes/analyticsRoutes');
 const disputeRoutes = require('./routes/disputeRoutes');
@@ -257,7 +258,9 @@ const apiLimiter = rateLimit({
   legacyHeaders: false,
   // pawaPay payment callbacks all come from pawaPay's own few IPs - never
   // throttle them (they're authenticated by signature instead).
-  skip: (req) => /\/payments\/webhook$/.test(req.path),
+  // Website page-view events have their own limiter (eventLimiter) and must not eat
+  // into a visitor's general allowance.
+  skip: (req) => /\/payments\/webhook$/.test(req.path) || /^\/(v1\/)?events\/?$/.test(req.path),
 });
 
 // Brute-force protection is per account (IP + email), so one attacker can't
@@ -374,6 +377,18 @@ const clientErrorLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+// Website analytics (page views). Generous because many customers share one carrier IP;
+// a dropped page view only makes the visitor numbers a little low.
+const eventLimiter = rateLimit({
+  store: new HybridRateLimitStore('eventLimiter'),
+  keyGenerator: clientIpKey,
+  windowMs: 60 * 1000,
+  max: 300,
+  message: { message: 'Too many events.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 // Pricing a delivery asks the courier company for a live quote (slow, and shared by everyone), and
 // the cart is allowed to ask before sign-in. Per caller - the account when signed in, else the
 // connection - so one client cannot use up everybody's share of those quotes.
@@ -485,6 +500,7 @@ const API_ROUTES = [
   ['contact', contactLimiter, contactRoutes],
   ['newsletter', newsletterLimiter, newsletterRoutes],
   ['client-errors', clientErrorLimiter, clientErrorRoutes],
+  ['events', eventLimiter, eventRoutes],
   ['notifications', notificationRoutes],
   ['analytics', analyticsRoutes],
   ['disputes', disputeRoutes],

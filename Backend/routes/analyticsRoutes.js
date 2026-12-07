@@ -19,12 +19,17 @@ const {
   runTestDataPurge,
 } = require('../controllers/analyticsController');
 const { getImpactSeries, getMyBadges } = require('../controllers/impactDetailController');
+const { getSiteStats, getLiveVisitors, getVisits } = require('../controllers/visitController');
 const { protect, authorize } = require('../middleware/auth');
 
 router.get('/platform/overview', protect, authorize('admin'), getPlatformOverview);
 router.get('/platform/activity', protect, authorize('admin'), getRecentActivity);
 router.get('/user-activity', protect, authorize('admin'), getUserActivity);
 router.get('/admin/stats', protect, authorize('admin'), getAdminStats);
+// Website traffic (website admin only): day-by-day stats, who is on the site now, visit history.
+router.get('/admin/site-stats', protect, authorize('admin'), getSiteStats);
+router.get('/admin/live', protect, authorize('admin'), getLiveVisitors);
+router.get('/admin/visits', protect, authorize('admin'), getVisits);
 router.get('/admin/data-audit', protect, authorize('admin'), getTestDataAudit);
 router.get('/admin/deliveries', protect, authorize('admin'), getAdminDeliveries);
 router.get('/admin/deliveries.csv', protect, authorize('admin'), exportAdminDeliveries);
