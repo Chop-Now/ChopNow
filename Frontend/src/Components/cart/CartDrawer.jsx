@@ -111,7 +111,7 @@ const CartDrawer = ({ open, onClose }) => {
         }`}
       >
         <header className="flex items-start justify-between px-6 pb-4 pt-6">
-          <h2 className="text-2xl font-bold tracking-tight text-char">
+          <h2 className="text-xl font-bold tracking-tight text-char">
             Cart<sup className="ml-0.5 text-xs font-medium">{count}</sup>
           </h2>
           <button
@@ -120,14 +120,14 @@ const CartDrawer = ({ open, onClose }) => {
             aria-label="Close cart"
             className="cursor-pointer p-1 text-char hover:text-moringa"
           >
-            <X size={26} strokeWidth={1.5} />
+            <X size={22} strokeWidth={1.5} />
           </button>
         </header>
 
         {lines.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center px-8 pb-20 text-center">
             <Bag className="w-40" />
-            <p className="display mt-8 text-4xl text-moringa">Your cart is empty</p>
+            <p className="display mt-8 text-3xl text-moringa">Your cart is empty</p>
             <p className="mt-3 max-w-xs text-sm text-moringa-muted">
               Good food is waiting at shops near you, at a fraction of the price.
             </p>
@@ -156,7 +156,7 @@ const CartDrawer = ({ open, onClose }) => {
                   <Link
                     to={`/shop/${(p.category || 'all').toLowerCase()}/${p._id}`}
                     onClick={onClose}
-                    className="h-32 w-24 shrink-0 overflow-hidden bg-moringa/5"
+                    className="h-28 w-20 shrink-0 overflow-hidden bg-moringa/5"
                   >
                     <img
                       src={optimizedImage(p.image?.[0], 240) || '/placeholder-food.svg'}
@@ -165,11 +165,11 @@ const CartDrawer = ({ open, onClose }) => {
                     />
                   </Link>
                   <div className="flex min-w-0 flex-1 flex-col">
-                    <p className="truncate font-semibold text-char">{p.name}</p>
-                    <p className="text-sm text-char">{rwf(p.offerPrice * qty)}</p>
+                    <p className="truncate text-sm font-semibold text-char">{p.name}</p>
+                    <p className="text-[13px] text-char">{rwf(p.offerPrice * qty)}</p>
                     <p className="mt-1 truncate text-xs text-moringa-muted">{p.vendor}</p>
                     <div className="mt-auto flex items-center justify-between">
-                      <div className="flex items-center gap-3 text-sm text-char">
+                      <div className="flex items-center gap-3 text-[13px] text-char">
                         <button
                           type="button"
                           onClick={() => removeFromCart(p._id)}
@@ -198,7 +198,7 @@ const CartDrawer = ({ open, onClose }) => {
                           className="cursor-pointer p-1 hover:text-moringa"
                         >
                           <Heart
-                            size={20}
+                            size={18}
                             strokeWidth={1.5}
                             className={saved[p._id] ? 'fill-pepper-dark text-pepper-dark' : ''}
                           />
@@ -209,7 +209,7 @@ const CartDrawer = ({ open, onClose }) => {
                           aria-label={`Remove ${p.name}`}
                           className="cursor-pointer p-1 hover:text-pepper-dark"
                         >
-                          <X size={20} strokeWidth={1.5} />
+                          <X size={18} strokeWidth={1.5} />
                         </button>
                       </div>
                     </div>
@@ -223,7 +223,7 @@ const CartDrawer = ({ open, onClose }) => {
                 type="button"
                 onClick={() => setInfoOpen((v) => !v)}
                 aria-expanded={infoOpen}
-                className="flex w-full cursor-pointer items-center justify-between px-6 py-4 text-sm text-char"
+                className="flex w-full cursor-pointer items-center justify-between px-6 py-4 text-[13px] text-char"
               >
                 Pickup and refund information
                 <ArrowUp
@@ -250,7 +250,7 @@ const CartDrawer = ({ open, onClose }) => {
               <button
                 type="button"
                 onClick={() => go('/checkout')}
-                className="flex h-14 w-full cursor-pointer items-center justify-between bg-moringa px-6 text-base font-semibold text-fufu transition hover:bg-moringa-dark"
+                className="flex h-12 w-full cursor-pointer items-center justify-between bg-moringa px-6 text-sm font-semibold text-fufu transition hover:bg-moringa-dark"
               >
                 <span>Check out</span>
                 <span>{rwf(getCartAmount())}</span>

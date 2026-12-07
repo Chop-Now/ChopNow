@@ -31,8 +31,8 @@ import PhoneField from '../Components/ui/PhoneField';
 
 const formatRwf = (amount) => `RWF ${Math.round(amount || 0).toLocaleString()}`;
 
-const card = 'rounded-3xl border border-moringa/10 bg-surface p-6 md:p-8';
-const cardTitle = 'text-xl font-bold text-char md:text-2xl';
+const card = 'rounded-3xl border border-moringa/10 bg-surface p-6 md:p-7';
+const cardTitle = 'text-lg font-bold text-char md:text-xl';
 
 /** A small map tile: a pin on a tinted square (no tiles loaded). */
 const MapTile = () => (
@@ -328,7 +328,7 @@ const Checkout = () => {
     <div className="min-h-screen bg-moringa/5 pt-16 md:pt-[72px]">
       <PageNavbar />
       <div className="mx-auto max-w-6xl px-4 pb-40 pt-8 md:px-6 md:pb-16">
-        <h1 className="display mb-6 text-4xl text-moringa md:text-5xl">Checkout</h1>
+        <h1 className="display mb-6 text-3xl text-moringa md:text-4xl">Checkout</h1>
 
         {getTotalCartItems() === 0 ? (
           <div className={`${card} text-center`}>
@@ -342,9 +342,12 @@ const Checkout = () => {
             </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1.45fr_1fr]">
-            {/* ── Left: getting it, and the items ── */}
-            <div className="min-w-0 space-y-6">
+          // Large screens: a 2x2 grid. Row 1 is "getting it" | Order summary and
+          // stretches both to the same height, so row 2 (items | impact) starts
+          // on one line. Phones: one column in reading order.
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.45fr_1fr]">
+            {/* ── Getting it ── */}
+            <div className="flex min-w-0 flex-col gap-6 lg:col-start-1 lg:row-start-1">
               {urgentItems.length > 0 && (
                 <div className="flex items-start gap-3 rounded-2xl border border-yellow bg-yellow/15 p-4">
                   <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-moringa" />
@@ -361,7 +364,7 @@ const Checkout = () => {
                 </div>
               )}
 
-              <section className={card} aria-labelledby="getting-it">
+              <section className={`${card} flex-1`} aria-labelledby="getting-it">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <h2 id="getting-it" className={cardTitle}>
                     {fulfillmentMethod === 'Delivery'
@@ -388,24 +391,24 @@ const Checkout = () => {
                       <MapTile />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-3">
-                          <p className="text-base font-semibold text-char">Delivery to</p>
+                          <p className="text-sm font-semibold text-char">Delivery to</p>
                           <button
                             type="button"
                             onClick={() => setShowMapEdit(!showMapEdit)}
-                            className="flex shrink-0 cursor-pointer items-center gap-1.5 text-sm font-semibold text-pepper-dark hover:underline"
+                            className="flex shrink-0 cursor-pointer items-center gap-1.5 text-[13px] font-semibold text-pepper-dark hover:underline"
                           >
                             <PencilLine className="h-4 w-4" aria-hidden="true" />
                             {showMapEdit ? 'Close map' : deliveryLocation ? 'Edit' : 'Set on map'}
                           </button>
                         </div>
-                        <p className="mt-1 text-sm leading-relaxed text-moringa-muted">
+                        <p className="mt-1 text-[13px] leading-relaxed text-moringa-muted">
                           {deliveryAddress || 'No delivery address set yet.'}
                         </p>
                         <button
                           type="button"
                           onClick={locateMe}
                           disabled={locating || lookingUpAddress}
-                          className="mt-3 inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-moringa px-4 text-sm font-medium text-moringa transition hover:bg-moringa/5 disabled:opacity-60"
+                          className="mt-3 inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border border-moringa px-4 text-[13px] font-medium text-moringa transition hover:bg-moringa/5 disabled:opacity-60"
                         >
                           <LocateFixed className="h-4 w-4" />
                           {locating ? 'Finding you…' : 'Use my current location'}
@@ -422,7 +425,7 @@ const Checkout = () => {
                     )}
                     <div className="mt-5">
                       <label
-                        className="mb-1.5 block text-sm font-medium text-char"
+                        className="mb-1.5 block text-[13px] font-medium text-char"
                         htmlFor="rider-phone"
                       >
                         Phone the rider can call
@@ -459,17 +462,17 @@ const Checkout = () => {
                       <li key={vendor.business._id} className="flex items-start gap-4">
                         <MapTile />
                         <div className="min-w-0 flex-1">
-                          <p className="text-base font-semibold text-char">
+                          <p className="text-sm font-semibold text-char">
                             Pick up from {vendor.business.name}
                           </p>
-                          <p className="mt-1 text-sm text-moringa-muted">
+                          <p className="mt-1 text-[13px] text-moringa-muted">
                             {formatAddress(vendor.business.address)}
                           </p>
                           <a
                             href={mapsLink(vendor)}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-moringa hover:underline"
+                            className="mt-2 inline-flex items-center gap-1.5 text-[13px] font-semibold text-moringa hover:underline"
                           >
                             <ExternalLink className="h-4 w-4" />
                             Open in Google Maps
@@ -480,265 +483,268 @@ const Checkout = () => {
                   </ul>
                 )}
               </section>
+            </div>
 
-              <section className={card} aria-labelledby="review-items">
-                <h2 id="review-items" className={cardTitle}>
-                  Review items by store
-                </h2>
-                <hr className="my-5 border-moringa/10" />
-                <div className="space-y-6">
-                  {stores.map((store) => {
-                    const isFolded = !!folded[store.key];
-                    return (
-                      <div key={store.key}>
-                        <button
-                          type="button"
-                          onClick={() => setFolded((f) => ({ ...f, [store.key]: !isFolded }))}
-                          aria-expanded={!isFolded}
-                          className="flex w-full cursor-pointer items-center gap-4 text-left"
-                        >
-                          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-moringa text-lg font-bold text-yellow">
-                            {(store.name || '?').trim()[0]?.toUpperCase()}
+            {/* ── The items ── */}
+            <section
+              className={`${card} min-w-0 self-start lg:col-start-1 lg:row-start-2`}
+              aria-labelledby="review-items"
+            >
+              <h2 id="review-items" className={cardTitle}>
+                Review items by store
+              </h2>
+              <hr className="my-5 border-moringa/10" />
+              <div className="space-y-6">
+                {stores.map((store) => {
+                  const isFolded = !!folded[store.key];
+                  return (
+                    <div key={store.key}>
+                      <button
+                        type="button"
+                        onClick={() => setFolded((f) => ({ ...f, [store.key]: !isFolded }))}
+                        aria-expanded={!isFolded}
+                        className="flex w-full cursor-pointer items-center gap-4 text-left"
+                      >
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-moringa text-base font-bold text-yellow">
+                          {(store.name || '?').trim()[0]?.toUpperCase()}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-semibold text-char">
+                            {store.name}
                           </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-base font-semibold text-char">
-                              {store.name}
-                            </span>
-                            <span className="block text-sm text-moringa-muted">
-                              {store.items.length} {store.items.length === 1 ? 'item' : 'items'}
-                              {store.items[0]?.pickupTime &&
-                                store.items[0].pickupTime !== 'Flexible' &&
-                                ` · pickup ${store.items[0].pickupTime}`}
-                            </span>
+                          <span className="block text-xs text-moringa-muted">
+                            {store.items.length} {store.items.length === 1 ? 'item' : 'items'}
+                            {store.items[0]?.pickupTime &&
+                              store.items[0].pickupTime !== 'Flexible' &&
+                              ` · pickup ${store.items[0].pickupTime}`}
                           </span>
-                          <ChevronDown
-                            className={`h-5 w-5 shrink-0 text-moringa-muted transition-transform ${isFolded ? '' : 'rotate-180'}`}
-                            aria-hidden="true"
-                          />
-                        </button>
+                        </span>
+                        <ChevronDown
+                          className={`h-5 w-5 shrink-0 text-moringa-muted transition-transform ${isFolded ? '' : 'rotate-180'}`}
+                          aria-hidden="true"
+                        />
+                      </button>
 
-                        {!isFolded && (
-                          <ul className="mt-4 space-y-3">
-                            {store.items.map((p) => (
-                              <li
-                                key={p._id}
-                                className="flex flex-wrap items-center gap-4 rounded-2xl bg-moringa/5 p-4"
+                      {!isFolded && (
+                        <ul className="mt-4 space-y-3">
+                          {store.items.map((p) => (
+                            <li
+                              key={p._id}
+                              className="flex flex-wrap items-center gap-4 rounded-2xl bg-moringa/5 p-4"
+                            >
+                              <Link
+                                to={`/shop/${(p.category || 'all').toLowerCase()}/${p._id}`}
+                                className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-surface"
                               >
-                                <Link
-                                  to={`/shop/${(p.category || 'all').toLowerCase()}/${p._id}`}
-                                  className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-surface"
-                                >
-                                  <img
-                                    loading="lazy"
-                                    src={
-                                      optimizedImage(p.image?.[0], 200) || '/placeholder-food.svg'
-                                    }
-                                    alt={p.name}
-                                    className="h-full w-full object-cover"
-                                  />
-                                </Link>
-                                <div className="min-w-0 flex-1">
-                                  <p className="truncate font-semibold text-char">{p.name}</p>
-                                  <p className="mt-1 text-lg font-bold text-char">
-                                    {formatRwf(p.offerPrice * p.cartQuantity)}
-                                  </p>
-                                  {p.availableUntil && (
-                                    <div className="mt-1">
-                                      <ExpiryCountdown until={p.availableUntil} variant="inline" />
-                                    </div>
-                                  )}
-                                </div>
-                                <div className="flex w-full shrink-0 items-center justify-between gap-4 sm:w-auto sm:justify-end">
-                                  <div className="flex items-center gap-3">
-                                    <button
-                                      type="button"
-                                      onClick={() => removeFromCart(p._id)}
-                                      aria-label={`One less ${p.name}`}
-                                      className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-2 border-moringa text-moringa hover:bg-moringa/10"
-                                    >
-                                      <Minus className="h-4 w-4" />
-                                    </button>
-                                    <span className="w-5 text-center text-lg font-semibold text-char">
-                                      {p.cartQuantity}
-                                    </span>
-                                    <button
-                                      type="button"
-                                      onClick={() => addToCart(p._id)}
-                                      disabled={p.cartQuantity >= p.quantity}
-                                      aria-label={`One more ${p.name}`}
-                                      className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-2 border-moringa text-moringa hover:bg-moringa/10 disabled:cursor-not-allowed disabled:opacity-40"
-                                    >
-                                      <Plus className="h-4 w-4" />
-                                    </button>
+                                <img
+                                  loading="lazy"
+                                  src={optimizedImage(p.image?.[0], 200) || '/placeholder-food.svg'}
+                                  alt={p.name}
+                                  className="h-full w-full object-cover"
+                                />
+                              </Link>
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate text-sm font-semibold text-char">{p.name}</p>
+                                <p className="mt-0.5 text-base font-bold text-char">
+                                  {formatRwf(p.offerPrice * p.cartQuantity)}
+                                </p>
+                                {p.availableUntil && (
+                                  <div className="mt-1">
+                                    <ExpiryCountdown until={p.availableUntil} variant="inline" />
                                   </div>
+                                )}
+                              </div>
+                              <div className="flex w-full shrink-0 items-center justify-between gap-4 sm:w-auto sm:justify-end">
+                                <div className="flex items-center gap-3">
                                   <button
                                     type="button"
-                                    onClick={() => removeAllFromCart(p._id)}
-                                    aria-label={`Remove ${p.name}`}
-                                    className="cursor-pointer p-1 text-moringa-muted hover:text-pepper-dark"
+                                    onClick={() => removeFromCart(p._id)}
+                                    aria-label={`One less ${p.name}`}
+                                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-2 border-moringa text-moringa hover:bg-moringa/10"
                                   >
-                                    <Trash2 className="h-5 w-5" />
+                                    <Minus className="h-4 w-4" />
+                                  </button>
+                                  <span className="w-5 text-center text-base font-semibold text-char">
+                                    {p.cartQuantity}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => addToCart(p._id)}
+                                    disabled={p.cartQuantity >= p.quantity}
+                                    aria-label={`One more ${p.name}`}
+                                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-2 border-moringa text-moringa hover:bg-moringa/10 disabled:cursor-not-allowed disabled:opacity-40"
+                                  >
+                                    <Plus className="h-4 w-4" />
                                   </button>
                                 </div>
-                              </li>
-                            ))}
-                          </ul>
+                                <button
+                                  type="button"
+                                  onClick={() => removeAllFromCart(p._id)}
+                                  aria-label={`Remove ${p.name}`}
+                                  className="cursor-pointer p-1 text-moringa-muted hover:text-pepper-dark"
+                                >
+                                  <Trash2 className="h-5 w-5" />
+                                </button>
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* ── Order summary ── */}
+            <section
+              className={`${card} min-w-0 lg:col-start-2 lg:row-start-1`}
+              aria-labelledby="order-summary"
+            >
+              <h2 id="order-summary" className={cardTitle}>
+                Order summary
+              </h2>
+              <hr className="my-5 border-moringa/10" />
+
+              <fieldset>
+                <legend className="sr-only">Payment method</legend>
+                <div className="space-y-4">
+                  {paymentOptions.map((option) => {
+                    const on = paymentMethod === option.key;
+                    return (
+                      <label
+                        key={option.key}
+                        className="flex cursor-pointer items-center gap-3 text-sm"
+                      >
+                        <input
+                          type="radio"
+                          name="payment_method"
+                          checked={on}
+                          onChange={() => setPaymentMethod(option.key)}
+                          className="sr-only"
+                        />
+                        <span
+                          aria-hidden="true"
+                          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${on ? 'border-moringa' : 'border-moringa/30'}`}
+                        >
+                          {on && <span className="h-2.5 w-2.5 rounded-full bg-moringa" />}
+                        </span>
+                        {option.logo && (
+                          <img
+                            src={option.logo}
+                            alt=""
+                            className="h-6 w-6 rounded-full object-contain"
+                          />
                         )}
-                      </div>
+                        <span className={on ? 'font-semibold text-char' : 'text-moringa-muted'}>
+                          {option.title}
+                        </span>
+                      </label>
                     );
                   })}
                 </div>
-              </section>
-            </div>
+              </fieldset>
+              {vendors.length > 1 && paymentMethod !== 'cash' && (
+                <p className="mt-3 text-xs text-moringa-muted">
+                  You pay once for all {vendors.length} shops.
+                </p>
+              )}
 
-            {/* ── Right: order summary ── */}
-            <div className="min-w-0 space-y-6 lg:sticky lg:top-24">
-              <section className={card} aria-labelledby="order-summary">
-                <h2 id="order-summary" className={cardTitle}>
-                  Order summary
-                </h2>
-                <hr className="my-5 border-moringa/10" />
+              <hr className="my-5 border-moringa/10" />
 
-                <fieldset>
-                  <legend className="sr-only">Payment method</legend>
-                  <div className="space-y-4">
-                    {paymentOptions.map((option) => {
-                      const on = paymentMethod === option.key;
-                      return (
-                        <label
-                          key={option.key}
-                          className="flex cursor-pointer items-center gap-3 text-base"
-                        >
-                          <input
-                            type="radio"
-                            name="payment_method"
-                            checked={on}
-                            onChange={() => setPaymentMethod(option.key)}
-                            className="sr-only"
-                          />
-                          <span
-                            aria-hidden="true"
-                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${on ? 'border-moringa' : 'border-moringa/30'}`}
-                          >
-                            {on && <span className="h-2.5 w-2.5 rounded-full bg-moringa" />}
-                          </span>
-                          {option.logo && (
-                            <img
-                              src={option.logo}
-                              alt=""
-                              className="h-6 w-6 rounded-full object-contain"
-                            />
-                          )}
-                          <span className={on ? 'font-semibold text-char' : 'text-moringa-muted'}>
-                            {option.title}
-                          </span>
-                        </label>
-                      );
-                    })}
+              {quoteError ? (
+                <div className="flex items-start gap-2 rounded-2xl bg-red-50 p-3 text-sm text-red-700">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span className="flex-1">{quoteError}</span>
+                  {fulfillmentMethod === 'Delivery' && (
+                    <button
+                      type="button"
+                      onClick={() => setQuoteRetry((n) => n + 1)}
+                      className="shrink-0 cursor-pointer rounded-full border border-red-300 px-3 py-1 font-semibold hover:bg-red-100"
+                    >
+                      Try again
+                    </button>
+                  )}
+                </div>
+              ) : !quote ? (
+                <p className="text-sm text-moringa-muted">
+                  {fulfillmentMethod === 'Delivery' && deliveryLocation
+                    ? 'Getting your delivery price from our courier. This can take up to a minute…'
+                    : 'Calculating your total…'}
+                </p>
+              ) : (
+                <dl className="space-y-3 text-sm">
+                  <div className="flex justify-between">
+                    <dt className="text-moringa-muted">Subtotal</dt>
+                    <dd className="text-char">{formatRwf(totals.subtotal)}</dd>
                   </div>
-                </fieldset>
-                {vendors.length > 1 && paymentMethod !== 'cash' && (
-                  <p className="mt-3 text-xs text-moringa-muted">
-                    You pay once for all {vendors.length} shops.
-                  </p>
-                )}
-
-                <hr className="my-5 border-moringa/10" />
-
-                {quoteError ? (
-                  <div className="flex items-start gap-2 rounded-2xl bg-red-50 p-3 text-sm text-red-700">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                    <span className="flex-1">{quoteError}</span>
-                    {fulfillmentMethod === 'Delivery' && (
-                      <button
-                        type="button"
-                        onClick={() => setQuoteRetry((n) => n + 1)}
-                        className="shrink-0 cursor-pointer rounded-full border border-red-300 px-3 py-1 font-semibold hover:bg-red-100"
-                      >
-                        Try again
-                      </button>
-                    )}
+                  <div className="flex justify-between">
+                    <dt className="text-moringa-muted">
+                      Delivery fee
+                      {vendors.length > 1 && totals.deliveryFee > 0
+                        ? ` (${vendors.length} shops)`
+                        : ''}
+                    </dt>
+                    <dd className="text-char">
+                      {quote?.options?.deliveryNeedsLocation
+                        ? 'Set your location'
+                        : totals.deliveryFee === 0
+                          ? 'Free'
+                          : formatRwf(totals.deliveryFee)}
+                    </dd>
                   </div>
-                ) : !quote ? (
-                  <p className="text-sm text-moringa-muted">
-                    {fulfillmentMethod === 'Delivery' && deliveryLocation
-                      ? 'Getting your delivery price from our courier. This can take up to a minute…'
-                      : 'Calculating your total…'}
-                  </p>
-                ) : (
-                  <dl className="space-y-3 text-base">
-                    <div className="flex justify-between">
-                      <dt className="text-moringa-muted">Subtotal</dt>
-                      <dd className="text-char">{formatRwf(totals.subtotal)}</dd>
-                    </div>
+                  {totals.tax > 0 && (
                     <div className="flex justify-between">
                       <dt className="text-moringa-muted">
-                        Delivery fee
-                        {vendors.length > 1 && totals.deliveryFee > 0
-                          ? ` (${vendors.length} shops)`
-                          : ''}
+                        {taxLabel} ({quote.options.taxPercent}%)
                       </dt>
-                      <dd className="text-char">
-                        {quote?.options?.deliveryNeedsLocation
-                          ? 'Set your location'
-                          : totals.deliveryFee === 0
-                            ? 'Free'
-                            : formatRwf(totals.deliveryFee)}
-                      </dd>
+                      <dd className="text-char">{formatRwf(totals.tax)}</dd>
                     </div>
-                    {totals.tax > 0 && (
-                      <div className="flex justify-between">
-                        <dt className="text-moringa-muted">
-                          {taxLabel} ({quote.options.taxPercent}%)
-                        </dt>
-                        <dd className="text-char">{formatRwf(totals.tax)}</dd>
-                      </div>
-                    )}
-                  </dl>
-                )}
-
-                <hr className="my-5 border-moringa/10" />
-                <div className="flex justify-between text-xl font-bold text-char">
-                  <span>Total</span>
-                  <span>{totals ? formatRwf(totals.total) : '—'}</span>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleCheckout}
-                  disabled={checkoutDisabled}
-                  className="mt-6 hidden h-14 w-full cursor-pointer items-center justify-center rounded-full bg-moringa text-base font-semibold text-fufu transition hover:bg-moringa-dark disabled:cursor-not-allowed disabled:opacity-60 md:flex"
-                >
-                  {confirmLabel}
-                </button>
-                {fulfillmentMethod === 'Delivery' && !deliveryLocation && (
-                  <p className="mt-3 flex items-center gap-1.5 text-sm text-moringa-muted">
-                    <MapPin className="h-4 w-4" />
-                    Set your delivery address to continue
-                  </p>
-                )}
-              </section>
-
-              <section className="flex items-start gap-4 rounded-3xl bg-fufu p-6">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-lime">
-                  <Leaf className="h-5 w-5 text-moringa" aria-hidden="true" />
-                </span>
-                <p className="text-sm leading-relaxed text-char">
-                  {quote?.impact ? (
-                    <>
-                      This order rescues about <strong>{formatImpactKg(quote.impact.kg)}</strong> of
-                      food and avoids about <strong>{formatImpactKg(quote.impact.co2e)}</strong> of
-                      CO₂e (estimates).{' '}
-                    </>
-                  ) : (
-                    'Every order rescues food that would otherwise be wasted. '
                   )}
-                  <Link to="/how-we-calculate-impact" className="font-semibold underline">
-                    How we calculate this
-                  </Link>
+                </dl>
+              )}
+
+              <hr className="my-5 border-moringa/10" />
+              <div className="flex justify-between text-lg font-bold text-char">
+                <span>Total</span>
+                <span>{totals ? formatRwf(totals.total) : '—'}</span>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleCheckout}
+                disabled={checkoutDisabled}
+                className="mt-6 hidden h-12 w-full cursor-pointer items-center justify-center rounded-full bg-moringa text-sm font-semibold text-fufu transition hover:bg-moringa-dark disabled:cursor-not-allowed disabled:opacity-60 md:flex"
+              >
+                {confirmLabel}
+              </button>
+              {fulfillmentMethod === 'Delivery' && !deliveryLocation && (
+                <p className="mt-3 flex items-center gap-1.5 text-sm text-moringa-muted">
+                  <MapPin className="h-4 w-4" />
+                  Set your delivery address to continue
                 </p>
-              </section>
-            </div>
+              )}
+            </section>
+
+            <section className="flex min-w-0 items-start gap-4 self-start rounded-3xl bg-fufu p-6 lg:col-start-2 lg:row-start-2">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-lime">
+                <Leaf className="h-5 w-5 text-moringa" aria-hidden="true" />
+              </span>
+              <p className="text-[13px] leading-relaxed text-char">
+                {quote?.impact ? (
+                  <>
+                    This order rescues about <strong>{formatImpactKg(quote.impact.kg)}</strong> of
+                    food and avoids about <strong>{formatImpactKg(quote.impact.co2e)}</strong> of
+                    CO₂e (estimates).{' '}
+                  </>
+                ) : (
+                  'Every order rescues food that would otherwise be wasted. '
+                )}
+                <Link to="/how-we-calculate-impact" className="font-semibold underline">
+                  How we calculate this
+                </Link>
+              </p>
+            </section>
           </div>
         )}
       </div>
