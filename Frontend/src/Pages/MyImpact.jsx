@@ -1,4 +1,3 @@
-import Footer from '../Components/Footer';
 import PageNavbar from '../Components/PageNavbar';
 import React, { useState, useEffect, useRef } from 'react';
 import {
@@ -415,7 +414,6 @@ const MyImpact = () => {
           </div>
         </div>
       </div>
-      <Footer />
     </div>
   );
 };

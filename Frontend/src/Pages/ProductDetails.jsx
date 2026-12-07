@@ -1,6 +1,5 @@
 import PageNavbar from '../Components/PageNavbar';
 import PhotoCarousel from '../Components/PhotoCarousel';
-import Footer from '../Components/Footer';
 import SEO from '../Components/SEO';
 import ProductCard from '../Components/ProductCard';
 import React, { useEffect, useState } from 'react';
@@ -108,7 +107,6 @@ const ProductDetails = () => {
             Back to Shop
           </button>
         </div>
-        <Footer />
       </div>
     );
   }
@@ -736,7 +734,6 @@ const ProductDetails = () => {
           </div>
         </div>
       </div>
-      <Footer />
     </div>
   );
 };

@@ -1,6 +1,5 @@
 import { useAppContext } from '../context/AppContext';
 import PageNavbar from '../Components/PageNavbar';
-import Footer from '../Components/Footer';
 import LocationPicker from '../Components/maps/LocationPicker';
 import { useGeolocation } from '../Components/maps/useGeolocation';
 import MobileMoneyPaymentModal from '../Components/payments/MobileMoneyPaymentModal';
@@ -840,8 +839,6 @@ const Cart = () => {
           }}
         />
       )}
-
-      <Footer />
     </div>
   );
 };
