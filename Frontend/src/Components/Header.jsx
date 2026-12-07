@@ -134,20 +134,20 @@ const Header = () => {
         <div className="flex flex-1 items-center justify-end gap-x-4 sm:gap-x-8">
           <button
             onClick={toggleMenu}
-            className="relative lg:hidden w-7 h-6 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow text-fufu rounded"
+            className="relative -mr-2 flex h-11 w-11 items-center justify-center lg:hidden cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow text-fufu rounded"
             aria-label={menuOpened ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={menuOpened}
             aria-controls="mobile-menu"
           >
             <Menu
-              className={`absolute inset-0 transition-opacity duration-700 ${
+              className={`absolute inset-0 m-auto h-6 w-6 transition-opacity duration-700 ${
                 menuOpened ? 'opacity-0' : 'opacity-100'
               }`}
               strokeWidth={3}
               aria-hidden="true"
             />
             <X
-              className={`absolute inset-0 transition-opacity duration-700 ${
+              className={`absolute inset-0 m-auto h-6 w-6 transition-opacity duration-700 ${
                 menuOpened ? 'opacity-100' : 'opacity-0'
               }`}
               strokeWidth={3}
