@@ -138,21 +138,22 @@ const getBusinesses = async (req, res) => {
     const query = {};
 
     // Filter by type
-    if (type) query.type = type;
+    // Values from the address bar are matched as exact text ($eq), never as query operators.
+    if (type) query.type = { $eq: String(type) };
 
     // Only admins may see pending/rejected/suspended shops; everyone else gets active ones.
     // Special-case 'all' to disable status filtering.
     if (!isAdmin) {
       query.status = 'active';
     } else if (status && status !== 'all') {
-      query.status = status;
+      query.status = { $eq: String(status) };
     } else if (!status) {
       query.status = 'active';
     }
 
     // Text search
     if (search) {
-      query.$text = { $search: search };
+      query.$text = { $search: String(search) };
     }
 
     // Geospatial search (nearby businesses). `location` is the 2dsphere-indexed
