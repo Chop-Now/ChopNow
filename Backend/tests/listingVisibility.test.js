@@ -122,10 +122,27 @@ describe('which listings a caller may see', () => {
       .get('/api/v1/orders?status=,&status=confirmed')
       .set('Authorization', `Bearer ${customer.token}`);
     expect(orders.status).toBe(200);
+    const id = String(owner.business._id);
     const adminOrders = await request(app)
-      .get('/api/v1/orders/admin?status=,&status=confirmed&business=a&business=b')
+      .get(`/api/v1/orders/admin?status=,&status=confirmed&business=${id}&business=${id}`)
       .set('Authorization', `Bearer ${admin.token}`);
     expect(adminOrders.status).toBe(200);
+  });
+
+  it('refuses a malformed shop or customer id on the admin orders list with 400, not 500', async () => {
+    const res = await request(app)
+      .get('/api/v1/orders/admin?business=not-an-id')
+      .set('Authorization', `Bearer ${admin.token}`);
+    expect(res.status).toBe(400);
+    const res2 = await request(app)
+      .get('/api/v1/orders/admin?customer=a&customer=b')
+      .set('Authorization', `Bearer ${admin.token}`);
+    expect(res2.status).toBe(400);
+    expect((await request(app).get('/api/v1/listings?business=abc')).status).toBe(400);
+    const riders = await request(app)
+      .get('/api/v1/deliveries?riderId=abc')
+      .set('Authorization', `Bearer ${admin.token}`);
+    expect(riders.status).toBe(400);
   });
 });
 

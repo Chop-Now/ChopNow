@@ -1352,8 +1352,16 @@ const getAdminOrders = async (req, res) => {
     if (typeof fulfillmentType === 'string' && fulfillmentType) {
       query.fulfillmentType = fulfillmentType;
     }
-    if (typeof business === 'string' && business) query.business = business;
-    if (typeof customer === 'string' && customer) query.customer = customer;
+    for (const [field, value] of [
+      ['business', business],
+      ['customer', customer],
+    ]) {
+      if (typeof value !== 'string' || !value) continue;
+      if (!mongoose.isValidObjectId(value)) {
+        return res.status(400).json({ message: `Invalid ${field} id` });
+      }
+      query[field] = value;
+    }
 
     const orders = await Order.find(query)
       .populate('customer', 'firstName lastName email phone')
