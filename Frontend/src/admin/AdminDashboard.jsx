@@ -219,7 +219,7 @@ const AdminDashboard = () => {
       case 'all-users':
         return <AllUsers />;
       case 'roles':
-        return <RolesPermissions />;
+        return <RolesPermissions onNavigate={setCurrentPage} />;
       case 'activity':
         return <UserActivity />;
       // Orders

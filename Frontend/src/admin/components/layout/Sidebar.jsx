@@ -57,6 +57,11 @@ const shopAdminMenuItems = [
     ],
   },
   {
+    id: 'complaints',
+    icon: <ServerCrash className="w-5 h-5 text-slate-400" />,
+    label: 'Problems',
+  },
+  {
     id: 'reviews',
     icon: <MessageSquareText className="w-5 h-5 text-slate-400" />,
     label: 'Reviews',

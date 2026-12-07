@@ -8,8 +8,6 @@ import VendorQuickBar from './components/VendorQuickBar';
 import {
   AllListings,
   AllOrders,
-  AllUsers,
-  AllVendors,
   CompletedOrders,
   CustomerComplaints,
   DashboardNotifications,
@@ -20,13 +18,9 @@ import {
   Overview,
   Payouts,
   PendingOrders,
-  RefundRequests,
   Reports,
   Reviews,
-  RolesPermissions,
   Settings,
-  UserActivity,
-  VendorApproval,
 } from './lazyPages';
 import Content from './components/Content/Content';
 import { AdminModeProvider } from './context/AdminModeContext';
@@ -234,13 +228,6 @@ const Dashboard = () => {
         return <Insights />;
       case 'impact':
         return <Impact />;
-      // Users (admin only)
-      case 'all-users':
-        return <AllUsers />;
-      case 'roles':
-        return <RolesPermissions />;
-      case 'activity':
-        return <UserActivity />;
       // Orders
       case 'all-orders':
         return <AllOrders />;
@@ -255,14 +242,7 @@ const Dashboard = () => {
         return <AllListings />;
       case 'new-listing':
         return <NewListing />;
-      // Vendors (admin only)
-      case 'all-vendors':
-        return <AllVendors />;
-      case 'vendor-approval':
-        return <VendorApproval />;
-      // Disputes (admin only)
-      case 'refunds':
-        return <RefundRequests />;
+      // Problems customers reported about this shop (view only; ChopNow resolves them)
       case 'complaints':
         return <CustomerComplaints />;
       // Other

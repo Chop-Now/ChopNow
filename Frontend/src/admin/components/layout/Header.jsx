@@ -264,6 +264,13 @@ const Header = ({ onMenuClick, onNavigateToSettings, onPageChange, isAdminDashbo
     },
     // Finance
     {
+      id: 'complaints',
+      label: 'Problems reported',
+      path: 'Problems',
+      icon: 'AlertCircle',
+      keywords: ['problems', 'complaints', 'disputes', 'issues', 'refund', 'missing item'],
+    },
+    {
       id: 'payouts',
       label: 'Payouts',
       path: 'Finance > Payouts',
@@ -1109,6 +1116,7 @@ const Header = ({ onMenuClick, onNavigateToSettings, onPageChange, isAdminDashbo
           handleAccountSettings();
           break;
         case 'support':
+          window.open('/contact-us', '_blank');
           break;
         case 'storefront':
           window.open('/shop', '_blank');
@@ -1442,9 +1450,11 @@ const Header = ({ onMenuClick, onNavigateToSettings, onPageChange, isAdminDashbo
                   <button type="button" onClick={handleAccountSettings} className={menuRow}>
                     <Settings className="h-4 w-4 opacity-70" /> Account Settings
                   </button>
-                  <button type="button" className={menuRow}>
-                    <BadgeInfo className="h-4 w-4 opacity-70" /> Support
-                  </button>
+                  {!isAdminDashboard && (
+                    <a href="/contact-us" target="_blank" rel="noreferrer" className={menuRow}>
+                      <BadgeInfo className="h-4 w-4 opacity-70" /> Help & support
+                    </a>
+                  )}
                 </div>
                 <div className="border-t border-black/[0.06] pt-1 dark:border-white/[0.08]">
                   <button
@@ -1612,6 +1622,9 @@ const Header = ({ onMenuClick, onNavigateToSettings, onPageChange, isAdminDashbo
                                   break;
                                 case 'storefront':
                                   window.open('/shop', '_blank');
+                                  break;
+                                case 'support':
+                                  window.open('/contact-us', '_blank');
                                   break;
                                 default:
                                   break;

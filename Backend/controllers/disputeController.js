@@ -164,8 +164,9 @@ const getBusinessDisputes = async (req, res) => {
       return res.json({ disputes: [] });
     }
 
+    // A shop sees who complained, not their email address (ChopNow handles the contact).
     const disputes = await Dispute.find({ business: business._id })
-      .populate('customer', 'firstName lastName email')
+      .populate('customer', 'firstName lastName')
       .sort({ createdAt: -1 });
     res.json({ disputes });
   } catch (error) {

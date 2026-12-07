@@ -12,7 +12,6 @@ import {
   Clock,
   Upload,
   X,
-  Crop,
   Maximize2,
   ShoppingCart,
 } from '../icons';
@@ -1457,7 +1456,8 @@ export const NewListing = () => {
                     )}
                   </div>
                   <div>
-                    <button
+                    <span
+                      aria-hidden="true"
                       className="flex items-center justify-center gap-1 border w-20 h-[34px] rounded font-medium text-white text-xs"
                       style={{
                         backgroundColor: 'var(--color-solid)',
@@ -1466,7 +1466,7 @@ export const NewListing = () => {
                     >
                       <ShoppingCart className="w-3.5 h-3.5" />
                       Add
-                    </button>
+                    </span>
                   </div>
                 </div>
               </div>
@@ -1486,20 +1486,16 @@ export const NewListing = () => {
                   className="w-full h-64 object-cover rounded-lg border border-slate-200 dark:border-slate-700"
                 />
                 <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg flex items-center justify-center gap-3">
-                  <button
-                    type="button"
+                  <a
+                    href={mainImage.preview}
+                    target="_blank"
+                    rel="noreferrer"
                     className="p-3 bg-white hover:bg-white rounded-lg transition-colors"
-                    title="Resize"
+                    title="View full size"
+                    aria-label="View the photo full size"
                   >
                     <Maximize2 className="w-5 h-5 text-slate-800" />
-                  </button>
-                  <button
-                    type="button"
-                    className="p-3 bg-white hover:bg-white rounded-lg transition-colors"
-                    title="Crop"
-                  >
-                    <Crop className="w-5 h-5 text-slate-800" />
-                  </button>
+                  </a>
                   <button
                     type="button"
                     onClick={() => removeImage(mainImage.id)}
@@ -2218,7 +2214,8 @@ const EditListing = ({ product, onBack, onRefresh }) => {
                     )}
                   </div>
                   <div>
-                    <button
+                    <span
+                      aria-hidden="true"
                       className="flex items-center justify-center gap-1 border w-20 h-[34px] rounded font-medium text-white text-xs"
                       style={{
                         backgroundColor: 'var(--color-solid)',
@@ -2227,7 +2224,7 @@ const EditListing = ({ product, onBack, onRefresh }) => {
                     >
                       <ShoppingCart className="w-3.5 h-3.5" />
                       Add
-                    </button>
+                    </span>
                   </div>
                 </div>
               </div>
@@ -2247,20 +2244,16 @@ const EditListing = ({ product, onBack, onRefresh }) => {
                   className="w-full h-64 object-cover rounded-lg border border-slate-200 dark:border-slate-700"
                 />
                 <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg flex items-center justify-center gap-3">
-                  <button
-                    type="button"
+                  <a
+                    href={mainImage.preview}
+                    target="_blank"
+                    rel="noreferrer"
                     className="p-3 bg-white hover:bg-white rounded-lg transition-colors"
-                    title="Resize"
+                    title="View full size"
+                    aria-label="View the photo full size"
                   >
                     <Maximize2 className="w-5 h-5 text-slate-800" />
-                  </button>
-                  <button
-                    type="button"
-                    className="p-3 bg-white hover:bg-white rounded-lg transition-colors"
-                    title="Crop"
-                  >
-                    <Crop className="w-5 h-5 text-slate-800" />
-                  </button>
+                  </a>
                   <button
                     type="button"
                     onClick={() => removeImage(mainImage.id)}

@@ -133,6 +133,8 @@ const Settings = ({ initialTab = 'profile' }) => {
     platformTagline: 'Save Food, Save Money, Save the Planet',
     supportEmail: 'contact@chopnow.app',
     supportPhone: '+250 794 758 542',
+    courierHelpPhone: '',
+    minimumAppVersion: '',
     // Commission Settings
     platformFeePercent: 10,
     minimumWithdrawal: 5000,
@@ -190,6 +192,8 @@ const Settings = ({ initialTab = 'profile' }) => {
             platformTagline: settings.platformTagline || 'Save Food, Save Money, Save the Planet',
             supportEmail: settings.supportEmail || 'contact@chopnow.app',
             supportPhone: settings.supportPhone || '+250 794 758 542',
+            courierHelpPhone: settings.courierHelpPhone || '',
+            minimumAppVersion: settings.minimumAppVersion || '',
             platformFeePercent: settings.platformFeePercent ?? 10,
             minimumWithdrawal: settings.minimumWithdrawal ?? 5000,
             payoutHoldDays: settings.payoutHoldDays ?? 7,
@@ -1505,6 +1509,49 @@ const Settings = ({ initialTab = 'profile' }) => {
                         }
                         className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded-lg text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-solid focus:border-transparent transition-all"
                       />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="courier-help-phone"
+                        className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5"
+                      >
+                        Delivery help phone
+                      </label>
+                      <input
+                        id="courier-help-phone"
+                        type="tel"
+                        placeholder="Leave empty to hide it"
+                        value={platformSettings.courierHelpPhone}
+                        onChange={(e) =>
+                          handlePlatformSettingChange('courierHelpPhone', e.target.value)
+                        }
+                        className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded-lg text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-solid focus:border-transparent transition-all"
+                      />
+                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                        Shown to customers to call about a delivery in progress.
+                      </p>
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="minimum-app-version"
+                        className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5"
+                      >
+                        Oldest mobile app version allowed
+                      </label>
+                      <input
+                        id="minimum-app-version"
+                        type="text"
+                        inputMode="decimal"
+                        placeholder="e.g. 1.2.0 (empty = no limit)"
+                        value={platformSettings.minimumAppVersion}
+                        onChange={(e) =>
+                          handlePlatformSettingChange('minimumAppVersion', e.target.value.trim())
+                        }
+                        className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded-lg text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-solid focus:border-transparent transition-all"
+                      />
+                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                        Older apps show "Update ChopNow" and stop working until updated.
+                      </p>
                     </div>
                   </div>
                 </div>

@@ -759,10 +759,12 @@ const OrdersTable = ({ title, statusFilter }) => {
                           : 'Unknown'}
                       </span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-500 dark:text-slate-400">Email:</span>
-                      <span className="font-medium">{selectedOrder.customer?.email || 'N/A'}</span>
-                    </div>
+                    {selectedOrder.customer?.email && (
+                      <div className="flex justify-between">
+                        <span className="text-slate-500 dark:text-slate-400">Email:</span>
+                        <span className="font-medium">{selectedOrder.customer.email}</span>
+                      </div>
+                    )}
                     <div className="flex justify-between">
                       <span className="text-slate-500 dark:text-slate-400">Phone:</span>
                       {selectedOrder.customer?.phone ? (

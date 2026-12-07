@@ -1,4 +1,4 @@
-import { MoreHorizontal, SlidersHorizontal, Loader2 } from '../../icons';
+import { MoreHorizontal, Loader2 } from '../../icons';
 import React, { useState, useEffect } from 'react';
 import { orderService } from '../../../services';
 import { useAdminMode } from '../../context/AdminModeContext';
@@ -88,10 +88,6 @@ const TableSection = ({ onNavigate }) => {
             <p className="text-sm text-slate-500 dark:text-slate-400">Latest Customer Orders</p>
           </div>
           <div className="flex items-center gap-3">
-            <button className="flex items-center gap-2 px-4 py-2 border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer">
-              <SlidersHorizontal className="w-4 h-4 text-slate-600 dark:text-slate-400" />
-              <span className="text-sm font-medium text-slate-700 dark:text-slate-300">Filter</span>
-            </button>
             <button
               onClick={() => onNavigate && onNavigate('all-orders')}
               className="px-4 py-2 border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
@@ -206,7 +202,13 @@ const TableSection = ({ onNavigate }) => {
                     </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <button className="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
+                    <button
+                      type="button"
+                      onClick={() => onNavigate && onNavigate('all-orders')}
+                      aria-label={`Open order ${order.orderId} in Orders`}
+                      title="Open in Orders"
+                      className="cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
+                    >
                       <MoreHorizontal className="w-5 h-5" />
                     </button>
                   </td>

@@ -353,6 +353,9 @@ export const RefundRequests = () => {
   );
 };
 
+const quickAction =
+  'flex items-center justify-center gap-2 px-4 py-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer';
+
 export const CustomerComplaints = () => {
   const { adminMode } = useAdminMode();
   const [issues, setIssues] = useState([]);
@@ -366,6 +369,9 @@ export const CustomerComplaints = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedIssue, setSelectedIssue] = useState(null);
   const [resolvingId, setResolvingId] = useState(null);
+  // History: resolved and rejected problems instead of the open ones.
+  const [showHistory, setShowHistory] = useState(false);
+  const isClosed = (d) => ['resolved', 'rejected', 'closed'].includes(d.status);
   // Dispute being resolved in the resolution dialog
   const [resolveTarget, setResolveTarget] = useState(null);
   const itemsPerPage = 9;
@@ -386,9 +392,12 @@ export const CustomerComplaints = () => {
     }),
     reportedAt: dispute.createdAt,
     customer: {
-      name: dispute.customer?.name || dispute.user?.name || 'Unknown',
+      name:
+        [dispute.customer?.firstName, dispute.customer?.lastName].filter(Boolean).join(' ') ||
+        dispute.customer?.name ||
+        'Unknown',
       email: dispute.customer?.email || dispute.user?.email || '',
-      phone: dispute.customer?.phone || dispute.user?.phone || 'N/A',
+      phone: dispute.customer?.phone || '',
       status: dispute.customer?.tier || 'Customer',
       location: dispute.customer?.address?.city || '',
       image: dispute.customer?.avatar || null,
@@ -443,7 +452,7 @@ export const CustomerComplaints = () => {
       const response = await disputeService.getDisputes(scope);
       const disputes = response.disputes || response.data || response || [];
       const transformedDisputes = disputes
-        .filter((d) => d.status !== 'resolved' && d.status !== 'closed')
+        .filter((d) => (showHistory ? isClosed(d) : !isClosed(d)))
         .map(transformDispute);
       setIssues(transformedDisputes);
     } catch (error) {
@@ -465,7 +474,7 @@ export const CustomerComplaints = () => {
         if (!isMounted) return;
         const disputes = response.disputes || response.data || response || [];
         const transformedDisputes = disputes
-          .filter((d) => d.status !== 'resolved' && d.status !== 'closed')
+          .filter((d) => (showHistory ? isClosed(d) : !isClosed(d)))
           .map(transformDispute);
         setIssues(transformedDisputes);
       } catch (error) {
@@ -481,7 +490,8 @@ export const CustomerComplaints = () => {
     return () => {
       isMounted = false;
     };
-  }, [adminMode]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [adminMode, showHistory]);
 
   // State for dispute stats
   const [disputeStats, setDisputeStats] = useState({
@@ -493,6 +503,7 @@ export const CustomerComplaints = () => {
   useEffect(() => {
     let isMounted = true;
     const fetchDisputeStats = async () => {
+      if (adminMode !== 'website') return; // the stats endpoint is ChopNow-admin only
       try {
         const stats = await disputeService.getDisputeStats();
         if (!isMounted) return;
@@ -539,9 +550,10 @@ export const CustomerComplaints = () => {
   // Get category counts
   const categoryCounts = {
     all: issues.length,
-    missing: issues.filter((i) => i.type === 'missing').length,
-    vendor: issues.filter((i) => i.type === 'vendor').length,
-    delivery: issues.filter((i) => i.type === 'delivery').length,
+    // Keys are the real Dispute.type values (models/Dispute.js).
+    missing_item: issues.filter((i) => i.type === 'missing_item').length,
+    vendor_unresponsive: issues.filter((i) => i.type === 'vendor_unresponsive').length,
+    delivery_issue: issues.filter((i) => i.type === 'delivery_issue').length,
   };
 
   // Pagination
@@ -643,6 +655,10 @@ export const CustomerComplaints = () => {
   };
 
   const getActionButton = (action, issue) => {
+    // Refunds and resolving are ChopNow's job; a shop sees the problem but cannot close it.
+    if (adminMode !== 'website' && (action === 'refund' || action === 'resolve')) return null;
+    // Nothing left to resolve in History.
+    if (showHistory && (action === 'refund' || action === 'resolve')) return null;
     switch (action) {
       case 'call':
         return (
@@ -732,9 +748,14 @@ export const CustomerComplaints = () => {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <button className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded-lg text-xs text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer">
+          <button
+            type="button"
+            onClick={() => setShowHistory((v) => !v)}
+            aria-pressed={showHistory}
+            className={`flex items-center gap-2 px-4 py-2 border rounded-lg text-xs transition-colors cursor-pointer ${showHistory ? 'bg-solid text-white border-transparent' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700'}`}
+          >
             <History className="w-4 h-4" />
-            History
+            {showHistory ? 'Back to open problems' : 'History'}
           </button>
           <button
             onClick={fetchDisputes}
@@ -803,9 +824,9 @@ export const CustomerComplaints = () => {
               All Issues ({categoryCounts.all})
             </button>
             <button
-              onClick={() => setCategoryFilter('missing')}
+              onClick={() => setCategoryFilter('missing_item')}
               className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
-                categoryFilter === 'missing'
+                categoryFilter === 'missing_item'
                   ? 'bg-solid text-white'
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
               }`}
@@ -813,9 +834,9 @@ export const CustomerComplaints = () => {
               Missing Items ({categoryCounts.missing})
             </button>
             <button
-              onClick={() => setCategoryFilter('vendor')}
+              onClick={() => setCategoryFilter('vendor_unresponsive')}
               className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
-                categoryFilter === 'vendor'
+                categoryFilter === 'vendor_unresponsive'
                   ? 'bg-solid text-white'
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
               }`}
@@ -823,9 +844,9 @@ export const CustomerComplaints = () => {
               Vendor Issues ({categoryCounts.vendor})
             </button>
             <button
-              onClick={() => setCategoryFilter('delivery')}
+              onClick={() => setCategoryFilter('delivery_issue')}
               className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
-                categoryFilter === 'delivery'
+                categoryFilter === 'delivery_issue'
                   ? 'bg-solid text-white'
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
               }`}
@@ -1001,7 +1022,7 @@ export const CustomerComplaints = () => {
                       </p>
                       <div className="flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
                         <Phone className="w-3.5 h-3.5" />
-                        {issue.customer.phone}
+                        {issue.customer.phone || 'No phone'}
                       </div>
                     </div>
                   </div>
@@ -1212,7 +1233,7 @@ export const CustomerComplaints = () => {
                     <div className="flex items-center gap-2">
                       <Phone className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                       <p className="text-xs text-slate-700 dark:text-slate-300">
-                        {selectedIssue.customer.phone}
+                        {selectedIssue.customer.phone || 'No phone on file'}
                       </p>
                     </div>
                     {selectedIssue.customer.location && (
@@ -1340,36 +1361,64 @@ export const CustomerComplaints = () => {
                   Quick Actions
                 </h4>
                 <div className="grid grid-cols-2 gap-2">
-                  <button className="flex items-center justify-center gap-2 px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition-colors cursor-pointer">
-                    <Phone className="w-4 h-4" />
-                    Call Customer
-                  </button>
-                  <button className="flex items-center justify-center gap-2 px-4 py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-sm font-medium transition-colors cursor-pointer">
-                    <MessageSquare className="w-4 h-4" />
-                    Message
-                  </button>
-                  <button className="flex items-center justify-center gap-2 px-4 py-3 bg-orange-600 hover:bg-orange-700 text-white rounded-lg text-sm font-medium transition-colors cursor-pointer">
-                    <BadgeDollarSign className="w-4 h-4" />
-                    Issue Refund
-                  </button>
-                  <button className="flex items-center justify-center gap-2 px-4 py-3 bg-moringa hover:bg-moringa-dark text-white rounded-lg text-sm font-medium transition-colors cursor-pointer">
-                    <TruckIcon className="w-4 h-4" />
-                    Track Order
-                  </button>
+                  {selectedIssue.customer.phone ? (
+                    <a href={`tel:${selectedIssue.customer.phone}`} className={quickAction}>
+                      <Phone className="w-4 h-4" />
+                      Call customer
+                    </a>
+                  ) : (
+                    <span className={`${quickAction} opacity-50`} title="No phone number on file">
+                      <Phone className="w-4 h-4" />
+                      No phone
+                    </span>
+                  )}
+                  {selectedIssue.customer.email ? (
+                    <a
+                      href={`mailto:${selectedIssue.customer.email}?subject=${encodeURIComponent(`About your ChopNow order ${selectedIssue.orderId}`)}`}
+                      className={quickAction}
+                    >
+                      <MessageSquare className="w-4 h-4" />
+                      Email customer
+                    </a>
+                  ) : (
+                    <span className={`${quickAction} opacity-50`}>
+                      <MessageSquare className="w-4 h-4" />
+                      No email
+                    </span>
+                  )}
+                  {adminMode === 'website' && !showHistory && (
+                    <button
+                      type="button"
+                      onClick={() => handleResolve(selectedIssue.id)}
+                      className={quickAction}
+                    >
+                      <BadgeDollarSign className="w-4 h-4" />
+                      Issue refund
+                    </button>
+                  )}
+                  {selectedIssue.vendor?.phone && selectedIssue.vendor.phone !== 'N/A' && (
+                    <a href={`tel:${selectedIssue.vendor.phone}`} className={quickAction}>
+                      <TruckIcon className="w-4 h-4" />
+                      Call the shop
+                    </a>
+                  )}
                 </div>
               </div>
 
-              {/* Resolve Button */}
-              <button
-                onClick={() => {
-                  handleResolve(selectedIssue.id);
-                  setSelectedIssue(null);
-                }}
-                className="w-full bg-moringa hover:bg-moringa-dark text-white font-semibold py-3 px-4 text-sm rounded-lg transition-colors cursor-pointer flex items-center justify-center gap-2"
-              >
-                <CheckCircle className="w-4 h-4" />
-                Mark as Resolved
-              </button>
+              {/* Resolve Button (ChopNow admins, open problems only) */}
+              {adminMode === 'website' && !showHistory && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleResolve(selectedIssue.id);
+                    setSelectedIssue(null);
+                  }}
+                  className="w-full bg-moringa hover:bg-moringa-dark text-white font-semibold py-3 px-4 text-sm rounded-lg transition-colors cursor-pointer flex items-center justify-center gap-2"
+                >
+                  <CheckCircle className="w-4 h-4" />
+                  Mark as Resolved
+                </button>
+              )}
             </div>
           </div>
         </>

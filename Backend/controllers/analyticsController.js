@@ -1321,6 +1321,7 @@ const getAdminStats = async (req, res) => {
     const consumers = userRoleMap['consumer'] || 0;
     const vendors = userRoleMap['business_owner'] || 0;
     const riders = userRoleMap['rider'] || 0;
+    const admins = userRoleMap['admin'] || 0;
     const usersThisMonth = userStats[0]?.thisMonth[0]?.count || 0;
     const usersLastMonth = userStats[0]?.lastMonth[0]?.count || 0;
     const newUsersThisWeek = userStats[0]?.thisWeek[0]?.count || 0;
@@ -1412,6 +1413,7 @@ const getAdminStats = async (req, res) => {
         consumers,
         vendors,
         riders,
+        admins,
         weeklyChange,
         thisMonth: usersThisMonth,
         lastMonth: usersLastMonth,

@@ -3,9 +3,30 @@ import { assets } from '../assets/assets';
 // eslint-disable-next-line no-unused-vars
 import { motion } from 'motion/react';
 
+// Store pages for the mobile app. Empty until the listings are public: the badges then
+// show "Coming soon" instead of a button that goes nowhere. Paste the real store URL here
+// when the app is published.
+const STORES = [
+  {
+    name: 'Google Play',
+    url: '', // e.g. https://play.google.com/store/apps/details?id=com.chopnow.chopnow
+    badge:
+      'https://raw.githubusercontent.com/prebuiltui/prebuiltui/main/assets/appDownload/googlePlayBtn.svg',
+  },
+  {
+    name: 'the App Store',
+    url: '',
+    badge:
+      'https://raw.githubusercontent.com/prebuiltui/prebuiltui/main/assets/appDownload/appleStoreBtn.svg',
+  },
+];
+
 const Apps = () => {
   return (
-    <div id="getTheApp" className="scroll-mt-20 flex justify-center items-center px-4 py-12 md:py-16">
+    <div
+      id="getTheApp"
+      className="scroll-mt-20 flex justify-center items-center px-4 py-12 md:py-16"
+    >
       <motion.div
         initial={{ opacity: 0, y: 30 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -55,32 +76,44 @@ const Apps = () => {
             viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.5 }}
           >
-            <button
-              aria-label="googlePlayBtn"
-              className="transition-all duration-300 hover:scale-110 hover:-translate-y-1 active:scale-95 rounded-2xl overflow-hidden shadow-lg hover:shadow-xl"
-              type="button"
-            >
-              <img
-                loading="lazy"
-                decoding="async"
-                className="md:w-44 w-28 rounded-2xl cursor-pointer"
-                src="https://raw.githubusercontent.com/prebuiltui/prebuiltui/main/assets/appDownload/googlePlayBtn.svg"
-                alt="googlePlayBtn"
-              />
-            </button>
-            <button
-              aria-label="appleStoreBtn"
-              className="transition-all duration-300 hover:scale-110 hover:-translate-y-1 active:scale-95 rounded-2xl overflow-hidden shadow-lg hover:shadow-xl"
-              type="button"
-            >
-              <img
-                loading="lazy"
-                decoding="async"
-                className="md:w-44 w-28 rounded-2xl cursor-pointer"
-                src="https://raw.githubusercontent.com/prebuiltui/prebuiltui/main/assets/appDownload/appleStoreBtn.svg"
-                alt="appleStoreBtn"
-              />
-            </button>
+            {STORES.map((store) =>
+              store.url ? (
+                <a
+                  key={store.name}
+                  href={store.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={`Get ChopNow on ${store.name}`}
+                  className="rounded-2xl overflow-hidden shadow-lg transition-all duration-300 hover:scale-105 hover:shadow-xl active:scale-95"
+                >
+                  <img
+                    loading="lazy"
+                    decoding="async"
+                    className="md:w-44 w-28 rounded-2xl"
+                    src={store.badge}
+                    alt=""
+                  />
+                </a>
+              ) : (
+                <span
+                  key={store.name}
+                  className="relative rounded-2xl overflow-hidden shadow-lg"
+                  aria-label={`ChopNow on ${store.name}: coming soon`}
+                  role="img"
+                >
+                  <img
+                    loading="lazy"
+                    decoding="async"
+                    className="md:w-44 w-28 rounded-2xl opacity-60 grayscale-[30%]"
+                    src={store.badge}
+                    alt=""
+                  />
+                  <span className="absolute -top-2 right-1 rounded-full bg-yellow px-2 py-0.5 text-[10px] font-semibold text-char shadow">
+                    Coming soon
+                  </span>
+                </span>
+              )
+            )}
           </motion.div>
         </div>
 

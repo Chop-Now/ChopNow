@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { downloadCsv, today } from '../ui/csv';
 import { useAdminMode } from '../context/AdminModeContext';
 import analyticsService from '../../services/analyticsService';
 import {
@@ -925,7 +926,27 @@ const ShopAdminReports = () => {
             Generate and download detailed shop reports
           </p>
         </div>
-        <button className="flex items-center gap-2 px-4 py-2.5 bg-solid hover:bg-tertiary text-white rounded-xl font-medium transition-all duration-300 hover:shadow-solid/20">
+        <button
+          type="button"
+          onClick={() =>
+            downloadCsv(`chopnow-shop-report-${today()}.csv`, [
+              { title: 'Revenue by month (RWF)', rows: revenueData },
+              {
+                title: 'Sales by category',
+                rows: categoryData.map(({ name, value }) => ({ category: name, percent: value })),
+              },
+              {
+                title: 'Orders by hour (last 30 days)',
+                rows: peakHoursData.map(({ time, orders }) => ({ hour: time, orders })),
+              },
+              {
+                title: 'Order outcomes',
+                rows: fulfillmentMetrics.map(({ status, value }) => ({ status, percent: value })),
+              },
+            ])
+          }
+          className="flex cursor-pointer items-center gap-2 px-4 py-2.5 bg-solid hover:bg-tertiary text-white rounded-xl font-medium transition-all duration-300 hover:shadow-solid/20"
+        >
           <Download className="w-4 h-4" />
           Export Report
         </button>
@@ -1264,7 +1285,34 @@ const WebsiteAdminReports = () => {
             Generate comprehensive platform-wide reports
           </p>
         </div>
-        <button className="flex items-center gap-2 px-4 py-2.5 bg-solid hover:bg-tertiary text-white rounded-lg transition-colors font-medium text-sm">
+        <button
+          type="button"
+          onClick={() =>
+            downloadCsv(`chopnow-platform-report-${today()}.csv`, [
+              {
+                title: 'Summary',
+                rows: [
+                  { measure: 'Total orders', value: totalOrders },
+                  { measure: 'Active vendors', value: activeVendors },
+                  { measure: 'Total users', value: totalUsers },
+                  { measure: 'Food sales (RWF)', value: totalRevenue },
+                  { measure: 'Average order value (RWF)', value: avgOrderValue },
+                ],
+              },
+              { title: 'Food sales by month (RWF)', rows: revenueData },
+              {
+                title: 'Sales by category',
+                rows: categoryData.map(({ name, value }) => ({ category: name, percent: value })),
+              },
+              { title: 'Order outcomes', rows: fulfillmentData },
+              {
+                title: 'Orders by hour (last 30 days)',
+                rows: peakHoursData.map(({ time, orders }) => ({ hour: time, orders })),
+              },
+            ])
+          }
+          className="flex cursor-pointer items-center gap-2 px-4 py-2.5 bg-solid hover:bg-tertiary text-white rounded-lg transition-colors font-medium text-sm"
+        >
           <Download className="w-4 h-4" />
           Export Report
         </button>

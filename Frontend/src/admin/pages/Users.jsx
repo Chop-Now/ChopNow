@@ -21,7 +21,7 @@ import {
   ArrowDownRight,
   Loader2,
 } from '../icons';
-import { userService } from '../../services';
+import { userService, analyticsService } from '../../services';
 import toast from 'react-hot-toast';
 import { confirmAction } from '../../utils/confirm';
 
@@ -953,123 +953,130 @@ export const AllUsers = () => {
   );
 };
 
-export const RolesPermissions = () => {
-  const roles = [
-    {
-      name: 'Super Admin',
-      description: 'Full access to all platform features and settings',
-      userCount: 2,
-      permissions: [
-        'Manage all users',
-        'Manage vendors',
-        'Manage orders',
-        'View analytics',
-        'Manage settings',
-        'Approve/suspend accounts',
-        'Handle disputes',
-        'Manage payouts',
-      ],
-    },
-    {
-      name: 'Vendor Manager',
-      description: 'Manage vendor accounts and listings',
-      userCount: 5,
-      permissions: [
-        'View vendors',
-        'Approve vendors',
-        'Manage listings',
-        'View vendor analytics',
-        'Handle vendor disputes',
-      ],
-    },
-    {
-      name: 'Customer Support',
-      description: 'Handle customer inquiries and issues',
-      userCount: 8,
-      permissions: [
-        'View users',
-        'View orders',
-        'Handle customer complaints',
-        'View disputes',
-        'Add admin notes',
-      ],
-    },
-    {
-      name: 'Finance Manager',
-      description: 'Manage financial operations and payouts',
-      userCount: 3,
-      permissions: [
-        'View financial reports',
-        'Manage payouts',
-        'View transaction history',
-        'Generate financial reports',
-      ],
-    },
-  ];
+// The roles that really exist (User.roles). There are no custom admin roles: anyone with
+// the admin role has full access. Counts come from the live admin stats.
+const REAL_ROLES = [
+  {
+    key: 'consumers',
+    name: 'Customer',
+    description: 'Everyone who signs up to buy.',
+    permissions: [
+      'Browse and buy surplus food deals',
+      'Pay with Mobile Money (or cash where it is enabled)',
+      'Track orders, save deals and see their impact',
+      'Review shops and report a problem with an order',
+    ],
+  },
+  {
+    key: 'vendors',
+    name: 'Business owner',
+    description: 'Shops, bakeries, restaurants and farmers selling on ChopNow.',
+    permissions: [
+      'Use the business dashboard after ChopNow approves the shop',
+      'Create, pause and edit their own listings',
+      "Manage their own shop's orders and pickups",
+      'See their own sales, reviews and payouts (never other shops)',
+    ],
+  },
+  {
+    key: 'riders',
+    name: 'Rider',
+    description: 'Delivery partners, after ChopNow approves their documents.',
+    permissions: [
+      'Accept and complete deliveries in the mobile app',
+      'See their own earnings and request cash-outs',
+    ],
+  },
+  {
+    key: 'admins',
+    name: 'Admin',
+    description: 'The ChopNow team. Full access.',
+    permissions: [
+      'Everything in this admin dashboard',
+      'Approve or suspend shops, riders and users',
+      'Resolve problems and send refunds',
+      'Approve payouts and change platform settings',
+    ],
+  },
+];
+
+export const RolesPermissions = ({ onNavigate }) => {
+  const [counts, setCounts] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    analyticsService
+      .getAdminStats()
+      .then((s) => alive && setCounts(s?.users || {}))
+      .catch(() => alive && setCounts({}));
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   return (
     <div className="p-4 min-h-screen">
-      <div className="mb-4 flex items-start justify-between">
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">
             Roles & Permissions
           </h1>
-          <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
-            Manage admin roles and their access levels
+          <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 max-w-xl">
+            The four kinds of account on ChopNow and what each can do. One person can hold several
+            roles (for example a customer who also owns a shop). To change someone's roles, open
+            them in All Users.
           </p>
         </div>
-        <button className="bg-moringa hover:bg-moringa-dark dark:bg-moringa dark:hover:bg-moringa-dark text-white font-semibold py-2 px-4 text-sm rounded-lg transition-colors cursor-pointer">
-          + Create New Role
-        </button>
+        {onNavigate && (
+          <button
+            type="button"
+            onClick={() => onNavigate('all-users')}
+            className="bg-moringa hover:bg-moringa-dark text-white font-semibold py-2 px-4 text-sm rounded-lg transition-colors cursor-pointer"
+          >
+            Change a user's roles
+          </button>
+        )}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {roles.map((role, index) => (
-          <div
-            key={index}
-            className="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-black/[0.06] dark:border-white/[0.08] p-4 flex flex-col h-[400px]"
-          >
-            <div className="flex items-start justify-between mb-3">
-              <div>
-                <h3 className="text-base font-semibold text-slate-900 dark:text-white">
-                  {role.name}
-                </h3>
-                <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
-                  {role.description}
-                </p>
+        {REAL_ROLES.map((role) => {
+          const n = counts?.[role.key];
+          return (
+            <div
+              key={role.key}
+              className="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-black/[0.06] dark:border-white/[0.08] p-4 flex flex-col"
+            >
+              <div className="flex items-start justify-between mb-3 gap-3">
+                <div>
+                  <h3 className="text-base font-semibold text-slate-900 dark:text-white">
+                    {role.name}
+                  </h3>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
+                    {role.description}
+                  </p>
+                </div>
+                <span className="shrink-0 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 text-xs font-semibold px-2 py-1 rounded-full">
+                  {counts === null ? '…' : `${n ?? 0} ${n === 1 ? 'user' : 'users'}`}
+                </span>
               </div>
-              <span className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 text-xs font-semibold px-2 py-1 rounded-full">
-                {role.userCount} {role.userCount === 1 ? 'user' : 'users'}
-              </span>
+              <div className="border-t border-slate-200 dark:border-slate-700 pt-3">
+                <h4 className="text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
+                  Can
+                </h4>
+                <ul className="space-y-1.5">
+                  {role.permissions.map((permission) => (
+                    <li
+                      key={permission}
+                      className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400"
+                    >
+                      <CheckCircle className="w-3 h-3 shrink-0 text-green-600 dark:text-green-400" />
+                      {permission}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
-
-            <div className="border-t border-slate-200 dark:border-slate-700 pt-3 flex-1 overflow-y-auto">
-              <h4 className="text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
-                Permissions
-              </h4>
-              <ul className="space-y-1.5">
-                {role.permissions.map((permission, idx) => (
-                  <li
-                    key={idx}
-                    className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400"
-                  >
-                    <CheckCircle className="w-3 h-3 text-green-600 dark:text-green-400" />
-                    {permission}
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="pt-3 border-t border-slate-200 dark:border-slate-700 flex gap-2 mt-auto">
-              <button className="flex-1 bg-moringa hover:bg-moringa-dark dark:bg-moringa dark:hover:bg-moringa-dark text-white font-medium py-2 px-3 text-xs rounded-lg transition-colors cursor-pointer">
-                Edit Role
-              </button>
-              <button className="px-3 py-2 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 font-medium rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer">
-                <Pen className="w-3 h-3" />
-              </button>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
@@ -1091,7 +1098,6 @@ export const UserActivity = () => {
   const fetchActivityData = async () => {
     setLoading(true);
     try {
-      const { analyticsService } = await import('../../services');
       const response = await analyticsService.getUserActivity({
         timeRange: selectedTimeRange,
         page: currentPage,
