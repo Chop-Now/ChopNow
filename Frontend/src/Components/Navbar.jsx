@@ -98,7 +98,7 @@ const Navbar = ({ containerStyles, setMenuOpened, menuOpened }) => {
           <Link
             to="/login"
             onClick={() => setMenuOpened(false)}
-            className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-fufu/40 px-6 text-sm font-semibold text-fufu transition hover:bg-fufu/10 active:scale-95"
+            className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-fufu/40 px-6 text-[13px] font-semibold text-fufu transition hover:bg-fufu/10 active:scale-95"
           >
             <LogIn size={16} aria-hidden="true" />
             Get Started
@@ -111,7 +111,7 @@ const Navbar = ({ containerStyles, setMenuOpened, menuOpened }) => {
               e.preventDefault();
               document.getElementById('getTheApp')?.scrollIntoView({ behavior: 'smooth' });
             }}
-            className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-yellow px-6 text-sm font-semibold text-char transition hover:bg-yellow-dark active:scale-95"
+            className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-yellow px-6 text-[13px] font-semibold text-char transition hover:bg-yellow-dark active:scale-95"
           >
             <Smartphone size={16} aria-hidden="true" />
             Get the app

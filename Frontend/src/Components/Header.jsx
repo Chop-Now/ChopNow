@@ -104,7 +104,7 @@ const Header = () => {
           >
             <Link
               to={isAdmin ? '/admin' : '/login'}
-              className="flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 text-sm font-semibold text-fufu transition hover:bg-fufu/10 active:scale-95"
+              className="flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 text-[13px] font-semibold text-fufu transition hover:bg-fufu/10 active:scale-95"
             >
               {isAdmin ? (
                 <LayoutDashboard size={16} aria-hidden="true" />
@@ -116,7 +116,7 @@ const Header = () => {
             <a
               href="/#getTheApp"
               onClick={goToApp}
-              className="flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-yellow px-5 text-sm font-semibold text-char transition hover:bg-yellow-dark active:scale-95"
+              className="flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-yellow px-5 text-[13px] font-semibold text-char transition hover:bg-yellow-dark active:scale-95"
             >
               <Smartphone size={16} aria-hidden="true" />
               Get the app
