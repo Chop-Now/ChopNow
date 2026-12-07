@@ -21,325 +21,10 @@ import {
   ArrowDownUp,
 } from '../icons';
 import { userService } from '../../services';
-import DocumentViewer from '../components/DocumentViewer';
+import RiderProfile from '../components/profile/RiderProfile';
 import toast from 'react-hot-toast';
 
 // Details Modal Component
-const RiderDetailsModal = ({ rider, onClose, onApprove, onReject, showActions = false }) => {
-  const [rejectionReason, setRejectionReason] = useState('');
-  const [showRejectForm, setShowRejectForm] = useState(false);
-  const [submittingAction, setSubmittingAction] = useState(false);
-  const [viewing, setViewing] = useState(null);
-
-  const handleApprove = async () => {
-    setSubmittingAction(true);
-    try {
-      await onApprove(rider._id);
-      onClose();
-    } finally {
-      setSubmittingAction(false);
-    }
-  };
-
-  const handleReject = async (e) => {
-    e.preventDefault();
-    if (!rejectionReason.trim()) {
-      toast.error('Please provide a reason for rejection.');
-      return;
-    }
-    setSubmittingAction(true);
-    try {
-      await onReject(rider._id, rejectionReason);
-      onClose();
-    } finally {
-      setSubmittingAction(false);
-    }
-  };
-
-  const isImageFile = (url) => {
-    if (!url) return false;
-    const lower = url.toLowerCase();
-    return (
-      lower.endsWith('.jpg') ||
-      lower.endsWith('.jpeg') ||
-      lower.endsWith('.png') ||
-      lower.endsWith('.webp') ||
-      lower.endsWith('.gif') ||
-      url.includes('/image/upload/')
-    );
-  };
-
-  return (
-    <div className="fixed inset-0 bg-black/55 backdrop-blur-sm z-[100] flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white dark:bg-slate-900 rounded-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto border border-black/[0.06] dark:border-white/[0.08] my-auto shadow-2xl animate-scaleIn">
-        {viewing && (
-          <DocumentViewer
-            url={viewing.url}
-            label={viewing.label}
-            onClose={() => setViewing(null)}
-          />
-        )}
-        {/* Header */}
-        <div className="sticky top-0 z-10 bg-white dark:bg-slate-900 p-6 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between">
-          <div>
-            <h2 className="text-xl font-semibold text-slate-800 dark:text-white">
-              {rider.firstName} {rider.lastName}
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Rider Application Details
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
-          >
-            <X className="w-5 h-5 text-slate-600 dark:text-slate-400" />
-          </button>
-        </div>
-
-        {/* Content */}
-        <div className="p-6 space-y-8">
-          {/* Status Badge */}
-          <div className="flex items-center gap-2">
-            <span
-              className={`inline-flex px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${
-                rider.riderStatus === 'approved'
-                  ? 'bg-green-50 text-green-700 border border-green-200 dark:bg-green-950/30 dark:text-green-400'
-                  : rider.riderStatus === 'pending'
-                    ? 'bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/30 dark:text-amber-400 animate-pulse'
-                    : 'bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/30 dark:text-rose-400'
-              }`}
-            >
-              {rider.riderStatus}
-            </span>
-          </div>
-
-          {/* Details sections */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-4">
-              <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-500 uppercase tracking-wider">
-                Personal Info
-              </h3>
-              <div className="space-y-2.5">
-                <div className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
-                  <Mail className="w-4 h-4 text-slate-500 shrink-0" />
-                  <span className="truncate">{rider.email}</span>
-                </div>
-                <div className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
-                  <Phone className="w-4 h-4 text-slate-500 shrink-0" />
-                  <span>{rider.riderDetails?.phone || rider.phone || 'N/A'}</span>
-                </div>
-                <div className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
-                  <Calendar className="w-4 h-4 text-slate-500 shrink-0" />
-                  <span>
-                    Applied on:{' '}
-                    {rider.riderDetails?.appliedAt
-                      ? new Date(rider.riderDetails.appliedAt).toLocaleDateString()
-                      : new Date(rider.createdAt).toLocaleDateString()}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-4">
-              <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-500 uppercase tracking-wider">
-                Vehicle & ID Info
-              </h3>
-              <div className="space-y-2.5">
-                <div className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
-                  {rider.riderDetails?.vehicleType === 'car' ? (
-                    <Car className="w-4 h-4 text-slate-500 shrink-0" />
-                  ) : (
-                    <Bike className="w-4 h-4 text-slate-500 shrink-0" />
-                  )}
-                  <span className="capitalize">
-                    Vehicle Type: {rider.riderDetails?.vehicleType || 'N/A'}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
-                  <FileText className="w-4 h-4 text-slate-500 shrink-0" />
-                  <span>National ID: {rider.riderDetails?.nationalId || 'N/A'}</span>
-                </div>
-                {rider.riderDetails?.licensePlate && (
-                  <div className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
-                    <FileText className="w-4 h-4 text-slate-500 shrink-0" />
-                    <span>License Plate: {rider.riderDetails.licensePlate}</span>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Rejection Detail if rejected */}
-          {rider.riderStatus === 'rejected' && rider.riderDetails?.rejectedReason && (
-            <div className="p-4 bg-rose-50/50 dark:bg-rose-950/20 border border-rose-100 dark:border-rose-900/50 rounded-xl">
-              <p className="text-xs font-semibold text-rose-800 dark:text-rose-400 uppercase tracking-wider">
-                Rejection Reason
-              </p>
-              <p className="text-xs text-rose-700 dark:text-rose-300 mt-1 leading-relaxed">
-                {rider.riderDetails.rejectedReason}
-              </p>
-            </div>
-          )}
-
-          {/* Verification documents */}
-          <div className="space-y-4">
-            <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-500 uppercase tracking-wider">
-              Verification Documents
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* National ID doc */}
-              <div className="border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3 bg-slate-50 dark:bg-slate-900/40">
-                <div className="flex justify-between items-center">
-                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    National ID Photo
-                  </span>
-                  <a
-                    href={rider.riderDetails?.nationalIdPhoto}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-xs text-green-600 font-semibold hover:underline"
-                  >
-                    Open Full
-                  </a>
-                </div>
-                {isImageFile(rider.riderDetails?.nationalIdPhoto) ? (
-                  <img
-                    src={rider.riderDetails.nationalIdPhoto}
-                    alt="National ID Copy"
-                    className="w-full h-40 object-cover rounded-lg border border-slate-200 dark:border-slate-800 cursor-pointer"
-                    onClick={() =>
-                      setViewing({
-                        url: rider.riderDetails.nationalIdPhoto,
-                        label: `${rider.firstName || 'Rider'} - National ID`,
-                      })
-                    }
-                  />
-                ) : (
-                  <div
-                    onClick={() =>
-                      setViewing({
-                        url: rider.riderDetails?.nationalIdPhoto,
-                        label: `${rider.firstName || 'Rider'} - National ID`,
-                      })
-                    }
-                    className="w-full h-40 bg-slate-100 dark:bg-slate-800/80 border border-dashed border-slate-300 dark:border-slate-700 rounded-lg flex flex-col items-center justify-center gap-2 cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors"
-                  >
-                    <FileText className="w-8 h-8 text-slate-500" />
-                    <span className="text-xs text-slate-500 font-semibold">
-                      View Document Binary
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              {/* Vehicle photo doc */}
-              <div className="border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3 bg-slate-50 dark:bg-slate-900/40">
-                <div className="flex justify-between items-center">
-                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Vehicle Photo
-                  </span>
-                  <a
-                    href={rider.riderDetails?.vehiclePhoto}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-xs text-green-600 font-semibold hover:underline"
-                  >
-                    Open Full
-                  </a>
-                </div>
-                {isImageFile(rider.riderDetails?.vehiclePhoto) ? (
-                  <img
-                    src={rider.riderDetails.vehiclePhoto}
-                    alt="Vehicle Copy"
-                    className="w-full h-40 object-cover rounded-lg border border-slate-200 dark:border-slate-800 cursor-pointer"
-                    onClick={() =>
-                      setViewing({
-                        url: rider.riderDetails.vehiclePhoto,
-                        label: `${rider.firstName || 'Rider'} - Vehicle`,
-                      })
-                    }
-                  />
-                ) : (
-                  <div
-                    onClick={() =>
-                      setViewing({
-                        url: rider.riderDetails?.vehiclePhoto,
-                        label: `${rider.firstName || 'Rider'} - Vehicle`,
-                      })
-                    }
-                    className="w-full h-40 bg-slate-100 dark:bg-slate-800/80 border border-dashed border-slate-300 dark:border-slate-700 rounded-lg flex flex-col items-center justify-center gap-2 cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors"
-                  >
-                    <FileText className="w-8 h-8 text-slate-500" />
-                    <span className="text-xs text-slate-500 font-semibold">
-                      View Document Binary
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Action dialogs */}
-          {showActions && rider.riderStatus === 'pending' && (
-            <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-col gap-4">
-              {!showRejectForm ? (
-                <div className="flex gap-3">
-                  <button
-                    onClick={handleApprove}
-                    disabled={submittingAction}
-                    className="flex-1 py-3 bg-moringa hover:bg-moringa-dark disabled:opacity-70 text-white font-semibold rounded-xl text-xs flex items-center justify-center gap-1 cursor-pointer transition-colors shadow-md"
-                  >
-                    {submittingAction && <Loader2 className="w-4 h-4 animate-spin" />}
-                    Approve Application
-                  </button>
-                  <button
-                    onClick={() => setShowRejectForm(true)}
-                    disabled={submittingAction}
-                    className="flex-1 py-3 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold rounded-xl text-xs flex items-center justify-center gap-1 cursor-pointer transition-colors border border-rose-200"
-                  >
-                    Reject Application
-                  </button>
-                </div>
-              ) : (
-                <form onSubmit={handleReject} className="space-y-3 animate-fadeIn">
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Reason for Rejection
-                  </label>
-                  <textarea
-                    required
-                    placeholder="Provide a detailed reason so the applicant can resolve the issue..."
-                    value={rejectionReason}
-                    onChange={(e) => setRejectionReason(e.target.value)}
-                    className="w-full p-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 outline-none min-h-[80px]"
-                  />
-                  <div className="flex gap-3">
-                    <button
-                      type="submit"
-                      disabled={submittingAction}
-                      className="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 disabled:opacity-75 text-white font-semibold rounded-xl text-xs flex items-center justify-center gap-1 cursor-pointer"
-                    >
-                      {submittingAction && <Loader2 className="w-4 h-4 animate-spin" />}
-                      Confirm Rejection
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setShowRejectForm(false)}
-                      className="py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-xs cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </form>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-};
-
 const Riders = ({ defaultStatus = 'all' }) => {
   const [riders, setRiders] = useState([]);
   const [totalRiders, setTotalRiders] = useState(0);
@@ -383,26 +68,6 @@ const Riders = ({ defaultStatus = 'all' }) => {
     fetchRidersList();
   }, [fetchRidersList]);
 
-  const handleApproveRider = async (id) => {
-    try {
-      const response = await userService.reviewRider(id, 'approved');
-      toast.success(response.message || 'Rider application approved!');
-      fetchRidersList();
-    } catch (err) {
-      toast.error(err.message || 'Failed to approve application.');
-    }
-  };
-
-  const handleRejectRider = async (id, reason) => {
-    try {
-      const response = await userService.reviewRider(id, 'rejected', reason);
-      toast.success(response.message || 'Rider application rejected.');
-      fetchRidersList();
-    } catch (err) {
-      toast.error(err.message || 'Failed to reject application.');
-    }
-  };
-
   const filteredRiders = riders.filter((rider) => {
     const query = search.toLowerCase();
     const fullName = `${rider.firstName} ${rider.lastName}`.toLowerCase();
@@ -413,6 +78,17 @@ const Riders = ({ defaultStatus = 'all' }) => {
       (rider.riderDetails?.phone && rider.riderDetails.phone.includes(query))
     );
   });
+
+  // A rider opens as a full page (RiderProfile), not a pop-up.
+  if (selectedRider) {
+    return (
+      <RiderProfile
+        rider={selectedRider}
+        onBack={() => setSelectedRider(null)}
+        onChanged={fetchRidersList}
+      />
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -621,17 +297,6 @@ const Riders = ({ defaultStatus = 'all' }) => {
           </div>
         )}
       </div>
-
-      {/* Details View Modal */}
-      {selectedRider && (
-        <RiderDetailsModal
-          rider={selectedRider}
-          onClose={() => setSelectedRider(null)}
-          onApprove={handleApproveRider}
-          onReject={handleRejectRider}
-          showActions={true}
-        />
-      )}
     </div>
   );
 };

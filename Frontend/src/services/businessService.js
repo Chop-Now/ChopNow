@@ -107,6 +107,17 @@ const businessService = {
     }
   },
 
+  // Delete a shop (admin or its owner). The server refuses while orders are in progress or
+  // money is still owed to the shop.
+  deleteBusiness: async (id) => {
+    try {
+      const response = await api.delete(`/api/businesses/${id}`);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error;
+    }
+  },
+
   // Approve business (admin)
   approveBusiness: async (id, message = '') => {
     try {

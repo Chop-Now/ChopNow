@@ -84,7 +84,6 @@ const recordFailedCodeAttempt = async (email) => {
   }
 };
 
-
 /**
  * The refresh token goes in the response body only for the mobile app, which stores it
  * itself. A browser gets it as an httpOnly cookie (set by setAuthCookies) and never needs
@@ -2077,7 +2076,9 @@ const getRidersForAdmin = async (req, res) => {
 
     const [riders, total] = await Promise.all([
       User.find(query)
-        .select('firstName lastName email phone roles riderStatus riderDetails createdAt')
+        .select(
+          'firstName lastName email phone roles riderStatus riderDetails createdAt status avatar stats.riderBalance'
+        )
         .sort({ 'riderDetails.appliedAt': -1, createdAt: -1 })
         .skip(skip)
         .limit(limit)

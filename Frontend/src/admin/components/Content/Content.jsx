@@ -21,6 +21,21 @@ import RangePicker from '../../ui/RangePicker';
 import { Card, Delta, LiveDot, Pill, Tabs } from '../../ui/ui';
 import { rangeToQuery, useAdminFetch, useLiveVisitors } from '../../ui/data';
 
+// Change against the previous period of the same length. "New" when there was nothing
+// before to compare with (a dash looked like the trend was missing).
+function Trend({ cur, prev }) {
+  if (!prev && cur > 0)
+    return (
+      <span className="rounded-full bg-[#d8f5e1] px-1.5 text-[10px] font-semibold text-[#0a5c27] dark:bg-[#1f3a2c] dark:text-[#8fd4ac]">
+        New
+      </span>
+    );
+  return <Delta value={change(cur, prev)} />;
+}
+
+const compareLabel = (r) =>
+  r?.from && r?.to ? 'vs the same length of time before' : `vs the previous ${r?.days ?? 30} days`;
+
 const tabClass = (on) =>
   `min-w-0 cursor-pointer rounded-lg px-3 py-2 text-left transition-colors ${on ? 'bg-black/[0.05] dark:bg-white/[0.08]' : 'hover:bg-black/[0.03] dark:hover:bg-white/[0.04]'}`;
 const tabTitle =
@@ -165,7 +180,7 @@ function SiteOverview({ onNavigate }) {
           selected={selected}
           onSelect={setSelected}
           value={(k) => (data ? k.format(data.current[k.key]) : '–')}
-          delta={(k) => data && <Delta value={change(data.current[k.key], data.previous[k.key])} />}
+          delta={(k) => data && <Trend cur={data.current[k.key]} prev={data.previous[k.key]} />}
         />
         {data ? (
           <TrendChart
@@ -205,7 +220,10 @@ function SiteOverview({ onNavigate }) {
             <Card key={key} title={title}>
               <p className="flex flex-wrap items-baseline gap-x-2 text-[20px] font-semibold tabular-nums">
                 {fmt(data.current[key])}
-                <Delta value={change(data.current[key], data.previous[key])} />
+                <Trend cur={data.current[key]} prev={data.previous[key]} />
+              </p>
+              <p className="mt-1 text-[11px] text-black/45 dark:text-white/45">
+                {compareLabel(range)}
               </p>
             </Card>
           ))}
@@ -324,7 +342,15 @@ function ShopOverview({ onNavigate }) {
           selected={selected}
           onSelect={setSelected}
           value={(k) => (data ? k.format(data[k.key]) : '–')}
+          delta={(k) => data?.previous && <Trend cur={data[k.key]} prev={data.previous[k.key]} />}
         />
+        <p className="-mt-2 mb-3 text-[11px] text-black/45 dark:text-white/45">
+          {range === 'week'
+            ? 'Compared with the 7 days before'
+            : range === 'month'
+              ? 'Compared with last month'
+              : 'Compared with the 12 months before'}
+        </p>
         {data ? (
           <TrendChart
             series={series}

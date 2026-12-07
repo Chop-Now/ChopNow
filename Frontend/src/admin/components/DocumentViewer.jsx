@@ -14,8 +14,30 @@ export const isImageUrl = (url) =>
  * zoom in and drag to look around; the browser's own pinch-zoom works too.
  * Anything that isn't an image (a PDF) opens in its own tab instead.
  */
-export default function DocumentViewer({ url, label = 'Document', onClose }) {
+export default function DocumentViewer({ url, label = 'Document', kind, onClose }) {
   const [zoomed, setZoomed] = useState(false);
+  // The signed links don't end in a file type, so the server says what the file is (`kind`).
+  const showAsImage = kind ? kind === 'image' : isImageUrl(url);
+  // PDFs: fetched and shown in place. The link itself downloads instead of displaying.
+  const [pdfUrl, setPdfUrl] = useState(null);
+  const [pdfFailed, setPdfFailed] = useState(false);
+  useEffect(() => {
+    if (kind !== 'pdf' || !url) return undefined;
+    let objectUrl = null;
+    let alive = true;
+    fetch(url)
+      .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
+      .then((blob) => {
+        if (!alive) return;
+        objectUrl = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+        setPdfUrl(objectUrl);
+      })
+      .catch(() => alive && setPdfFailed(true));
+    return () => {
+      alive = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [kind, url]);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -62,7 +84,13 @@ export default function DocumentViewer({ url, label = 'Document', onClose }) {
         </div>
       </div>
       <div className="min-h-0 overflow-auto" style={{ touchAction: 'pan-x pan-y pinch-zoom' }}>
-        {isImageUrl(url) ? (
+        {kind === 'pdf' && pdfUrl ? (
+          <iframe title={label} src={pdfUrl} className="h-full w-full bg-white" />
+        ) : kind === 'pdf' && !pdfFailed ? (
+          <p className="flex h-full items-center justify-center text-sm text-white/80">
+            Loading the document...
+          </p>
+        ) : showAsImage ? (
           <img
             src={url}
             alt={label}
