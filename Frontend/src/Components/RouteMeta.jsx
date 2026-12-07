@@ -28,7 +28,7 @@ const TITLES = {
   '/verify-email': 'Verify your email',
   '/admin/login': 'Admin log in',
   '/login/admin': 'Admin log in',
-  '/cart': 'Your cart',
+  '/checkout': 'Checkout',
   '/my-orders': 'My orders',
   '/my-profile': 'My profile',
   '/notifications': 'Notifications',

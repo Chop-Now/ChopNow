@@ -25,7 +25,7 @@ const SignUp = lazyWithRetry(() => import('./Pages/SignUp'));
 const Shop = lazyWithRetry(() => import('./Pages/Shop'));
 const CategoryPage = lazyWithRetry(() => import('./Pages/CategoryPage'));
 const ProductDetails = lazyWithRetry(() => import('./Pages/ProductDetails'));
-const Cart = lazyWithRetry(() => import('./Pages/Cart'));
+const Checkout = lazyWithRetry(() => import('./Pages/Checkout'));
 const MyOrders = lazyWithRetry(() => import('./Pages/MyOrders'));
 const MyImpact = lazyWithRetry(() => import('./Pages/MyImpact'));
 const Favorites = lazyWithRetry(() => import('./Pages/Favorites'));
@@ -145,13 +145,15 @@ const App = () => {
 
             {/* ===== Authenticated Routes ===== */}
             <Route
-              path="/cart"
+              path="/checkout"
               element={
                 <ProtectedRoute>
-                  <Cart />
+                  <Checkout />
                 </ProtectedRoute>
               }
             />
+            {/* The cart is a drawer now; old /cart links go to checkout. */}
+            <Route path="/cart" element={<Navigate to="/checkout" replace />} />
             <Route
               path="/my-orders"
               element={

@@ -29,11 +29,12 @@ import Avatar from './ui/Avatar';
 import { CMark } from './brand/Illustrations';
 import useUnreadNotifications from '../utils/useUnreadNotifications';
 import SearchPanel from './shop/SearchPanel';
+import CartDrawer from './cart/CartDrawer';
 
 const TABS = [
   { to: '/shop', label: 'Shop', Icon: ShopIcon },
   { to: '/my-orders', label: 'Orders', Icon: ClipboardList },
-  { to: '/cart', label: 'Cart', Icon: ShoppingCart },
+  { to: '/checkout', label: 'Cart', Icon: ShoppingCart },
   { to: '/my-impact', label: 'Impact', Icon: Leaf },
 ];
 
@@ -56,7 +57,7 @@ const tabLabelClass = (active) =>
   active ? 'font-semibold text-moringa' : 'font-medium text-moringa-muted';
 
 /** Thumb-reach navigation for phones: the four main destinations plus Account. */
-const MobileTabBar = ({ cartCount, accountOpen, onAccount }) => {
+const MobileTabBar = ({ cartCount, accountOpen, onAccount, onCart }) => {
   const { pathname } = useLocation();
 
   useEffect(() => {
@@ -80,6 +81,15 @@ const MobileTabBar = ({ cartCount, accountOpen, onAccount }) => {
           key={to}
           to={to}
           className={tabClass}
+          // Cart opens the cart drawer; checkout is one tap further.
+          onClick={
+            label === 'Cart' && onCart
+              ? (e) => {
+                  e.preventDefault();
+                  onCart();
+                }
+              : undefined
+          }
           aria-label={label === 'Cart' && cartCount > 0 ? `Cart, ${cartCount} items` : label}
         >
           {({ isActive }) => (
@@ -303,7 +313,7 @@ const PageNavbar = ({ onMobileFilterClick, hideTabBar = false, tabBarOnly = fals
 
   // Check if we're on cart or my-orders or my-impact or notifications page
   const hideSearch =
-    location.pathname === '/cart' ||
+    location.pathname === '/checkout' ||
     location.pathname === '/my-orders' ||
     location.pathname === '/my-impact' ||
     location.pathname === '/favorites' ||
@@ -316,7 +326,9 @@ const PageNavbar = ({ onMobileFilterClick, hideTabBar = false, tabBarOnly = fals
     }
   }, [searchQuery]);
 
-  const onCart = location.pathname === '/cart';
+  const onCart = location.pathname === '/checkout';
+  const [cartOpen, setCartOpen] = React.useState(false);
+  const closeCart = React.useCallback(() => setCartOpen(false), []);
   const onNotifications = location.pathname === '/notifications';
   const onFavorites = location.pathname === '/favorites';
   // Unread count for the bell; 0 (no badge) when signed out or all read.
@@ -459,7 +471,8 @@ const PageNavbar = ({ onMobileFilterClick, hideTabBar = false, tabBarOnly = fals
 
             <button
               type="button"
-              onClick={() => navigate('/cart')}
+              onClick={() => setCartOpen(true)}
+              aria-haspopup="dialog"
               aria-label={`Cart, ${getTotalCartItems()} items`}
               aria-current={onCart ? 'page' : undefined}
               className={`flex h-11 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-medium text-char transition-colors ${
@@ -603,8 +616,11 @@ const PageNavbar = ({ onMobileFilterClick, hideTabBar = false, tabBarOnly = fals
           cartCount={getTotalCartItems()}
           accountOpen={open}
           onAccount={() => setOpen(true)}
+          onCart={() => setCartOpen(true)}
         />
       )}
+
+      <CartDrawer open={cartOpen} onClose={closeCart} />
 
       <AccountSheet open={open} onClose={() => setOpen(false)}>
         {isAuthenticated && user && (

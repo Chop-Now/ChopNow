@@ -135,7 +135,7 @@ const ProductDetails = () => {
     if (currentQuantity === 0) {
       addToCart(product._id);
     }
-    navigate('/cart');
+    navigate('/checkout');
   };
 
   const handleMouseMove = (e) => {
