@@ -86,7 +86,7 @@ const Favorites = () => {
           <div className="grid overflow-hidden border border-char/10 md:grid-cols-[1fr_360px]">
             <div className="flex flex-col items-start justify-center bg-yellow px-6 py-12 text-moringa md:p-12">
               <p className="eyebrow">Nothing saved yet</p>
-              <h2 className="display mt-3 text-[44px] md:text-[64px]">No saved deals</h2>
+              <h2 className="display mt-3 text-[36px] md:text-[52px]">No saved deals</h2>
               <p className="mt-3 max-w-md font-medium">
                 Tap the heart on a deal to keep it here, then come back before it is gone.
               </p>
@@ -163,7 +163,7 @@ const Favorites = () => {
                       {listing.title}
                     </Link>
                     <p className="mt-2 flex items-baseline gap-2">
-                      <span className="text-lg font-bold text-moringa">{rwf(price)}</span>
+                      <span className="text-base font-bold text-moringa">{rwf(price)}</span>
                       {was > price && (
                         <span className="text-xs text-moringa-muted line-through">{rwf(was)}</span>
                       )}
@@ -178,7 +178,7 @@ const Favorites = () => {
                     <div className="mt-auto flex gap-2 pt-4">
                       <Link
                         to={dealLink(listing)}
-                        className="flex h-10 flex-1 items-center justify-center border-2 border-moringa text-sm font-semibold text-moringa transition-colors hover:bg-mint"
+                        className="flex h-10 flex-1 items-center justify-center border-2 border-moringa text-[13px] font-semibold text-moringa transition-colors hover:bg-mint"
                       >
                         View deal
                       </Link>
@@ -187,7 +187,7 @@ const Favorites = () => {
                           type="button"
                           onClick={() => addToCart(listing._id)}
                           disabled={inCart}
-                          className="flex h-10 flex-1 cursor-pointer items-center justify-center gap-1.5 bg-moringa text-sm font-semibold text-fufu transition-colors hover:bg-moringa-dark disabled:cursor-default disabled:bg-lime disabled:text-moringa"
+                          className="flex h-10 flex-1 cursor-pointer items-center justify-center gap-1.5 bg-moringa text-[13px] font-semibold text-fufu transition-colors hover:bg-moringa-dark disabled:cursor-default disabled:bg-lime disabled:text-moringa"
                         >
                           <ShoppingCart className="h-4 w-4" aria-hidden="true" />
                           {inCart ? 'In cart' : 'Add to cart'}

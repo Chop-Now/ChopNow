@@ -157,14 +157,14 @@ export const PageHero = ({
           </span>
         </span>
       )}
-      <div className="relative mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-12 py-10 md:py-14 flex flex-col md:flex-row md:items-end md:justify-between gap-6">
+      <div className="relative mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-12 py-8 md:py-10 flex flex-col md:flex-row md:items-end md:justify-between gap-6">
         <div className="min-w-0">
           {eyebrow && <Eyebrow className={cx('mb-4 opacity-90', accent)}>{eyebrow}</Eyebrow>}
-          <Display as="h1" className="rise-in text-[56px] sm:text-[72px] md:text-[96px]">
+          <Display as="h1" className="rise-in text-[44px] sm:text-[56px] md:text-[72px]">
             {title}
           </Display>
           {intro && (
-            <p className="mt-4 max-w-xl text-base md:text-lg font-medium opacity-90">{intro}</p>
+            <p className="mt-3 max-w-xl text-sm md:text-base font-medium opacity-90">{intro}</p>
           )}
           {children}
         </div>

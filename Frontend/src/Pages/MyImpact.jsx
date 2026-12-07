@@ -182,7 +182,7 @@ const MyImpact = () => {
                   <Icon className="w-4 h-4" aria-hidden="true" />
                   {label}
                 </p>
-                <p className="display text-[44px] sm:text-[64px] mt-auto pt-4 tabular-nums">
+                <p className="display text-[36px] sm:text-[52px] mt-auto pt-4 tabular-nums">
                   {value}
                   {unit && <span className="text-[0.45em] ml-1">{unit}</span>}
                 </p>
@@ -218,7 +218,7 @@ const MyImpact = () => {
           {/* Milestones Section */}
           <section className="mt-12">
             <p className="eyebrow text-moringa-muted">Milestones</p>
-            <h2 className="display text-[40px] md:text-[56px] text-moringa mt-2">
+            <h2 className="display text-[32px] md:text-[44px] text-moringa mt-2">
               Your next level
             </h2>
             <p className="mt-2 max-w-xl text-moringa-muted">
@@ -250,8 +250,8 @@ const MyImpact = () => {
                 >
                   <div className="flex items-start justify-between gap-4 mb-5">
                     <div>
-                      <h3 className="font-bold text-lg text-moringa">{m.title}</h3>
-                      <p className="text-sm text-moringa-muted mt-1">{m.copy}</p>
+                      <h3 className="font-bold text-base text-moringa">{m.title}</h3>
+                      <p className="text-[13px] text-moringa-muted mt-1">{m.copy}</p>
                     </div>
                     <span className="eyebrow text-[10px] flex items-center gap-1 bg-yellow text-moringa px-2 py-1 whitespace-nowrap">
                       <Award className="w-3.5 h-3.5" aria-hidden="true" />
@@ -259,10 +259,10 @@ const MyImpact = () => {
                     </span>
                   </div>
                   <div className="flex justify-between items-end mb-2">
-                    <span className="text-sm font-semibold text-moringa tabular-nums">
+                    <span className="text-[13px] font-semibold text-moringa tabular-nums">
                       {m.count}
                     </span>
-                    <span className="display text-[28px] text-moringa tabular-nums">
+                    <span className="display text-[24px] text-moringa tabular-nums">
                       {Math.round(m.progress)}%
                     </span>
                   </div>
@@ -280,7 +280,7 @@ const MyImpact = () => {
           {/* Impact Over Time Chart */}
           <section className="mt-12">
             <p className="eyebrow text-moringa-muted">Over time</p>
-            <h2 className="display text-[40px] md:text-[56px] text-moringa mt-2">Month by month</h2>
+            <h2 className="display text-[32px] md:text-[44px] text-moringa mt-2">Month by month</h2>
             <p className="mt-2 max-w-xl text-moringa-muted">
               Your growing contribution to a healthier planet, each month.
             </p>

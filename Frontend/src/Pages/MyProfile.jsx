@@ -13,7 +13,7 @@ import Avatar from '../Components/ui/Avatar';
 
 const LABEL = 'block eyebrow text-[11px] text-moringa-muted mb-2';
 const INPUT =
-  'w-full h-12 px-3 bg-white border-2 border-moringa text-sm font-medium text-moringa placeholder:text-moringa-muted/70 focus:outline-none focus:bg-fufu';
+  'w-full h-12 px-3 bg-white border-2 border-moringa text-[13px] font-medium text-moringa placeholder:text-moringa-muted/70 focus:outline-none focus:bg-fufu';
 
 const MyProfile = () => {
   const { addBusinessRole, availableRoles } = useAppContext();
@@ -220,7 +220,7 @@ const MyProfile = () => {
       name={profile.firstName || profile.email}
       alt={`${profile.firstName || 'Your'} profile picture`}
       className={size}
-      textClassName={size.includes('20') ? 'text-4xl' : 'text-2xl'}
+      textClassName={size.includes('20') ? 'text-3xl' : 'text-xl'}
     />
   );
 
@@ -239,7 +239,7 @@ const MyProfile = () => {
               <p className="font-bold truncate">
                 {profile.firstName} {profile.lastName}
               </p>
-              <p className="text-sm opacity-80 truncate">{profile.email}</p>
+              <p className="text-[13px] opacity-80 truncate">{profile.email}</p>
             </div>
           </div>
         }
@@ -263,19 +263,19 @@ const MyProfile = () => {
               <p className="eyebrow text-[11px] text-moringa-muted px-4 pt-4 pb-2">Personal</p>
               <a
                 href="#profile"
-                className="block px-4 h-11 leading-[44px] text-sm font-bold bg-moringa text-yellow"
+                className="block px-4 h-11 leading-[44px] text-[13px] font-bold bg-moringa text-yellow"
               >
                 Account
               </a>
               <a
                 href="#password"
-                className="block px-4 h-11 leading-[44px] text-sm font-bold text-moringa hover:bg-mint border-t border-hairline"
+                className="block px-4 h-11 leading-[44px] text-[13px] font-bold text-moringa hover:bg-mint border-t border-hairline"
               >
                 Password
               </a>
               <a
                 href="#danger"
-                className="block px-4 h-11 leading-[44px] text-sm font-bold text-moringa hover:bg-mint border-t border-hairline"
+                className="block px-4 h-11 leading-[44px] text-[13px] font-bold text-moringa hover:bg-mint border-t border-hairline"
               >
                 Danger zone
               </a>
@@ -296,17 +296,17 @@ const MyProfile = () => {
                         <Bike className="w-4 h-4" aria-hidden="true" />
                         Deliver and earn
                       </p>
-                      <h3 className="display text-[36px] md:text-[48px] leading-[0.95]">
+                      <h3 className="display text-[30px] md:text-[40px] leading-[0.95]">
                         Become a delivery partner
                       </h3>
-                      <p className="text-sm font-medium leading-relaxed">
+                      <p className="text-[13px] font-medium leading-relaxed">
                         Join the ChopNow delivery fleet. Pick up food on your bicycle, motorcycle,
                         or car and make extra cash on your own schedule.
                       </p>
                     </div>
                     <button
                       onClick={() => navigate('/rider-verification')}
-                      className="self-start h-12 px-6 bg-moringa text-fufu text-sm font-bold hover:bg-moringa-dark transition-colors cursor-pointer"
+                      className="self-start h-12 px-6 bg-moringa text-fufu text-[13px] font-bold hover:bg-moringa-dark transition-colors cursor-pointer"
                     >
                       Register as rider
                     </button>
@@ -321,8 +321,8 @@ const MyProfile = () => {
                         <Store className="w-4 h-4" />
                         Sell surplus
                       </p>
-                      <h3 className="display text-[36px]">Register as a vendor</h3>
-                      <p className="text-sm font-medium leading-relaxed">
+                      <h3 className="display text-[30px]">Register as a vendor</h3>
+                      <p className="text-[13px] font-medium leading-relaxed">
                         List your bakery, cafe, or restaurant surplus meals on ChopNow. Reduce food
                         waste and earn extra revenue on food you would have thrown away.
                       </p>
@@ -336,7 +336,7 @@ const MyProfile = () => {
                           console.error('Error adding business role:', error);
                         }
                       }}
-                      className="self-start h-12 px-6 bg-moringa text-fufu text-sm font-bold hover:bg-moringa-dark cursor-pointer"
+                      className="self-start h-12 px-6 bg-moringa text-fufu text-[13px] font-bold hover:bg-moringa-dark cursor-pointer"
                     >
                       Register business
                     </button>
@@ -352,7 +352,7 @@ const MyProfile = () => {
               className="bg-white border border-char/10 p-5 sm:p-6 scroll-mt-24"
             >
               <div className="flex items-baseline gap-3 mb-6">
-                <span className="display text-[32px] text-moringa leading-none">1</span>
+                <span className="display text-[26px] text-moringa leading-none">1</span>
                 <h2 className="eyebrow text-moringa">Profile</h2>
               </div>
 
@@ -360,7 +360,7 @@ const MyProfile = () => {
               <div className="flex items-center gap-4 mb-6">
                 {avatar('h-20 w-20')}
                 <div className="flex flex-col items-start gap-2">
-                  <label className="flex items-center gap-2 h-10 px-4 border-2 border-moringa text-sm font-bold text-moringa hover:bg-mint transition-colors cursor-pointer">
+                  <label className="flex items-center gap-2 h-10 px-4 border-2 border-moringa text-[13px] font-bold text-moringa hover:bg-mint transition-colors cursor-pointer">
                     {uploadingAvatar ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
                     ) : (
@@ -440,7 +440,7 @@ const MyProfile = () => {
               <button
                 onClick={handleSaveProfile}
                 disabled={saving}
-                className="mt-6 h-12 px-6 bg-moringa text-fufu text-sm font-bold hover:bg-moringa-dark transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                className="mt-6 h-12 px-6 bg-moringa text-fufu text-[13px] font-bold hover:bg-moringa-dark transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
               >
                 {saving && <Loader2 className="w-4 h-4 animate-spin" />}
                 {saving ? 'Saving...' : 'Save changes'}
@@ -453,7 +453,7 @@ const MyProfile = () => {
               className="bg-white border border-char/10 p-5 sm:p-6 scroll-mt-24"
             >
               <div className="flex items-baseline gap-3 mb-6">
-                <span className="display text-[32px] text-moringa leading-none">2</span>
+                <span className="display text-[26px] text-moringa leading-none">2</span>
                 <h2 className="eyebrow text-moringa">Password</h2>
               </div>
 
@@ -570,7 +570,7 @@ const MyProfile = () => {
                       !passwords.confirmPassword ||
                       (passwordOtpSent && !passwordOtp)
                     }
-                    className="h-12 px-6 bg-moringa text-fufu text-sm font-bold hover:bg-moringa-dark transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                    className="h-12 px-6 bg-moringa text-fufu text-[13px] font-bold hover:bg-moringa-dark transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                   >
                     {changingPassword && <Loader2 className="w-4 h-4 animate-spin" />}
                     {changingPassword
@@ -586,7 +586,7 @@ const MyProfile = () => {
                         setPasswordOtpSent(false);
                         setPasswordOtp('');
                       }}
-                      className="h-12 px-6 border-2 border-moringa text-sm font-bold text-moringa hover:bg-mint transition-colors cursor-pointer"
+                      className="h-12 px-6 border-2 border-moringa text-[13px] font-bold text-moringa hover:bg-mint transition-colors cursor-pointer"
                     >
                       Cancel
                     </button>
@@ -598,19 +598,19 @@ const MyProfile = () => {
             {/* Danger Zone */}
             <section id="danger" className="bg-peach text-clay p-5 sm:p-6 scroll-mt-24 rounded-lg">
               <div className="flex items-baseline gap-3 mb-4">
-                <span className="display text-[32px] leading-none">3</span>
+                <span className="display text-[26px] leading-none">3</span>
                 <h2 className="eyebrow">Danger zone</h2>
               </div>
               <div className="flex items-start sm:items-center justify-between gap-4 flex-col sm:flex-row">
                 <div className="flex-1">
                   <h3 className="font-bold mb-1">Delete account</h3>
-                  <p className="text-sm font-medium">
+                  <p className="text-[13px] font-medium">
                     Permanently remove your account. This action is not reversible.
                   </p>
                 </div>
                 <button
                   onClick={() => setShowDeleteModal(true)}
-                  className="h-12 px-6 border-2 border-clay text-clay text-sm font-bold hover:bg-clay hover:text-fufu transition-colors whitespace-nowrap cursor-pointer"
+                  className="h-12 px-6 border-2 border-clay text-clay text-[13px] font-bold hover:bg-clay hover:text-fufu transition-colors whitespace-nowrap cursor-pointer"
                 >
                   Delete account
                 </button>
@@ -628,10 +628,10 @@ const MyProfile = () => {
               <div className="h-12 w-12 bg-clay text-peach flex items-center justify-center shrink-0">
                 <Trash2 className="w-6 h-6" aria-hidden="true" />
               </div>
-              <h2 className="display text-[40px]">Delete your account?</h2>
+              <h2 className="display text-[32px]">Delete your account?</h2>
             </div>
             <div className="p-6">
-              <p className="text-sm text-moringa">
+              <p className="text-[13px] text-moringa">
                 This permanently removes your profile and signs you out on every device. It can't be
                 undone.
               </p>
@@ -639,14 +639,14 @@ const MyProfile = () => {
                 <button
                   onClick={() => setShowDeleteModal(false)}
                   type="button"
-                  className="flex-1 h-12 border-2 border-moringa text-moringa font-bold text-sm hover:bg-mint transition-colors cursor-pointer"
+                  className="flex-1 h-12 border-2 border-moringa text-moringa font-bold text-[13px] hover:bg-mint transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={handleDeleteAccount}
-                  className="flex-1 h-12 bg-clay text-fufu font-bold text-sm hover:bg-char transition-colors cursor-pointer"
+                  className="flex-1 h-12 bg-clay text-fufu font-bold text-[13px] hover:bg-char transition-colors cursor-pointer"
                 >
                   Delete account
                 </button>

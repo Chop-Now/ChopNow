@@ -30,7 +30,7 @@ import { Bag } from '../Components/brand/Illustrations';
 
 // Brand select / input used by the desktop filter row.
 const FIELD =
-  'h-11 w-full border-2 border-moringa bg-white pl-9 pr-3 text-sm font-medium text-moringa focus:outline-none focus:bg-fufu cursor-pointer';
+  'h-11 w-full border-2 border-moringa bg-white pl-9 pr-3 text-[13px] font-medium text-moringa focus:outline-none focus:bg-fufu cursor-pointer';
 // Selects draw their own chevron (the native arrow sat cramped against the
 // thick border): no native arrow, room on the right for the icon.
 const SELECT = `${FIELD} appearance-none pr-10`;
@@ -580,7 +580,7 @@ const MyOrders = () => {
                     key={type}
                     onClick={() => handleDeliveryTypeChange(type)}
                     aria-pressed={selectedDeliveryType === type}
-                    className={`h-12 text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors ${
+                    className={`h-12 text-[13px] font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors ${
                       selectedDeliveryType === type
                         ? 'bg-moringa text-yellow'
                         : 'bg-white text-moringa hover:bg-mint'
@@ -704,7 +704,7 @@ const MyOrders = () => {
                   {/* Filter Button */}
                   <button
                     onClick={handleFilterOrders}
-                    className="h-11 px-5 bg-moringa text-fufu text-sm font-bold hover:bg-moringa-dark transition-colors cursor-pointer"
+                    className="h-11 px-5 bg-moringa text-fufu text-[13px] font-bold hover:bg-moringa-dark transition-colors cursor-pointer"
                   >
                     Filter orders
                   </button>
@@ -716,7 +716,7 @@ const MyOrders = () => {
                 <div className="grid md:grid-cols-[1fr_360px] border border-char/10 overflow-hidden">
                   <div className="bg-yellow text-moringa px-6 py-12 md:p-12 flex flex-col items-start justify-center">
                     <p className="eyebrow">Nothing here yet</p>
-                    <h2 className="display text-[44px] md:text-[64px] mt-3">Nothing cooking yet</h2>
+                    <h2 className="display text-[36px] md:text-[52px] mt-3">Nothing cooking yet</h2>
                     <p className="mt-3 max-w-md font-medium">{getEmptyStateMessage()}</p>
                     <button
                       onClick={() => navigate('/shop')}
@@ -748,7 +748,7 @@ const MyOrders = () => {
                     {currentOrders.map((order, index) => (
                       <div
                         key={index}
-                        className="grid grid-cols-6 gap-3 items-center px-5 py-4 text-sm border-b border-hairline last:border-b-0 hover:bg-fufu transition-colors"
+                        className="grid grid-cols-6 gap-3 items-center px-5 py-4 text-[13px] border-b border-hairline last:border-b-0 hover:bg-fufu transition-colors"
                       >
                         <div className="font-mono text-[13px] font-medium text-moringa truncate">
                           {order._id}
@@ -805,14 +805,14 @@ const MyOrders = () => {
                                 {order.status}
                               </StatusPill>
                             </div>
-                            <p className="text-sm font-bold text-moringa line-clamp-2 mt-1">
+                            <p className="text-[13px] font-bold text-moringa line-clamp-2 mt-1">
                               {productName}
                             </p>
                             <div className="mt-auto pt-2 flex items-end justify-between gap-2">
                               <p className="text-xs text-moringa-muted">
                                 {formatDate(order.createdAt)} / {order.order_type}
                               </p>
-                              <p className="display text-[20px] text-moringa whitespace-nowrap">
+                              <p className="display text-[18px] text-moringa whitespace-nowrap">
                                 <span className="text-[0.6em] mr-1">RWF</span>
                                 {order.amount.toLocaleString()}
                               </p>
@@ -834,7 +834,7 @@ const MyOrders = () => {
                       <button
                         onClick={handlePrevPage}
                         disabled={currentPage === 1}
-                        className="flex items-center gap-1 h-11 px-4 border-2 border-moringa text-sm font-bold text-moringa bg-white hover:bg-mint transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-white"
+                        className="flex items-center gap-1 h-11 px-4 border-2 border-moringa text-[13px] font-bold text-moringa bg-white hover:bg-mint transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-white"
                       >
                         <ChevronLeft className="w-4 h-4" aria-hidden="true" />
                         Previous
@@ -842,7 +842,7 @@ const MyOrders = () => {
                       <button
                         onClick={handleNextPage}
                         disabled={currentPage === totalPages}
-                        className="flex items-center gap-1 h-11 px-4 border-2 border-l-0 border-moringa text-sm font-bold text-moringa bg-white hover:bg-mint transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-white"
+                        className="flex items-center gap-1 h-11 px-4 border-2 border-l-0 border-moringa text-[13px] font-bold text-moringa bg-white hover:bg-mint transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-white"
                       >
                         Next
                         <ChevronRight className="w-4 h-4" aria-hidden="true" />
@@ -862,7 +862,7 @@ const MyOrders = () => {
               <div className="sticky top-0 z-20 bg-moringa text-fufu px-5 sm:px-6 py-4 flex justify-between items-center gap-4">
                 <div className="min-w-0">
                   <p className="eyebrow text-yellow text-[11px]">Order details</p>
-                  <h3 className="display text-[28px] sm:text-[34px] mt-1 truncate">
+                  <h3 className="display text-[24px] sm:text-[28px] mt-1 truncate">
                     {selectedOrder._id}
                   </h3>
                 </div>
@@ -881,12 +881,12 @@ const MyOrders = () => {
                 {selectedOrder.rawStatus === 'pending_payment' &&
                   selectedOrder.rawPaymentMethod !== 'cash' && (
                     <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-yellow text-moringa p-4 rounded-lg">
-                      <p className="text-sm font-semibold">
+                      <p className="text-[13px] font-semibold">
                         This order is waiting for payment. The vendor sees it once it's paid.
                       </p>
                       <button
                         onClick={() => handleCompletePayment(selectedOrder)}
-                        className="shrink-0 h-11 px-5 bg-moringa text-fufu text-sm font-bold hover:bg-moringa-dark transition-colors cursor-pointer"
+                        className="shrink-0 h-11 px-5 bg-moringa text-fufu text-[13px] font-bold hover:bg-moringa-dark transition-colors cursor-pointer"
                       >
                         Complete payment
                       </button>
@@ -896,13 +896,13 @@ const MyOrders = () => {
                 {/* Cancel order */}
                 {CANCELLABLE_STATUSES.includes(selectedOrder.rawStatus) && (
                   <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-peach text-clay p-4 rounded-lg">
-                    <p className="text-sm font-semibold">
+                    <p className="text-[13px] font-semibold">
                       Changed your mind? You can cancel until the vendor starts preparing it.
                     </p>
                     <button
                       onClick={() => handleCancelOrder(selectedOrder)}
                       disabled={cancelling}
-                      className="shrink-0 h-11 px-5 border-2 border-clay text-clay text-sm font-bold hover:bg-clay hover:text-fufu transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="shrink-0 h-11 px-5 border-2 border-clay text-clay text-[13px] font-bold hover:bg-clay hover:text-fufu transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {cancelling ? 'Cancelling…' : 'Cancel order'}
                     </button>
@@ -912,7 +912,7 @@ const MyOrders = () => {
                 {/* Leave a review */}
                 {selectedOrder.rawStatus === 'completed' &&
                   (reviewedOrderIds.has(String(selectedOrder.orderId)) ? (
-                    <div className="mb-4 flex items-center gap-2 bg-lime text-moringa p-4 text-sm font-semibold rounded-lg">
+                    <div className="mb-4 flex items-center gap-2 bg-lime text-moringa p-4 text-[13px] font-semibold rounded-lg">
                       <Check className="h-4 w-4" aria-hidden="true" />
                       You reviewed this order. Thank you!
                     </div>
@@ -942,12 +942,12 @@ const MyOrders = () => {
                         maxLength={1000}
                         rows={3}
                         placeholder="Tell others about the food and the vendor (optional)"
-                        className="mb-3 w-full border-2 border-moringa bg-white p-3 text-sm text-moringa placeholder:text-moringa-muted focus:outline-none focus:bg-fufu"
+                        className="mb-3 w-full border-2 border-moringa bg-white p-3 text-[13px] text-moringa placeholder:text-moringa-muted focus:outline-none focus:bg-fufu"
                       />
                       <button
                         onClick={() => handleSubmitReview(selectedOrder)}
                         disabled={submittingReview}
-                        className="h-11 px-5 bg-moringa text-fufu text-sm font-bold hover:bg-moringa-dark transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="h-11 px-5 bg-moringa text-fufu text-[13px] font-bold hover:bg-moringa-dark transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         {submittingReview ? 'Submitting…' : 'Submit review'}
                       </button>
@@ -974,7 +974,7 @@ const MyOrders = () => {
                   <h4 className="eyebrow text-moringa px-4 sm:px-5 pt-4 sm:pt-5">
                     Order information
                   </h4>
-                  <dl className="grid grid-cols-2 gap-x-4 gap-y-4 p-4 sm:p-5 text-sm">
+                  <dl className="grid grid-cols-2 gap-x-4 gap-y-4 p-4 sm:p-5 text-[13px]">
                     {[
                       ['Order ID', selectedOrder._id],
                       ['Date and time', formatDate(selectedOrder.createdAt, true)],
@@ -1016,7 +1016,9 @@ const MyOrders = () => {
                         />
                         <div className="flex-1 min-w-0">
                           <p className="font-bold text-moringa">{item.product.name}</p>
-                          <p className="text-sm text-moringa-muted">Quantity: {item.quantity}</p>
+                          <p className="text-[13px] text-moringa-muted">
+                            Quantity: {item.quantity}
+                          </p>
                         </div>
                         <p className="font-bold text-moringa tabular-nums whitespace-nowrap">
                           RWF {(item.product.offerPrice * item.quantity).toLocaleString()}
@@ -1029,7 +1031,7 @@ const MyOrders = () => {
                 {/* Order Summary */}
                 <section className="bg-white border border-char/10 p-4 sm:p-5">
                   <h4 className="eyebrow text-moringa mb-3">Order summary</h4>
-                  <div className="space-y-2 text-sm tabular-nums">
+                  <div className="space-y-2 text-[13px] tabular-nums">
                     <div className="flex justify-between">
                       <p className="text-moringa-muted">Subtotal</p>
                       <p className="text-moringa">
@@ -1056,7 +1058,7 @@ const MyOrders = () => {
                         there's no real fee to wire it to. */}
                     <div className="flex justify-between items-end pt-3 mt-2 border-t-2 border-moringa">
                       <p className="eyebrow text-moringa">Total</p>
-                      <p className="display text-[32px] text-moringa">
+                      <p className="display text-[26px] text-moringa">
                         <span className="text-[0.55em] mr-1">RWF</span>
                         {selectedOrder.amount.toLocaleString()}
                       </p>
@@ -1066,7 +1068,7 @@ const MyOrders = () => {
 
                 {selectedOrder.type === 'Pickup' &&
                   selectedOrder.rawStatus === 'pending_payment' && (
-                    <p className="order-first mb-4 md:order-none md:mb-0 md:mt-6 bg-yellow text-moringa p-4 text-sm font-semibold rounded-lg">
+                    <p className="order-first mb-4 md:order-none md:mb-0 md:mt-6 bg-yellow text-moringa p-4 text-[13px] font-semibold rounded-lg">
                       Complete payment to unlock your pickup pass.
                     </p>
                   )}
@@ -1087,7 +1089,7 @@ const MyOrders = () => {
                             className="w-6 h-6 animate-spin text-moringa mr-2"
                             aria-hidden="true"
                           />
-                          <span className="text-sm text-moringa-muted">
+                          <span className="text-[13px] text-moringa-muted">
                             Loading pickup details...
                           </span>
                         </div>
@@ -1109,7 +1111,7 @@ const MyOrders = () => {
                               <div>
                                 <p className="eyebrow text-[10px] opacity-80 mt-1">Pickup code</p>
                                 <div className="flex items-center justify-center sm:justify-start gap-2 mt-1">
-                                  <span className="display text-[40px] sm:text-[48px] tracking-widest">
+                                  <span className="display text-[32px] sm:text-[40px] tracking-widest">
                                     {orderDetails.pickupDetails?.pickupCode || 'N/A'}
                                   </span>
                                   <button
@@ -1183,7 +1185,7 @@ const MyOrders = () => {
                                     Store address
                                   </span>
                                   <div className="flex items-start gap-1">
-                                    <p className="font-medium text-moringa text-sm">
+                                    <p className="font-medium text-moringa text-[13px]">
                                       {formatAddress(orderDetails.business?.address)}
                                     </p>
                                     {orderDetails.business?.address && (
@@ -1267,7 +1269,7 @@ const MyOrders = () => {
                           )}
                         </div>
                       ) : (
-                        <p className="text-sm text-clay bg-peach p-4 font-semibold rounded-lg">
+                        <p className="text-[13px] text-clay bg-peach p-4 font-semibold rounded-lg">
                           Failed to load pickup information.
                         </p>
                       )}
@@ -1287,7 +1289,7 @@ const MyOrders = () => {
                           className="w-6 h-6 animate-spin text-moringa mr-2"
                           aria-hidden="true"
                         />
-                        <span className="text-sm text-moringa-muted">
+                        <span className="text-[13px] text-moringa-muted">
                           Loading live tracking details...
                         </span>
                       </div>
@@ -1296,7 +1298,7 @@ const MyOrders = () => {
                         {/* The shop's number, so a late or confusing delivery is one tap from a call */}
                         {(orderDetails.business?.phone ||
                           orderDetails.business?.contact?.phone) && (
-                          <div className="flex items-center justify-between rounded-xl border border-gray-100 bg-white p-3 text-sm">
+                          <div className="flex items-center justify-between rounded-xl border border-gray-100 bg-white p-3 text-[13px]">
                             <span className="text-gray-600">
                               {orderDetails.business?.name || 'The shop'}
                             </span>
@@ -1314,11 +1316,11 @@ const MyOrders = () => {
                         {orderDetails.delivery?.rider ? (
                           <div className="bg-moringa text-fufu p-4 flex items-center justify-between gap-3 rounded-lg">
                             <div className="flex items-center gap-3 min-w-0">
-                              <div className="bg-yellow text-moringa w-11 h-11 flex items-center justify-center display text-[22px] shrink-0">
+                              <div className="bg-yellow text-moringa w-11 h-11 flex items-center justify-center display text-[20px] shrink-0">
                                 {orderDetails.delivery.riderName?.charAt(0) || 'R'}
                               </div>
                               <div className="min-w-0">
-                                <p className="font-bold text-sm">
+                                <p className="font-bold text-[13px]">
                                   {orderDetails.delivery.riderName || 'Assigned Rider'}
                                 </p>
                                 <p className="text-xs opacity-80">
@@ -1344,14 +1346,14 @@ const MyOrders = () => {
                             )}
                           </div>
                         ) : selectedOrder.rawStatus === 'completed' ? (
-                          <div className="bg-lime text-moringa p-4 flex items-center justify-between gap-3 text-sm rounded-lg">
+                          <div className="bg-lime text-moringa p-4 flex items-center justify-between gap-3 text-[13px] rounded-lg">
                             <span className="font-semibold">Order delivered successfully</span>
                             <span className="eyebrow text-[10px] bg-moringa text-lime px-2.5 py-1">
                               Delivered
                             </span>
                           </div>
                         ) : selectedOrder.rawStatus === 'out_for_delivery' ? (
-                          <div className="bg-white border border-char/10 p-4 text-sm">
+                          <div className="bg-white border border-char/10 p-4 text-[13px]">
                             <div className="flex items-center justify-between gap-3">
                               <span className="text-moringa-muted">Your order is on its way</span>
                               <span className="eyebrow text-[10px] bg-mint text-moringa px-2.5 py-1">
@@ -1377,7 +1379,7 @@ const MyOrders = () => {
                             )}
                           </div>
                         ) : selectedOrder.rawStatus === 'cancelled' ? null : (
-                          <div className="bg-white border border-char/10 p-4 flex items-center justify-between gap-3 text-sm">
+                          <div className="bg-white border border-char/10 p-4 flex items-center justify-between gap-3 text-[13px]">
                             <span className="text-moringa-muted">
                               Assigning a delivery agent...
                             </span>
@@ -1388,7 +1390,7 @@ const MyOrders = () => {
                         )}
 
                         {/* Address */}
-                        <div className="text-sm bg-white border border-char/10 p-4">
+                        <div className="text-[13px] bg-white border border-char/10 p-4">
                           <p className="eyebrow text-[10px] text-moringa-muted mb-1 flex items-center gap-1.5">
                             <Home className="w-3.5 h-3.5" aria-hidden="true" />
                             Delivery address
@@ -1494,7 +1496,7 @@ const MyOrders = () => {
                         )}
                       </div>
                     ) : (
-                      <p className="text-sm text-clay bg-peach p-4 font-semibold rounded-lg">
+                      <p className="text-[13px] text-clay bg-peach p-4 font-semibold rounded-lg">
                         Failed to load detailed delivery information.
                       </p>
                     )}
