@@ -1,7 +1,7 @@
 import { ShoppingCart, Flame, Users, MapPin } from 'lucide-react';
 import React, { useCallback, memo } from 'react';
 import { useAppContext } from '../context/AppContext';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import ExpiryCountdown from './ui/ExpiryCountdown';
 import { optimizedImage, optimizedSrcSet } from '../utils/imageUrl';
 
@@ -115,7 +115,18 @@ const ProductCard = memo(({ product, priority = false }) => {
           className="flex items-center gap-1 text-xs mb-0.5"
           style={{ color: 'var(--color-moringa-muted)' }}
         >
-          <span className="truncate">{product.vendor || 'Unknown Vendor'}</span>
+          {product.vendorId ? (
+            <Link
+              to={`/store/${product.vendorId}`}
+              onClick={(e) => e.stopPropagation()}
+              // Above the card's stretched deal link (its ::after covers the card).
+              className="relative z-10 truncate hover:text-moringa hover:underline"
+            >
+              {product.vendor || 'Unknown Vendor'}
+            </Link>
+          ) : (
+            <span className="truncate">{product.vendor || 'Unknown Vendor'}</span>
+          )}
           {product.distance != null && (
             <span className="flex items-center gap-0.5 shrink-0 whitespace-nowrap">
               <span aria-hidden="true">·</span>

@@ -46,7 +46,7 @@ const SearchPanel = ({ query, onPick, onClose }) => {
       const name = p?.vendor;
       if (name && name.toLowerCase().includes(q) && !seen.has(name)) {
         seen.add(name);
-        shops.push(name);
+        shops.push({ name, id: p.vendorId });
       }
     }
     return { deals, shops: shops.slice(0, 6) };
@@ -167,12 +167,18 @@ const SearchPanel = ({ query, onPick, onClose }) => {
           <>
             <p className={heading}>Shops</p>
             <ul>
-              {shops.map((name) => (
+              {shops.map(({ name, id }) => (
                 <li key={name}>
                   <button
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => onPick(name)}
+                    onClick={() => {
+                      // A shop opens its own page; without an id, filter the shop by its name.
+                      if (id) {
+                        onClose();
+                        navigate(`/store/${id}`);
+                      } else onPick(name);
+                    }}
                     className={row}
                   >
                     <Store size={16} className="shrink-0 text-moringa" />

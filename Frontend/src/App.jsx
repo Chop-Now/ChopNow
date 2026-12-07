@@ -26,6 +26,7 @@ const Shop = lazyWithRetry(() => import('./Pages/Shop'));
 const CategoryPage = lazyWithRetry(() => import('./Pages/CategoryPage'));
 const ProductDetails = lazyWithRetry(() => import('./Pages/ProductDetails'));
 const Checkout = lazyWithRetry(() => import('./Pages/Checkout'));
+const ShopPage = lazyWithRetry(() => import('./Pages/ShopPage'));
 const MyOrders = lazyWithRetry(() => import('./Pages/MyOrders'));
 const MyImpact = lazyWithRetry(() => import('./Pages/MyImpact'));
 const Favorites = lazyWithRetry(() => import('./Pages/Favorites'));
@@ -132,6 +133,7 @@ const App = () => {
             <Route path="/shop" element={<Shop />} />
             <Route path="/shop/:category" element={<CategoryPage />} />
             <Route path="/shop/:category/:id" element={<ProductDetails />} />
+            <Route path="/store/:id" element={<ShopPage />} />
             {/* FAQs live on the home page now; keep old /faq links working. */}
             <Route path="/faq" element={<Navigate to="/#faqs" replace />} />
             <Route path="/contact-us" element={<ContactUs />} />

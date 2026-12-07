@@ -355,7 +355,16 @@ const ProductDetails = () => {
 
             <div className="flex items-center gap-2 mb-4">
               <p className="text-sm" style={{ color: 'var(--color-moringa-muted)' }}>
-                {product.vendor}
+                {product.vendorId ? (
+                  <Link
+                    to={`/store/${product.vendorId}`}
+                    className="hover:text-moringa hover:underline"
+                  >
+                    {product.vendor}
+                  </Link>
+                ) : (
+                  product.vendor
+                )}
               </p>
               {product.distance != null && (
                 <p

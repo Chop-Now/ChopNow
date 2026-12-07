@@ -93,7 +93,7 @@ const CartDrawer = ({ open, onClose }) => {
 
   return (
     <div
-      className={`fixed inset-0 z-[60] ${open ? '' : 'pointer-events-none'}`}
+      className={`fixed inset-0 z-[60] transition-[visibility] duration-300 ${open ? 'visible' : 'pointer-events-none invisible'}`}
       aria-hidden={!open}
     >
       {/* Dimmed page */}
