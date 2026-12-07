@@ -3,15 +3,7 @@ import React from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { getCategoryBackend } from '../utils/transforms';
 
-const TINTS = [
-  'bg-tile-lime',
-  'bg-tile-peach',
-  'bg-yellow',
-  'bg-tile-mint',
-  'bg-fufu-dim',
-  'bg-tile-peach',
-  'bg-tile-lime',
-];
+const TINTS = ['bg-lime', 'bg-peach', 'bg-yellow', 'bg-mint', 'bg-fufu-dim', 'bg-peach', 'bg-lime'];
 
 /*
  * Category strip (from the revamp-ui branch): a row of square tiles that

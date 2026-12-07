@@ -31,11 +31,15 @@
   --color-fufu: #faf3e4; /* warm off-white: default ground / surfaces */
   --color-fufu-dim: #f2ead6; /* slightly deeper fufu: alternating sections */
   --color-fufu-border: #e6dcc6; /* hairline borders on fufu */
-  /* Shop category tile tints (from the revamp-ui category strip). Tile
-     backgrounds only, never text colours; Moringa text sits on all three. */
-  --color-tile-lime: #b9e07a;
-  --color-tile-peach: #f7c4a5;
-  --color-tile-mint: #cfe3d6;
+  /* Revamp tile tints (from the revamp-ui branch): tile and shape fills on
+     the category strip and the account pages (orders, notifications,
+     impact). Moringa text sits on lime, peach and mint; clay is a deep
+     pepper for text on peach. Not brand accents: keep them to tiles. */
+  --color-lime: #b9e07a;
+  --color-peach: #f7c4a5;
+  --color-mint: #cfe3d6;
+  --color-clay: #9e2f14;
+  --color-hairline: var(--color-fufu-border);
   --color-char: #17150f; /* near-black: highest-contrast text, mono wordmark */
 
   /* ── Backgrounds ──
@@ -582,4 +586,73 @@ label[for] {
 .dual-range input[type='range']:focus-visible::-webkit-slider-thumb {
   outline: 2px solid var(--color-moringa);
   outline-offset: 2px;
+}
+
+/* ── Revamp utilities (ported from the revamp-ui branch, used by
+   Components/brand/Kit.jsx and the orders / notifications / impact pages) ── */
+@layer components {
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .display {
+    font-family: var(--font-display);
+    font-weight: 400;
+    text-transform: uppercase;
+    line-height: 0.88;
+    letter-spacing: 0;
+  }
+  .wordmark {
+    font-family: var(--font-wordmark);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+}
+/* C mark as the loading indicator */
+.cm-loader {
+  transform-origin: 50% 50%;
+  animation: cm-spin 0.9s cubic-bezier(0.6, 0.1, 0.4, 0.9) infinite;
+}
+.logo-mark {
+  transform-origin: 50% 50%;
+  transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: cm-spin-in 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s backwards;
+}
+.group:hover .logo-mark {
+  transform: rotate(360deg);
+}
+.rise-in {
+  animation: rise-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.tile-art {
+  transition: translate 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.group:hover .tile-art {
+  translate: -6px -8px;
+}
+@keyframes cm-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes cm-spin-in {
+  from {
+    transform: rotate(-360deg) scale(0.6);
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cm-loader,
+  .logo-mark,
+  .rise-in {
+    animation: none !important;
+  }
 }
