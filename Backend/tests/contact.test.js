@@ -41,6 +41,22 @@ describe('POST /api/v1/contact', () => {
     expect(payload.orderNumber).toBe('#CN-84920');
   });
 
+  it('passes an optional phone number to the support inbox, trimmed and capped', async () => {
+    await send({ ...valid, phone: '  +250 788 000 000  ' });
+    let [, payload] = emailService.sendContactMessage.mock.calls[0];
+    expect(payload.phone).toBe('+250 788 000 000');
+
+    emailService.sendContactMessage.mockClear();
+    await send({ ...valid, phone: '1'.repeat(100) });
+    [, payload] = emailService.sendContactMessage.mock.calls[0];
+    expect(payload.phone).toHaveLength(30);
+
+    emailService.sendContactMessage.mockClear();
+    await send({ ...valid, phone: { $gt: '' } });
+    [, payload] = emailService.sendContactMessage.mock.calls[0];
+    expect(payload.phone).toBeUndefined();
+  });
+
   it('caps the optional fields and ignores non-text values', async () => {
     await send({ ...valid, subject: 'x'.repeat(300), orderNumber: { $gt: '' } });
     const [, payload] = emailService.sendContactMessage.mock.calls[0];

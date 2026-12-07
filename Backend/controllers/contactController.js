@@ -31,6 +31,8 @@ const sendContact = async (req, res) => {
   const subject = typeof req.body?.subject === 'string' ? req.body.subject.trim().slice(0, 80) : '';
   const orderNumber =
     typeof req.body?.orderNumber === 'string' ? req.body.orderNumber.trim().slice(0, 30) : '';
+  // Optional phone number from the web contact form, so support can call back.
+  const phone = typeof req.body?.phone === 'string' ? req.body.phone.trim().slice(0, 30) : '';
   const reference = `MSG-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
 
   try {
@@ -41,6 +43,7 @@ const sendContact = async (req, res) => {
       reference,
       ...(subject && { subject }),
       ...(orderNumber && { orderNumber }),
+      ...(phone && { phone }),
     });
     if (!sent) {
       logger.error('Contact message could not be delivered by the mail provider');

@@ -776,13 +776,14 @@ const escapeHtml = (value) =>
  */
 const sendContactMessage = async (
   inbox,
-  { name, email, message, subject, orderNumber, reference }
+  { name, email, message, subject, orderNumber, phone, reference }
 ) => {
   const content = `
     <p><strong>From:</strong> ${escapeHtml(name)} &lt;${escapeHtml(email)}&gt;</p>
     ${reference ? `<p><strong>Reference:</strong> ${escapeHtml(reference)}</p>` : ''}
     ${subject ? `<p><strong>Topic:</strong> ${escapeHtml(subject)}</p>` : ''}
     ${orderNumber ? `<p><strong>Order number:</strong> ${escapeHtml(orderNumber)}</p>` : ''}
+    ${phone ? `<p><strong>Phone:</strong> ${escapeHtml(phone)}</p>` : ''}
     <div style="background: white; border-radius: 8px; padding: 20px; margin: 20px 0; white-space: pre-wrap;">${escapeHtml(message)}</div>
     <p style="color: #6b7280; font-size: 14px;">Sent from the ChopNow Contact page. Reply to this email to answer them.</p>
   `;
