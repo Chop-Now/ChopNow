@@ -14,9 +14,16 @@ const cleanPath = (v) => {
   return v.split(/[?#]/)[0].slice(0, 300) || '/';
 };
 
+// Far above real traffic; stops a script that opens thousands of connections from
+// growing this map without limit.
+const MAX_ENTRIES = Number(process.env.LIVE_VISITORS_MAX) || 5000;
+const isFull = () => visitors.size >= MAX_ENTRIES;
+
 const add = (socketId, entry) => {
+  if (isFull() && !visitors.has(socketId)) return false;
   const now = Date.now();
   visitors.set(socketId, { ...entry, since: now, lastSeen: now });
+  return true;
 };
 const move = (socketId, path) => {
   const v = visitors.get(socketId);
@@ -68,4 +75,4 @@ const snapshot = () => {
   };
 };
 
-module.exports = { cleanId, cleanPath, add, move, remove, clear, snapshot };
+module.exports = { cleanId, cleanPath, add, move, remove, clear, snapshot, isFull };

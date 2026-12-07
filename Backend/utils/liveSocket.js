@@ -54,7 +54,7 @@ function attachLiveNamespaces(io) {
   io.of('/live').on('connection', (socket) => {
     const auth = socket.handshake.auth || {};
     const visitorId = liveVisitors.cleanId(auth.visitorId);
-    if (!visitorId) {
+    if (!visitorId || liveVisitors.isFull()) {
       socket.disconnect(true);
       return;
     }
