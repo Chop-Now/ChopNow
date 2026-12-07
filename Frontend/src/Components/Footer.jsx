@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Instagram, Linkedin } from 'lucide-react';
 import { assets } from '../assets/assets';
 import { useIsAppMode } from '../utils/appMode';
 import { useAppContext } from '../context/AppContext';
 import { company } from '../config/company';
+import { subscribeToNewsletter } from '../services/newsletter';
 
 // X's current logo (lucide only has the old Twitter bird).
 const XLogo = (props) => (
@@ -48,6 +49,84 @@ const columns = [
 const linkClass = 'transition-colors hover:text-yellow';
 
 /**
+ * Newsletter sign-up (double opt-in through Brevo, see Backend
+ * services/newsletterService.js). The hidden "website" field is a honeypot:
+ * people never see it, bots fill it in.
+ */
+const NewsletterForm = () => {
+  const [email, setEmail] = useState('');
+  const [website, setWebsite] = useState('');
+  const [state, setState] = useState({ status: 'idle', message: '' });
+  const sending = state.status === 'sending';
+
+  const onSubmit = async (e) => {
+    e.preventDefault();
+    setState({ status: 'sending', message: '' });
+    try {
+      const message = await subscribeToNewsletter(email.trim(), website);
+      setState({ status: 'done', message });
+      setEmail('');
+    } catch (err) {
+      setState({ status: 'error', message: err.message });
+    }
+  };
+
+  return (
+    <form onSubmit={onSubmit}>
+      <label htmlFor="newsletter-email" className="mb-2 block text-sm font-semibold">
+        Get deals and news by email
+      </label>
+      <div className="flex max-w-md items-center gap-3 rounded-lg border border-fufu/40 px-4 py-2 transition-colors focus-within:border-fufu">
+        <input
+          id="newsletter-email"
+          type="email"
+          required
+          autoComplete="email"
+          placeholder="Your email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          aria-describedby="newsletter-note newsletter-status"
+          className="min-w-0 flex-1 bg-transparent py-1.5 text-sm text-fufu placeholder:text-fufu/60 focus:outline-none"
+        />
+        <input
+          type="text"
+          name="website"
+          tabIndex={-1}
+          autoComplete="off"
+          aria-hidden="true"
+          value={website}
+          onChange={(e) => setWebsite(e.target.value)}
+          className="hidden"
+        />
+        <button
+          type="submit"
+          disabled={sending}
+          className="flex shrink-0 items-center gap-2 text-sm font-semibold uppercase disabled:opacity-60"
+        >
+          {sending ? 'Sending' : 'Subscribe'}
+          <span className="flex h-8 w-8 items-center justify-center rounded-md bg-yellow text-char">
+            <ArrowRight size={16} aria-hidden="true" />
+          </span>
+        </button>
+      </div>
+      <p
+        id="newsletter-status"
+        role="status"
+        className={`mt-2 min-h-5 text-xs ${state.status === 'error' ? 'text-yellow' : 'text-fufu'}`}
+      >
+        {state.message}
+      </p>
+      <p id="newsletter-note" className="mt-1 max-w-md text-xs text-fufu/70">
+        We send a confirmation email first. Unsubscribe any time.{' '}
+        <Link to="/privacy-policy" className="underline hover:text-yellow">
+          Privacy Policy
+        </Link>
+      </p>
+    </form>
+  );
+};
+
+/**
  * Site footer: Moringa like the header, mono type, dotted rules, and a giant
  * Now Yellow wordmark (an approved lockup: yellow on Moringa) cut off by the
  * bottom edge.
@@ -70,18 +149,7 @@ const Footer = () => {
               Good food deserves to be eaten, not thrown away.
             </p>
             <div>
-              <p className="mb-2 text-sm font-semibold">Email us</p>
-              {/* Not a newsletter form: there is no sign-up endpoint. It opens
-                  the visitor's email app with our address filled in. */}
-              <a
-                href={`mailto:${company.email}`}
-                className="group flex max-w-md items-center justify-between gap-3 rounded-lg border border-fufu/40 px-4 py-3 text-sm transition-colors hover:border-fufu"
-              >
-                <span className="truncate">{company.email}</span>
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-yellow text-char transition-transform group-hover:translate-x-0.5">
-                  <ArrowRight size={16} aria-hidden="true" />
-                </span>
-              </a>
+              <NewsletterForm />
               <div className="mt-6 flex items-center gap-3">
                 <span className="text-xs text-fufu/70">We accept</span>
                 <img

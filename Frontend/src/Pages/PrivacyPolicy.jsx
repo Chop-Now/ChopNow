@@ -64,6 +64,12 @@ const PrivacyPolicy = () => {
                 <strong>Identity Verification:</strong> Government-issued ID and verification
                 documents when required.
               </li>
+              <li>
+                <strong>Newsletter:</strong> If you sign up for our newsletter, your email address.
+                It is stored by our email provider, Brevo, and you are only added once you confirm
+                by clicking the link in the email we send. Every newsletter has an unsubscribe link,
+                and you can unsubscribe at any time.
+              </li>
             </ul>
 
             <h3 className="text-xl font-medium text-moringa mb-3">

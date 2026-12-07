@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import Hero from '../Components/Hero';
 import Apps from '../Components/Apps';
 // import Advisors from '../Components/Advisors';
@@ -19,6 +20,11 @@ const Home = () => {
   // browser's own anchor jump, so scroll once the section exists.
   useEffect(() => {
     if (!hash) return;
+    // Brevo's newsletter confirmation link lands on "/#subscribed".
+    if (hash === '#subscribed') {
+      toast.success("You're subscribed. Thanks for joining the ChopNow newsletter!");
+      return;
+    }
     const t = setTimeout(
       () => document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth' }),
       100
