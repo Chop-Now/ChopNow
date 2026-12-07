@@ -469,3 +469,65 @@ label[for] {
     inset 0 -1px 0 rgb(15 61 46 / 0.04),
     0 8px 32px rgb(15 61 46 / 0.08);
 }
+
+/* Long-form pages (Components/LegalPage.jsx). Deliberately unlayered: these
+   rules win over the utility classes still written on the page content
+   (text-2xl, text-moringa-muted...), so the text reads as one document. */
+.legal-prose {
+  color: var(--color-char);
+  font-size: 1.0625rem;
+  line-height: 1.8;
+}
+.legal-prose section {
+  margin: 0 0 2.25rem;
+}
+.legal-prose h2 {
+  margin: 0 0 0.5rem;
+  color: var(--color-char);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.legal-prose h3 {
+  margin: 1.25rem 0 0.25rem;
+  color: var(--color-char);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.legal-prose p,
+.legal-prose li {
+  color: var(--color-char);
+  font-size: 1.0625rem;
+  line-height: 1.8;
+}
+.legal-prose p {
+  margin: 0 0 1rem;
+}
+.legal-prose ul {
+  margin: 0 0 1rem;
+  padding-left: 1.5rem;
+  list-style: disc;
+}
+.legal-prose ol {
+  margin: 0 0 1rem;
+  padding-left: 1.5rem;
+  list-style: decimal;
+}
+.legal-prose li {
+  margin: 0.25rem 0;
+}
+.legal-prose strong {
+  font-weight: 600;
+}
+.legal-prose a {
+  color: var(--color-char);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.legal-prose a:hover {
+  color: var(--color-moringa);
+}
+.legal-prose table {
+  margin-bottom: 1.25rem;
+}
