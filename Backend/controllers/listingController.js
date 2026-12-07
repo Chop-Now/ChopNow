@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Listing = require('../models/Listing');
 const Business = require('../models/Business');
 const { uploadMultipleToCloudinary } = require('../utils/cloudinaryUpload');
@@ -156,7 +157,12 @@ const getListings = async (req, res) => {
     }
 
     // Filter by business
-    if (business) query.business = business;
+    if (business) {
+      if (!mongoose.isValidObjectId(business)) {
+        return res.status(400).json({ message: 'Invalid business id' });
+      }
+      query.business = business;
+    }
 
     // Text search
     if (search) {

@@ -1247,7 +1247,7 @@ const verifyPickupCodeDirect = async (req, res) => {
   try {
     const pickupCode = req.body.pickupCode || req.body.code;
 
-    if (!pickupCode) {
+    if (!pickupCode || typeof pickupCode !== 'string') {
       return res.status(400).json({ message: 'Please provide pickup code' });
     }
 
@@ -1354,8 +1354,16 @@ const getAdminOrders = async (req, res) => {
     if (typeof fulfillmentType === 'string' && fulfillmentType) {
       query.fulfillmentType = fulfillmentType;
     }
-    if (typeof business === 'string' && business) query.business = business;
-    if (typeof customer === 'string' && customer) query.customer = customer;
+    for (const [field, value] of [
+      ['business', business],
+      ['customer', customer],
+    ]) {
+      if (typeof value !== 'string' || !value) continue;
+      if (!mongoose.isValidObjectId(value)) {
+        return res.status(400).json({ message: `Invalid ${field} id` });
+      }
+      query[field] = value;
+    }
 
     // The page and the total are independent: ask for both at once (one round trip).
     const [orders, total] = await Promise.all([

@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Delivery = require('../models/Delivery');
 const Order = require('../models/Order');
 const Business = require('../models/Business');
@@ -709,7 +710,12 @@ const getAllDeliveries = async (req, res) => {
 
     const query = {};
     if (status) query.status = status;
-    if (riderId) query.rider = riderId;
+    if (riderId) {
+      if (!mongoose.isValidObjectId(riderId)) {
+        return res.status(400).json({ message: 'Invalid riderId' });
+      }
+      query.rider = riderId;
+    }
 
     const [deliveries, total] = await Promise.all([
       Delivery.find(query)

@@ -51,6 +51,7 @@ const metrics = require('./utils/metrics');
 
 const app = express();
 app.set('trust proxy', 1); // Trust the first proxy (Render/Heroku reverse proxy)
+app.set('query parser', require('./utils/queryParser').parseQuery); // a repeated key keeps its last value
 
 // --- Environment validation ---
 const requiredEnv = ['MONGO_URI', 'JWT_SECRET'];
