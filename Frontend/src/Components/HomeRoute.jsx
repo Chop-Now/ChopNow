@@ -7,12 +7,16 @@ import { hasStoredUser, homeForRole } from '../utils/appMode';
 /**
  * "/" is the marketing landing page for visitors. Signed-in users go straight
  * to their app (like opening TikTok: you land in the feed, not on a sales page).
+ * Admins are the exception: they need to see the public site as visitors do,
+ * so they can reach "/" and use the header link to get back to /admin.
  */
 const HomeRoute = ({ children }) => {
   const { isAuthenticated, isLoading, activeRole, user } = useAppContext();
 
-  if (isAuthenticated) {
-    return <Navigate to={homeForRole(activeRole || user?.activeRole || user?.role)} replace />;
+  const role = activeRole || user?.activeRole || user?.role;
+
+  if (isAuthenticated && role !== 'admin') {
+    return <Navigate to={homeForRole(role)} replace />;
   }
 
   // Probably signed in, still confirming: wait rather than flash the landing page.

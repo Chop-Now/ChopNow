@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { assets } from '../assets/assets';
 import { Instagram, Linkedin, Twitter } from 'lucide-react';
 import { useIsAppMode } from '../utils/appMode';
+import { useAppContext } from '../context/AppContext';
 import { company } from '../config/company';
 // eslint-disable-next-line no-unused-vars
 import { motion } from 'motion/react';
@@ -22,8 +23,11 @@ const socialLinks = [
 ];
 
 const Footer = () => {
-  // Signed-in users are in the app: no marketing footer.
+  // Signed-in users are in the app: no marketing footer. Admins are the
+  // exception: they browse the public site as visitors see it (see HomeRoute).
   const isApp = useIsAppMode();
+  const { activeRole, user } = useAppContext();
+  const isAdmin = (activeRole || user?.activeRole || user?.role) === 'admin';
   const linkSections = [
     {
       title: 'Quick Links',
@@ -39,7 +43,7 @@ const Footer = () => {
       links: ['How we calculate impact', 'Terms & Conditions'],
     },
   ];
-  if (isApp) return null;
+  if (isApp && !isAdmin) return null;
 
   return (
     <div className="px-6 md:px-16 lg:px-24 xl:px-32">

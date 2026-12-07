@@ -4,12 +4,16 @@ import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { assets } from '../assets/assets.js';
 import Navbar from './Navbar.jsx';
+import { useAppContext } from '../context/AppContext';
 import { Menu, X } from 'lucide-react';
 
 const Header = () => {
   const [menuOpened, setMenuOpened] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const toggleMenu = () => setMenuOpened((prev) => !prev);
+  // Signed-in admins can browse the public site (see HomeRoute): give them a way back.
+  const { isAuthenticated, activeRole, user } = useAppContext();
+  const isAdmin = isAuthenticated && (activeRole || user?.activeRole || user?.role) === 'admin';
 
   React.useEffect(() => {
     const handleScroll = () => {
@@ -82,10 +86,10 @@ const Header = () => {
             transition={{ duration: 0.5, delay: 0.4 }}
           >
             <Link
-              to="/login"
+              to={isAdmin ? '/admin' : '/login'}
               className="px-6 py-3 transition-all bg-moringa hover:bg-moringa-dark border border-moringa text-fufu text-sm font-semibold rounded-full cursor-pointer active:scale-95 flex items-center justify-center gap-2"
             >
-              Get Started
+              {isAdmin ? 'Admin dashboard' : 'Get Started'}
             </Link>
           </motion.div>
         </div>
