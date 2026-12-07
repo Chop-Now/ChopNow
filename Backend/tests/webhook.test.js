@@ -99,6 +99,24 @@ describe('POST /api/v1/payments/webhook - idempotency (H9)', () => {
     expect(updatedOrder.status).toBe('pending_payment');
   });
 
+  it('keeps pawaPay v2 failure reasons (failureCode / failureMessage) and reports them', async () => {
+    const { order, depositId, consumerToken } = await createPendingMobileMoneyOrder();
+    await request(app)
+      .post('/api/v1/payments/webhook')
+      .send({
+        depositId,
+        status: 'FAILED',
+        failureReason: { failureCode: 'PAYER_NOT_FOUND', failureMessage: 'Payer not found' },
+      });
+
+    const status = await request(app)
+      .get(`/api/v1/payments/status/${order._id}`)
+      .set('Authorization', `Bearer ${consumerToken}`);
+    expect(status.body.status).toBe('failed');
+    expect(status.body.failureReason.code).toBe('PAYER_NOT_FOUND');
+    expect(status.body.failureReason.description).toMatch(/not registered for mobile money/i);
+  });
+
   it('should ignore non-final statuses instead of failing the order', async () => {
     const { order, depositId } = await createPendingMobileMoneyOrder();
 
