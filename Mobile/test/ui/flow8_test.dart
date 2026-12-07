@@ -631,11 +631,11 @@ void main() {
       await settle(t);
 
       expect(find.text('HELP & FAQ'), findsNWidgets(2)); // top bar + title
-      expect(find.textContaining('verified businesses'), findsNothing);
-      await tapIt(t, find.text('Is the food on ChopNow safe to eat?'));
-      expect(find.textContaining('verified businesses'), findsOneWidget);
-      await tapIt(t, find.text('Is the food on ChopNow safe to eat?'));
-      expect(find.textContaining('verified businesses'), findsNothing);
+      expect(find.textContaining('our team has verified'), findsNothing);
+      await tapIt(t, find.text('Is the food safe to eat?'));
+      expect(find.textContaining('our team has verified'), findsOneWidget);
+      await tapIt(t, find.text('Is the food safe to eat?'));
+      expect(find.textContaining('our team has verified'), findsNothing);
     });
 
     testWidgets('tabs and search narrow the list', (t) async {
@@ -644,12 +644,12 @@ void main() {
 
       await tapIt(t, find.text('Payments'));
       expect(find.text('What payment methods do you support?'), findsOneWidget);
-      expect(find.text('Is the food on ChopNow safe to eat?'), findsNothing);
+      expect(find.text('Is the food safe to eat?'), findsNothing);
 
       await tapIt(t, find.text('All'));
       await t.enterText(find.byType(TextField), 'pick up');
       await settle(t);
-      expect(find.text('How do I pick up my order?'), findsOneWidget);
+      expect(find.text('How does pickup work?'), findsOneWidget);
       expect(find.text('What payment methods do you support?'), findsNothing);
 
       await t.enterText(find.byType(TextField), 'zzzzzz');
@@ -772,7 +772,7 @@ void main() {
       await t.tap(find.text('14. Data Protection Officer'));
       await t.pumpAndSettle();
       expect(find.text('14. DATA PROTECTION OFFICER'), findsOneWidget);
-      expect(find.textContaining('chopnow.app@gmail.com'), findsWidgets);
+      expect(find.textContaining('contact@chopnow.app'), findsWidgets);
     });
 
     testWidgets('terms: opens, and the contact link goes to the form', (t) async {
