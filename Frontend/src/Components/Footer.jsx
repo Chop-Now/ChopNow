@@ -47,6 +47,13 @@ const columns = [
 
 const linkClass = 'transition-colors hover:text-yellow';
 
+// The footer's saw-tooth top edge: Moringa (#0f3d2e) triangles pointing up,
+// transparent between them, repeated across. Keep the fill in step with
+// --color-moringa in index.css.
+const TEETH = `url("data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="24"><polygon points="0,24 8,0 16,24" fill="#0f3d2e"/></svg>'
+)}")`;
+
 /**
  * Newsletter sign-up (double opt-in through Brevo, see Backend
  * services/newsletterService.js). The hidden "website" field is a honeypot:
@@ -139,100 +146,109 @@ const Footer = () => {
   if (isApp && !isAdmin) return null;
 
   return (
-    <footer className="overflow-hidden bg-moringa font-mono text-fufu">
-      <div className="mx-auto max-w-7xl px-6 md:px-12">
-        <div className="grid gap-12 border-y border-dotted border-fufu/30 py-10 lg:grid-cols-[1fr_1.4fr] lg:gap-0">
-          {/* Left: tagline, contact email, payment methods */}
-          <div className="flex flex-col justify-between gap-10 lg:pr-12">
-            <p className="max-w-md text-lg leading-snug md:text-xl">
-              Good food deserves to be eaten, not thrown away.
-            </p>
-            <div>
-              <NewsletterForm />
-              <div className="mt-6 flex items-center gap-3">
-                <span className="text-xs text-fufu/70">We accept</span>
-                <img
-                  src={assets.momo}
-                  alt="MTN Mobile Money"
-                  loading="lazy"
-                  className="h-8 w-8 rounded-full bg-surface object-contain p-1"
-                />
-                <img
-                  src={assets.airtel_money}
-                  alt="Airtel Money"
-                  loading="lazy"
-                  className="h-8 w-8 rounded-full bg-surface object-contain p-1"
-                />
+    <>
+      {/* Saw-tooth edge. It overlaps the bottom of whatever comes before the
+          footer (-mt-6), so that section's colour shows between the teeth. */}
+      <div
+        aria-hidden="true"
+        className="relative -mt-6 h-6 bg-repeat-x"
+        style={{ backgroundImage: TEETH, backgroundSize: '16px 24px' }}
+      />
+      <footer className="overflow-hidden bg-moringa font-mono text-fufu">
+        <div className="mx-auto max-w-7xl px-6 md:px-12">
+          <div className="grid gap-12 border-y border-dotted border-fufu/30 py-10 lg:grid-cols-[1fr_1.4fr] lg:gap-0">
+            {/* Left: tagline, contact email, payment methods */}
+            <div className="flex flex-col justify-between gap-10 lg:pr-12">
+              <p className="max-w-md text-lg leading-snug md:text-xl">
+                Good food deserves to be eaten, not thrown away.
+              </p>
+              <div>
+                <NewsletterForm />
+                <div className="mt-6 flex items-center gap-3">
+                  <span className="text-xs text-fufu/70">We accept</span>
+                  <img
+                    src={assets.momo}
+                    alt="MTN Mobile Money"
+                    loading="lazy"
+                    className="h-8 w-8 rounded-full bg-surface object-contain p-1"
+                  />
+                  <img
+                    src={assets.airtel_money}
+                    alt="Airtel Money"
+                    loading="lazy"
+                    className="h-8 w-8 rounded-full bg-surface object-contain p-1"
+                  />
+                </div>
               </div>
             </div>
-          </div>
 
-          {/* Right: link columns, social icons, legal row */}
-          <div className="flex flex-col justify-between gap-10 border-dotted border-fufu/30 lg:border-l lg:pl-12">
-            <div className="grid grid-cols-2 gap-10 sm:flex sm:justify-between">
-              {columns.map((col) => (
-                <nav key={col.title} aria-label={col.title}>
-                  <h2 className="mb-4 text-sm font-semibold">{col.title}</h2>
-                  <ul className="space-y-3 text-sm text-fufu/80 sm:whitespace-nowrap">
-                    {col.links.map((l) => (
-                      <li key={l.label}>
-                        <Link to={l.to} className={linkClass}>
-                          {l.label}
-                        </Link>
+            {/* Right: link columns, social icons, legal row */}
+            <div className="flex flex-col justify-between gap-10 border-dotted border-fufu/30 lg:border-l lg:pl-12">
+              <div className="grid grid-cols-2 gap-10 sm:flex sm:justify-between">
+                {columns.map((col) => (
+                  <nav key={col.title} aria-label={col.title}>
+                    <h2 className="mb-4 text-sm font-semibold">{col.title}</h2>
+                    <ul className="space-y-3 text-sm text-fufu/80 sm:whitespace-nowrap">
+                      {col.links.map((l) => (
+                        <li key={l.label}>
+                          <Link to={l.to} className={linkClass}>
+                            {l.label}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </nav>
+                ))}
+                <div>
+                  <h2 className="mb-4 text-sm font-semibold">Social</h2>
+                  <ul className="flex gap-3">
+                    {socialLinks.map(({ label, href, Icon }) => (
+                      <li key={label}>
+                        <a
+                          href={href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`ChopNow on ${label}`}
+                          className="flex h-10 w-10 items-center justify-center rounded-full border border-fufu/40 transition-colors hover:border-yellow hover:text-yellow"
+                        >
+                          <Icon width={18} height={18} aria-hidden="true" />
+                        </a>
                       </li>
                     ))}
                   </ul>
-                </nav>
-              ))}
-              <div>
-                <h2 className="mb-4 text-sm font-semibold">Social</h2>
-                <ul className="flex gap-3">
-                  {socialLinks.map(({ label, href, Icon }) => (
-                    <li key={label}>
-                      <a
-                        href={href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`ChopNow on ${label}`}
-                        className="flex h-10 w-10 items-center justify-center rounded-full border border-fufu/40 transition-colors hover:border-yellow hover:text-yellow"
-                      >
-                        <Icon width={18} height={18} aria-hidden="true" />
-                      </a>
-                    </li>
-                  ))}
-                </ul>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-8 gap-y-3 text-sm">
+                <Link to="/privacy-policy" className={linkClass}>
+                  Privacy Policy
+                </Link>
+                <Link to="/terms-of-service" className={linkClass}>
+                  Terms of Service
+                </Link>
+                <Link to="/contact-us" className={linkClass}>
+                  Contact us
+                </Link>
+                <span className="text-fufu/70 sm:ml-auto">
+                  © {company.legalName} {new Date().getFullYear()}
+                </span>
               </div>
             </div>
-
-            <div className="flex flex-wrap items-center gap-x-8 gap-y-3 text-sm">
-              <Link to="/privacy-policy" className={linkClass}>
-                Privacy Policy
-              </Link>
-              <Link to="/terms-of-service" className={linkClass}>
-                Terms of Service
-              </Link>
-              <Link to="/contact-us" className={linkClass}>
-                Contact us
-              </Link>
-              <span className="text-fufu/70 sm:ml-auto">
-                © {company.legalName} {new Date().getFullYear()}
-              </span>
-            </div>
           </div>
-        </div>
 
-        {/* Giant wordmark, cut off by the bottom edge like a sign. Decorative:
+          {/* Giant wordmark, cut off by the bottom edge like a sign. Decorative:
             the brand name is already in the copyright line. */}
-        <p
-          aria-hidden="true"
-          className="font-wordmark -mb-[0.22em] select-none pt-6 text-center font-extrabold leading-none tracking-tight text-yellow"
-          // ~4.9x the font size wide: this keeps it inside the padded content width.
-          style={{ fontSize: 'clamp(3rem, 17.5vw, 15rem)' }}
-        >
-          ChopNow
-        </p>
-      </div>
-    </footer>
+          <p
+            aria-hidden="true"
+            className="font-wordmark -mb-[0.22em] select-none pt-6 text-center font-extrabold leading-none tracking-tight text-yellow"
+            // ~4.9x the font size wide: this keeps it inside the padded content width.
+            style={{ fontSize: 'clamp(3rem, 17.5vw, 15rem)' }}
+          >
+            ChopNow
+          </p>
+        </div>
+      </footer>
+    </>
   );
 };
 
