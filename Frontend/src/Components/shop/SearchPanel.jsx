@@ -1,15 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Store, Zap } from 'lucide-react';
+import { BadgeCheck, Store, Zap } from 'lucide-react';
 import { categories } from '../../assets/assets';
 import { useAppContext } from '../../context/AppContext';
 import listingService from '../../services/listingService';
+import businessService from '../../services/businessService';
 import { optimizedImage } from '../../utils/imageUrl';
 
 const TABS = [
   { key: 'all', label: 'All' },
   { key: 'deals', label: 'Deals' },
-  { key: 'shops', label: 'Shops' },
+  { key: 'vendors', label: 'Vendors' },
 ];
 
 /**
@@ -18,11 +19,34 @@ const TABS = [
  * Typing: matching deals and shops from the listings already loaded, with
  * tabs to narrow to one kind.
  */
-const SearchPanel = ({ query, onPick, onClose }) => {
+// Vendors are few: load the public list once per visit and match as you type
+// (the API's text search only matches whole words, so "luv" would miss "Luvio").
+let vendorsPromise = null;
+const loadVendors = () => {
+  vendorsPromise ??= businessService
+    .getBusinesses({ limit: 200 })
+    .then((d) => d?.businesses || [])
+    .catch(() => {
+      vendorsPromise = null;
+      return [];
+    });
+  return vendorsPromise;
+};
+
+const SearchPanel = ({ query, onPick, onOpen, onClose }) => {
   const navigate = useNavigate();
   const { products } = useAppContext();
   const [tab, setTab] = useState('all');
   const [trending, setTrending] = useState(null);
+  const [vendors, setVendors] = useState(null);
+
+  useEffect(() => {
+    let alive = true;
+    loadVendors().then((v) => alive && setVendors(v));
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -36,34 +60,41 @@ const SearchPanel = ({ query, onPick, onClose }) => {
   }, []);
 
   const q = query.trim().toLowerCase();
-  const { deals, shops } = useMemo(() => {
-    if (!q) return { deals: [], shops: [] };
-    const live = (products || []).filter((p) => p?.inStock);
-    const deals = live.filter((p) => p?.name?.toLowerCase().includes(q)).slice(0, 6);
-    const seen = new Set();
-    const shops = [];
-    for (const p of live) {
-      const name = p?.vendor;
-      if (name && name.toLowerCase().includes(q) && !seen.has(name)) {
-        seen.add(name);
-        shops.push({ name, id: p.vendorId });
-      }
-    }
-    return { deals, shops: shops.slice(0, 6) };
+  const deals = useMemo(() => {
+    if (!q) return [];
+    return (products || [])
+      .filter((p) => p?.inStock && p?.name?.toLowerCase().includes(q))
+      .slice(0, 6);
   }, [q, products]);
+  // Matching vendors; with an empty box the Vendors tab lists them all.
+  const shops = useMemo(() => {
+    const list = vendors || [];
+    const hits = q
+      ? list.filter((v) => v.name?.toLowerCase().includes(q) || v.type?.toLowerCase().includes(q))
+      : list;
+    return hits.slice(0, 8);
+  }, [q, vendors]);
 
   const row =
     'flex w-full cursor-pointer items-center gap-3 border-b border-moringa/10 py-3 text-left text-sm text-char last:border-0 hover:text-moringa';
   const heading = 'mb-1 mt-4 text-xs font-medium text-moringa-muted first:mt-0';
 
   const openDeal = (p) => {
+    onOpen?.(query);
     onClose();
     navigate(`/shop/${p.category?.toLowerCase() || 'all'}/${p._id}`);
   };
+  const openVendor = (v) => {
+    onOpen?.(query);
+    onClose();
+    navigate(`/store/${v._id}`);
+  };
 
-  const showDeals = tab !== 'shops';
+  const showDeals = tab !== 'vendors';
   const showShops = tab !== 'deals';
   const nothing = q && !(showDeals && deals.length) && !(showShops && shops.length);
+  // Empty box: trending/categories, except on the Vendors tab, which lists vendors.
+  const browseVendors = !q && tab === 'vendors';
 
   return (
     <div className="absolute left-0 right-0 top-full z-40 mt-2 overflow-hidden rounded-3xl border border-moringa/10 bg-surface shadow-xl">
@@ -93,7 +124,7 @@ const SearchPanel = ({ query, onPick, onClose }) => {
       </div>
 
       <div className="max-h-[60vh] overflow-y-auto px-6 py-4">
-        {!q && (
+        {!q && !browseVendors && (
           <>
             <p className={heading}>{trending?.length ? 'Trending' : 'Popular categories'}</p>
             <ul>
@@ -163,31 +194,55 @@ const SearchPanel = ({ query, onPick, onClose }) => {
           </>
         )}
 
-        {q && showShops && shops.length > 0 && (
+        {(browseVendors || (q && showShops)) && shops.length > 0 && (
           <>
-            <p className={heading}>Shops</p>
+            <p className={heading}>Vendors</p>
             <ul>
-              {shops.map(({ name, id }) => (
-                <li key={name}>
+              {shops.map((v) => (
+                <li key={v._id}>
                   <button
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => {
-                      // A shop opens its own page; without an id, filter the shop by its name.
-                      if (id) {
-                        onClose();
-                        navigate(`/store/${id}`);
-                      } else onPick(name);
-                    }}
+                    onClick={() => openVendor(v)}
                     className={row}
                   >
-                    <Store size={16} className="shrink-0 text-moringa" />
-                    {name}
+                    {v.media?.logo ? (
+                      <img
+                        src={optimizedImage(v.media.logo, 72)}
+                        alt=""
+                        className="h-9 w-9 shrink-0 rounded-full object-cover"
+                      />
+                    ) : (
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-moringa text-sm font-bold text-yellow">
+                        {(v.name || '?').trim()[0]?.toUpperCase()}
+                      </span>
+                    )}
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-1.5 truncate">
+                        {v.name}
+                        {['verified', 'approved'].includes(v.verification?.status) && (
+                          <BadgeCheck
+                            className="h-4 w-4 shrink-0 fill-lime text-moringa"
+                            aria-label="Verified"
+                          />
+                        )}
+                      </span>
+                      {v.type && (
+                        <span className="block text-xs capitalize text-moringa-muted">
+                          {v.type}
+                        </span>
+                      )}
+                    </span>
+                    <Store size={16} className="shrink-0 text-moringa-muted" aria-hidden="true" />
                   </button>
                 </li>
               ))}
             </ul>
           </>
+        )}
+
+        {browseVendors && vendors && shops.length === 0 && (
+          <p className="py-3 text-sm text-moringa-muted">No vendors yet.</p>
         )}
 
         {nothing && (

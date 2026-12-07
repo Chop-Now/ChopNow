@@ -1,5 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Banknote, Check, ChevronDown, Clock, ListFilter, Star, Timer, X } from 'lucide-react';
+import {
+  Banknote,
+  Check,
+  ChevronDown,
+  Clock,
+  ListFilter,
+  Loader2,
+  LocateFixed,
+  Star,
+  Timer,
+  X,
+} from 'lucide-react';
+import { useAppContext } from '../../context/AppContext';
 import { DEFAULT_FILTERS, SORT_OPTIONS, activeFilterCount } from './filterLogic';
 
 const fmt = (n) => `RWF ${Number(n).toLocaleString()}`;
@@ -122,6 +134,59 @@ const RATINGS = [
  * Filter chips under the category strip: All filters (sort), Price (range
  * slider), Open now, Ratings, Ending soon.
  */
+// What the location button says (tooltip + screen readers) for each state.
+const DISTANCE_TEXT = {
+  idle: 'Show distances from me',
+  locating: 'Finding you…',
+  granted: 'Showing distances from you',
+  denied: 'Location is blocked. Allow it in your browser settings to see distances.',
+  unavailable: 'Could not get distances right now. Tap to try again.',
+};
+
+/**
+ * Icon-only "show distances" button; its text shows on hover and focus. Asks
+ * for location only when tapped (AppContext.requestNearby), then the cards get
+ * a distance and "Distance (Nearest First)" can really sort by it.
+ */
+const DistanceButton = () => {
+  const { locationStatus, requestNearby } = useAppContext();
+  const status = DISTANCE_TEXT[locationStatus] ? locationStatus : 'idle';
+  const on = status === 'granted';
+  return (
+    <div className="group/dist relative shrink-0">
+      <button
+        type="button"
+        onClick={requestNearby}
+        disabled={status === 'locating'}
+        aria-label={DISTANCE_TEXT[status]}
+        aria-pressed={on}
+        className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border transition-colors disabled:cursor-wait ${
+          on
+            ? 'border-moringa bg-moringa text-fufu'
+            : status === 'denied' || status === 'unavailable'
+              ? 'border-pepper-dark/40 text-pepper-dark hover:border-pepper-dark'
+              : 'border-moringa/15 text-char hover:border-moringa/40'
+        }`}
+      >
+        {status === 'locating' ? (
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+        ) : (
+          <LocateFixed className="h-4 w-4" aria-hidden="true" />
+        )}
+      </button>
+      <span
+        role="tooltip"
+        className="pointer-events-none absolute right-0 top-full z-30 mt-2 w-max max-w-64 rounded-lg bg-char px-3 py-2 text-xs font-medium text-fufu opacity-0 shadow-lg transition-opacity group-hover/dist:opacity-100 group-focus-within/dist:opacity-100"
+      >
+        {DISTANCE_TEXT[status]}
+      </span>
+      <span className="sr-only" aria-live="polite">
+        {status === 'idle' ? '' : DISTANCE_TEXT[status]}
+      </span>
+    </div>
+  );
+};
+
 const ShopFilters = ({ filters, setFilters, bounds }) => {
   const [open, setOpen] = useState(null); // { name, anchor }
   const [draftPrice, setDraftPrice] = useState(null);
@@ -138,63 +203,67 @@ const ShopFilters = ({ filters, setFilters, bounds }) => {
 
   return (
     <div className="bg-surface">
-      <div className="mx-auto flex max-w-[1440px] gap-2.5 overflow-x-auto px-6 pb-1 pt-4 md:px-8 lg:px-12 xl:px-16">
-        <button
-          type="button"
-          onClick={toggle('all')}
-          aria-expanded={open?.name === 'all'}
-          className="flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-moringa/5 px-3.5 text-[13px] font-medium text-char hover:bg-moringa/10"
-        >
-          <ListFilter size={16} aria-hidden="true" />
-          All filters
-          {count > 0 && (
-            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-moringa px-1.5 text-xs text-fufu">
-              {count}
-            </span>
-          )}
-        </button>
+      <div className="mx-auto flex max-w-[1440px] items-center gap-3 px-6 pb-3 pt-4 md:px-8 lg:px-12 xl:px-16">
+        {/* Chips scroll sideways on phones; the location button stays put on the right. */}
+        <div className="flex min-w-0 flex-1 gap-2.5 overflow-x-auto">
+          <button
+            type="button"
+            onClick={toggle('all')}
+            aria-expanded={open?.name === 'all'}
+            className="flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-moringa/5 px-3.5 text-[13px] font-medium text-char hover:bg-moringa/10"
+          >
+            <ListFilter size={16} aria-hidden="true" />
+            All filters
+            {count > 0 && (
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-moringa px-1.5 text-xs text-fufu">
+                {count}
+              </span>
+            )}
+          </button>
 
-        <button
-          type="button"
-          onClick={toggle('price')}
-          aria-expanded={open?.name === 'price'}
-          className={chipClass(!!filters.price)}
-        >
-          <Banknote size={16} aria-hidden="true" />
-          {filters.price ? `${fmt(filters.price[0])} – ${fmt(filters.price[1])}` : 'Price'}
-          <ChevronDown size={14} aria-hidden="true" />
-        </button>
+          <button
+            type="button"
+            onClick={toggle('price')}
+            aria-expanded={open?.name === 'price'}
+            className={chipClass(!!filters.price)}
+          >
+            <Banknote size={16} aria-hidden="true" />
+            {filters.price ? `${fmt(filters.price[0])} – ${fmt(filters.price[1])}` : 'Price'}
+            <ChevronDown size={14} aria-hidden="true" />
+          </button>
 
-        <button
-          type="button"
-          onClick={() => update({ openNow: !filters.openNow })}
-          aria-pressed={filters.openNow}
-          className={chipClass(filters.openNow)}
-        >
-          <Clock size={16} aria-hidden="true" />
-          Open now
-        </button>
+          <button
+            type="button"
+            onClick={() => update({ openNow: !filters.openNow })}
+            aria-pressed={filters.openNow}
+            className={chipClass(filters.openNow)}
+          >
+            <Clock size={16} aria-hidden="true" />
+            Open now
+          </button>
 
-        <button
-          type="button"
-          onClick={toggle('rating')}
-          aria-expanded={open?.name === 'rating'}
-          className={chipClass(filters.minRating > 0)}
-        >
-          <Star size={16} aria-hidden="true" />
-          {filters.minRating > 0 ? `${filters.minRating}+ stars` : 'Ratings'}
-          <ChevronDown size={14} aria-hidden="true" />
-        </button>
+          <button
+            type="button"
+            onClick={toggle('rating')}
+            aria-expanded={open?.name === 'rating'}
+            className={chipClass(filters.minRating > 0)}
+          >
+            <Star size={16} aria-hidden="true" />
+            {filters.minRating > 0 ? `${filters.minRating}+ stars` : 'Ratings'}
+            <ChevronDown size={14} aria-hidden="true" />
+          </button>
 
-        <button
-          type="button"
-          onClick={() => update({ endingSoon: !filters.endingSoon })}
-          aria-pressed={filters.endingSoon}
-          className={chipClass(filters.endingSoon)}
-        >
-          <Timer size={16} aria-hidden="true" />
-          Ending soon
-        </button>
+          <button
+            type="button"
+            onClick={() => update({ endingSoon: !filters.endingSoon })}
+            aria-pressed={filters.endingSoon}
+            className={chipClass(filters.endingSoon)}
+          >
+            <Timer size={16} aria-hidden="true" />
+            Ending soon
+          </button>
+        </div>
+        <DistanceButton />
       </div>
 
       {open?.name === 'price' && draftPrice && (

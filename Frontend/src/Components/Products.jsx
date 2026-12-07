@@ -1,7 +1,6 @@
 import React, { useEffect, useState, useImperativeHandle, forwardRef } from 'react';
 import { useAppContext } from '../context/AppContext';
 import ProductCard from './ProductCard';
-import { MapPin } from 'lucide-react';
 import { getCategoryBackend } from '../utils/transforms';
 import {
   DEFAULT_FILTERS,
@@ -14,7 +13,7 @@ import {
 const Products = forwardRef(({ filters, setFilters, category }, ref) => {
   const { sortBy } = filters;
   const setSortBy = (option) => setFilters((f) => ({ ...f, sortBy: option }));
-  const { products, searchQuery, productsLoading, locationStatus, requestNearby } = useAppContext();
+  const { products, searchQuery, productsLoading } = useAppContext();
   const [filteredProducts, setFilteredProducts] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [showMobileSort, setShowMobileSort] = useState(false);
@@ -33,7 +32,8 @@ const Products = forwardRef(({ filters, setFilters, category }, ref) => {
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
-  const productsPerPage = isMobile ? 10 : 9;
+  // 12 fills three rows of four on wide screens
+  const productsPerPage = isMobile ? 10 : 12;
 
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => {
@@ -92,24 +92,6 @@ const Products = forwardRef(({ filters, setFilters, category }, ref) => {
     setCurrentPage(1); // Reset to page 1 when filters change
   }, [products, searchQuery, filters, sortBy, category]);
 
-  const getSortTitle = () => {
-    switch (sortBy) {
-      case 'Distance (Nearest First)':
-        return 'Fresh Deals Near You';
-      case 'Price: Low to High':
-        return 'Lowest Prices First';
-      case 'Price: High to Low':
-        return 'Highest Prices First';
-      case 'Date Posted':
-        return 'Recently Posted Deals';
-      case 'A to Z':
-        return 'All Deals A-Z';
-      case 'Vendor Rating':
-        return 'Top Rated Vendors';
-      default:
-        return 'Fresh Deals Near You';
-    }
-  };
   // Pagination calculations
   const totalPages = Math.ceil(filteredProducts.length / productsPerPage);
   const indexOfLastProduct = currentPage * productsPerPage;
@@ -152,9 +134,9 @@ const Products = forwardRef(({ filters, setFilters, category }, ref) => {
   return (
     <>
       <div className="mt-1 flex flex-col relative">
-        {/* With a filter on: "N results" and Reset (keeps the sort order).
-            Otherwise the section title. */}
-        {activeFilterCount(filters) > 0 ? (
+        {/* With a filter on: "N results" and Reset (keeps the sort order). The
+            old "Fresh Deals Near You" title is gone: the sort says what this is. */}
+        {activeFilterCount(filters) > 0 && (
           <div className="flex items-center justify-between gap-4">
             <p className="text-xl font-semibold text-char md:text-2xl" role="status">
               {productsLoading
@@ -168,13 +150,6 @@ const Products = forwardRef(({ filters, setFilters, category }, ref) => {
             >
               Reset
             </button>
-          </div>
-        ) : (
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex flex-col items-end w-max">
-              <p className="md:text-2xl text-lg font-medium">{getSortTitle()}</p>
-              <div className="w-16 h-0.5 bg-solid rounded-full"></div>
-            </div>
           </div>
         )}
 
@@ -231,42 +206,19 @@ const Products = forwardRef(({ filters, setFilters, category }, ref) => {
           </>
         )}
 
-        {/* Distances are opt-in: nothing asks for location until the shopper taps this. */}
-        <div className="mt-4 flex min-h-11 flex-wrap items-center gap-3">
-          {!productsLoading && locationStatus !== 'granted' && products.length > 0 && (
-            <>
-              <button
-                type="button"
-                onClick={requestNearby}
-                disabled={locationStatus === 'locating'}
-                className="inline-flex items-center gap-2 rounded-full border px-4 text-sm font-medium disabled:opacity-60"
-                style={{ borderColor: 'var(--color-solid)', color: 'var(--color-solid)' }}
-              >
-                <MapPin className="h-4 w-4" aria-hidden="true" />
-                {locationStatus === 'locating' ? 'Finding you...' : 'Show distances from me'}
-              </button>
-              {locationStatus === 'denied' && (
-                <p className="text-xs text-gray-500" role="status">
-                  Location is blocked. Allow it in your browser settings to see distances.
-                </p>
-              )}
-            </>
-          )}
-        </div>
-
         {/* Loading State: placeholder cards hold the grid's space so the page doesn't jump */}
         {productsLoading && (
           <div
-            className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-6 mt-6"
+            className="mt-3 grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
             role="status"
             aria-label="Loading products"
           >
-            {Array.from({ length: 10 }).map((_, i) => (
-              <div
-                key={i}
-                className="h-[22.5rem] md:h-80 animate-pulse rounded-xl border bg-gray-100"
-                style={{ borderColor: '#E5E5E5' }}
-              />
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div key={i} className="animate-pulse">
+                <div className="aspect-[2/1] rounded-2xl bg-moringa/10" />
+                <div className="mt-3 h-5 w-2/3 rounded bg-moringa/10" />
+                <div className="mt-2 h-4 w-1/2 rounded bg-moringa/10" />
+              </div>
             ))}
           </div>
         )}
@@ -304,7 +256,7 @@ const Products = forwardRef(({ filters, setFilters, category }, ref) => {
 
         {/* Product Grid */}
         {!productsLoading && currentProducts.length > 0 && (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-6 mt-6">
+          <div className="mt-3 grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {currentProducts.map((product, index) => (
               <ProductCard key={product._id || index} product={product} priority={index < 4} />
             ))}

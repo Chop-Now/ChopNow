@@ -22,8 +22,12 @@ const Shop = () => {
       />
       <PageNavbar onMobileFilterClick={() => productsRef.current?.openMobileSort()} />
       <h1 className="sr-only">Shop surplus food deals</h1>
-      <Categories />
-      <ShopFilters filters={filters} setFilters={setFilters} bounds={bounds} />
+      {/* Categories and filters stay under the navbar while the deals scroll
+          (desktop; on phones the tall tile strip would cover too much). */}
+      <div className="md:sticky md:top-[72px] md:z-20">
+        <Categories />
+        <ShopFilters filters={filters} setFilters={setFilters} bounds={bounds} />
+      </div>
 
       <div className="mx-auto max-w-[1440px] px-6 pb-12 pt-6 md:px-8 lg:px-12 xl:px-16">
         <Products ref={productsRef} filters={filters} setFilters={setFilters} />

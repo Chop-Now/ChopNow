@@ -29,6 +29,7 @@ import Avatar from './ui/Avatar';
 import { CMark } from './brand/Illustrations';
 import useUnreadNotifications from '../utils/useUnreadNotifications';
 import SearchPanel from './shop/SearchPanel';
+import listingService from '../services/listingService';
 import CartDrawer from './cart/CartDrawer';
 
 const TABS = [
@@ -364,7 +365,9 @@ const PageNavbar = ({ onMobileFilterClick, hideTabBar = false, tabBarOnly = fals
     };
   }, [showProfileMenu]);
 
+  // Trending only learns from searches the backend sees (listingService.recordSearch).
   const pickSearch = (term) => {
+    listingService.recordSearch(term);
     setSearchQuery(term);
     setSearchOpen(false);
     navigate('/shop');
@@ -407,6 +410,7 @@ const PageNavbar = ({ onMobileFilterClick, hideTabBar = false, tabBarOnly = fals
                   onFocus={() => setSearchOpen(true)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {
+                      listingService.recordSearch(searchQuery);
                       setSearchOpen(false);
                       navigate('/shop');
                     }
@@ -425,6 +429,7 @@ const PageNavbar = ({ onMobileFilterClick, hideTabBar = false, tabBarOnly = fals
                 <SearchPanel
                   query={searchQuery}
                   onPick={pickSearch}
+                  onOpen={(term) => listingService.recordSearch(term)}
                   onClose={() => setSearchOpen(false)}
                 />
               )}
