@@ -62,7 +62,9 @@ const InfoItem = ({ Icon, label, children }) => (
 
 const ContactUs = () => {
   const { settings } = usePlatformSettings();
-  const supportEmail = settings?.supportEmail || company.email;
+  // The public contact address is fixed (config/company.js), not the admin
+  // "support email" setting, so this page always shows contact@chopnow.app.
+  const supportEmail = company.email;
   const supportPhone = settings?.supportPhone;
 
   const empty = { subject: '', name: '', email: '', phone: '', message: '' };
