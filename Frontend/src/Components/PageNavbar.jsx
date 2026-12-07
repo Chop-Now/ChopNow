@@ -23,6 +23,9 @@ import {
 import React, { useEffect } from 'react';
 import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAppContext } from '../context/AppContext';
+import Avatar from './ui/Avatar';
+import useUnreadNotifications from '../utils/useUnreadNotifications';
+import SearchPanel from './shop/SearchPanel';
 
 const TABS = [
   { to: '/shop', label: 'Shop', Icon: ShopIcon },
@@ -179,8 +182,47 @@ const PageNavbar = ({ onMobileFilterClick, hideTabBar = false, tabBarOnly = fals
 
   const onCart = location.pathname === '/cart';
   const onNotifications = location.pathname === '/notifications';
+  const onFavorites = location.pathname === '/favorites';
+  // Unread count for the bell; 0 (no badge) when signed out or all read.
+  const unread = useUnreadNotifications(isAuthenticated);
+  const unreadLabel = unread > 99 ? '99+' : String(unread);
+
+  // Desktop search popup (Components/shop/SearchPanel.jsx): open while the box
+  // has focus; closes on Escape or a click outside the search area.
+  const [searchOpen, setSearchOpen] = React.useState(false);
+  const searchRef = React.useRef(null);
+  useEffect(() => {
+    if (!searchOpen) return undefined;
+    const onDown = (e) => !searchRef.current?.contains(e.target) && setSearchOpen(false);
+    const onKey = (e) => e.key === 'Escape' && setSearchOpen(false);
+    window.addEventListener('mousedown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('mousedown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [searchOpen]);
+  // Account dropdown: also close on Escape or a click outside it.
+  const accountRef = React.useRef(null);
+  useEffect(() => {
+    if (!showProfileMenu) return undefined;
+    const onDown = (e) => !accountRef.current?.contains(e.target) && setShowProfileMenu(false);
+    const onKey = (e) => e.key === 'Escape' && setShowProfileMenu(false);
+    window.addEventListener('mousedown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('mousedown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [showProfileMenu]);
+
+  const pickSearch = (term) => {
+    setSearchQuery(term);
+    setSearchOpen(false);
+    navigate('/shop');
+  };
   const desktopLink = ({ isActive }) =>
-    `text-sm border-b-2 pb-0.5 transition-opacity ${
+    `text-[13px] border-b-2 pb-0.5 transition-opacity ${
       isActive ? 'font-semibold border-yellow' : 'font-medium border-transparent hover:opacity-70'
     }`;
 
@@ -196,8 +238,8 @@ const PageNavbar = ({ onMobileFilterClick, hideTabBar = false, tabBarOnly = fals
             aria-label="ChopNow home"
             className="flex min-h-11 shrink-0 items-center gap-2"
           >
-            <img src={assets.logomarkgreen} alt="" className="h-8 w-8" />
-            <span className="font-wordmark text-2xl font-extrabold tracking-tight text-moringa">
+            <img src={assets.logomarkgreen} alt="" className="h-7 w-7" />
+            <span className="font-wordmark text-xl font-extrabold tracking-tight text-moringa">
               ChopNow
             </span>
           </NavLink>
@@ -205,17 +247,40 @@ const PageNavbar = ({ onMobileFilterClick, hideTabBar = false, tabBarOnly = fals
           <span aria-hidden="true" className="hidden h-10 w-px bg-surface-border md:block" />
 
           {!hideSearch ? (
-            <label className="hidden min-w-0 flex-1 items-center gap-3 rounded-xl bg-moringa/5 px-4 md:flex">
-              <Search className="h-5 w-5 shrink-0 text-moringa-muted" aria-hidden="true" />
-              <input
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="h-12 w-full min-w-0 bg-transparent text-base text-char outline-none placeholder:text-moringa-muted"
-                type="search"
-                aria-label="Search food, drinks and groceries"
-                placeholder="Food, drinks, groceries etc"
-              />
-            </label>
+            <div ref={searchRef} className="relative hidden min-w-0 flex-1 md:block">
+              <label className="flex items-center gap-3 rounded-xl bg-moringa/5 px-4 ring-moringa/25 focus-within:ring-2">
+                <Search
+                  className="h-[18px] w-[18px] shrink-0 text-moringa-muted"
+                  aria-hidden="true"
+                />
+                <input
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onFocus={() => setSearchOpen(true)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      setSearchOpen(false);
+                      navigate('/shop');
+                    }
+                  }}
+                  aria-expanded={searchOpen}
+                  // The field's ring shows focus; the site-wide :focus-visible
+                  // outline (index.css, unlayered) would draw a box inside it.
+                  style={{ outline: 'none' }}
+                  className="h-11 w-full min-w-0 bg-transparent text-sm text-char outline-none placeholder:text-moringa-muted"
+                  type="search"
+                  aria-label="Search food, drinks and groceries"
+                  placeholder="Food, drinks, groceries etc"
+                />
+              </label>
+              {searchOpen && (
+                <SearchPanel
+                  query={searchQuery}
+                  onPick={pickSearch}
+                  onClose={() => setSearchOpen(false)}
+                />
+              )}
+            </div>
           ) : (
             <span className="hidden flex-1 md:block" />
           )}
@@ -243,16 +308,29 @@ const PageNavbar = ({ onMobileFilterClick, hideTabBar = false, tabBarOnly = fals
               </>
             )}
 
+            {isAuthenticated && (
+              <Link
+                to="/favorites"
+                aria-label="Saved deals"
+                aria-current={onFavorites ? 'page' : undefined}
+                className={`flex h-11 w-11 items-center justify-center rounded-full text-char transition-colors ${
+                  onFavorites ? 'bg-yellow' : 'bg-moringa/5 hover:bg-moringa/10'
+                }`}
+              >
+                <Heart className="h-[18px] w-[18px]" aria-hidden="true" />
+              </Link>
+            )}
+
             <button
               type="button"
               onClick={() => navigate('/cart')}
               aria-label={`Cart, ${getTotalCartItems()} items`}
               aria-current={onCart ? 'page' : undefined}
-              className={`flex h-12 cursor-pointer items-center gap-2 rounded-full px-4 text-base font-medium text-char transition-colors ${
+              className={`flex h-11 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-medium text-char transition-colors ${
                 onCart ? 'bg-yellow' : 'bg-moringa/5 hover:bg-moringa/10'
               }`}
             >
-              <ShoppingCart className="h-5 w-5" aria-hidden="true" />
+              <ShoppingCart className="h-[18px] w-[18px]" aria-hidden="true" />
               <span aria-hidden="true">{getTotalCartItems()}</span>
             </button>
 
@@ -260,27 +338,39 @@ const PageNavbar = ({ onMobileFilterClick, hideTabBar = false, tabBarOnly = fals
               <button
                 type="button"
                 onClick={() => navigate('/notifications')}
-                aria-label="Notifications"
+                aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
                 aria-current={onNotifications ? 'page' : undefined}
-                className={`relative flex h-12 w-12 cursor-pointer items-center justify-center rounded-full transition-colors ${
+                className={`relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition-colors ${
                   onNotifications ? 'bg-yellow' : 'bg-moringa/5 hover:bg-moringa/10'
                 }`}
               >
-                <Bell className="h-5 w-5 text-char" aria-hidden="true" />
-                <span className="absolute right-3 top-3 h-2 w-2 rounded-full bg-pepper-dark" />
+                <Bell className="h-[18px] w-[18px] text-char" aria-hidden="true" />
+                {unread > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-pepper-dark px-1 text-[11px] font-semibold text-white"
+                  >
+                    {unreadLabel}
+                  </span>
+                )}
               </button>
             )}
 
             {isAuthenticated ? (
-              <div className="relative">
+              <div ref={accountRef} className="relative">
                 <button
                   onClick={() => setShowProfileMenu(!showProfileMenu)}
                   aria-label="Account menu"
                   aria-expanded={showProfileMenu}
-                  className="flex items-center justify-center w-9 h-9 rounded-full hover:opacity-80 transition-opacity cursor-pointer"
-                  style={{ backgroundColor: 'var(--color-solid)' }}
+                  className="flex cursor-pointer items-center justify-center overflow-hidden rounded-full transition-opacity hover:opacity-80"
                 >
-                  <User className="w-5 h-5 text-white" />
+                  {/* Profile photo, or the first letter of their first name */}
+                  <Avatar
+                    src={user?.avatar}
+                    name={user?.firstName || user?.name || user?.email}
+                    className="h-11 w-11 rounded-full"
+                    textClassName="text-base"
+                  />
                 </button>
 
                 {showProfileMenu && (
@@ -400,18 +490,10 @@ const PageNavbar = ({ onMobileFilterClick, hideTabBar = false, tabBarOnly = fals
                         <NavLink
                           to="/my-profile"
                           onClick={() => setShowProfileMenu(false)}
-                          className="block px-4 py-2 text-sm hover:bg-gray-50 transition"
+                          className="block px-4 py-2 text-sm hover:bg-moringa/5 transition"
                           style={{ color: 'var(--color-textColor)' }}
                         >
                           My Profile
-                        </NavLink>
-                        <NavLink
-                          to="/favorites"
-                          onClick={() => setShowProfileMenu(false)}
-                          className="block px-4 py-2 text-sm hover:bg-gray-50 transition"
-                          style={{ color: 'var(--color-textColor)' }}
-                        >
-                          Saved deals
                         </NavLink>
                         <div className="border-t py-1" style={{ borderColor: '#E5E5E5' }}>
                           {HELP_LINKS.map(({ to, label }) => (
@@ -419,7 +501,7 @@ const PageNavbar = ({ onMobileFilterClick, hideTabBar = false, tabBarOnly = fals
                               key={to}
                               to={to}
                               onClick={() => setShowProfileMenu(false)}
-                              className="block px-4 py-1.5 text-xs hover:bg-gray-50 transition"
+                              className="block px-4 py-1.5 text-xs hover:bg-moringa/5 transition"
                               style={{ color: 'var(--color-moringa-muted)' }}
                             >
                               {label}
@@ -432,7 +514,7 @@ const PageNavbar = ({ onMobileFilterClick, hideTabBar = false, tabBarOnly = fals
                             setShowProfileMenu(false);
                             navigate('/login');
                           }}
-                          className="block w-full text-left px-4 py-2 text-sm hover:bg-gray-50 transition cursor-pointer"
+                          className="block w-full text-left px-4 py-2 text-sm hover:bg-moringa/5 transition cursor-pointer"
                           style={{ color: 'var(--color-solidOne)' }}
                         >
                           Logout
@@ -443,7 +525,7 @@ const PageNavbar = ({ onMobileFilterClick, hideTabBar = false, tabBarOnly = fals
                         <NavLink
                           to="/login"
                           onClick={() => setShowProfileMenu(false)}
-                          className="block px-4 py-2 text-sm hover:bg-gray-50 transition"
+                          className="block px-4 py-2 text-sm hover:bg-moringa/5 transition"
                           style={{ color: 'var(--color-textColor)' }}
                         >
                           Login
@@ -451,7 +533,7 @@ const PageNavbar = ({ onMobileFilterClick, hideTabBar = false, tabBarOnly = fals
                         <NavLink
                           to="/signup"
                           onClick={() => setShowProfileMenu(false)}
-                          className="block px-4 py-2 text-sm hover:bg-gray-50 transition"
+                          className="block px-4 py-2 text-sm hover:bg-moringa/5 transition"
                           style={{ color: 'var(--color-solid)' }}
                         >
                           Sign Up
@@ -464,9 +546,9 @@ const PageNavbar = ({ onMobileFilterClick, hideTabBar = false, tabBarOnly = fals
             ) : (
               <Link
                 to="/login"
-                className="flex h-12 items-center gap-2 rounded-full bg-moringa px-5 text-base font-semibold text-fufu transition hover:bg-moringa-dark active:scale-95"
+                className="flex h-11 items-center gap-2 rounded-full bg-moringa px-5 text-sm font-semibold text-fufu transition hover:bg-moringa-dark active:scale-95"
               >
-                <User className="h-5 w-5" aria-hidden="true" />
+                <User className="h-[18px] w-[18px]" aria-hidden="true" />
                 Login
               </Link>
             )}
@@ -476,14 +558,18 @@ const PageNavbar = ({ onMobileFilterClick, hideTabBar = false, tabBarOnly = fals
           <button
             type="button"
             onClick={() => navigate('/notifications')}
-            aria-label="Notifications"
+            aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
             className="relative ml-auto flex items-center justify-center rounded-full md:hidden"
           >
             <Bell className="w-6 h-6" style={{ color: 'var(--color-textColor)' }} />
-            <span
-              className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full"
-              style={{ backgroundColor: 'var(--color-solidOne)' }}
-            />
+            {unread > 0 && (
+              <span
+                aria-hidden="true"
+                className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-pepper-dark px-1 text-[11px] font-semibold text-white"
+              >
+                {unreadLabel}
+              </span>
+            )}
           </button>
         </nav>
       )}

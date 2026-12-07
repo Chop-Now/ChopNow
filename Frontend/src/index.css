@@ -39,6 +39,7 @@
   --color-peach: #f7c4a5;
   --color-mint: #cfe3d6;
   --color-clay: #9e2f14;
+  --color-moringa-2: #1a4d3b; /* tonal shape on Moringa (revamp illustrations) */
   --color-hairline: var(--color-fufu-border);
   --color-char: #17150f; /* near-black: highest-contrast text, mono wordmark */
 

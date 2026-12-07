@@ -17,6 +17,13 @@ const listingService = {
     }
   },
 
+  // Most-searched terms of the last week (public). Silent: the search popup
+  // falls back to categories when this is empty or unavailable.
+  getTrendingSearches: async (limit = 6) => {
+    const response = await api.get(`/api/listings/trending?limit=${limit}`, { silent: true });
+    return response.data?.terms || [];
+  },
+
   // Get listings near a location, with real per-listing distance in km (public)
   getNearbyListings: async (lat, lng, filters = {}, options = {}) => {
     try {

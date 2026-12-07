@@ -3,7 +3,12 @@ import { useAppContext } from '../context/AppContext';
 import ProductCard from './ProductCard';
 import { MapPin } from 'lucide-react';
 import { getCategoryBackend } from '../utils/transforms';
-import { SORT_OPTIONS, applyShopFilters } from './shop/filterLogic';
+import {
+  DEFAULT_FILTERS,
+  SORT_OPTIONS,
+  activeFilterCount,
+  applyShopFilters,
+} from './shop/filterLogic';
 
 // `filters` comes from the shop's filter chips (Components/shop/ShopFilters.jsx).
 const Products = forwardRef(({ filters, setFilters, category }, ref) => {
@@ -50,8 +55,11 @@ const Products = forwardRef(({ filters, setFilters, category }, ref) => {
 
     // Filter by search query
     if (searchQuery && searchQuery.length > 0) {
-      filtered = filtered.filter((product) =>
-        product?.name?.toLowerCase()?.includes(searchQuery.toLowerCase())
+      // Matches the deal's name or the shop's name (the search popup can pick a shop).
+      const q = searchQuery.toLowerCase();
+      filtered = filtered.filter(
+        (product) =>
+          product?.name?.toLowerCase()?.includes(q) || product?.vendor?.toLowerCase()?.includes(q)
       );
     }
 
@@ -144,13 +152,31 @@ const Products = forwardRef(({ filters, setFilters, category }, ref) => {
   return (
     <>
       <div className="mt-1 flex flex-col relative">
-        {/* Title and Price Slider Row */}
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex flex-col items-end w-max">
-            <p className="md:text-2xl text-lg font-medium">{getSortTitle()}</p>
-            <div className="w-16 h-0.5 bg-solid rounded-full"></div>
+        {/* With a filter on: "N results" and Reset (keeps the sort order).
+            Otherwise the section title. */}
+        {activeFilterCount(filters) > 0 ? (
+          <div className="flex items-center justify-between gap-4">
+            <p className="text-xl font-semibold text-char md:text-2xl" role="status">
+              {productsLoading
+                ? 'Searching...'
+                : `${filteredProducts.length} ${filteredProducts.length === 1 ? 'result' : 'results'}`}
+            </p>
+            <button
+              type="button"
+              onClick={() => setFilters((f) => ({ ...DEFAULT_FILTERS, sortBy: f.sortBy }))}
+              className="h-10 cursor-pointer rounded-full bg-moringa/5 px-4 text-sm font-semibold text-moringa hover:bg-moringa/10"
+            >
+              Reset
+            </button>
           </div>
-        </div>
+        ) : (
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex flex-col items-end w-max">
+              <p className="md:text-2xl text-lg font-medium">{getSortTitle()}</p>
+              <div className="w-16 h-0.5 bg-solid rounded-full"></div>
+            </div>
+          </div>
+        )}
 
         {/* Mobile Sort Modal */}
         {showMobileSort && (

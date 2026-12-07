@@ -5,7 +5,7 @@ import { DEFAULT_FILTERS, SORT_OPTIONS, activeFilterCount } from './filterLogic'
 const fmt = (n) => `RWF ${Number(n).toLocaleString()}`;
 
 const chipClass = (on) =>
-  `flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors ${
+  `flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-colors ${
     on
       ? 'border-moringa bg-moringa text-fufu'
       : 'border-moringa/15 bg-surface text-char hover:border-moringa/40'
@@ -137,15 +137,15 @@ const ShopFilters = ({ filters, setFilters, bounds }) => {
   const count = activeFilterCount(filters);
 
   return (
-    <div className="border-b border-moringa/10 bg-surface">
-      <div className="mx-auto flex max-w-[1440px] gap-3 overflow-x-auto px-6 py-4 md:px-8 lg:px-12 xl:px-16">
+    <div className="bg-surface">
+      <div className="mx-auto flex max-w-[1440px] gap-2.5 overflow-x-auto px-6 pb-1 pt-4 md:px-8 lg:px-12 xl:px-16">
         <button
           type="button"
           onClick={toggle('all')}
           aria-expanded={open?.name === 'all'}
-          className="flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full bg-moringa/5 px-4 text-sm font-medium text-char hover:bg-moringa/10"
+          className="flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-moringa/5 px-3.5 text-[13px] font-medium text-char hover:bg-moringa/10"
         >
-          <ListFilter size={18} aria-hidden="true" />
+          <ListFilter size={16} aria-hidden="true" />
           All filters
           {count > 0 && (
             <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-moringa px-1.5 text-xs text-fufu">
@@ -160,9 +160,9 @@ const ShopFilters = ({ filters, setFilters, bounds }) => {
           aria-expanded={open?.name === 'price'}
           className={chipClass(!!filters.price)}
         >
-          <Banknote size={18} aria-hidden="true" />
+          <Banknote size={16} aria-hidden="true" />
           {filters.price ? `${fmt(filters.price[0])} – ${fmt(filters.price[1])}` : 'Price'}
-          <ChevronDown size={16} aria-hidden="true" />
+          <ChevronDown size={14} aria-hidden="true" />
         </button>
 
         <button
@@ -171,7 +171,7 @@ const ShopFilters = ({ filters, setFilters, bounds }) => {
           aria-pressed={filters.openNow}
           className={chipClass(filters.openNow)}
         >
-          <Clock size={18} aria-hidden="true" />
+          <Clock size={16} aria-hidden="true" />
           Open now
         </button>
 
@@ -181,9 +181,9 @@ const ShopFilters = ({ filters, setFilters, bounds }) => {
           aria-expanded={open?.name === 'rating'}
           className={chipClass(filters.minRating > 0)}
         >
-          <Star size={18} aria-hidden="true" />
+          <Star size={16} aria-hidden="true" />
           {filters.minRating > 0 ? `${filters.minRating}+ stars` : 'Ratings'}
-          <ChevronDown size={16} aria-hidden="true" />
+          <ChevronDown size={14} aria-hidden="true" />
         </button>
 
         <button
@@ -192,7 +192,7 @@ const ShopFilters = ({ filters, setFilters, bounds }) => {
           aria-pressed={filters.endingSoon}
           className={chipClass(filters.endingSoon)}
         >
-          <Timer size={18} aria-hidden="true" />
+          <Timer size={16} aria-hidden="true" />
           Ending soon
         </button>
       </div>
