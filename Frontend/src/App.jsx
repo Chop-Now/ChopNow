@@ -13,6 +13,7 @@ import GoogleAuthProvider from './Components/GoogleAuthProvider';
 import AccessibilityEnhancer from './Components/AccessibilityEnhancer';
 import HomeRoute from './Components/HomeRoute';
 import ConfirmHost from './Components/ConfirmHost';
+import VisitTracker from './Components/VisitTracker';
 import RouteMeta from './Components/RouteMeta';
 // The landing page is most visitors' first page, so it ships in the main
 // bundle: lazy-loading it meant a full-screen spinner on every first visit
@@ -82,6 +83,7 @@ const App = () => {
 
       {/* On phones, toasts sit above the bottom tab bar (and the home indicator) rather than over the header. */}
       <RouteMeta />
+      <VisitTracker />
       <DialogEnhancer />
       <ConfirmHost />
       <AccessibilityEnhancer />

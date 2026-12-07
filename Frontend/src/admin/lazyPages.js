@@ -28,3 +28,4 @@ export const VendorApproval = named(() => import('./pages/Vendors'), 'VendorAppr
 
 export const Reviews = lazy(() => import('./pages/Reviews'));
 export const AdminReviews = lazy(() => import('./pages/AdminReviews'));
+export const LiveView = lazy(() => import('./components/LiveView/LiveView'));

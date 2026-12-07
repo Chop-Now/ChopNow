@@ -85,6 +85,7 @@ const websiteAdminMenuItems = [
     label: 'Analytics',
     submenu: [
       { id: 'overview', label: 'Overview' },
+      { id: 'live', label: 'Live View' },
       { id: 'reports', label: 'Reports' },
       { id: 'insights', label: 'Insights' },
       { id: 'impact', label: 'Impact' },

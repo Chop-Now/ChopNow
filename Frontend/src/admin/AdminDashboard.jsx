@@ -18,6 +18,7 @@ import {
   Insights,
   NewListing,
   Overview,
+  LiveView,
   Payouts,
   PendingOrders,
   RefundRequests,
@@ -206,6 +207,8 @@ const AdminDashboard = () => {
       // Analytics
       case 'overview':
         return <Overview />;
+      case 'live':
+        return <LiveView />;
       case 'reports':
         return <Reports />;
       case 'insights':

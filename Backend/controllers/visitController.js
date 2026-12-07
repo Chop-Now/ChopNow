@@ -45,10 +45,12 @@ const badRequest = (res, message) => res.status(400).json({ success: false, mess
 const recordEvent = async (req, res) => {
   const b = req.body || {};
   if (!TYPES.includes(b.type)) return badRequest(res, 'Unknown event type');
-  if (typeof b.visitorId !== 'string' || !ID.test(b.visitorId))
+  if (typeof b.visitorId !== 'string' || !ID.test(b.visitorId)) {
     return badRequest(res, 'Bad visitor id');
-  if (typeof b.sessionId !== 'string' || !ID.test(b.sessionId))
+  }
+  if (typeof b.sessionId !== 'string' || !ID.test(b.sessionId)) {
     return badRequest(res, 'Bad session id');
+  }
   if (typeof b.path !== 'string' || !b.path.startsWith('/') || b.path.length > 300) {
     return badRequest(res, 'Bad path');
   }
@@ -90,8 +92,9 @@ const resolveRange = (q = {}) => {
   let start;
   let end;
   if (q.from || q.to) {
-    if (!DATE.test(q.from || '') || !DATE.test(q.to || ''))
+    if (!DATE.test(q.from || '') || !DATE.test(q.to || '')) {
       return { error: 'from and to must be YYYY-MM-DD' };
+    }
     if (q.from > q.to) return { error: 'from must be before to' };
     start = kigaliMidnight(q.from);
     end = new Date(kigaliMidnight(q.to).getTime() + DAY);
@@ -99,8 +102,9 @@ const resolveRange = (q = {}) => {
     if (end - start > 366 * DAY) return { error: 'Pick at most a year' };
   } else {
     const days = q.days === undefined ? 30 : Number(q.days);
-    if (!Number.isInteger(days) || days < 1 || days > 366)
+    if (!Number.isInteger(days) || days < 1 || days > 366) {
       return { error: 'days must be 1 to 366' };
+    }
     end = new Date(kigaliMidnight(kigaliDay(new Date())).getTime() + DAY);
     start = new Date(end.getTime() - days * DAY);
   }
@@ -294,11 +298,12 @@ const getSiteStats = async (req, res) => {
     ]);
     return res.json({
       success: true,
+      // Kigali calendar days, inclusive.
       range: {
-        from: start,
-        to: new Date(end - 1),
-        prevFrom: prevStart,
-        prevTo: new Date(prevEnd - 1),
+        from: kigaliDay(start),
+        to: kigaliDay(new Date(end - 1)),
+        prevFrom: kigaliDay(prevStart),
+        prevTo: kigaliDay(new Date(prevEnd - 1)),
       },
       current,
       previous,
@@ -338,10 +343,12 @@ const getVisits = async (req, res) => {
   if (range.error) return badRequest(res, range.error);
   const limit = req.query.limit === undefined ? 50 : Number(req.query.limit);
   const offset = req.query.offset === undefined ? 0 : Number(req.query.offset);
-  if (!Number.isInteger(limit) || limit < 1 || limit > 100)
+  if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
     return badRequest(res, 'limit must be 1 to 100');
-  if (!Number.isInteger(offset) || offset < 0 || offset > 100000)
+  }
+  if (!Number.isInteger(offset) || offset < 0 || offset > 100000) {
     return badRequest(res, 'Bad offset');
+  }
   const { country, device, path } = req.query;
   if (country !== undefined && !/^[A-Z]{2}$/.test(country)) return badRequest(res, 'Bad country');
   if (device !== undefined && !DEVICES.includes(device)) return badRequest(res, 'Bad device');
