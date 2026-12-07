@@ -19,11 +19,14 @@ import {
   FileText,
   Shield,
   Heart,
+  ArrowRight,
+  LogOut,
 } from 'lucide-react';
 import React, { useEffect } from 'react';
 import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAppContext } from '../context/AppContext';
 import Avatar from './ui/Avatar';
+import { CMark } from './brand/Illustrations';
 import useUnreadNotifications from '../utils/useUnreadNotifications';
 import SearchPanel from './shop/SearchPanel';
 
@@ -148,6 +151,139 @@ const AccountSheet = ({ open, onClose, children }) => {
   );
 };
 
+const ROLE_MODES = [
+  { role: 'consumer', label: 'Buyer', Icon: PersonStanding, to: '/shop' },
+  { role: 'business_owner', label: 'Business', Icon: Store, to: '/dashboard' },
+  { role: 'rider', label: 'Rider', Icon: Bike, to: '/rider-dashboard' },
+];
+
+const PANEL_LINKS = [
+  { to: '/my-profile', label: 'My profile', Icon: User, signedIn: true },
+  { to: '/#faqs', label: 'Help & FAQ', Icon: CircleHelp },
+  { to: '/contact-us', label: 'Contact us', Icon: Mail },
+  { to: '/how-we-calculate-impact', label: 'How impact is calculated', Icon: Leaf },
+];
+
+/**
+ * Desktop account panel under the avatar / Login button: a greeting (photo or
+ * the C mark), Log in / Sign up when signed out, the mode switcher when the
+ * account has more than one role, a "More" list, legal links and Log out.
+ */
+const AccountPanel = ({ user, availableRoles, activeRole, onClose, onSwitchRole, onLogout }) => {
+  const signedIn = Boolean(user);
+  const modes = ROLE_MODES.filter((m) => availableRoles?.includes(m.role));
+  return (
+    <div className="absolute right-0 top-14 z-50 w-[340px] overflow-hidden rounded-2xl border border-moringa/10 bg-surface shadow-xl">
+      <div className="bg-linear-to-b from-mint/60 to-surface px-6 pb-6 pt-7 text-center">
+        {signedIn ? (
+          <Avatar
+            src={user.avatar}
+            name={user.firstName || user.name || user.email}
+            className="mx-auto h-16 w-16 rounded-full"
+            textClassName="text-2xl"
+          />
+        ) : (
+          <CMark fill="var(--color-moringa)" className="mx-auto w-14" />
+        )}
+        <p className="mt-4 text-lg font-bold text-char">
+          {signedIn ? `Hi, ${user.firstName || 'there'}!` : 'Hey there!'}
+        </p>
+        <p className="mx-auto mt-1 max-w-[16rem] text-sm leading-relaxed text-moringa-muted">
+          {signedIn
+            ? user.email
+            : 'Create an account or log in to save deals, order and track your impact.'}
+        </p>
+
+        {!signedIn && (
+          <div className="mt-5 grid grid-cols-2 gap-3">
+            <Link
+              to="/login"
+              onClick={onClose}
+              className="flex h-11 items-center justify-center rounded-full bg-moringa text-sm font-semibold text-fufu transition hover:bg-moringa-dark"
+            >
+              Log in
+            </Link>
+            <Link
+              to="/signup"
+              onClick={onClose}
+              className="flex h-11 items-center justify-center rounded-full bg-moringa/5 text-sm font-semibold text-moringa transition hover:bg-moringa/10"
+            >
+              Sign up
+            </Link>
+          </div>
+        )}
+
+        {signedIn && modes.length > 1 && (
+          <div className="mt-5">
+            <p className="mb-2 text-xs font-medium text-moringa-muted">Switch mode</p>
+            <div className="flex gap-1 rounded-full bg-moringa/5 p-1">
+              {modes.map(({ role, label, Icon, to }) => (
+                <button
+                  key={role}
+                  type="button"
+                  onClick={() => onSwitchRole(role, to)}
+                  aria-pressed={activeRole === role}
+                  className={`flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full py-2 text-xs font-semibold transition-colors ${
+                    activeRole === role ? 'bg-moringa text-fufu' : 'text-char hover:bg-moringa/10'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <p className="px-6 pb-1 pt-2 text-xs font-semibold uppercase tracking-[0.15em] text-moringa">
+        More
+      </p>
+      <ul className="border-t border-moringa/10">
+        {PANEL_LINKS.filter((l) => signedIn || !l.signedIn).map(({ to, label, Icon }) => (
+          <li key={to} className="border-b border-moringa/10">
+            <Link
+              to={to}
+              onClick={onClose}
+              className="flex items-center gap-3 px-6 py-3.5 text-sm font-medium text-char transition-colors hover:bg-moringa/5"
+            >
+              <Icon className="h-5 w-5 text-char" aria-hidden="true" />
+              <span className="flex-1">{label}</span>
+              <ArrowRight className="h-4 w-4 text-moringa-muted" aria-hidden="true" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+
+      <div className="space-y-4 px-6 py-4">
+        <p className="flex items-center gap-2 text-xs text-moringa-muted">
+          <Link to="/privacy-policy" onClick={onClose} className="hover:text-char hover:underline">
+            Privacy Policy
+          </Link>
+          <span aria-hidden="true">&bull;</span>
+          <Link
+            to="/terms-of-service"
+            onClick={onClose}
+            className="hover:text-char hover:underline"
+          >
+            Terms of Service
+          </Link>
+        </p>
+        {signedIn && (
+          <button
+            type="button"
+            onClick={onLogout}
+            className="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-pepper-dark/40 text-sm font-semibold text-pepper-dark transition-colors hover:bg-pepper-dark/5"
+          >
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+            Log out
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};
+
 const PageNavbar = ({ onMobileFilterClick, hideTabBar = false, tabBarOnly = false }) => {
   const [open, setOpen] = React.useState(false);
   const [showProfileMenu, setShowProfileMenu] = React.useState(false);
@@ -232,7 +368,7 @@ const PageNavbar = ({ onMobileFilterClick, hideTabBar = false, tabBarOnly = fals
         // Shop bar: logo | search | orders, impact, cart, bell, account (or
         // Login). Full width and square: not the floating pill of the design
         // reference. Mobile keeps its own search row and bottom tab bar.
-        <nav className="fixed top-0 left-0 right-0 z-30 flex items-center gap-4 border-b border-surface-border bg-white px-4 py-2.5 sm:px-6 md:gap-6 md:px-8 md:py-3 lg:px-12">
+        <nav className="fixed top-0 left-0 right-0 z-30 box-border flex h-16 items-center gap-4 border-b border-surface-border bg-white px-4 sm:px-6 md:h-[72px] md:gap-6 md:px-8 lg:px-12">
           <NavLink
             to="/"
             aria-label="ChopNow home"
@@ -356,8 +492,9 @@ const PageNavbar = ({ onMobileFilterClick, hideTabBar = false, tabBarOnly = fals
               </button>
             )}
 
-            {isAuthenticated ? (
-              <div ref={accountRef} className="relative">
+            {/* Account: avatar (signed in) or Login (signed out) opens the account panel. */}
+            <div ref={accountRef} className="relative">
+              {isAuthenticated ? (
                 <button
                   onClick={() => setShowProfileMenu(!showProfileMenu)}
                   aria-label="Account menu"
@@ -372,186 +509,39 @@ const PageNavbar = ({ onMobileFilterClick, hideTabBar = false, tabBarOnly = fals
                     textClassName="text-base"
                   />
                 </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowProfileMenu(!showProfileMenu)}
+                  aria-expanded={showProfileMenu}
+                  className="flex h-11 cursor-pointer items-center gap-2 rounded-full bg-moringa px-5 text-sm font-semibold text-fufu transition hover:bg-moringa-dark active:scale-95"
+                >
+                  <User className="h-[18px] w-[18px]" aria-hidden="true" />
+                  Login
+                </button>
+              )}
 
-                {showProfileMenu && (
-                  <div
-                    className="absolute right-0 top-12 w-48 rounded-lg shadow-lg py-2 z-50"
-                    style={{ backgroundColor: 'white', border: '1px solid #E5E5E5' }}
-                  >
-                    {isAuthenticated && user ? (
-                      <>
-                        <div className="px-4 py-2 border-b" style={{ borderColor: '#E5E5E5' }}>
-                          <p
-                            className="text-sm font-semibold"
-                            style={{ color: 'var(--color-textColor)' }}
-                          >
-                            {user.firstName} {user.lastName}
-                          </p>
-                          <p className="text-xs" style={{ color: 'var(--color-moringa-muted)' }}>
-                            {user.email}
-                          </p>
-                        </div>
-
-                        {/* Role Switcher - Only show if user has multiple roles */}
-                        {availableRoles && availableRoles.length > 1 && (
-                          <div className="px-4 py-2 border-b" style={{ borderColor: '#E5E5E5' }}>
-                            <p
-                              className="text-xs font-medium mb-2"
-                              style={{ color: 'var(--color-moringa-muted)' }}
-                            >
-                              Switch Mode
-                            </p>
-                            <div className="flex flex-col gap-1.5">
-                              {availableRoles.includes('consumer') && (
-                                <button
-                                  onClick={async () => {
-                                    if (activeRole !== 'consumer') {
-                                      await switchRole('consumer');
-                                      setShowProfileMenu(false);
-                                      navigate('/shop');
-                                    }
-                                  }}
-                                  className={`w-full flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-medium transition-all ${
-                                    activeRole === 'consumer'
-                                      ? 'text-white'
-                                      : 'bg-gray-100 hover:bg-gray-200'
-                                  }`}
-                                  style={{
-                                    backgroundColor:
-                                      activeRole === 'consumer' ? 'var(--color-solid)' : undefined,
-                                    color:
-                                      activeRole === 'consumer'
-                                        ? 'white'
-                                        : 'var(--color-textColor)',
-                                  }}
-                                >
-                                  <PersonStanding className="w-3.5 h-3.5" />
-                                  Buyer Mode
-                                </button>
-                              )}
-                              {availableRoles.includes('business_owner') && (
-                                <button
-                                  onClick={async () => {
-                                    if (activeRole !== 'business_owner') {
-                                      await switchRole('business_owner');
-                                      setShowProfileMenu(false);
-                                      navigate('/dashboard');
-                                    }
-                                  }}
-                                  className={`w-full flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-medium transition-all ${
-                                    activeRole === 'business_owner'
-                                      ? 'text-white'
-                                      : 'bg-gray-100 hover:bg-gray-200'
-                                  }`}
-                                  style={{
-                                    backgroundColor:
-                                      activeRole === 'business_owner'
-                                        ? 'var(--color-solid)'
-                                        : undefined,
-                                    color:
-                                      activeRole === 'business_owner'
-                                        ? 'white'
-                                        : 'var(--color-textColor)',
-                                  }}
-                                >
-                                  <Store className="w-3.5 h-3.5" />
-                                  Business Mode
-                                </button>
-                              )}
-                              {availableRoles.includes('rider') && (
-                                <button
-                                  onClick={async () => {
-                                    if (activeRole !== 'rider') {
-                                      await switchRole('rider');
-                                      setShowProfileMenu(false);
-                                      navigate('/rider-dashboard');
-                                    }
-                                  }}
-                                  className={`w-full flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-medium transition-all ${
-                                    activeRole === 'rider'
-                                      ? 'text-white'
-                                      : 'bg-gray-100 hover:bg-gray-200'
-                                  }`}
-                                  style={{
-                                    backgroundColor:
-                                      activeRole === 'rider' ? 'var(--color-solid)' : undefined,
-                                    color:
-                                      activeRole === 'rider' ? 'white' : 'var(--color-textColor)',
-                                  }}
-                                >
-                                  <Bike className="w-3.5 h-3.5" />
-                                  Rider Mode
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        )}
-
-                        <NavLink
-                          to="/my-profile"
-                          onClick={() => setShowProfileMenu(false)}
-                          className="block px-4 py-2 text-sm hover:bg-moringa/5 transition"
-                          style={{ color: 'var(--color-textColor)' }}
-                        >
-                          My Profile
-                        </NavLink>
-                        <div className="border-t py-1" style={{ borderColor: '#E5E5E5' }}>
-                          {HELP_LINKS.map(({ to, label }) => (
-                            <NavLink
-                              key={to}
-                              to={to}
-                              onClick={() => setShowProfileMenu(false)}
-                              className="block px-4 py-1.5 text-xs hover:bg-moringa/5 transition"
-                              style={{ color: 'var(--color-moringa-muted)' }}
-                            >
-                              {label}
-                            </NavLink>
-                          ))}
-                        </div>
-                        <button
-                          onClick={() => {
-                            logout();
-                            setShowProfileMenu(false);
-                            navigate('/login');
-                          }}
-                          className="block w-full text-left px-4 py-2 text-sm hover:bg-moringa/5 transition cursor-pointer"
-                          style={{ color: 'var(--color-solidOne)' }}
-                        >
-                          Logout
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        <NavLink
-                          to="/login"
-                          onClick={() => setShowProfileMenu(false)}
-                          className="block px-4 py-2 text-sm hover:bg-moringa/5 transition"
-                          style={{ color: 'var(--color-textColor)' }}
-                        >
-                          Login
-                        </NavLink>
-                        <NavLink
-                          to="/signup"
-                          onClick={() => setShowProfileMenu(false)}
-                          className="block px-4 py-2 text-sm hover:bg-moringa/5 transition"
-                          style={{ color: 'var(--color-solid)' }}
-                        >
-                          Sign Up
-                        </NavLink>
-                      </>
-                    )}
-                  </div>
-                )}
-              </div>
-            ) : (
-              <Link
-                to="/login"
-                className="flex h-11 items-center gap-2 rounded-full bg-moringa px-5 text-sm font-semibold text-fufu transition hover:bg-moringa-dark active:scale-95"
-              >
-                <User className="h-[18px] w-[18px]" aria-hidden="true" />
-                Login
-              </Link>
-            )}
+              {showProfileMenu && (
+                <AccountPanel
+                  user={isAuthenticated ? user : null}
+                  availableRoles={availableRoles}
+                  activeRole={activeRole}
+                  onClose={() => setShowProfileMenu(false)}
+                  onSwitchRole={async (role, to) => {
+                    if (activeRole !== role) {
+                      await switchRole(role);
+                      setShowProfileMenu(false);
+                      navigate(to);
+                    }
+                  }}
+                  onLogout={() => {
+                    logout();
+                    setShowProfileMenu(false);
+                    navigate('/login');
+                  }}
+                />
+              )}
+            </div>
           </div>
 
           {/* Mobile: the main destinations live in the bottom tab bar; only the bell stays up here. */}

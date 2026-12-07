@@ -14,7 +14,7 @@ const Shop = () => {
   const productsRef = useRef();
 
   return (
-    <div className="bg-white min-h-screen pt-16 md:pt-[4.5rem]">
+    <div className="bg-white min-h-screen pt-16 md:pt-[72px]">
       <SEO
         title="Shop"
         description="Browse surplus food deals from local businesses near you. Save up to 70% on quality food while reducing waste."

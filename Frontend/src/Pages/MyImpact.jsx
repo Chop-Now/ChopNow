@@ -161,7 +161,7 @@ const MyImpact = () => {
 
   return (
     <div>
-      <div className="bg-fufu min-h-screen pt-[72px]">
+      <div className="bg-fufu min-h-screen pt-16 md:pt-[72px]">
         <PageNavbar />
         <PageHero
           eyebrow="Your account / Impact"

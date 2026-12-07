@@ -28,7 +28,7 @@ const CategoryPage = () => {
       : category.charAt(0).toUpperCase() + category.slice(1).replace(/-/g, ' ');
 
   return (
-    <div className="bg-white min-h-screen pt-16 md:pt-[4.5rem]">
+    <div className="bg-white min-h-screen pt-16 md:pt-[72px]">
       <SEO
         title={`${displayCategory} deals`}
         description={`Discounted surplus ${displayCategory.toLowerCase()} from local shops on ChopNow.`}

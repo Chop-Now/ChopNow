@@ -17,6 +17,7 @@ import {
   Store,
   Home,
   Bike,
+  ChevronDown,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { orderService, reviewService, disputeService } from '../services';
@@ -30,6 +31,15 @@ import { Bag } from '../Components/brand/Illustrations';
 // Brand select / input used by the desktop filter row.
 const FIELD =
   'h-11 w-full border-2 border-moringa bg-white pl-9 pr-3 text-sm font-medium text-moringa focus:outline-none focus:bg-fufu cursor-pointer';
+// Selects draw their own chevron (the native arrow sat cramped against the
+// thick border): no native arrow, room on the right for the icon.
+const SELECT = `${FIELD} appearance-none pr-10`;
+const SelectChevron = () => (
+  <ChevronDown
+    className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-moringa pointer-events-none"
+    aria-hidden="true"
+  />
+);
 
 // Status pill colours, keyed by getStatusCategory(). In-progress orders (paid,
 // confirmed, awaiting the vendor...) are mint, not peach: peach is for failures.
@@ -547,7 +557,7 @@ const MyOrders = () => {
 
   return (
     <>
-      <div className="bg-fufu min-h-screen pt-[72px]">
+      <div className="bg-fufu min-h-screen pt-16 md:pt-[72px]">
         <PageNavbar />
         <PageHero
           eyebrow="Your account / Order history"
@@ -623,7 +633,7 @@ const MyOrders = () => {
                       <select
                         value={selectedVendor}
                         onChange={(e) => setSelectedVendor(e.target.value)}
-                        className={FIELD}
+                        className={SELECT}
                       >
                         {vendors.map((vendor, index) => (
                           <option key={index} value={vendor}>
@@ -631,6 +641,7 @@ const MyOrders = () => {
                           </option>
                         ))}
                       </select>
+                      <SelectChevron />
                     </span>
                   </label>
 
@@ -645,7 +656,7 @@ const MyOrders = () => {
                       <select
                         value={selectedStatus}
                         onChange={(e) => setSelectedStatus(e.target.value)}
-                        className={FIELD}
+                        className={SELECT}
                       >
                         <option value="all">All statuses</option>
                         <option value="processing">Processing</option>
@@ -653,6 +664,7 @@ const MyOrders = () => {
                         <option value="cancelled">Cancelled</option>
                         <option value="failed">Failed</option>
                       </select>
+                      <SelectChevron />
                     </span>
                   </label>
 

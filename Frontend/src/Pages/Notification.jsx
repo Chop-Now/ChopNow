@@ -504,7 +504,7 @@ const Notification = () => {
   const unreadCount = notifications.filter((n) => !n.isRead).length;
 
   return (
-    <div className="bg-fufu min-h-screen pt-[72px]">
+    <div className="bg-fufu min-h-screen pt-16 md:pt-[72px]">
       <PageNavbar />
       <PageHero
         eyebrow={`Your account / ${unreadCount} unread`}
