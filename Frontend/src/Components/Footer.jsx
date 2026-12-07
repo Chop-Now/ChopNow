@@ -156,7 +156,7 @@ const Footer = () => {
       />
       <footer className="overflow-hidden bg-moringa font-mono text-fufu">
         <div className="mx-auto max-w-7xl px-6 md:px-12">
-          <div className="grid gap-12 border-y border-dotted border-fufu/30 py-10 lg:grid-cols-[1fr_1.4fr] lg:gap-0">
+          <div className="grid gap-12 border-b border-dotted border-fufu/30 py-10 lg:grid-cols-[1fr_1.4fr] lg:gap-0">
             {/* Left: tagline, contact email, payment methods */}
             <div className="flex flex-col justify-between gap-10 lg:pr-12">
               <p className="max-w-md text-lg leading-snug md:text-xl">
