@@ -16,6 +16,8 @@ const limiter = (name, windowMs, max, message) =>
     message: { message },
     standardHeaders: true,
     legacyHeaders: false,
+    // The test suite sends hundreds of requests from one address on purpose.
+    skip: () => process.env.NODE_ENV === 'test',
   });
 
 // Admin dashboard reads (site stats, live visitors, visit history): far above real use.
@@ -26,7 +28,15 @@ const adminReadLimiter = limiter(
   'Too many requests, please wait a moment.'
 );
 
+// Analytics for shops and customers (sales series, impact): generous, the apps refresh these.
+const analyticsLimiter = limiter(
+  'analyticsLimiter',
+  60 * 1000,
+  120,
+  'Too many requests, please wait a moment.'
+);
+
 // Public sitemap for search engines: they fetch it a few times a day.
 const sitemapLimiter = limiter('sitemapLimiter', 15 * 60 * 1000, 60, 'Too many requests.');
 
-module.exports = { adminReadLimiter, sitemapLimiter };
+module.exports = { adminReadLimiter, analyticsLimiter, sitemapLimiter };
