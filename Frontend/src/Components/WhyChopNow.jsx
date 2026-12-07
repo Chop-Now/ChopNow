@@ -65,7 +65,7 @@ const WhyChopNow = () => (
           to="/shop"
           className="mt-6 inline-flex h-11 items-center justify-center rounded-lg bg-moringa px-7 text-base font-semibold text-fufu transition hover:bg-moringa-dark active:scale-95"
         >
-          Start saving
+          Start shopping
         </Link>
       </motion.div>
 

@@ -31,6 +31,7 @@
   --color-fufu: #faf3e4; /* warm off-white: default ground / surfaces */
   --color-fufu-dim: #f2ead6; /* slightly deeper fufu: alternating sections */
   --color-fufu-border: #e6dcc6; /* hairline borders on fufu */
+  --color-mint: #c6f2d6; /* hover accent on Moringa only (nav links): 10:1 on moringa */
   --color-char: #17150f; /* near-black: highest-contrast text, mono wordmark */
 
   /* ── Backgrounds ──

@@ -14,9 +14,12 @@ import AccessibilityEnhancer from './Components/AccessibilityEnhancer';
 import HomeRoute from './Components/HomeRoute';
 import ConfirmHost from './Components/ConfirmHost';
 import RouteMeta from './Components/RouteMeta';
+// The landing page is most visitors' first page, so it ships in the main
+// bundle: lazy-loading it meant a full-screen spinner on every first visit
+// while its chunk downloaded.
+import Home from './Pages/Home';
 
 // Lazy-loaded page components for code splitting
-const Home = lazyWithRetry(() => import('./Pages/Home'));
 const Login = lazyWithRetry(() => import('./Pages/Login'));
 const SignUp = lazyWithRetry(() => import('./Pages/SignUp'));
 const Shop = lazyWithRetry(() => import('./Pages/Shop'));

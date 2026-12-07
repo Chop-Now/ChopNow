@@ -3,8 +3,17 @@ import { Link, useLocation } from 'react-router-dom';
 // eslint-disable-next-line no-unused-vars
 import { motion } from 'motion/react';
 
+// Hover: mint text with a mint underline under the whole label. The section
+// you are in keeps a yellow underline. The underline is the inner span's
+// ::after, so it spans the text, not the padding.
 const linkClass =
-  'px-3 py-2 rounded-full text-sm font-medium whitespace-nowrap text-fufu/90 hover:text-fufu hover:bg-fufu/10';
+  'group px-3 py-2 text-[13px] font-medium whitespace-nowrap text-fufu/90 transition-colors hover:text-mint';
+const underline = (active) =>
+  `relative after:absolute after:-bottom-1.5 after:left-0 after:h-0.5 after:w-full after:rounded-full after:transition-transform after:duration-200 after:content-[''] ${
+    active
+      ? 'after:scale-x-100 after:bg-yellow'
+      : 'after:origin-left after:scale-x-0 after:bg-mint group-hover:after:scale-x-100'
+  }`;
 
 const Navbar = ({ containerStyles, setMenuOpened, menuOpened }) => {
   const [activeSection, setActiveSection] = useState('');
@@ -68,15 +77,14 @@ const Navbar = ({ containerStyles, setMenuOpened, menuOpened }) => {
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3, delay: index * 0.1 }}
-          whileHover={{ scale: 1.05 }}
-          className={`${activeSection === link.path ? "relative after:content-[''] after:w-[40%] after:h-1 after:rounded-full after:bg-yellow after:absolute after:-bottom-0.5 after:right-3" : ''} ${linkClass}`}
+          className={linkClass}
         >
-          {link.title}
+          <span className={underline(activeSection === link.path)}>{link.title}</span>
         </motion.a>
       ))}
       {!onHome && (
         <Link to="/" onClick={() => setMenuOpened(false)} className={linkClass}>
-          Home
+          <span className={underline(false)}>Home</span>
         </Link>
       )}
       {menuOpened && (
