@@ -21,7 +21,7 @@ const fadeUp = (delay) => ({
 const Hero = () => (
   // pt clears the transparent, absolutely positioned <Header>, which is styled
   // for a light ground: the dark band starts below it.
-  <div className="pt-[4.5rem]" id="home">
+  <div className="bg-moringa pt-[4.5rem]" id="home">
     <section className="relative overflow-hidden bg-moringa">
       {/* Decorative ring, top right */}
       <div

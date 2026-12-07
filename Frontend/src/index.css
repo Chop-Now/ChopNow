@@ -12,6 +12,7 @@
      font-mono:    JetBrains Mono, eyebrows and small badges, uppercase + tracked. */
   --font-display: 'Anton', 'Impact', 'Arial Narrow', sans-serif;
   --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-wordmark: 'Poppins', 'Inter Variable', sans-serif; /* logo wordmark only */
   --font-mono:
     'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace;
 

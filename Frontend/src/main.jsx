@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 // Brand fonts (Google Fonts, bundled with the app: the site's CSP allows
 // fonts only from 'self', so they can't come from fonts.googleapis.com).
 import '@fontsource/anton/400.css';
+import '@fontsource/poppins/800.css'; // logo wordmark only
 import '@fontsource-variable/inter';
 import '@fontsource-variable/jetbrains-mono';
 import './index.css';

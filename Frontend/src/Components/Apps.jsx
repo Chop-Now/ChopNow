@@ -5,7 +5,7 @@ import { motion } from 'motion/react';
 
 const Apps = () => {
   return (
-    <div className="flex justify-center items-center px-4 py-12 md:py-16">
+    <div id="getTheApp" className="scroll-mt-20 flex justify-center items-center px-4 py-12 md:py-16">
       <motion.div
         initial={{ opacity: 0, y: 30 }}
         whileInView={{ opacity: 1, y: 0 }}
