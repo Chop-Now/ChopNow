@@ -82,6 +82,7 @@ const sendEmail = async (to, subject, html, { replyTo } = {}) => {
 
 const SITE_URL = 'https://www.chopnow.app';
 const LOGO_URL = `${SITE_URL}/email/chopnow-logo-email.png`;
+const MARK_URL = `${SITE_URL}/email/chopnow-mark-email.png`;
 const SUPPORT_EMAIL = 'contact@chopnow.app';
 
 const C = {
@@ -113,16 +114,6 @@ const esc = escapeHtml;
  * gradient backgrounds alone, so a flat colour is also given as a one-colour gradient.
  */
 const solid = (c) => `background:${c};background-image:linear-gradient(${c},${c});`;
-
-const ICONS = {
-  check: { glyph: '&#10003;', size: 30 },
-  mail: { glyph: '&#9993;', size: 30 },
-  alert: { glyph: '!', size: 32 },
-  arrow: { glyph: '&#10140;', size: 28 },
-  star: { glyph: '&#9733;', size: 28 },
-  back: { glyph: '&#8617;', size: 30 },
-  lock: { glyph: '&bull;&bull;&bull;', size: 20 },
-};
 
 /** Body paragraph. `html` must already be escaped / trusted. */
 const p = (html, style = '') =>
@@ -204,19 +195,17 @@ const sectionTitle = (text) =>
  * The shared layout. Options:
  *  tone      'yellow' (celebratory / orders) or 'cream' (security, notices)
  *  eyebrow   small mono line above the headline
- *  icon      key of ICONS (the Moringa circle)
  *  lead      one or two sentences under the headline
  *  tag       small label at the right of the header (e.g. ORDER CN-20481, SECURITY)
  *  reason    why the person got this email (footer)
  */
 const emailTemplate = (title, content, opts = {}) => {
-  const { tone = 'cream', eyebrow: eyebrowText, icon, lead, tag, reason } = opts;
+  const { tone = 'cream', eyebrow: eyebrowText, lead, tag, reason, signoff = true } = opts;
   const heroBg = tone === 'yellow' ? C.yellow : C.fufu;
   const eyebrowColor = tone === 'yellow' ? C.moringa : C.pepperText;
   const headline = `${String(title ?? '')
     .trim()
     .replace(/[.!\s]+$/, '')}.`;
-  const ic = icon ? ICONS[icon] : null;
   const footerReason = reason || 'You are getting this email because you have a ChopNow account.';
   const preheader = esc(lead || title || '');
 
@@ -249,17 +238,14 @@ const emailTemplate = (title, content, opts = {}) => {
       </tr></table>
     </td></tr>
     <tr><td align="center" style="background:${heroBg};padding:40px 32px 40px;" class="cn-pad">
-      ${
-        ic
-          ? `<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 20px;"><tr><td width="64" height="64" align="center" valign="middle" style="width:64px;height:64px;border-radius:32px;${solid(C.moringa)}color:${C.yellow};font-family:Arial,Helvetica,sans-serif;font-size:${ic.size}px;line-height:64px;text-align:center;">${ic.glyph}</td></tr></table>`
-          : ''
-      }
+      <table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 20px;"><tr><td width="76" height="76" align="center" valign="middle" bgcolor="${C.moringa}" style="width:76px;height:76px;border-radius:38px;${solid(C.moringa)}text-align:center;"><img src="${MARK_URL}" width="40" height="41" alt="ChopNow" style="display:block;margin:0 auto;border:0;width:40px;height:41px;"></td></tr></table>
       ${eyebrowText ? eyebrow(eyebrowText, eyebrowColor) : ''}
       <h1 class="cn-h1" style="margin:0;font-family:${F_HEAD};font-size:42px;line-height:1.08;font-weight:400;text-transform:uppercase;color:${C.moringa};">${esc(headline)}</h1>
       ${lead ? `<p style="margin:16px auto 0;max-width:440px;font-family:${F_BODY};font-size:16px;line-height:1.6;color:${C.moringa};">${esc(lead)}</p>` : ''}
     </td></tr>
     <tr><td style="padding:32px;" class="cn-pad">
       ${content}
+      ${signoff ? `<p style="margin:8px 0 0;font-family:${F_BODY};font-size:14px;line-height:1.6;color:${C.muted};">With thanks,<br><strong style="color:${C.moringa};">The ChopNow team</strong></p>` : ''}
     </td></tr>
     <tr><td align="center" bgcolor="${C.deep}" style="${solid(C.deep)}padding:32px;" class="cn-pad">
       <a href="${SITE_URL}" target="_blank"><img src="${LOGO_URL}" width="146" height="32" alt="ChopNow" style="display:block;margin:0 auto 16px;border:0;height:32px;width:146px;"></a>
@@ -369,7 +355,6 @@ const sendVerificationEmail = async (email, name, verificationToken) => {
     'Verify your ChopNow account',
     emailTemplate('Confirm your email', content, {
       tone: 'yellow',
-      icon: 'mail',
       eyebrow: 'One last step',
       lead: 'Welcome to ChopNow. Confirm your email to start rescuing good food.',
       tag: 'Welcome',
@@ -396,7 +381,6 @@ const sendPasswordResetEmail = async (email, name, resetToken) => {
     email,
     'Reset your ChopNow password',
     emailTemplate('Reset your password', content, {
-      icon: 'lock',
       eyebrow: 'Password reset',
       lead: 'Use the button below to set a new password.',
       tag: 'Security',
@@ -420,7 +404,6 @@ const sendPasswordResetOTPEmail = async (email, name, otpCode) => {
     email,
     'Reset your ChopNow password - Verification Code',
     emailTemplate('Here is your code', content, {
-      icon: 'lock',
       eyebrow: 'Reset your password',
       lead: 'Enter this code in ChopNow to set a new password.',
       tag: 'Security',
@@ -445,7 +428,6 @@ const sendOTPEmail = async (email, name, otpCode) => {
     email,
     'Your ChopNow login code',
     emailTemplate('Your login code', content, {
-      icon: 'lock',
       eyebrow: 'Sign in',
       lead: 'Enter this code in ChopNow to sign in.',
       tag: 'Security',
@@ -470,7 +452,6 @@ const sendPasswordChangeOTP = async (email, name, otpCode) => {
     email,
     'Password Change Verification - ChopNow',
     emailTemplate('Confirm your password change', content, {
-      icon: 'lock',
       eyebrow: 'Password change',
       lead: 'Enter this code in ChopNow to continue.',
       tag: 'Security',
@@ -494,7 +475,6 @@ const sendSensitiveChangeOTP = async (email, name, otpCode, changeType) => {
     email,
     `Verify ${changeType} Update - ChopNow`,
     emailTemplate('Security check', content, {
-      icon: 'lock',
       eyebrow: `Update your ${changeType}`,
       lead: 'Enter this code in ChopNow to confirm the change.',
       tag: 'Security',
@@ -532,7 +512,6 @@ const sendOrderConfirmationEmail = async (email, name, order) => {
     `Order Confirmed - #${order.orderNumber}`,
     emailTemplate('Your order is placed', content, {
       tone: 'yellow',
-      icon: 'check',
       eyebrow: isPickup ? 'Pickup order' : 'Delivery order',
       lead: shop ? `${shop} has your order.` : 'The shop has your order.',
       tag: `Order ${order.orderNumber}`,
@@ -568,7 +547,6 @@ const sendOrderStatusUpdateEmail = async (email, name, order, status) => {
     `Order Update - #${order.orderNumber}`,
     emailTemplate('Order update', content, {
       tone: status === 'cancelled' ? 'cream' : 'yellow',
-      icon: status === 'cancelled' ? 'alert' : 'check',
       eyebrow: humanize(status),
       lead: message,
       tag: `Order ${order.orderNumber}`,
@@ -599,7 +577,6 @@ const sendVendorOrderNotification = async (email, businessName, order) => {
     `New Order - #${order.orderNumber}`,
     emailTemplate('New order received', content, {
       tone: 'yellow',
-      icon: 'star',
       eyebrow: 'New order',
       lead: 'A customer is waiting for you to accept their order.',
       tag: `Order ${order.orderNumber}`,
@@ -635,7 +612,6 @@ const sendVendorOrderReminderEmail = async (email, businessName, order, hoursLef
     `Action needed: order #${order.orderNumber} is waiting`,
     emailTemplate('A paid order is waiting', content, {
       tone: 'yellow',
-      icon: 'alert',
       eyebrow: 'Action needed',
       lead: 'Accept this order before the time runs out.',
       tag: `Order ${order.orderNumber}`,
@@ -678,7 +654,6 @@ const sendPasswordChangedConfirmation = async (email, name) => {
     email,
     'Password Changed - ChopNow',
     emailTemplate('Password changed', content, {
-      icon: 'check',
       eyebrow: 'Security',
       lead: 'Your ChopNow password was just changed.',
       tag: 'Security',
@@ -707,7 +682,6 @@ const sendOrderReadyForPickupEmail = async (email, name, order) => {
     `Your Order is Ready for Pickup - #${order.orderNumber}`,
     emailTemplate('Your order is ready', content, {
       tone: 'yellow',
-      icon: 'check',
       eyebrow: 'Ready for pickup',
       lead: 'Head to the shop and show your pickup code.',
       tag: `Order ${order.orderNumber}`,
@@ -741,7 +715,6 @@ const sendOrderOutForDeliveryEmail = async (email, name, order) => {
     `Your Order is On The Way - #${order.orderNumber}`,
     emailTemplate('Your order is on the way', content, {
       tone: 'yellow',
-      icon: 'arrow',
       eyebrow: 'Out for delivery',
       lead: 'Your rider is heading to you now.',
       tag: `Order ${order.orderNumber}`,
@@ -773,7 +746,6 @@ const sendOrderCancelledEmail = async (email, name, order, reason = '') => {
     email,
     `Order Cancelled - #${order.orderNumber}`,
     emailTemplate('Your order was cancelled', content, {
-      icon: 'alert',
       eyebrow: 'Order cancelled',
       lead: 'This order will not go ahead.',
       tag: `Order ${order.orderNumber}`,
@@ -803,7 +775,6 @@ const sendVendorOrderCancelledEmail = async (email, businessName, order, custome
     email,
     `Order Cancelled - #${order.orderNumber}`,
     emailTemplate('Order cancelled', content, {
-      icon: 'alert',
       eyebrow: 'Order cancelled',
       lead: 'A customer order for your shop was cancelled.',
       tag: `Order ${order.orderNumber}`,
@@ -838,7 +809,6 @@ const sendOrderCompletedEmail = async (email, name, order) => {
     `Order Completed - #${order.orderNumber}`,
     emailTemplate('Order complete', content, {
       tone: 'yellow',
-      icon: 'check',
       eyebrow: 'Enjoy your food',
       lead: 'Thank you for choosing surplus food.',
       tag: `Order ${order.orderNumber}`,
@@ -868,7 +838,6 @@ const sendRefundCompletedEmail = async (email, name, order, amount) => {
     `Refund Sent - #${order.orderNumber}`,
     emailTemplate('Your refund has been sent', content, {
       tone: 'yellow',
-      icon: 'back',
       eyebrow: 'Refund',
       lead: 'The money is on its way back to you.',
       tag: `Order ${order.orderNumber}`,
@@ -902,7 +871,6 @@ const sendBusinessApprovedEmail = async (email, businessName, ownerName, adminMe
     `Congratulations! ${businessName} is Now Approved on ChopNow`,
     emailTemplate('Your shop is approved', content, {
       tone: 'yellow',
-      icon: 'star',
       eyebrow: 'Welcome aboard',
       lead: `${businessName} can now sell on ChopNow.`,
       tag: 'Approved',
@@ -933,7 +901,6 @@ const sendBusinessRejectedEmail = async (email, businessName, ownerName, reason 
     email,
     `Business Verification Update - ${businessName}`,
     emailTemplate('Verification update', content, {
-      icon: 'alert',
       eyebrow: 'Application not approved',
       lead: `We could not approve ${businessName} yet.`,
       tag: 'Verification',
@@ -960,7 +927,6 @@ const sendBusinessInfoRequestedEmail = async (email, businessName, ownerName, me
     email,
     `Action Required: Additional Information Needed - ${businessName}`,
     emailTemplate('We need a bit more information', content, {
-      icon: 'alert',
       eyebrow: 'Action needed',
       lead: `Your application for ${businessName} is almost there.`,
       tag: 'Verification',
@@ -994,7 +960,6 @@ const sendBusinessRescindedEmail = async (email, businessName, ownerName, reason
     email,
     `Important: Business Verification Status Update - ${businessName}`,
     emailTemplate('Verification status update', content, {
-      icon: 'alert',
       eyebrow: 'Account on hold',
       lead: `${businessName} is back in review.`,
       tag: 'Verification',
@@ -1028,6 +993,7 @@ const sendContactMessage = async (
       eyebrow: 'Contact page',
       tag: 'Inbox',
       reason: 'Internal notice from the ChopNow website.',
+      signoff: false,
     }),
     { replyTo: email }
   );
@@ -1062,10 +1028,10 @@ const sendVendorInterest = async (
     `New vendor interest: ${String(businessName).slice(0, 60)}`,
     emailTemplate('A vendor wants to join', content, {
       tone: 'yellow',
-      icon: 'star',
       eyebrow: 'Vendor sign-up form',
       tag: 'Inbox',
       reason: 'Internal notice from the ChopNow website.',
+      signoff: false,
     }),
     { replyTo: email }
   );
