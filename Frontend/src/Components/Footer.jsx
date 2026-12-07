@@ -154,7 +154,7 @@ const Footer = () => {
         className="relative -mt-6 h-6 bg-repeat-x"
         style={{ backgroundImage: TEETH, backgroundSize: '16px 24px' }}
       />
-      <footer className="overflow-hidden bg-moringa font-mono text-fufu">
+      <footer className="overflow-hidden bg-moringa font-sans text-fufu">
         <div className="mx-auto max-w-7xl px-6 md:px-12">
           <div className="grid grid-cols-1 gap-12 border-b border-dotted border-fufu/30 py-10 lg:grid-cols-[1fr_1.4fr] lg:gap-0">
             {/* Left: tagline, contact email, payment methods */}
