@@ -236,11 +236,11 @@ const Footer = () => {
             </div>
           </div>
 
-          {/* Giant wordmark, cut off by the bottom edge like a sign. Decorative:
+          {/* Giant wordmark along the bottom, shown whole (the p's tail included). Decorative:
             the brand name is already in the copyright line. */}
           <p
             aria-hidden="true"
-            className="font-wordmark -mb-[0.22em] select-none pt-6 text-center font-extrabold leading-none tracking-tight text-yellow"
+            className="font-wordmark select-none pb-[0.12em] pt-6 text-center font-extrabold leading-[1.1] tracking-tight text-yellow"
             // ~4.9x the font size wide: this keeps it inside the padded content width.
             style={{ fontSize: 'clamp(3rem, 17.5vw, 15rem)' }}
           >
