@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Star, MessageSquareReply, Loader2 } from 'lucide-react';
+import { Star, MessageSquareReply, Loader2 } from '../icons';
 import toast from 'react-hot-toast';
 import { reviewService } from '../../services';
 

@@ -24,7 +24,7 @@ import {
   Waves,
   Home,
   Sparkles,
-} from 'lucide-react';
+} from '../icons';
 import {
   BarChart,
   Bar,

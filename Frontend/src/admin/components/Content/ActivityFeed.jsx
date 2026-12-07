@@ -1,4 +1,4 @@
-import { Clock, Truck, ShoppingCart, User, Store, Star, Loader2, AlertCircle } from 'lucide-react';
+import { Clock, Truck, ShoppingCart, User, Store, Star, Loader2, AlertCircle } from '../../icons';
 import React, { useState, useEffect } from 'react';
 import { analyticsService } from '../../../services';
 

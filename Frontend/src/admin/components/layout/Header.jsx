@@ -36,7 +36,7 @@ import {
   Star,
   Megaphone,
   PartyPopper,
-} from 'lucide-react';
+} from '../../icons';
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAdminMode } from '../../context/AdminModeContext';

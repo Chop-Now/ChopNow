@@ -6,7 +6,7 @@ import {
   Users,
   Wallet,
   Loader2,
-} from 'lucide-react';
+} from '../../icons';
 import React, { useState, useEffect } from 'react';
 import { useAdminMode } from '../../context/AdminModeContext';
 import { analyticsService } from '../../../services';

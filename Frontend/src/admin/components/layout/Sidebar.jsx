@@ -15,7 +15,7 @@ import {
   ExternalLink,
   Bike,
   X,
-} from 'lucide-react';
+} from '../../icons';
 import React, { useEffect, useState } from 'react';
 import { useAdminMode } from '../../context/AdminModeContext';
 import { useAppContext } from '../../../context/AppContext';

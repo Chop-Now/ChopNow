@@ -14,7 +14,7 @@ import {
   ChevronRight,
   Clock,
   RefreshCw,
-} from 'lucide-react';
+} from '../icons';
 import { notificationService } from '../../services';
 import toast from 'react-hot-toast';
 import { useAdminMode } from '../context/AdminModeContext';

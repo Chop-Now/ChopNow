@@ -19,7 +19,7 @@ import {
   UserCheck,
   Eye,
   ArrowDownUp,
-} from 'lucide-react';
+} from '../icons';
 import { userService } from '../../services';
 import DocumentViewer from '../components/DocumentViewer';
 import toast from 'react-hot-toast';

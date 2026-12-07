@@ -23,7 +23,7 @@ import {
   Check,
   Copy,
   ScanLine,
-} from 'lucide-react';
+} from '../icons';
 import { orderService } from '../../services';
 import toast from 'react-hot-toast';
 import { confirmAction } from '../../utils/confirm';

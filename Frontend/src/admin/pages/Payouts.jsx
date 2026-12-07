@@ -18,7 +18,7 @@ import {
   ChevronRight,
   Info,
   RefreshCw,
-} from 'lucide-react';
+} from '../icons';
 import toast from 'react-hot-toast';
 
 // Shop Admin Payouts Component

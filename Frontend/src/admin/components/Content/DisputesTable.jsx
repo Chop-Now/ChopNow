@@ -1,4 +1,4 @@
-import { MoreHorizontal, SlidersHorizontal, Loader2, AlertCircle } from 'lucide-react';
+import { MoreHorizontal, SlidersHorizontal, Loader2, AlertCircle } from '../../icons';
 import React, { useEffect, useState } from 'react';
 import disputeService from '../../../services/disputeService';
 

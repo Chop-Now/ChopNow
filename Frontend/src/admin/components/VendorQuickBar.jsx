@@ -1,5 +1,5 @@
 import React from 'react';
-import { Plus, ClipboardList } from 'lucide-react';
+import { Plus, ClipboardList } from '../icons';
 
 /**
  * Phone-only strip at the top of the vendor home: which shop this is, whether

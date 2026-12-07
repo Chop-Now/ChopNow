@@ -15,7 +15,7 @@ import {
   Crop,
   Maximize2,
   ShoppingCart,
-} from 'lucide-react';
+} from '../icons';
 import { useNavigate } from 'react-router-dom';
 import { useAdminMode } from '../context/AdminModeContext';
 import { useAppContext } from '../../context/AppContext';

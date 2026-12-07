@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
-import { Loader2 } from 'lucide-react';
+import { Loader2 } from '../../icons';
 import { useAdminMode } from '../../context/AdminModeContext';
 import { analyticsService } from '../../../services';
 

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ExternalLink, X } from 'lucide-react';
+import { ExternalLink, X } from '../icons';
 
 const IMAGE_PATTERN = /\.(jpe?g|png|webp|gif|avif)(\?|#|$)/i;
 

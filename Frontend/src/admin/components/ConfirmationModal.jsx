@@ -1,6 +1,6 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { LogOut, Trash2, X } from 'lucide-react';
+import { LogOut, Trash2, X } from '../icons';
 
 const ConfirmationModal = ({
   isOpen,

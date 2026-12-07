@@ -1,4 +1,4 @@
-import { MoreHorizontal, SlidersHorizontal, Loader2 } from 'lucide-react';
+import { MoreHorizontal, SlidersHorizontal, Loader2 } from '../../icons';
 import React, { useState, useEffect } from 'react';
 import { orderService } from '../../../services';
 import { useAdminMode } from '../../context/AdminModeContext';

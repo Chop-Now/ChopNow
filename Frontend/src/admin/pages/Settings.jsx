@@ -28,7 +28,7 @@ import {
   Palette,
   CreditCard,
   ToggleLeft,
-} from 'lucide-react';
+} from '../icons';
 import { useAdminMode } from '../context/AdminModeContext';
 import { useAppContext } from '../../context/AppContext';
 import { clearAccessToken } from '../../services/api';

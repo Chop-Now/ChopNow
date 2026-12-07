@@ -20,7 +20,7 @@ import {
   XSquare,
   BadgeCheck,
   Loader2,
-} from 'lucide-react';
+} from '../icons';
 import { businessService } from '../../services';
 import toast from 'react-hot-toast';
 

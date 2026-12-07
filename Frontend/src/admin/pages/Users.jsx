@@ -20,7 +20,7 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   Loader2,
-} from 'lucide-react';
+} from '../icons';
 import { userService } from '../../services';
 import toast from 'react-hot-toast';
 import { confirmAction } from '../../utils/confirm';

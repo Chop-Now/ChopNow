@@ -8,7 +8,7 @@ import {
   ResponsiveContainer,
   Tooltip,
 } from 'recharts';
-import { Loader2 } from 'lucide-react';
+import { Loader2 } from '../../icons';
 import { analyticsService } from '../../../services';
 import { useAdminMode } from '../../context/AdminModeContext';
 
