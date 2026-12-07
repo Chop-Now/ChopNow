@@ -49,6 +49,7 @@ const { optionalAuth } = require('../middleware/auth');
 const { checkMaintenanceMode } = require('../middleware/platformSettings');
 
 const app = express();
+app.set('query parser', require('../utils/queryParser').parseQuery);
 
 // ── Minimal middleware stack (mirrors server.js but skips rate limiters,
 //    swagger, pino-http, and integrations that are unnecessary for tests) ──
