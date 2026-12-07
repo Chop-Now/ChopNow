@@ -1,5 +1,14 @@
 import React, { useState } from 'react';
-import { ArrowRight, CheckCircle2, Mail, MapPin, Phone } from 'lucide-react';
+import {
+  ArrowRight,
+  CheckCircle2,
+  ChevronDown,
+  Clock,
+  Mail,
+  MapPin,
+  Phone,
+  User,
+} from 'lucide-react';
 import api from '../services/api';
 import Header from '../Components/Header';
 import Footer from '../Components/Footer';
@@ -16,18 +25,37 @@ const TOPICS = [
   'Product Feedback & Suggestions',
 ];
 
-const field =
-  'w-full rounded-lg border border-fufu-border bg-surface px-4 py-3 text-sm text-char placeholder:text-moringa-muted/70 transition focus:border-moringa focus:outline-none focus:ring-2 focus:ring-moringa/15';
-const labelClass = 'mb-1.5 block text-sm font-medium text-char';
+// Support hours, from the contact page design. Not stored anywhere else yet:
+// change them here if they are different.
+const SUPPORT_HOURS = 'Monday to Saturday, 8am to 8pm';
 
-const InfoCard = ({ Icon, label, children }) => (
-  <div className="flex items-center gap-4 rounded-2xl border border-fufu-border bg-surface p-5">
-    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-yellow text-char">
-      <Icon size={20} aria-hidden="true" />
+// Filled, borderless fields on the white card (bg-moringa/5, not bg-gray-50:
+// see the --color-gray-50 trap in the root CLAUDE.md).
+const fill =
+  'w-full rounded-xl bg-moringa/5 text-sm text-char placeholder:text-moringa-muted transition focus:outline-none focus:ring-2 focus:ring-moringa/30';
+
+const IconField = ({ Icon, id, label, ...props }) => (
+  <div className="relative">
+    <label htmlFor={id} className="sr-only">
+      {label}
+    </label>
+    <Icon
+      size={18}
+      aria-hidden="true"
+      className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-moringa-muted"
+    />
+    <input id={id} placeholder={label} className={`${fill} h-14 pl-11 pr-4`} {...props} />
+  </div>
+);
+
+const InfoItem = ({ Icon, label, children }) => (
+  <div className="flex items-center gap-3">
+    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-yellow text-char">
+      <Icon size={18} aria-hidden="true" />
     </span>
     <div className="min-w-0">
       <p className="text-xs text-moringa-muted">{label}</p>
-      <div className="font-semibold text-char">{children}</div>
+      <div className="text-sm font-semibold text-char">{children}</div>
     </div>
   </div>
 );
@@ -37,7 +65,7 @@ const ContactUs = () => {
   const supportEmail = settings?.supportEmail || company.email;
   const supportPhone = settings?.supportPhone;
 
-  const empty = { subject: TOPICS[0], name: '', email: '', orderNumber: '', message: '' };
+  const empty = { subject: '', name: '', email: '', phone: '', message: '' };
   const [form, setForm] = useState(empty);
   const [state, setState] = useState({ status: 'idle', message: '', reference: '' });
   const sending = state.status === 'sending';
@@ -56,7 +84,13 @@ const ContactUs = () => {
     try {
       const { data } = await api.post(
         '/api/contact',
-        { ...form, orderNumber: form.orderNumber.trim() || undefined },
+        {
+          name: form.name,
+          email: form.email,
+          message: form.message,
+          subject: form.subject || TOPICS[0],
+          ...(form.phone.trim() && { phone: form.phone.trim() }),
+        },
         { silent: true }
       );
       setState({ status: 'sent', message: '', reference: data?.reference || '' });
@@ -74,13 +108,14 @@ const ContactUs = () => {
     <>
       <Header />
 
-      {/* Hero. pt clears the absolutely positioned header. */}
+      {/* Hero. pt clears the absolutely positioned header; the deep pb is
+          where the form card overlaps it. */}
       <section className="relative overflow-hidden bg-moringa pt-[4.5rem]">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-48 top-0 h-[36rem] w-[36rem] rounded-full border border-fufu/10"
         />
-        <div className="relative mx-auto max-w-6xl px-6 py-16 md:px-12 md:py-20">
+        <div className="relative mx-auto max-w-5xl px-6 pb-40 pt-14 md:pb-48 md:pt-16">
           <p className="font-mono text-xs font-medium uppercase tracking-[0.25em] text-yellow">
             Contact
           </p>
@@ -97,175 +132,173 @@ const ContactUs = () => {
         </div>
       </section>
 
-      <section className="bg-fufu px-6 pb-24 pt-14 md:px-12 md:pt-20">
-        <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[1.45fr_1fr]">
-          {/* Form */}
-          <div className="rounded-3xl border border-fufu-border bg-surface p-6 md:p-8">
-            <h2 className="font-display text-3xl uppercase text-moringa">Send us a message</h2>
+      <section className="bg-surface px-4 pb-24 md:px-6">
+        <div className="relative mx-auto -mt-28 max-w-5xl rounded-3xl border-[3px] border-char bg-surface p-6 md:-mt-36 md:p-12">
+          <h2 className="text-3xl font-bold text-char md:text-5xl">Send us a message</h2>
+          <p className="mt-4 max-w-3xl text-base leading-relaxed text-char md:text-lg">
+            Questions, complaints or suggestions about an order, a payment, selling on ChopNow or
+            riding with us: use this form, or email us at{' '}
+            <a href={`mailto:${supportEmail}`} className="underline hover:text-moringa">
+              {supportEmail}
+            </a>
+            .
+          </p>
 
-            {state.status === 'sent' ? (
-              <div role="status" className="mt-6 flex flex-col items-start gap-3">
-                <CheckCircle2 className="h-10 w-10 text-moringa" aria-hidden="true" />
-                <p className="text-lg font-semibold text-char">
-                  Thanks, your message has been sent.
-                </p>
-                <p className="text-sm text-moringa-muted">
-                  We will reply to the email address you gave us.
-                  {state.reference && (
-                    <>
-                      {' '}
-                      Your reference is <strong className="text-char">{state.reference}</strong>.
-                    </>
-                  )}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setState({ status: 'idle', message: '', reference: '' })}
-                  className="mt-2 text-sm font-semibold text-moringa underline"
-                >
-                  Send another message
-                </button>
-              </div>
-            ) : (
-              <form onSubmit={onSubmit} className="mt-5 space-y-4">
-                <div>
-                  <label htmlFor="contact-topic" className={labelClass}>
-                    Topic
-                  </label>
-                  <select
-                    id="contact-topic"
-                    value={form.subject}
-                    onChange={set('subject')}
-                    className={field}
-                  >
-                    {TOPICS.map((t) => (
-                      <option key={t}>{t}</option>
-                    ))}
-                  </select>
-                </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor="contact-name" className={labelClass}>
-                      Your name
-                    </label>
-                    <input
-                      id="contact-name"
-                      required
-                      minLength={2}
-                      maxLength={100}
-                      autoComplete="name"
-                      placeholder="Full name"
-                      value={form.name}
-                      onChange={set('name')}
-                      className={field}
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="contact-email" className={labelClass}>
-                      Email
-                    </label>
-                    <input
-                      id="contact-email"
-                      type="email"
-                      required
-                      maxLength={200}
-                      autoComplete="email"
-                      placeholder="you@example.com"
-                      value={form.email}
-                      onChange={set('email')}
-                      className={field}
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label htmlFor="contact-order" className={labelClass}>
-                    Order number (optional)
-                  </label>
-                  <input
-                    id="contact-order"
-                    maxLength={30}
-                    placeholder="CN-XXXXX"
-                    value={form.orderNumber}
-                    onChange={set('orderNumber')}
-                    className={field}
-                  />
-                </div>
-                <div>
-                  <label htmlFor="contact-message" className={labelClass}>
-                    Message
-                  </label>
-                  <textarea
-                    id="contact-message"
-                    required
-                    rows={5}
-                    maxLength={2000}
-                    placeholder="How can we help?"
-                    value={form.message}
-                    onChange={set('message')}
-                    className={`${field} resize-y`}
-                  />
-                </div>
-                {state.status === 'error' && (
-                  <p role="alert" className="text-sm text-red-700">
-                    {state.message}
-                  </p>
-                )}
-                <button
-                  type="submit"
-                  disabled={sending}
-                  className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-yellow text-sm font-semibold text-char transition hover:bg-yellow-dark active:scale-[0.99] disabled:opacity-60"
-                >
-                  {sending ? 'Sending...' : 'Send message'}
-                  {!sending && <ArrowRight size={16} aria-hidden="true" />}
-                </button>
-              </form>
-            )}
-          </div>
-
-          {/* Details */}
-          <div className="flex flex-col gap-4">
-            <InfoCard Icon={Mail} label="Email">
+          {/* How else to reach us, above the form */}
+          <div className="mt-8 grid gap-4 border-y border-fufu-border py-5 sm:grid-cols-3">
+            <InfoItem Icon={Mail} label="Email">
               <a href={`mailto:${supportEmail}`} className="break-all hover:underline">
                 {supportEmail}
               </a>
-            </InfoCard>
+            </InfoItem>
             {supportPhone && (
-              <InfoCard Icon={Phone} label="Phone">
+              <InfoItem Icon={Phone} label="Phone">
                 <a href={`tel:${supportPhone.replace(/\s+/g, '')}`} className="hover:underline">
                   {supportPhone}
                 </a>
-              </InfoCard>
+              </InfoItem>
             )}
-            <InfoCard Icon={MapPin} label="Office">
-              <span className="text-sm font-semibold leading-snug">{company.address}</span>
-            </InfoCard>
+            <InfoItem Icon={Clock} label="Hours">
+              {SUPPORT_HOURS}
+            </InfoItem>
+          </div>
 
-            {/* Map illustration (no tiles, no tracking); opens the real address in Google Maps. */}
+          {state.status === 'sent' ? (
+            <div role="status" className="mt-8 flex flex-col items-start gap-3">
+              <CheckCircle2 className="h-10 w-10 text-moringa" aria-hidden="true" />
+              <p className="text-lg font-semibold text-char">Thanks, your message has been sent.</p>
+              <p className="text-sm text-moringa-muted">
+                We will reply to the email address you gave us.
+                {state.reference && (
+                  <>
+                    {' '}
+                    Your reference is <strong className="text-char">{state.reference}</strong>.
+                  </>
+                )}
+              </p>
+              <button
+                type="button"
+                onClick={() => setState({ status: 'idle', message: '', reference: '' })}
+                className="mt-2 text-sm font-semibold text-moringa underline"
+              >
+                Send another message
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={onSubmit} className="mt-8 space-y-4">
+              <div className="grid gap-4 md:grid-cols-3">
+                <IconField
+                  Icon={User}
+                  id="contact-name"
+                  label="Your name"
+                  required
+                  minLength={2}
+                  maxLength={100}
+                  autoComplete="name"
+                  value={form.name}
+                  onChange={set('name')}
+                />
+                <IconField
+                  Icon={Mail}
+                  id="contact-email"
+                  label="Your email address"
+                  type="email"
+                  required
+                  maxLength={200}
+                  autoComplete="email"
+                  value={form.email}
+                  onChange={set('email')}
+                />
+                <IconField
+                  Icon={Phone}
+                  id="contact-phone"
+                  label="Your phone number (optional)"
+                  type="tel"
+                  maxLength={30}
+                  autoComplete="tel"
+                  value={form.phone}
+                  onChange={set('phone')}
+                />
+              </div>
+
+              {/* Topic: a dark bar with a "SELECT" hint; the native select
+                  sits on top, so keyboard and screen readers work as usual. */}
+              <div className="relative">
+                <label htmlFor="contact-topic" className="sr-only">
+                  Topic
+                </label>
+                <select
+                  id="contact-topic"
+                  value={form.subject}
+                  onChange={set('subject')}
+                  className="h-14 w-full cursor-pointer appearance-none rounded-xl bg-char pl-5 pr-32 text-sm text-fufu focus:outline-none focus:ring-2 focus:ring-yellow"
+                >
+                  <option value="" disabled>
+                    Select a topic
+                  </option>
+                  {TOPICS.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-5 top-1/2 flex -translate-y-1/2 items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-[0.2em] text-fufu"
+                >
+                  Select <ChevronDown size={16} />
+                </span>
+              </div>
+
+              <div>
+                <label htmlFor="contact-message" className="sr-only">
+                  Message
+                </label>
+                <textarea
+                  id="contact-message"
+                  required
+                  rows={6}
+                  maxLength={2000}
+                  placeholder="Type a message..."
+                  value={form.message}
+                  onChange={set('message')}
+                  className={`${fill} resize-y px-5 py-4`}
+                />
+              </div>
+
+              {state.status === 'error' && (
+                <p role="alert" className="text-sm text-red-700">
+                  {state.message}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={sending}
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-moringa px-7 text-sm font-semibold text-fufu transition hover:bg-moringa-dark active:scale-95 disabled:opacity-60"
+              >
+                {sending ? 'Sending...' : 'Submit message'}
+                {!sending && <ArrowRight size={16} aria-hidden="true" />}
+              </button>
+            </form>
+          )}
+        </div>
+
+        {/* Office address under the card, with a link to the map */}
+        <p className="mx-auto mt-8 flex max-w-5xl items-start gap-2 text-sm text-moringa-muted">
+          <MapPin size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-moringa" />
+          <span>
+            <span className="font-semibold text-char">Office:</span> {company.address}.{' '}
             <a
               href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(company.address)}`}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="Open our office address in Google Maps"
-              className="group relative block h-48 overflow-hidden rounded-2xl border border-fufu-border bg-fufu-dim"
+              className="font-semibold text-moringa underline"
             >
-              <svg
-                aria-hidden="true"
-                className="absolute inset-0 h-full w-full"
-                viewBox="0 0 400 190"
-                preserveAspectRatio="none"
-              >
-                <path d="M0 160 L400 80" stroke="#ffffff" strokeWidth="12" />
-                <path d="M250 0 L200 190" stroke="#ffffff" strokeWidth="10" />
-              </svg>
-              <span className="absolute left-1/2 top-[44%] flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-moringa text-yellow shadow-lg transition group-hover:scale-110">
-                <MapPin size={18} aria-hidden="true" />
-              </span>
-              <span className="absolute bottom-3 right-3 rounded-md bg-surface px-2.5 py-1 text-xs font-semibold text-moringa shadow">
-                Open in Google Maps
-              </span>
+              Open in Google Maps
             </a>
-          </div>
-        </div>
+          </span>
+        </p>
       </section>
 
       <Footer />
