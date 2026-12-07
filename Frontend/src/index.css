@@ -451,3 +451,18 @@ label[for] {
 .dark .dark\:text-slate-500 {
   color: #94a3b8;
 }
+
+/* Subtle "liquid glass" surface: translucent white, backdrop blur, a bright
+   top edge and a soft shadow. Needs colour behind it to read as glass (on a
+   flat fill it looks like a plain white card). Shadow keeps the edge, as with
+   every card on the light grounds. */
+@utility glass {
+  background-color: rgb(255 255 255 / 0.55);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  border: 1px solid rgb(255 255 255 / 0.7);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    inset 0 -1px 0 rgb(15 61 46 / 0.04),
+    0 8px 32px rgb(15 61 46 / 0.08);
+}
