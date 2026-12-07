@@ -33,7 +33,7 @@ const TABS = [
 
 // Help and legal pages live here (and in the account menu) instead of a website footer.
 const HELP_LINKS = [
-  { to: '/faq', label: 'Help & FAQ', Icon: CircleHelp },
+  { to: '/#faqs', label: 'Help & FAQ', Icon: CircleHelp },
   { to: '/contact-us', label: 'Contact us', Icon: Mail },
   { to: '/how-we-calculate-impact', label: 'How impact is calculated', Icon: Leaf },
   { to: '/terms-of-service', label: 'Terms & conditions', Icon: FileText },

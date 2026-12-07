@@ -8,7 +8,6 @@ const SITE = 'https://www.chopnow.app';
 const INDEXABLE = [
   /^\/$/,
   /^\/shop(\/[^/]+){0,2}$/,
-  /^\/faq$/,
   /^\/contact-us$/,
   /^\/terms-of-service$/,
   /^\/privacy-policy$/,
@@ -19,7 +18,6 @@ const INDEXABLE = [
 
 // Titles for pages that do not set their own with <SEO>.
 const TITLES = {
-  '/faq': 'FAQ',
   '/contact-us': 'Contact us',
   '/terms-of-service': 'Terms of service',
   '/privacy-policy': 'Privacy policy',

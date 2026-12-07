@@ -2,108 +2,151 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ChevronDown } from 'lucide-react';
+import SegmentedToggle from './ui/SegmentedToggle';
 
-// Answers describe how ChopNow works today. Payout minimum, hold and
-// frequency, and the platform fee, are admin settings (PlatformSettings), so
-// no figures here: they would go stale the moment an admin changes them.
-const groups = [
-  {
-    title: 'Orders',
-    items: [
-      {
-        q: 'What is in a surplus bag?',
-        a: 'Good food a shop could not sell today. Each listing says what is inside, the price and when to collect it.',
-      },
-      {
-        q: 'Can I cancel an order?',
-        a: 'Yes, from My Orders, until the shop starts preparing it. Anything you already paid is refunded.',
-      },
-      {
-        q: 'What if my food is not as described?',
-        a: 'Open the order in My Orders and use "Report a problem". Our team looks into it and refunds you if the problem is upheld.',
-      },
-    ],
-  },
-  {
-    title: 'Payments',
-    items: [
-      {
-        q: 'Can I pay with MTN Mobile Money?',
-        a: 'Yes. Enter your MTN number at checkout and approve the prompt on your phone. Airtel Money works the same way.',
-      },
-      {
-        q: 'What if my payment fails?',
-        a: 'If the payment does not go through, the order is not placed and nothing is taken from your account. You can try again from checkout.',
-      },
-      {
-        q: 'How do refunds work?',
-        a: 'Refunds go back to the mobile money number you paid with. You get a notice in the app and by email when your refund has been sent.',
-      },
-    ],
-  },
-  {
-    title: 'Pickup and delivery',
-    items: [
-      {
-        q: 'How does pickup work?',
-        a: "After you pay, your order shows a pickup code and QR code in My Orders, with the shop's address. Go there during the pickup window and show the code.",
-      },
-      {
-        q: 'Is delivery available everywhere in Kigali?',
-        a: 'Delivery depends on the shop. If a shop offers it, you can choose delivery at checkout and see the fee before you pay. Otherwise you collect from the shop.',
-      },
-      {
-        q: 'What if I miss my pickup window?',
-        a: 'If you know you cannot make it, cancel from My Orders before the shop starts preparing your food and you are refunded. If something else went wrong, use "Report a problem" on the order.',
-      },
-    ],
-  },
-  {
-    title: 'Businesses and riders',
-    items: [
-      {
-        q: 'How do I sell surplus food?',
-        a: 'Sign up as a business and submit your business details for verification. Our team reviews them, and once you are approved you can start listing.',
-      },
-      {
-        q: 'What can I list?',
-        a: 'Good food you could not sell: meals, bakery items, fruit and vegetables, dairy, drinks and groceries. It must be safe to eat when the customer collects it.',
-      },
-      {
-        q: 'How do pickups work at my shop?',
-        a: 'The customer shows a QR code or pickup code. Scan it or enter the code to confirm the pickup, or send the order out with a courier if it is a delivery.',
-      },
-      {
-        q: 'When do I get paid?',
-        a: 'Your earnings build up in your ChopNow balance as orders are completed. After a short hold, you can request a payout to your mobile money number. Your payout page shows the current minimum and when you can next request one.',
-      },
-      {
-        q: 'How do I become a rider?',
-        a: 'Create an account, then choose "Become a rider" in your profile and submit your details. Once you are approved, you can start taking deliveries.',
-      },
-    ],
-  },
+// The site's only FAQ (the old /faq page redirects here). Answers describe how
+// ChopNow works today. Payout minimum, hold and frequency, and the platform
+// fee, are admin settings (PlatformSettings), so no figures for them here:
+// they would go stale the moment an admin changes them.
+const faqs = {
+  customers: [
+    {
+      q: 'What is in a surplus bag?',
+      a: 'Good food a shop could not sell today. Each listing says what is inside, the price and when to collect it. Some shops pack a mix of items, others list specific items you can choose.',
+    },
+    {
+      q: 'How much can I save?',
+      a: 'Shops sell their surplus at a discount, often 50 to 70% off the usual price. Every listing shows the original price next to yours.',
+    },
+    {
+      q: 'Is the food safe to eat?',
+      a: 'Yes. It comes from businesses our team has verified, and it is good food that is near its best-before date or left over at the end of the day.',
+    },
+    {
+      q: 'Can I cancel an order?',
+      a: 'Yes, from My Orders, until the shop starts preparing it. Anything you already paid is refunded.',
+    },
+    {
+      q: 'What if my food is not as described?',
+      a: 'Open the order in My Orders and use "Report a problem". Our team looks into it and refunds you if the problem is upheld.',
+    },
+    {
+      q: 'Can I pay with MTN Mobile Money?',
+      a: 'Yes. Enter your MTN number at checkout and approve the prompt on your phone. Airtel Money works the same way.',
+    },
+    {
+      q: 'What if my payment fails?',
+      a: 'If the payment does not go through, the order is not placed and nothing is taken from your account. You can try again from checkout.',
+    },
+    {
+      q: 'How do refunds work?',
+      a: 'Refunds go back to the mobile money number you paid with. You get a notice in the app and by email when your refund has been sent.',
+    },
+    {
+      q: 'How does pickup work?',
+      a: "After you pay, your order shows a pickup code and QR code in My Orders, with the shop's address. Go there during the pickup window and show the code.",
+    },
+    {
+      q: 'Is delivery available everywhere in Kigali?',
+      a: 'Delivery depends on the shop. If a shop offers it, you can choose delivery at checkout and see the fee before you pay. Otherwise you collect from the shop.',
+    },
+    {
+      q: 'What if I miss my pickup window?',
+      a: 'If you know you cannot make it, cancel from My Orders before the shop starts preparing your food and you are refunded. If something else went wrong, use "Report a problem" on the order.',
+    },
+    {
+      q: 'How does ChopNow reduce food waste?',
+      a: 'Every order is food a shop would otherwise have thrown away. My Impact shows how much food and CO2e your orders have saved.',
+    },
+  ],
+  businesses: [
+    {
+      q: 'How do I sell surplus food?',
+      a: 'Sign up as a business and submit your business details for verification. Our team reviews them, usually within 48 to 72 hours, and once you are approved you can start listing.',
+    },
+    {
+      q: 'What types of businesses can join?',
+      a: 'Restaurants, cafes, bakeries, grocery shops, caterers and any other food business with good food left over.',
+    },
+    {
+      q: 'What can I list?',
+      a: 'Good food you could not sell: meals, bakery items, fruit and vegetables, dairy, drinks and groceries. It must be safe to eat when the customer collects it.',
+    },
+    {
+      q: 'How do I set my prices?',
+      a: 'You set your own prices. Most shops price surplus at 50 to 70% off the usual price, which is enough to sell it quickly.',
+    },
+    {
+      q: 'How do pickups work at my shop?',
+      a: 'The customer shows a QR code or pickup code. Scan it or enter the code to confirm the pickup, or send the order out with a courier if it is a delivery.',
+    },
+    {
+      q: 'How do customers pay?',
+      a: 'With MTN Mobile Money or Airtel Money in the app, or in person when they collect. There is no card payment.',
+    },
+    {
+      q: 'When do I get paid?',
+      a: 'Your earnings build up in your ChopNow balance as orders are completed. After a short hold, you can request a payout to your mobile money number. Your payout page shows the current minimum and when you can next request one.',
+    },
+    {
+      q: 'Do I need special equipment?',
+      a: 'No. You run everything from the ChopNow app on your phone or computer: listings, orders, pickups and payouts.',
+    },
+  ],
+  riders: [
+    {
+      q: 'How do I become a rider?',
+      a: 'Create an account, then choose "Become a rider" in your profile and submit your details. Once you are approved, you can start taking deliveries.',
+    },
+    {
+      q: 'What vehicle do I need?',
+      a: 'A bicycle, motorcycle or car. Motorcycles and cars need a licence plate; bicycles do not.',
+    },
+    {
+      q: 'When can I work?',
+      a: 'Whenever it suits you. Go online in the app when you are ready for deliveries and offline when you are done. There are no fixed shifts.',
+    },
+    {
+      q: 'How do I get paid?',
+      a: 'What you earn from deliveries goes into your ChopNow balance, and you request payouts to your MoMo number.',
+    },
+    {
+      q: 'Where will I deliver?',
+      a: 'Short trips between local shops and customers across Kigali neighbourhoods.',
+    },
+  ],
+};
+
+const audiences = [
+  { key: 'customers', label: 'Customers' },
+  { key: 'businesses', label: 'Businesses' },
+  { key: 'riders', label: 'Riders' },
 ];
 
-const FaqItem = ({ id, q, a, open, onToggle }) => (
-  <li className="rounded-xl border border-moringa/15 bg-surface">
-    <h4>
+const FaqItem = ({ id, index, q, a, open, onToggle }) => (
+  <motion.li
+    className="rounded-xl border border-moringa/15 bg-surface"
+    initial={{ y: 12, opacity: 0 }}
+    animate={{ y: 0, opacity: 1 }}
+    transition={{ duration: 0.3, delay: Math.min(index, 6) * 0.03 }}
+  >
+    <h3>
       <button
         type="button"
         id={`${id}-q`}
         aria-expanded={open}
         aria-controls={`${id}-a`}
         onClick={onToggle}
-        className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left text-sm text-char md:text-base"
+        className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-3.5 text-left text-sm text-char"
       >
         {q}
         <ChevronDown
-          size={20}
+          size={18}
           aria-hidden="true"
           className={`shrink-0 text-char transition-transform duration-300 ${open ? 'rotate-180' : ''}`}
         />
       </button>
-    </h4>
+    </h3>
     {/* grid-rows 0fr -> 1fr animates the answer open to its natural height */}
     <div
       id={`${id}-a`}
@@ -114,21 +157,27 @@ const FaqItem = ({ id, q, a, open, onToggle }) => (
       }`}
     >
       <div className="overflow-hidden" inert={!open}>
-        <p className="px-5 pb-4 text-sm leading-relaxed text-moringa-muted">{a}</p>
+        <p className="px-5 pb-4 text-[13px] leading-relaxed text-moringa-muted">{a}</p>
       </div>
     </div>
-  </li>
+  </motion.li>
 );
 
 const HomeFaq = () => {
+  const [audience, setAudience] = useState('customers');
   const [openId, setOpenId] = useState(null);
+
+  const choose = (key) => {
+    setAudience(key);
+    setOpenId(null);
+  };
 
   return (
     <section id="faqs" className="bg-surface px-5 py-16 md:py-20" aria-labelledby="faqs-title">
-      <div className="mx-auto max-w-4xl">
+      <div className="mx-auto max-w-3xl">
         <motion.h2
           id="faqs-title"
-          className="text-center text-3xl font-bold text-moringa md:text-5xl"
+          className="text-center text-3xl font-bold text-moringa md:text-4xl"
           initial={{ y: -20, opacity: 0 }}
           whileInView={{ y: 0, opacity: 1 }}
           viewport={{ once: true }}
@@ -137,38 +186,40 @@ const HomeFaq = () => {
           FAQs
         </motion.h2>
 
-        <div className="mt-10 space-y-8">
-          {groups.map((group, gi) => (
-            <div key={group.title}>
-              <h3 className="mb-3 font-display text-xl uppercase text-moringa">{group.title}</h3>
-              <ul className="space-y-3">
-                {group.items.map((item, ii) => {
-                  const id = `faq-${gi}-${ii}`;
-                  return (
-                    <FaqItem
-                      key={id}
-                      id={id}
-                      q={item.q}
-                      a={item.a}
-                      open={openId === id}
-                      onToggle={() => setOpenId(openId === id ? null : id)}
-                    />
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
+        <div className="mt-6 flex justify-center">
+          <SegmentedToggle
+            size="sm"
+            options={audiences}
+            value={audience}
+            onChange={choose}
+            layoutId="faqAudiencePill"
+            label="Questions for"
+          />
         </div>
 
-        <div className="mt-10 flex flex-col items-center gap-3">
+        <ul key={audience} className="mt-8 space-y-3">
+          {faqs[audience].map((item, i) => {
+            const id = `faq-${audience}-${i}`;
+            return (
+              <FaqItem
+                key={id}
+                id={id}
+                index={i}
+                q={item.q}
+                a={item.a}
+                open={openId === id}
+                onToggle={() => setOpenId(openId === id ? null : id)}
+              />
+            );
+          })}
+        </ul>
+
+        <div className="mt-10 flex justify-center">
           <Link
             to="/login"
-            className="inline-flex h-12 items-center justify-center rounded-lg bg-moringa px-8 text-base font-semibold text-fufu transition hover:bg-moringa-dark active:scale-95"
+            className="inline-flex h-11 items-center justify-center rounded-lg bg-moringa px-12 text-sm font-semibold text-fufu transition hover:bg-moringa-dark active:scale-95"
           >
             Get started
-          </Link>
-          <Link to="/faq" className="text-sm font-semibold text-moringa underline">
-            See all FAQs
           </Link>
         </div>
       </div>

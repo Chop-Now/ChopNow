@@ -5,6 +5,7 @@ import pastryBox from '../assets/pastry_box.webp';
 import chickenSalad from '../assets/chicken_salad.webp';
 // eslint-disable-next-line no-unused-vars
 import { motion } from 'motion/react';
+import SegmentedToggle from './ui/SegmentedToggle';
 
 // Three steps per audience; the toggle below picks which set shows.
 const stepsByAudience = {
@@ -130,31 +131,13 @@ const HowItWorks = () => {
         viewport={{ once: true }}
         transition={{ duration: 0.5, delay: 0.2 }}
       >
-        <div className="glass flex gap-1 rounded-xl p-1.5" role="group" aria-label="Who is it for">
-          {audiences.map(({ key, label }) => (
-            <button
-              key={key}
-              onClick={() => setActive(key)}
-              aria-pressed={active === key}
-              className={`relative cursor-pointer rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors duration-300 sm:px-6 sm:text-base ${
-                active === key ? 'text-fufu' : 'text-moringa-muted hover:text-moringa'
-              }`}
-            >
-              {/* One shared pill: motion's layoutId animates it from the old
-                  tab to the new one. A soft spring with a little overshoot
-                  makes it look pulled across rather than jumping. */}
-              {active === key && (
-                <motion.span
-                  layoutId="audiencePill"
-                  aria-hidden="true"
-                  className="absolute inset-0 rounded-lg bg-moringa"
-                  transition={{ type: 'spring', stiffness: 380, damping: 28, mass: 0.9 }}
-                />
-              )}
-              <span className="relative">{label}</span>
-            </button>
-          ))}
-        </div>
+        <SegmentedToggle
+          options={audiences}
+          value={active}
+          onChange={setActive}
+          layoutId="audiencePill"
+          label="Who is it for"
+        />
       </motion.div>
 
       {/* Steps. A faint green blob sits behind the glass cards: frosted glass

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { useAppContext } from '../context/AppContext';
 import { homeForRole, storedRole } from '../utils/appMode';
 
@@ -7,7 +7,8 @@ import { homeForRole, storedRole } from '../utils/appMode';
  * "/" is the marketing landing page for visitors. Signed-in users go straight
  * to their app (like opening TikTok: you land in the feed, not on a sales page).
  * Admins are the exception: they need to see the public site as visitors do,
- * so they can reach "/" and use the header link to get back to /admin.
+ * so they can reach "/" and use the header link to get back to /admin. So is
+ * any link to a section of the page (see below).
  *
  * Never waits on the network. While the session is still being confirmed
  * (two calls to the backend, plus retries when Render is waking up, which can
@@ -18,6 +19,7 @@ import { homeForRole, storedRole } from '../utils/appMode';
  */
 const HomeRoute = ({ children }) => {
   const { isAuthenticated, isLoading, activeRole, user } = useAppContext();
+  const { hash } = useLocation();
 
   const role = isLoading
     ? storedRole()
@@ -25,7 +27,9 @@ const HomeRoute = ({ children }) => {
       ? activeRole || user?.activeRole || user?.role
       : null;
 
-  if (role && role !== 'admin') {
+  // A link to a section ("/#faqs", e.g. Help & FAQ in the account menu) is a
+  // deliberate visit to the website: show it, don't bounce to the app.
+  if (role && role !== 'admin' && !hash) {
     return <Navigate to={homeForRole(role)} replace />;
   }
 

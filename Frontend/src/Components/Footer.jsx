@@ -75,7 +75,7 @@ const Footer = () => {
                   <li key={i}>
                     {link === 'FAQs' ? (
                       <Link
-                        to="/faq"
+                        to="/#faqs"
                         className="inline-flex min-h-11 items-center hover:underline transition"
                       >
                         {link}

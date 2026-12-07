@@ -35,7 +35,6 @@ const BusinessVerification = lazyWithRetry(() => import('./Pages/BusinessVerific
 const RiderVerification = lazyWithRetry(() => import('./Pages/RiderRegistration'));
 const RiderDashboard = lazyWithRetry(() => import('./Pages/RiderDashboard'));
 const PendingReview = lazyWithRetry(() => import('./Pages/PendingReview'));
-const FAQ = lazyWithRetry(() => import('./Pages/FAQ'));
 const ContactUs = lazyWithRetry(() => import('./Pages/ContactUs'));
 const TermsOfService = lazyWithRetry(() => import('./Pages/TermsOfService'));
 const PrivacyPolicy = lazyWithRetry(() => import('./Pages/PrivacyPolicy'));
@@ -133,7 +132,8 @@ const App = () => {
             <Route path="/shop" element={<Shop />} />
             <Route path="/shop/:category" element={<CategoryPage />} />
             <Route path="/shop/:category/:id" element={<ProductDetails />} />
-            <Route path="/faq" element={<FAQ />} />
+            {/* FAQs live on the home page now; keep old /faq links working. */}
+            <Route path="/faq" element={<Navigate to="/#faqs" replace />} />
             <Route path="/contact-us" element={<ContactUs />} />
             {/* The /vendors page was removed; old links and search results
                 land on business sign-up instead. */}
