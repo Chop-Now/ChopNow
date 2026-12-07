@@ -22,15 +22,15 @@ const rows = [
 ];
 
 const Yes = () => (
-  <span className="mx-auto flex h-8 w-8 items-center justify-center rounded-full bg-moringa">
-    <Check size={18} strokeWidth={3} className="text-fufu" aria-hidden="true" />
+  <span className="mx-auto flex h-6 w-6 items-center justify-center rounded-full bg-moringa">
+    <Check size={14} strokeWidth={3} className="text-fufu" aria-hidden="true" />
     <span className="sr-only">Yes</span>
   </span>
 );
 
 const No = () => (
   <span className="mx-auto flex justify-center">
-    <CircleX size={32} strokeWidth={1.75} className="text-moringa-muted" aria-hidden="true" />
+    <CircleX size={24} strokeWidth={1.75} className="text-moringa-muted" aria-hidden="true" />
     <span className="sr-only">No</span>
   </span>
 );
@@ -38,10 +38,10 @@ const No = () => (
 const WhyChopNow = () => (
   <section
     id="whyChopNow"
-    className="bg-moringa/5 px-5 py-16 md:py-24"
+    className="bg-moringa/5 px-5 py-14 md:py-16"
     aria-labelledby="why-chopnow"
   >
-    <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
+    <div className="mx-auto grid max-w-5xl items-center gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-14">
       <motion.div
         className="text-center lg:text-left"
         initial={{ y: 20, opacity: 0 }}
@@ -49,24 +49,21 @@ const WhyChopNow = () => (
         viewport={{ once: true }}
         transition={{ duration: 0.6, ease: 'easeOut' }}
       >
-        <p className="font-mono text-xs font-medium uppercase tracking-[0.25em] text-pepper-text">
-          Why ChopNow
-        </p>
         <h2
           id="why-chopnow"
-          className="mt-3 font-display text-5xl uppercase leading-[0.95] text-moringa md:text-6xl"
+          className="font-display text-4xl uppercase leading-[0.95] text-moringa md:text-5xl"
         >
           Save more.
           <br />
           Waste less.
         </h2>
-        <p className="mx-auto mt-5 max-w-sm text-base leading-relaxed text-moringa-muted md:text-lg lg:mx-0">
+        <p className="mx-auto mt-4 max-w-xs text-sm leading-relaxed text-moringa-muted md:text-base lg:mx-0">
           Shops sell the good food they have left at up to 70% off, so you pay less and it gets
           eaten instead of thrown away.
         </p>
         <Link
           to="/shop"
-          className="mt-8 inline-flex h-14 items-center justify-center rounded-xl bg-moringa px-10 text-lg font-semibold text-fufu transition hover:bg-moringa-dark active:scale-95"
+          className="mt-6 inline-flex h-11 items-center justify-center rounded-lg bg-moringa px-7 text-base font-semibold text-fufu transition hover:bg-moringa-dark active:scale-95"
         >
           Start saving
         </Link>
@@ -90,13 +87,13 @@ const WhyChopNow = () => (
               </th>
               <th
                 scope="col"
-                className="rounded-t-3xl bg-surface px-3 pb-4 pt-6 text-center text-base font-bold text-moringa sm:px-8 md:text-lg"
+                className="rounded-t-2xl bg-surface px-3 pb-2 pt-4 text-center text-sm font-bold text-moringa sm:px-6"
               >
                 ChopNow
               </th>
               <th
                 scope="col"
-                className="px-3 pb-4 pt-6 text-center text-base font-bold text-char sm:px-8 md:text-lg"
+                className="px-3 pb-2 pt-4 text-center text-sm font-bold text-char sm:px-6"
               >
                 {/* non-breaking hyphen: keep "Full-price" on one line */}
                 Full‑price shopping
@@ -109,21 +106,21 @@ const WhyChopNow = () => (
               const line = last ? '' : 'border-b border-moringa/10';
               return (
                 <tr key={label}>
-                  <th scope="row" className={`py-5 pr-3 font-normal ${line}`}>
-                    <span className="flex items-center gap-3 sm:gap-4">
+                  <th scope="row" className={`py-3 pr-3 font-normal ${line}`}>
+                    <span className="flex items-center gap-3">
                       <Icon
-                        size={26}
+                        size={20}
                         strokeWidth={1.75}
                         className="shrink-0 text-char"
                         aria-hidden="true"
                       />
-                      <span className="text-sm text-char sm:text-base md:text-lg">{label}</span>
+                      <span className="text-sm text-char">{label}</span>
                     </span>
                   </th>
-                  <td className={`bg-surface px-3 py-5 ${line} ${last ? 'rounded-b-3xl' : ''}`}>
+                  <td className={`bg-surface px-3 py-3 ${line} ${last ? 'rounded-b-2xl' : ''}`}>
                     <Yes />
                   </td>
-                  <td className={`px-3 py-5 ${line}`}>
+                  <td className={`px-3 py-3 ${line}`}>
                     <No />
                   </td>
                 </tr>
