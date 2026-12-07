@@ -213,6 +213,11 @@ describe('live visitors and helpers', () => {
     });
     expect(countryFor({ 'cf-ipcountry': 'XX' })).toBeNull();
     expect(countryFor({ 'cf-ipcountry': 'ke' })).toBe('KE');
+    // Forwarded by Vercel: Cloudflare's header is the Vercel data centre's country, not the visitor's.
+    expect(countryFor({ 'x-vercel-id': 'cpt1::abc', 'cf-ipcountry': 'ZA' })).toBeNull();
+    expect(
+      countryFor({ 'x-vercel-id': 'cpt1::abc', 'x-vercel-ip-country': 'RW', 'cf-ipcountry': 'ZA' })
+    ).toBe('RW');
     expect(referrerHost('https://www.chopnow.app/shop', ['www.chopnow.app'])).toBeNull();
     expect(referrerHost('not a url')).toBeNull();
   });

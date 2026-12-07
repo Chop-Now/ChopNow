@@ -98,12 +98,18 @@ export function track(type, path = window.location.pathname) {
     };
     if (type === 'pageview') firstView = false;
     deviceHints().then((hints) => {
-      // keepalive lets the request finish while the page is being left.
-      fetch('/api/events', {
+      // Straight to the API server, not through Vercel's /api rewrite: the server works out
+      // the visitor's country from the network in front of it, and through the rewrite that
+      // is a Vercel data centre (South Africa for visitors in Rwanda). In development
+      // BACKEND_ORIGIN is '' and Vite's proxy forwards /api.
+      const origin = BACKEND_ORIGIN ? BACKEND_ORIGIN.replace('/api/v1', '') : '';
+      fetch(`${origin}/api/events`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...event, hints }),
-        keepalive: true,
+        // keepalive lets a same-site request finish while the page is being left; browsers
+        // do not allow it on a cross-site request that needs a CORS preflight.
+        keepalive: !origin,
       }).catch(() => {});
     });
   } catch {
