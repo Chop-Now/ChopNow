@@ -123,26 +123,31 @@ const HowItWorks = () => {
               key={key}
               onClick={() => setActive(key)}
               aria-pressed={active === key}
-              className={`cursor-pointer rounded-lg px-3 py-2.5 text-sm font-semibold transition sm:px-6 sm:text-base ${
-                active === key
-                  ? 'bg-moringa text-fufu'
-                  : 'text-moringa-muted hover:bg-white/60 hover:text-moringa'
+              className={`relative cursor-pointer rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors duration-300 sm:px-6 sm:text-base ${
+                active === key ? 'text-fufu' : 'text-moringa-muted hover:text-moringa'
               }`}
             >
-              {label}
+              {/* One shared pill: motion's layoutId animates it from the old
+                  tab to the new one. A soft spring with a little overshoot
+                  makes it look pulled across rather than jumping. */}
+              {active === key && (
+                <motion.span
+                  layoutId="audiencePill"
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-lg bg-moringa"
+                  transition={{ type: 'spring', stiffness: 380, damping: 28, mass: 0.9 }}
+                />
+              )}
+              <span className="relative">{label}</span>
             </button>
           ))}
         </div>
       </motion.div>
 
-      {/* Steps. Soft colour blobs sit behind the glass cards: frosted glass
+      {/* Steps. A faint green blob sits behind the glass cards: frosted glass
           over a flat fill looks like plain white, the blur needs something
-          to blur. */}
-      <div className="relative max-w-6xl mx-auto px-6">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-10 left-[8%] h-64 w-64 rounded-full bg-yellow/30 blur-3xl"
-        />
+          to blur. (No yellow blob: it tinted the first card orange.) */}
+      <div className="relative max-w-4xl mx-auto px-6">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -bottom-6 right-[10%] h-72 w-72 rounded-full bg-moringa/15 blur-3xl"
@@ -151,7 +156,7 @@ const HowItWorks = () => {
           {steps.map((step, index) => (
             <motion.div
               key={`${active}-${step.id}`}
-              className={`glass rounded-2xl p-5 md:p-8 md:h-[300px] flex flex-row md:flex-col items-center gap-4 md:gap-0 text-left md:text-center transition-all duration-300 hover:-translate-y-2 max-w-sm w-full mx-auto md:max-w-none md:mx-0 ${
+              className={`glass rounded-2xl p-5 md:p-7 md:h-[340px] flex flex-row md:flex-col items-center gap-4 md:gap-0 text-left md:text-center transition-all duration-300 hover:-translate-y-2 max-w-sm w-full mx-auto md:max-w-none md:mx-0 ${
                 index === 1 ? 'md:mt-12' : 'md:mt-0'
               }`}
               initial={{ y: 30, opacity: 0 }}
