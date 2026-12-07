@@ -108,6 +108,12 @@ const escapeHtml = (value) =>
   );
 const esc = escapeHtml;
 
+/**
+ * A background that survives Gmail's dark-mode colour inversion: Gmail leaves
+ * gradient backgrounds alone, so a flat colour is also given as a one-colour gradient.
+ */
+const solid = (c) => `background:${c};background-image:linear-gradient(${c},${c});`;
+
 const ICONS = {
   check: { glyph: '&#10003;', size: 30 },
   mail: { glyph: '&#9993;', size: 30 },
@@ -131,7 +137,7 @@ const eyebrow = (text, color = C.pepperText) =>
 
 /** Primary call to action: Moringa fill, white text. */
 const button = (href, label) =>
-  `<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:24px auto;"><tr><td align="center" bgcolor="${C.moringa}" style="border-radius:12px;"><a href="${esc(href)}" target="_blank" style="display:inline-block;padding:15px 34px;font-family:${F_BODY};font-size:15px;font-weight:700;color:#FFFFFF;text-decoration:none;border-radius:12px;">${esc(label)}</a></td></tr></table>`;
+  `<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:24px auto;"><tr><td align="center" bgcolor="${C.moringa}" style="${solid(C.moringa)}border-radius:12px;"><a href="${esc(href)}" target="_blank" style="display:inline-block;padding:15px 34px;font-family:${F_BODY};font-size:15px;font-weight:700;color:#FFFFFF;text-decoration:none;border-radius:12px;">${esc(label)}</a></td></tr></table>`;
 
 /** Secondary, outlined link button (map apps). */
 const ghostButton = (href, label) =>
@@ -220,6 +226,8 @@ const emailTemplate = (title, content, opts = {}) => {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="x-apple-disable-message-reformatting">
+<meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light only">
 <title>${esc(title)}</title>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@500;700&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -234,7 +242,7 @@ const emailTemplate = (title, content, opts = {}) => {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${C.page};">
 <tr><td align="center" style="padding:24px 12px;">
   <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#FFFFFF;border-radius:18px;overflow:hidden;">
-    <tr><td style="background:${C.moringa};padding:22px 32px;" class="cn-pad">
+    <tr><td bgcolor="${C.moringa}" style="${solid(C.moringa)}padding:22px 32px;" class="cn-pad">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
         <td align="left" valign="middle"><a href="${SITE_URL}" target="_blank"><img src="${LOGO_URL}" width="146" height="32" alt="ChopNow" style="display:block;border:0;height:32px;width:146px;"></a></td>
         <td align="right" valign="middle" style="font-family:${F_MONO};font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:${C.yellow};">${tag ? esc(tag) : ''}</td>
@@ -243,7 +251,7 @@ const emailTemplate = (title, content, opts = {}) => {
     <tr><td align="center" style="background:${heroBg};padding:40px 32px 40px;" class="cn-pad">
       ${
         ic
-          ? `<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 20px;"><tr><td width="64" height="64" align="center" valign="middle" style="width:64px;height:64px;border-radius:32px;background:${C.moringa};color:${C.yellow};font-family:Arial,Helvetica,sans-serif;font-size:${ic.size}px;line-height:64px;text-align:center;">${ic.glyph}</td></tr></table>`
+          ? `<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 20px;"><tr><td width="64" height="64" align="center" valign="middle" style="width:64px;height:64px;border-radius:32px;${solid(C.moringa)}color:${C.yellow};font-family:Arial,Helvetica,sans-serif;font-size:${ic.size}px;line-height:64px;text-align:center;">${ic.glyph}</td></tr></table>`
           : ''
       }
       ${eyebrowText ? eyebrow(eyebrowText, eyebrowColor) : ''}
@@ -253,7 +261,7 @@ const emailTemplate = (title, content, opts = {}) => {
     <tr><td style="padding:32px;" class="cn-pad">
       ${content}
     </td></tr>
-    <tr><td align="center" style="background:${C.deep};padding:32px;" class="cn-pad">
+    <tr><td align="center" bgcolor="${C.deep}" style="${solid(C.deep)}padding:32px;" class="cn-pad">
       <a href="${SITE_URL}" target="_blank"><img src="${LOGO_URL}" width="146" height="32" alt="ChopNow" style="display:block;margin:0 auto 16px;border:0;height:32px;width:146px;"></a>
       <div style="font-family:${F_BODY};font-size:13px;font-weight:600;line-height:2;">
         <a href="${SITE_URL}/faq" target="_blank" style="color:#FFFFFF;text-decoration:none;">Help centre</a>
