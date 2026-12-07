@@ -9,6 +9,14 @@ import useSavedDeals from '../utils/useSavedDeals';
 
 const PLACEHOLDER_IMAGE = '/placeholder-food.svg';
 const rwf = (n) => `RWF ${Math.round(n || 0).toLocaleString()}`;
+// "07:49 PM - 09:30 PM" -> "07:49–09:30 PM" (one AM/PM when both ends share it)
+const compactWindow = (w) => {
+  const [a, b] = String(w).split(' - ');
+  if (!b) return w;
+  const [ta, pa] = a.split(' ');
+  const [tb, pb] = b.split(' ');
+  return pa && pa === pb ? `${ta}–${tb} ${pb}` : `${a}–${b}`;
+};
 
 /**
  * A deal in the shop grid: a wide rounded photo (save heart, urgency badge,
@@ -187,16 +195,13 @@ const ProductCard = memo(({ product, priority = false }) => {
           {product.name || 'Product'}
         </a>
 
-        {/* Price · shop, then pickup window · distance */}
-        <p className="mt-1 flex min-w-0 items-center gap-1.5 text-sm text-moringa-muted">
-          <span className="shrink-0 whitespace-nowrap">
-            <span className="font-semibold text-char">{rwf(offerPrice)}</span>
-            {price > offerPrice && (
-              <span className="ml-1.5 text-xs line-through">{rwf(price)}</span>
-            )}
-          </span>
+        {/* One line: price · shop · pickup window · distance. The old price is in
+            the discount strip above. The shop name gives way (truncates) if the
+            line is still too long; the rest never wraps. */}
+        <p className="mt-1 flex min-w-0 items-center gap-1 whitespace-nowrap text-xs text-moringa-muted">
+          <span className="shrink-0 font-semibold text-char">{rwf(offerPrice)}</span>
           <span aria-hidden="true">·</span>
-          <Store className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <Store className="h-3 w-3 shrink-0" aria-hidden="true" />
           {product.vendorId ? (
             <Link
               to={`/store/${product.vendorId}`}
@@ -208,27 +213,23 @@ const ProductCard = memo(({ product, priority = false }) => {
           ) : (
             <span className="min-w-0 truncate">{product.vendor || 'Local shop'}</span>
           )}
+          {product.pickupTime && product.pickupTime !== 'Flexible' && (
+            <>
+              <span aria-hidden="true">·</span>
+              <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span className="shrink-0" aria-label={`Pickup ${product.pickupTime}`}>
+                {compactWindow(product.pickupTime)}
+              </span>
+            </>
+          )}
+          {product.distance != null && (
+            <>
+              <span aria-hidden="true">·</span>
+              <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span className="shrink-0">{product.distance} km</span>
+            </>
+          )}
         </p>
-        {((product.pickupTime && product.pickupTime !== 'Flexible') ||
-          product.distance != null) && (
-          <p className="mt-1 flex items-center gap-1.5 text-[13px] text-moringa-muted">
-            {product.pickupTime && product.pickupTime !== 'Flexible' && (
-              <>
-                <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="whitespace-nowrap">Pickup {product.pickupTime}</span>
-              </>
-            )}
-            {product.distance != null && (
-              <>
-                {product.pickupTime && product.pickupTime !== 'Flexible' && (
-                  <span aria-hidden="true">·</span>
-                )}
-                <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="whitespace-nowrap">{product.distance} km</span>
-              </>
-            )}
-          </p>
-        )}
       </div>
     </article>
   );
