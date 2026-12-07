@@ -21,7 +21,7 @@ describe('POST /api/v1/contact', () => {
     expect(res.status).toBe(202);
     expect(emailService.sendContactMessage).toHaveBeenCalledTimes(1);
     const [inbox, payload] = emailService.sendContactMessage.mock.calls[0];
-    expect(inbox).toBe('chopnow.app@gmail.com');
+    expect(inbox).toBe('contact@chopnow.app');
     expect(payload).toMatchObject(valid);
     expect(payload.reference).toMatch(/^MSG-[0-9A-F]{8}$/);
     expect(res.body.reference).toBe(payload.reference);
@@ -80,6 +80,6 @@ describe('POST /api/v1/contact', () => {
     emailService.sendContactMessage.mockResolvedValueOnce(false);
     const res = await send(valid);
     expect(res.status).toBe(503);
-    expect(res.body.message).toMatch(/chopnow\.app@gmail\.com/);
+    expect(res.body.message).toMatch(/contact@chopnow\.app/);
   });
 });

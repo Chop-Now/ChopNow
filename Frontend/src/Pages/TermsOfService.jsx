@@ -305,7 +305,7 @@ const TermsOfService = () => {
             </p>
             <ul className="list-none text-moringa-muted space-y-2">
               <li>
-                <strong>Email:</strong> chopnow.app@gmail.com
+                <strong>Email:</strong> contact@chopnow.app
               </li>
               <li>
                 <strong>Website:</strong>{' '}

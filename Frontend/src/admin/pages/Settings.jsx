@@ -131,7 +131,7 @@ const Settings = ({ initialTab = 'profile' }) => {
     // General Settings
     platformName: 'ChopNow',
     platformTagline: 'Save Food, Save Money, Save the Planet',
-    supportEmail: 'chopnow.app@gmail.com',
+    supportEmail: 'contact@chopnow.app',
     supportPhone: '+250 794 758 542',
     // Commission Settings
     platformFeePercent: 10,
@@ -188,7 +188,7 @@ const Settings = ({ initialTab = 'profile' }) => {
           const loaded = {
             platformName: settings.platformName || 'ChopNow',
             platformTagline: settings.platformTagline || 'Save Food, Save Money, Save the Planet',
-            supportEmail: settings.supportEmail || 'chopnow.app@gmail.com',
+            supportEmail: settings.supportEmail || 'contact@chopnow.app',
             supportPhone: settings.supportPhone || '+250 794 758 542',
             platformFeePercent: settings.platformFeePercent ?? 10,
             minimumWithdrawal: settings.minimumWithdrawal ?? 5000,

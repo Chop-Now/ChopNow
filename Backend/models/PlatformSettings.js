@@ -13,7 +13,7 @@ const platformSettingsSchema = new mongoose.Schema(
     },
     supportEmail: {
       type: String,
-      default: 'chopnow.app@gmail.com',
+      default: 'contact@chopnow.app',
     },
     // Moving Man's dispatch line: shown on a delivery order once the rider is booked.
     courierHelpPhone: {

@@ -2,9 +2,9 @@ const crypto = require('crypto');
 const { sendContactMessage, sendVendorInterest } = require('../utils/emailService');
 const logger = require('../utils/logger');
 
-// Where Contact-page messages go. Defaults to the support mailbox that is verified with the
-// mail provider (the admin-editable "support email" setting is shown to customers, not used here).
-const CONTACT_INBOX = () => process.env.CONTACT_INBOX || 'chopnow.app@gmail.com';
+// Where Contact-page messages go (override with CONTACT_INBOX). Defaults to the public contact
+// address (the admin-editable "support email" setting is shown to customers, not used here).
+const CONTACT_INBOX = () => process.env.CONTACT_INBOX || 'contact@chopnow.app';
 
 /**
  * @desc    Send a message from the public Contact page to the support inbox
