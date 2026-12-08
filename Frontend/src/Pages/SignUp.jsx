@@ -285,6 +285,15 @@ const SignUp = () => {
       }
     } else {
       // Handle buyer signup
+      // The phone widget starts with the country code ("250"), so an untouched or emptied field
+      // is not a number. Optional: leave it out, but refuse a half-typed one.
+      const phoneDigits = String(phone || '').replace(/\D/g, '');
+      const hasPhone = phoneDigits.length > 3;
+      if (hasPhone && phoneDigits.length < 9) {
+        toast.error('Please enter your full phone number, or leave it blank');
+        setIsSubmitting(false);
+        return;
+      }
       try {
         const userData = {
           firstName,
@@ -292,7 +301,7 @@ const SignUp = () => {
           email,
           password,
           roles: ['consumer'], // Consumer-only role
-          phone: phone || undefined,
+          phone: hasPhone ? phone : undefined,
           address: address || undefined,
         };
 
@@ -467,8 +476,8 @@ const SignUp = () => {
                   onChange={setPhone}
                   enableSearch={true}
                   searchPlaceholder="Search country"
-                  placeholder="Choose your country"
-                  aria-label="Choose your country"
+                  placeholder="Phone number"
+                  inputProps={{ 'aria-label': 'Phone number' }}
                   containerClass="w-full"
                   inputClass="!w-full !h-12 !border-surface-border !rounded-xl !text-base !bg-white focus:!ring-2 focus:!ring-moringa/20 focus:!border-moringa"
                   buttonClass="!border-surface-border !rounded-l-xl !bg-white !h-12 !hover:bg-gray-100"

@@ -112,6 +112,14 @@ const MyProfile = () => {
       toast.error('Password must be at least 8 characters');
       return;
     }
+    if (
+      !/[A-Z]/.test(passwords.newPassword) ||
+      !/[a-z]/.test(passwords.newPassword) ||
+      !/[0-9]/.test(passwords.newPassword)
+    ) {
+      toast.error('Password needs an uppercase letter, a lowercase letter and a number');
+      return;
+    }
 
     setChangingPassword(true);
     try {
@@ -461,7 +469,8 @@ const MyProfile = () => {
                     onChange={(phone) => setProfile((prev) => ({ ...prev, phone }))}
                     enableSearch={true}
                     searchPlaceholder="Search country"
-                    placeholder="Choose your country"
+                    placeholder="Phone number"
+                    inputProps={{ 'aria-label': 'Phone number' }}
                     containerClass="w-full"
                     inputClass="!w-full !h-10 !border-gray-300 !rounded-lg !text-base !bg-white"
                     buttonClass="!border-gray-300 !rounded-l-lg !bg-white !h-10 !hover:bg-gray-100"
@@ -550,8 +559,8 @@ const MyProfile = () => {
                   </button>
                 </div>
                 <p className="text-xs text-moringa-muted mt-2">
-                  Your password must have at least 8 characters, include one uppercase letter, and
-                  one number.
+                  Your password must have at least 8 characters, with one uppercase letter, one
+                  lowercase letter and one number.
                 </p>
               </div>
 
