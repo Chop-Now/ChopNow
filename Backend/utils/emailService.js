@@ -845,6 +845,144 @@ const sendRefundCompletedEmail = async (email, name, order, amount) => {
   );
 };
 
+const COMPLAINT_TYPE_LABELS = {
+  refund: 'Refund request',
+  missing_item: 'Missing items',
+  vendor_unresponsive: 'Shop did not respond',
+  delivery_issue: 'Delivery problem',
+  poor_quality: 'Food quality',
+  other: 'Other problem',
+};
+
+/**
+ * Give a shop a copy of a complaint the moment a customer files it, so they hear it from
+ * us first and can see which order and which customer it is about.
+ */
+const sendVendorComplaintOpenedEmail = async (
+  email,
+  businessName,
+  { order, dispute, customerName }
+) => {
+  const photos = Array.isArray(dispute.evidence) ? dispute.evidence.length : 0;
+  const content = `
+    ${greet(businessName)}
+    ${p('A customer has reported a problem with an order from your shop. Nothing has been decided yet and no money has been taken from you. Our team will review it and email you the outcome.')}
+    ${detailsCard([
+      dispute.ticketNumber ? ['Reference', dispute.ticketNumber] : null,
+      ['Order number', order.orderNumber],
+      ['Customer', customerName],
+      ['Order total', money(order, order.pricing?.total)],
+      ['Problem', COMPLAINT_TYPE_LABELS[dispute.type] || humanize(dispute.type)],
+      photos ? ['Photos attached', String(photos)] : null,
+    ])}
+    ${notice('What the customer wrote', `<em>${esc(dispute.description)}</em>`)}
+    ${small('If you have your side of the story (for example the food was handed over fine), reply to this email with the reference above and our team will add it to the case.')}
+    ${button(`${APP_URL}/dashboard`, 'Open my dashboard')}
+  `;
+
+  return sendEmail(
+    email,
+    `A customer reported a problem - order #${order.orderNumber}`,
+    emailTemplate('A customer reported a problem', content, {
+      eyebrow: 'Complaint received',
+      lead: 'Here is a copy of the report, for your records.',
+      tag: dispute.ticketNumber || `Order ${order.orderNumber}`,
+      reason: 'You are getting this email because you manage a shop on ChopNow.',
+    })
+  );
+};
+
+/**
+ * Tell a shop exactly how a complaint was settled, in full: what was decided, who made it,
+ * why, and, when money comes out of their balance, how much and how it was worked out.
+ */
+const sendVendorComplaintResolvedEmail = async (
+  email,
+  businessName,
+  {
+    order,
+    dispute,
+    customerName,
+    refundAmount = 0,
+    fundedBy,
+    vendorDeduction = 0,
+    balanceAfter,
+    orderCompleted,
+  }
+) => {
+  const action = dispute.resolution?.action;
+  const isRefund = action === 'full_refund' || action === 'partial_refund';
+  const vendorPays = isRefund && fundedBy === 'vendor' && vendorDeduction > 0;
+  const comment = dispute.resolution?.comment;
+
+  const outcome = isRefund
+    ? `The customer was refunded ${money(order, refundAmount)}${action === 'full_refund' ? ' (the full order)' : ' (a partial refund)'}.`
+    : action === 'replacement'
+      ? 'The customer was offered a replacement.'
+      : 'Our team reviewed the report and closed it without a refund.';
+
+  let money_block;
+  if (vendorPays) {
+    const share = `${money(order, refundAmount)} refunded x ${money(order, order.pricing?.vendorAmount)} your share of the order / ${money(order, order.pricing?.total)} order total = ${money(order, vendorDeduction)}`;
+    money_block = `
+      ${notice(
+        `${money(order, vendorDeduction)} was taken from your earnings`,
+        `Our team decided this refund was the shop's responsibility, so your share of it comes out of what you earned on this order. How it was worked out: ${esc(share)}.${
+          orderCompleted
+            ? `${
+                balanceAfter === undefined || balanceAfter === null
+                  ? ''
+                  : ` Your balance after this is ${esc(money(order, balanceAfter))}.`
+              } It appears in your payout history as "Refund on order ${esc(order.orderNumber)}".`
+            : ' The order was not finished yet, so your earnings from it will simply be that much lower.'
+        }`,
+        'warn'
+      )}`;
+  } else if (isRefund) {
+    money_block = notice(
+      'Nothing was taken from you',
+      'ChopNow covered this refund. Your earnings from this order are unchanged.'
+    );
+  } else {
+    money_block = notice(
+      'Nothing was taken from you',
+      'No money was refunded and your balance is unchanged.'
+    );
+  }
+
+  const content = `
+    ${greet(businessName)}
+    ${p(`The report about order #${esc(order.orderNumber)} has been resolved. ${esc(outcome)}`)}
+    ${detailsCard([
+      dispute.ticketNumber ? ['Reference', dispute.ticketNumber] : null,
+      ['Order number', order.orderNumber],
+      ['Customer', customerName],
+      ['Order total', money(order, order.pricing?.total)],
+      isRefund ? ['Refunded to customer', money(order, refundAmount)] : null,
+      ['Charged to your shop', vendorPays ? money(order, vendorDeduction) : money(order, 0)],
+    ])}
+    ${money_block}
+    ${comment ? notice('Reason from the ChopNow team', esc(comment)) : ''}
+    ${notice('What the customer reported', `<em>${esc(dispute.description)}</em>`)}
+    ${small('If you think this decision is wrong, reply to this email with the reference above and our team will look again.')}
+    ${button(`${APP_URL}/dashboard`, 'See it in my dashboard')}
+  `;
+
+  return sendEmail(
+    email,
+    `Report resolved - order #${order.orderNumber}${vendorPays ? ` - ${money(order, vendorDeduction)} deducted` : ''}`,
+    emailTemplate('A report about your shop was resolved', content, {
+      tone: vendorPays ? 'cream' : 'yellow',
+      eyebrow: 'Complaint resolved',
+      lead: vendorPays
+        ? 'Here is exactly what was decided and why.'
+        : 'Here is how it was settled.',
+      tag: dispute.ticketNumber || `Order ${order.orderNumber}`,
+      reason: 'You are getting this email because you manage a shop on ChopNow.',
+    })
+  );
+};
+
 /**
  * Send business verification approved email
  */
@@ -1039,6 +1177,8 @@ const sendVendorInterest = async (
 
 module.exports = {
   sendRefundCompletedEmail,
+  sendVendorComplaintOpenedEmail,
+  sendVendorComplaintResolvedEmail,
   sendVendorInterest,
   sendVendorOrderReminderEmail,
   sendContactMessage,

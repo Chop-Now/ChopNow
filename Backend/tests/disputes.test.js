@@ -66,7 +66,7 @@ async function createDisputedOrder() {
     description: 'The order arrived cold and inedible on arrival at pickup time.',
   });
 
-  return { dispute, order, payment, business, consumer };
+  return { dispute, order, payment, business, consumer, consumerToken };
 }
 
 // Admin fixture for resolving disputes.
@@ -324,5 +324,153 @@ describe('refund outcome notices', () => {
       await Notification.findOne({ user: order.customer, type: 'refund_completed' })
     ).toBeNull();
     expect(emailService.sendRefundCompletedEmail).not.toHaveBeenCalled();
+  });
+});
+
+describe('the shop is told everything about a complaint (transparency emails)', () => {
+  const resolveWith = async (body) => {
+    const made = await createDisputedOrder();
+    const adminToken = await createAdmin();
+    emailService.sendVendorComplaintResolvedEmail.mockClear();
+    const res = await request(app)
+      .patch(`/api/v1/disputes/${made.dispute._id}/resolve`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send(body);
+    expect(res.status).toBe(200);
+    await eventually(() => emailService.sendVendorComplaintResolvedEmail.mock.calls.length > 0);
+    return { ...made, res, args: emailService.sendVendorComplaintResolvedEmail.mock.calls[0] };
+  };
+
+  it('emails the shop a copy of the complaint when a customer files it', async () => {
+    const { order, consumerToken, consumer } = await createDisputedOrder();
+    await Dispute.deleteMany({ order: order._id });
+    emailService.sendVendorComplaintOpenedEmail.mockClear();
+
+    const res = await request(app)
+      .post('/api/v1/disputes')
+      .set('Authorization', `Bearer ${consumerToken}`)
+      .send({
+        order: order._id,
+        reason: 'Food quality issue',
+        description: 'It came in spoilt and smelling bad.',
+      });
+    expect(res.status).toBe(201);
+
+    await eventually(() => emailService.sendVendorComplaintOpenedEmail.mock.calls.length > 0);
+    const [, , details] = emailService.sendVendorComplaintOpenedEmail.mock.calls[0];
+    expect(details.order.orderNumber).toBe(order.orderNumber);
+    expect(details.dispute.description).toContain('spoilt');
+    expect(details.customerName).toContain(consumer.firstName);
+  });
+
+  it("emails the shop what was taken, why and how it was worked out when it is the shop's fault", async () => {
+    const { res, order, args } = await resolveWith({
+      action: 'partial_refund',
+      amount: 1000,
+      comment: 'Food was bad',
+    });
+    const [, , d] = args;
+    expect(d.fundedBy).toBe('vendor');
+    expect(d.vendorDeduction).toBeGreaterThan(0);
+    expect(d.refundAmount).toBe(1000);
+    expect(d.order.orderNumber).toBe(order.orderNumber);
+    expect(d.dispute.resolution.comment).toBe('Food was bad');
+    // And the same figures are on the dispute the shop can open in the app.
+    expect(res.body.resolution.vendorDeduction).toBe(d.vendorDeduction);
+    expect(res.body.resolution.fundedBy).toBe('vendor');
+  });
+
+  it('emails the shop that nothing was taken when ChopNow covers the refund', async () => {
+    const { args } = await resolveWith({
+      action: 'partial_refund',
+      amount: 1000,
+      refundFundedBy: 'platform',
+    });
+    expect(args[2].fundedBy).toBe('platform');
+    expect(args[2].vendorDeduction).toBe(0);
+  });
+
+  it('emails the shop even when the complaint is rejected (no money moves)', async () => {
+    const { args } = await resolveWith({ action: 'rejected', comment: 'No evidence' });
+    expect(args[2].vendorDeduction ?? 0).toBe(0);
+    expect(args[2].dispute.resolution.action).toBe('rejected');
+  });
+});
+
+describe('vendor complaint emails render', () => {
+  const axios = require('axios');
+  const actual = jest.requireActual('../utils/emailService');
+  const order = {
+    orderNumber: 'ORD-1',
+    pricing: { total: 20, vendorAmount: 18, currency: 'RWF' },
+  };
+  let post;
+  beforeEach(() => {
+    process.env.BREVO_API_KEY = 'test-key';
+    post = jest.spyOn(axios, 'post').mockResolvedValue({ status: 201 });
+  });
+  afterEach(() => {
+    post.mockRestore();
+    delete process.env.BREVO_API_KEY;
+  });
+
+  it('spells out the deduction, the customer, the reason and the maths', async () => {
+    await actual.sendVendorComplaintResolvedEmail('shop@example.com', 'Luvio', {
+      order,
+      dispute: {
+        ticketNumber: 'TKT-AAAA1111',
+        description: 'Food was bad <b>x</b>',
+        resolution: { action: 'partial_refund', comment: 'Confirmed with the customer' },
+      },
+      customerName: 'Ada Obi',
+      refundAmount: 10,
+      fundedBy: 'vendor',
+      vendorDeduction: 9,
+      balanceAfter: 162,
+      orderCompleted: true,
+    });
+    const [, body] = post.mock.calls[0];
+    expect(body.subject).toContain('ORD-1');
+    expect(body.subject).toContain('RWF 9 deducted');
+    const html = body.htmlContent;
+    expect(html).toContain('Ada Obi');
+    expect(html).toContain('TKT-AAAA1111');
+    expect(html).toContain('RWF 9 was taken from your earnings');
+    expect(html).toContain('10 refunded x RWF 18');
+    expect(html).toContain('Your balance after this is RWF 162');
+    expect(html).toContain('Confirmed with the customer');
+    expect(html).not.toContain('<b>x</b>'); // the customer's text is escaped
+  });
+
+  it('says plainly when nothing was taken', async () => {
+    await actual.sendVendorComplaintResolvedEmail('shop@example.com', 'Luvio', {
+      order,
+      dispute: { description: 'Late', resolution: { action: 'partial_refund' } },
+      customerName: 'Ada Obi',
+      refundAmount: 10,
+      fundedBy: 'platform',
+      vendorDeduction: 0,
+    });
+    const html = post.mock.calls[0][1].htmlContent;
+    expect(html).toContain('Nothing was taken from you');
+    expect(post.mock.calls[0][1].subject).not.toContain('deducted');
+  });
+
+  it('gives the shop a copy of a new complaint with no money taken', async () => {
+    await actual.sendVendorComplaintOpenedEmail('shop@example.com', 'Luvio', {
+      order,
+      dispute: {
+        ticketNumber: 'TKT-BBBB2222',
+        type: 'poor_quality',
+        description: 'Spoilt',
+        evidence: ['a', 'b'],
+      },
+      customerName: 'Ada Obi',
+    });
+    const html = post.mock.calls[0][1].htmlContent;
+    expect(html).toContain('Ada Obi');
+    expect(html).toContain('ORD-1');
+    expect(html).toContain('Food quality');
+    expect(html).toContain('no money has been taken');
   });
 });

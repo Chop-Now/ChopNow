@@ -10,7 +10,11 @@ const { recordEntry, notifyPayee } = require('../services/ledgerService');
 const { syncOrderImpactWithRefunds } = require('../services/impactService');
 const Notification = require('../models/Notification');
 const User = require('../models/User');
-const { sendRefundCompletedEmail } = require('../utils/emailService');
+const {
+  sendRefundCompletedEmail,
+  sendVendorComplaintOpenedEmail,
+  sendVendorComplaintResolvedEmail,
+} = require('../utils/emailService');
 const { uploadMultipleToCloudinary } = require('../utils/cloudinaryUpload');
 
 // Maps the mobile app's "what went wrong?" reason labels (dispute_screen.dart)
@@ -25,9 +29,53 @@ const REASON_TYPE_MAP = {
 };
 
 // Tell the vendor a customer reported a problem, so they hear it from us first.
+const personName = (u) => `${u?.firstName || ''} ${u?.lastName || ''}`.trim() || 'A customer';
+
+// The shop owner's email, or null when they switched email notifications off
+// (`respectPreference`) or have no address.
+const shopOwnerEmail = async (businessId, { respectPreference } = {}) => {
+  const business = await Business.findById(businessId).select('owner name').lean();
+  if (!business?.owner) return null;
+  const owner = await User.findById(business.owner).select('email preferences').lean();
+  if (!owner?.email) return null;
+  if (respectPreference && owner.preferences?.notifications?.email === false) return null;
+  return { email: owner.email, businessName: business.name };
+};
+
+const emailVendorDisputeOpened = async (order, dispute) => {
+  const to = await shopOwnerEmail(order.business, { respectPreference: true });
+  if (!to) return;
+  const customer = await User.findById(dispute.customer).select('firstName lastName').lean();
+  await sendVendorComplaintOpenedEmail(to.email, to.businessName, {
+    order,
+    dispute,
+    customerName: personName(customer),
+  });
+};
+
+// Money and decisions are transactional, so this ignores the marketing-email preference.
+const emailVendorDisputeResolved = async (dispute, settlement) => {
+  const to = await shopOwnerEmail(dispute.business);
+  if (!to) return;
+  const [order, customer] = await Promise.all([
+    Order.findById(dispute.order).select('orderNumber pricing').lean(),
+    User.findById(dispute.customer).select('firstName lastName').lean(),
+  ]);
+  if (!order) return;
+  await sendVendorComplaintResolvedEmail(to.email, to.businessName, {
+    order,
+    dispute,
+    customerName: personName(customer),
+    ...(settlement || {}),
+  });
+};
+
 const notifyDisputeOpened = async (order, dispute) => {
   const business = await Business.findById(order.business).select('owner name');
   if (!business?.owner) return;
+  emailVendorDisputeOpened(order, dispute).catch((err) =>
+    logger.error({ err, disputeId: dispute._id }, 'Vendor dispute opened email failed')
+  );
   await Notification.createNotification({
     user: business.owner,
     title: 'A customer reported a problem',
@@ -167,6 +215,7 @@ const getBusinessDisputes = async (req, res) => {
     // A shop sees who complained, not their email address (ChopNow handles the contact).
     const disputes = await Dispute.find({ business: business._id })
       .populate('customer', 'firstName lastName')
+      .populate('order', 'orderNumber pricing.total pricing.currency pricing.vendorAmount')
       .sort({ createdAt: -1 });
     res.json({ disputes });
   } catch (error) {
@@ -329,6 +378,8 @@ const resolveDispute = async (req, res) => {
     let resolved = null;
     let vendorNotice = null;
     let noticeBusiness = null;
+    // What the refund cost the shop, for the shop's email and dispute record.
+    let settlement = null;
 
     // Everything below commits together, and the dispute is claimed with a
     // status-filtered update first: two concurrent resolve calls can no longer
@@ -336,6 +387,7 @@ const resolveDispute = async (req, res) => {
     await session.withTransaction(async () => {
       resolved = null;
       vendorNotice = null;
+      settlement = null;
 
       const dispute = await Dispute.findOneAndUpdate(
         { _id: req.params.id, status: { $ne: 'resolved' } },
@@ -403,6 +455,7 @@ const resolveDispute = async (req, res) => {
         // absorbs it and the vendor keeps their earnings.
         const fundedBy = refundFundedBy === 'platform' ? 'platform' : 'vendor';
         let vendorDeduction = 0;
+        let balanceAfter;
         if (fundedBy === 'vendor' && order.pricing.total > 0) {
           const alreadyDeducted = order.pricing.vendorRefunded || 0;
           vendorDeduction = Math.min(
@@ -421,6 +474,7 @@ const resolveDispute = async (req, res) => {
                 { $inc: { 'stats.balance': -vendorDeduction } },
                 { new: true, session }
               );
+              balanceAfter = biz?.stats?.balance;
               await recordEntry(
                 {
                   business: order.business,
@@ -466,6 +520,7 @@ const resolveDispute = async (req, res) => {
                     { $inc: { 'stats.balance': cut } },
                     { new: true, session }
                   );
+                  balanceAfter = after?.stats?.balance;
                   await recordEntry(
                     {
                       business: order.business,
@@ -516,6 +571,14 @@ const resolveDispute = async (req, res) => {
         order.payment.paymentStatus = 'refund_pending';
         await order.save({ session });
 
+        settlement = {
+          refundAmount: resolutionAmount,
+          fundedBy,
+          vendorDeduction,
+          balanceAfter,
+          orderCompleted: order.status === 'completed',
+        };
+
         // A refunded meal was not rescued: take the same share of the order's
         // environmental impact back (no-op until the order completes, at which
         // point completion nets it off).
@@ -534,6 +597,9 @@ const resolveDispute = async (req, res) => {
         action,
         amount: resolutionAmount,
         comment,
+        ...(settlement
+          ? { fundedBy: settlement.fundedBy, vendorDeduction: settlement.vendorDeduction }
+          : {}),
         resolvedBy: req.user._id,
         resolvedAt: Date.now(),
       };
@@ -547,9 +613,19 @@ const resolveDispute = async (req, res) => {
       noticeBusiness = resolved.business;
       notifyPayee(
         { business: noticeBusiness },
-        { title: 'Refund deducted', message: vendorNotice }
+        {
+          title: 'Refund deducted',
+          message: `${vendorNotice} Reference ${resolved.ticketNumber || ''}.${
+            resolved.resolution?.comment ? ` Reason: ${resolved.resolution.comment}` : ''
+          }`.replace(/\s+\./g, '.'),
+        }
       );
     }
+    // The shop is always emailed the outcome, whether or not money was taken, with the
+    // order, the customer, the reason and the maths.
+    emailVendorDisputeResolved(resolved, settlement).catch((err) =>
+      logger.error({ err, disputeId: resolved._id }, 'Vendor dispute resolved email failed')
+    );
     notifyDisputeResolved(resolved).catch((err) =>
       logger.error({ err, disputeId: resolved._id }, 'Dispute resolved notification failed')
     );

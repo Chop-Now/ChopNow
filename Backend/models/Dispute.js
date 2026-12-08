@@ -72,6 +72,13 @@ const disputeSchema = new Schema(
       },
       amount: Number,
       comment: String,
+      // Who paid for a refund and how much came out of the shop's earnings, so the shop
+      // (web and app) can see exactly what was taken and why.
+      fundedBy: {
+        type: String,
+        enum: ['vendor', 'platform'],
+      },
+      vendorDeduction: Number,
       resolvedBy: {
         type: Schema.Types.ObjectId,
         ref: 'User',
