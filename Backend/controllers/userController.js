@@ -2068,7 +2068,9 @@ const getRidersForAdmin = async (req, res) => {
 
     const [riders, total] = await Promise.all([
       User.find(query)
-        .select('firstName lastName email phone roles riderStatus riderDetails createdAt')
+        .select(
+          'firstName lastName email phone roles riderStatus riderDetails createdAt status avatar stats.riderBalance'
+        )
         .sort({ 'riderDetails.appliedAt': -1, createdAt: -1 })
         .skip(skip)
         .limit(limit)

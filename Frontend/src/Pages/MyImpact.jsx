@@ -127,13 +127,15 @@ const MyImpact = () => {
 
   return (
     <div>
-      <div className="bg-white min-h-screen pt-20">
+      <div className="bg-scaffold min-h-screen pt-20">
         <PageNavbar />
 
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           {/* Header */}
           <div className="mb-6 text-center">
-            <h1 className="text-xl font-bold text-gray-900 mb-1">Your Impact Summary</h1>
+            <h1 className="mb-2 font-display uppercase leading-none text-moringa text-3xl md:text-4xl">
+              Your Impact Summary
+            </h1>
             <p className="text-sm text-gray-600">
               Thank you for making a difference! Here's a summary of your positive environmental
               impact.

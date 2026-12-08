@@ -12,10 +12,9 @@ import {
   Clock,
   Upload,
   X,
-  Crop,
   Maximize2,
   ShoppingCart,
-} from 'lucide-react';
+} from '../icons';
 import { useNavigate } from 'react-router-dom';
 import { useAdminMode } from '../context/AdminModeContext';
 import { useAppContext } from '../../context/AppContext';
@@ -363,9 +362,9 @@ export const AllListings = () => {
   if (!businessId && adminMode === 'shop' && !isAdmin) {
     return (
       <div className="min-h-[400px] flex items-center justify-center">
-        <div className="text-center bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-200/50 dark:border-slate-700/50 p-8 max-w-md">
+        <div className="text-center bg-white dark:bg-slate-900 rounded-xl border border-black/[0.06] dark:border-white/[0.08] p-8 max-w-md">
           <Package className="w-16 h-16 text-slate-400 mx-auto mb-4" />
-          <h2 className="text-xl font-bold text-slate-800 dark:text-white mb-2">
+          <h2 className="text-xl font-semibold text-slate-800 dark:text-white mb-2">
             No Business Found
           </h2>
           <p className="text-slate-600 dark:text-slate-400 mb-4">
@@ -389,14 +388,14 @@ export const AllListings = () => {
         {statsCards.map((stat, index) => (
           <div
             key={index}
-            className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-4 border border-slate-200/50 dark:border-slate-700/50 hover:shadow-xl transition-all duration-300 group"
+            className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-black/[0.06] dark:border-white/[0.08] transition-all duration-300 group"
           >
             <div className="flex items-start justify-between">
               <div className="flex-1">
                 <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
                   {stat.title}
                 </p>
-                <p className="text-xl font-bold text-slate-800 dark:text-white">{stat.value}</p>
+                <p className="text-xl font-semibold text-slate-800 dark:text-white">{stat.value}</p>
               </div>
               <div
                 className={`p-2.5 rounded-xl ${stat.bgColor} group-hover:scale-110 transition-all duration-300`}
@@ -409,7 +408,7 @@ export const AllListings = () => {
       </div>
 
       {/* Search and Filter Section */}
-      <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-4 border border-slate-200/50 dark:border-slate-700/50">
+      <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-black/[0.06] dark:border-white/[0.08]">
         <div className="flex flex-col md:flex-row gap-4">
           <div className="flex-1 relative">
             <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" />
@@ -440,7 +439,7 @@ export const AllListings = () => {
 
       {/* Bulk Actions */}
       {selectedProducts.length > 0 && (
-        <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-4 border border-slate-200/50 dark:border-slate-700/50">
+        <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-black/[0.06] dark:border-white/[0.08]">
           <div className="flex items-center justify-between">
             <p className="text-xs text-slate-600 dark:text-slate-400">
               {selectedProducts.length} item{selectedProducts.length > 1 ? 's' : ''} selected
@@ -470,9 +469,9 @@ export const AllListings = () => {
       )}
 
       {/* Products Table */}
-      <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-200/50 dark:border-slate-700/50 overflow-hidden">
-        <div className="p-6 border-b border-slate-200/50 dark:border-slate-700/50">
-          <h3 className="text-base font-bold text-slate-800 dark:text-white">All Products</h3>
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+        <div className="p-6 border-b border-black/[0.06] dark:border-white/[0.08]">
+          <h3 className="text-base font-semibold text-slate-800 dark:text-white">All Products</h3>
           <p className="text-xs text-slate-500 dark:text-slate-400">Manage your product listings</p>
         </div>
 
@@ -625,7 +624,7 @@ export const AllListings = () => {
 
         {/* Pagination */}
         {filteredProducts.length > 0 && (
-          <div className="px-6 py-4 border-t border-slate-200/50 dark:border-slate-700/50 flex items-center justify-between">
+          <div className="px-6 py-4 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between">
             <p className="text-xs text-slate-600 dark:text-slate-400">
               Showing {showingFrom} to {showingTo} of {filteredProducts.length} listings
             </p>
@@ -928,9 +927,9 @@ export const NewListing = () => {
   if (!businessId) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-200/50 dark:border-slate-700/50 p-8 max-w-md">
+        <div className="text-center bg-white dark:bg-slate-900 rounded-xl border border-black/[0.06] dark:border-white/[0.08] p-8 max-w-md">
           <Package className="w-16 h-16 text-slate-400 mx-auto mb-4" />
-          <h2 className="text-xl font-bold text-slate-800 dark:text-white mb-2">
+          <h2 className="text-xl font-semibold text-slate-800 dark:text-white mb-2">
             No Business Found
           </h2>
           <p className="text-slate-600 dark:text-slate-400 mb-4">
@@ -952,8 +951,8 @@ export const NewListing = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Side - Form */}
         <div className="lg:col-span-2">
-          <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-200/50 dark:border-slate-700/50 p-6">
-            <h2 className="text-2xl font-bold text-slate-800 dark:text-white mb-6">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-black/[0.06] dark:border-white/[0.08] p-6">
+            <h2 className="text-2xl font-semibold text-slate-800 dark:text-white mb-6">
               Create New Listing
             </h2>
 
@@ -1374,7 +1373,7 @@ export const NewListing = () => {
               </div>
 
               {/* Submit Buttons */}
-              <div className="sticky bottom-0 z-10 -mx-3 border-t border-slate-200 bg-white/95 px-3 py-3 backdrop-blur dark:border-slate-700 dark:bg-slate-900/95 sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-6 sm:backdrop-blur-none flex gap-3 sm:gap-4">
+              <div className="sticky bottom-0 z-10 -mx-3 border-t border-slate-200 bg-white/95 px-3 py-3 backdrop-blur dark:border-slate-700 dark:bg-slate-900 sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-6 sm:backdrop-blur-none flex gap-3 sm:gap-4">
                 <button
                   type="button"
                   onClick={handleSubmit}
@@ -1391,7 +1390,7 @@ export const NewListing = () => {
         {/* Right Side - Preview */}
         <div className="lg:col-span-1 space-y-6">
           {/* Customer Preview Card */}
-          <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-200/50 dark:border-slate-700/50 p-6">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-black/[0.06] dark:border-white/[0.08] p-6">
             <h3 className="text-lg font-semibold text-slate-800 dark:text-white mb-4">
               Customer Preview
             </h3>
@@ -1457,7 +1456,8 @@ export const NewListing = () => {
                     )}
                   </div>
                   <div>
-                    <button
+                    <span
+                      aria-hidden="true"
                       className="flex items-center justify-center gap-1 border w-20 h-[34px] rounded font-medium text-white text-xs"
                       style={{
                         backgroundColor: 'var(--color-solid)',
@@ -1466,7 +1466,7 @@ export const NewListing = () => {
                     >
                       <ShoppingCart className="w-3.5 h-3.5" />
                       Add
-                    </button>
+                    </span>
                   </div>
                 </div>
               </div>
@@ -1475,7 +1475,7 @@ export const NewListing = () => {
 
           {/* Listing Photo Management */}
           {mainImage && (
-            <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-200/50 dark:border-slate-700/50 p-6">
+            <div className="bg-white dark:bg-slate-900 rounded-xl border border-black/[0.06] dark:border-white/[0.08] p-6">
               <h3 className="text-lg font-semibold text-slate-800 dark:text-white mb-4">
                 Listing Photo
               </h3>
@@ -1486,20 +1486,16 @@ export const NewListing = () => {
                   className="w-full h-64 object-cover rounded-lg border border-slate-200 dark:border-slate-700"
                 />
                 <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg flex items-center justify-center gap-3">
-                  <button
-                    type="button"
-                    className="p-3 bg-white/90 hover:bg-white rounded-lg transition-colors"
-                    title="Resize"
+                  <a
+                    href={mainImage.preview}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="p-3 bg-white hover:bg-white rounded-lg transition-colors"
+                    title="View full size"
+                    aria-label="View the photo full size"
                   >
                     <Maximize2 className="w-5 h-5 text-slate-800" />
-                  </button>
-                  <button
-                    type="button"
-                    className="p-3 bg-white/90 hover:bg-white rounded-lg transition-colors"
-                    title="Crop"
-                  >
-                    <Crop className="w-5 h-5 text-slate-800" />
-                  </button>
+                  </a>
                   <button
                     type="button"
                     onClick={() => removeImage(mainImage.id)}
@@ -1706,8 +1702,10 @@ const EditListing = ({ product, onBack, onRefresh }) => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Side - Form */}
         <div className="lg:col-span-2">
-          <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-200/50 dark:border-slate-700/50 p-6">
-            <h2 className="text-2xl font-bold text-slate-800 dark:text-white mb-6">Edit Listing</h2>
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-black/[0.06] dark:border-white/[0.08] p-6">
+            <h2 className="text-2xl font-semibold text-slate-800 dark:text-white mb-6">
+              Edit Listing
+            </h2>
 
             <form className="space-y-6">
               {/* Basic Information */}
@@ -2126,7 +2124,7 @@ const EditListing = ({ product, onBack, onRefresh }) => {
               </div>
 
               {/* Submit Buttons */}
-              <div className="sticky bottom-0 z-10 -mx-3 border-t border-slate-200 bg-white/95 px-3 py-3 backdrop-blur dark:border-slate-700 dark:bg-slate-900/95 sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-6 sm:backdrop-blur-none flex gap-3 sm:gap-4">
+              <div className="sticky bottom-0 z-10 -mx-3 border-t border-slate-200 bg-white/95 px-3 py-3 backdrop-blur dark:border-slate-700 dark:bg-slate-900 sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-6 sm:backdrop-blur-none flex gap-3 sm:gap-4">
                 <button
                   type="button"
                   onClick={handleUpdate}
@@ -2150,7 +2148,7 @@ const EditListing = ({ product, onBack, onRefresh }) => {
         {/* Right Side - Preview */}
         <div className="lg:col-span-1 space-y-6">
           {/* Customer Preview Card */}
-          <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-200/50 dark:border-slate-700/50 p-6">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-black/[0.06] dark:border-white/[0.08] p-6">
             <h3 className="text-lg font-semibold text-slate-800 dark:text-white mb-4">
               Customer Preview
             </h3>
@@ -2216,7 +2214,8 @@ const EditListing = ({ product, onBack, onRefresh }) => {
                     )}
                   </div>
                   <div>
-                    <button
+                    <span
+                      aria-hidden="true"
                       className="flex items-center justify-center gap-1 border w-20 h-[34px] rounded font-medium text-white text-xs"
                       style={{
                         backgroundColor: 'var(--color-solid)',
@@ -2225,7 +2224,7 @@ const EditListing = ({ product, onBack, onRefresh }) => {
                     >
                       <ShoppingCart className="w-3.5 h-3.5" />
                       Add
-                    </button>
+                    </span>
                   </div>
                 </div>
               </div>
@@ -2234,7 +2233,7 @@ const EditListing = ({ product, onBack, onRefresh }) => {
 
           {/* Listing Photo Management */}
           {mainImage && (
-            <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-200/50 dark:border-slate-700/50 p-6">
+            <div className="bg-white dark:bg-slate-900 rounded-xl border border-black/[0.06] dark:border-white/[0.08] p-6">
               <h3 className="text-lg font-semibold text-slate-800 dark:text-white mb-4">
                 Listing Photo
               </h3>
@@ -2245,20 +2244,16 @@ const EditListing = ({ product, onBack, onRefresh }) => {
                   className="w-full h-64 object-cover rounded-lg border border-slate-200 dark:border-slate-700"
                 />
                 <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg flex items-center justify-center gap-3">
-                  <button
-                    type="button"
-                    className="p-3 bg-white/90 hover:bg-white rounded-lg transition-colors"
-                    title="Resize"
+                  <a
+                    href={mainImage.preview}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="p-3 bg-white hover:bg-white rounded-lg transition-colors"
+                    title="View full size"
+                    aria-label="View the photo full size"
                   >
                     <Maximize2 className="w-5 h-5 text-slate-800" />
-                  </button>
-                  <button
-                    type="button"
-                    className="p-3 bg-white/90 hover:bg-white rounded-lg transition-colors"
-                    title="Crop"
-                  >
-                    <Crop className="w-5 h-5 text-slate-800" />
-                  </button>
+                  </a>
                   <button
                     type="button"
                     onClick={() => removeImage(mainImage.id)}

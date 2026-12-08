@@ -241,7 +241,7 @@ const BusinessVerification = () => {
   };
 
   return (
-    <div className="min-h-screen w-full bg-gray-100">
+    <div className="min-h-screen w-full bg-scaffold">
       <div className="max-w-3xl mx-auto px-4 py-8">
         {/* Breadcrumbs */}
         <div
@@ -259,7 +259,7 @@ const BusinessVerification = () => {
 
         {/* Header - Outside container */}
         <div className="mb-8 text-center">
-          <h1 className="text-2xl font-semibold mb-2" style={{ color: 'var(--color-textColor)' }}>
+          <h1 className="mb-2 font-display uppercase leading-none text-moringa text-3xl md:text-4xl">
             Business Verification
           </h1>
           <p className="text-sm" style={{ color: 'var(--color-moringa-muted)' }}>

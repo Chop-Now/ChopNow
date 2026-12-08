@@ -9,6 +9,8 @@ import { clearAccessToken } from '../services/api';
 import { compressImage } from '../utils/compressImage';
 import PageNavbar from '../Components/PageNavbar';
 
+const RIDER_SIGNUP_OPEN = false;
+
 const MyProfile = () => {
   const { addBusinessRole, availableRoles } = useAppContext();
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -288,16 +290,18 @@ const MyProfile = () => {
 
             {/* Header */}
             <div className="flex w-full flex-col items-start gap-1">
-              <h1 className="text-3xl font-bold text-textColor">Account</h1>
+              <h1 className="font-display uppercase leading-none text-moringa text-3xl md:text-4xl">
+                Account
+              </h1>
               <p className="text-sm text-moringa-muted">
                 Update your profile and personal details here
               </p>
             </div>
 
             {/* Account Upgrades Section */}
-            {!availableRoles.includes(
-              'rider'
-            ) /* || !availableRoles.includes('business_owner') */ && (
+            {/* Rider sign-up is closed (deliveries go through the courier partner, and the
+                Riders page says "coming soon"). Flip RIDER_SIGNUP_OPEN when riders can apply. */}
+            {RIDER_SIGNUP_OPEN && !availableRoles.includes('rider') && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
                 {!availableRoles.includes('rider') && (
                   <div className="bg-amber-50/40 border border-amber-200 rounded-2xl p-6 flex flex-col justify-between gap-4">

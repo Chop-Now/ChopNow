@@ -40,11 +40,10 @@ const ProductCard = memo(({ product, priority = false }) => {
   return (
     <article
       aria-label={`${product.name || 'Product'}, RWF ${(offerPrice || 0).toLocaleString()}${discountPercent > 0 ? `, ${discountPercent}% off` : ''}`}
-      className="relative border rounded-xl bg-white w-full shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden focus-within:ring-2 focus-within:ring-green-500 group"
-      style={{ borderColor: '#E5E5E5' }}
+      className="group relative w-full overflow-hidden rounded-2xl border border-surface-border bg-white shadow-[0_2px_12px_rgba(15,61,46,0.07)] transition-shadow duration-300 hover:shadow-[0_8px_26px_rgba(15,61,46,0.14)] focus-within:ring-2 focus-within:ring-moringa"
     >
       {/* ── Image ── */}
-      <div className="relative h-32 md:h-40 overflow-hidden">
+      <div className="relative h-32 overflow-hidden bg-fufu-dim md:h-40">
         <img
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
           src={optimizedImage(product.image?.[0], 480) || PLACEHOLDER_IMAGE}
@@ -65,20 +64,14 @@ const ProductCard = memo(({ product, priority = false }) => {
 
         {/* Discount badge – top right */}
         {discountPercent > 0 && (
-          <div
-            className="absolute top-2 right-2 px-2 py-0.5 rounded-full text-xs font-bold text-white z-10"
-            style={{ backgroundColor: 'var(--color-solidOne)' }}
-          >
+          <div className="absolute right-2 top-2 z-10 rounded-full bg-pepper px-2.5 py-1 font-mono text-xs font-bold leading-none text-char">
             -{discountPercent}%
           </div>
         )}
 
         {/* Selling fast badge – top left */}
         {isSellingFast && (
-          <div
-            className="absolute top-2 left-2 flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold text-white z-10"
-            style={{ backgroundColor: 'var(--color-solidOne)' }}
-          >
+          <div className="absolute left-2 top-2 z-10 flex items-center gap-1 rounded-full bg-yellow px-2.5 py-1 text-xs font-semibold leading-none text-moringa">
             <Flame className="w-3 h-3" />
             Selling fast
           </div>
@@ -105,8 +98,7 @@ const ProductCard = memo(({ product, priority = false }) => {
             e.preventDefault();
             handleProductClick();
           }}
-          className="block font-semibold text-sm md:text-base truncate mb-0.5 after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
-          style={{ color: 'var(--color-textColor)' }}
+          className="mb-0.5 block truncate text-sm font-semibold text-char after:absolute after:inset-0 after:content-[''] focus-visible:outline-none md:text-base"
         >
           {product.name || 'Product'}
         </a>
@@ -136,26 +128,18 @@ const ProductCard = memo(({ product, priority = false }) => {
             <ExpiryCountdown until={product.availableUntil} variant="pill" />
           </div>
         ) : isLowStock ? (
-          <p className="text-xs font-semibold mb-2" style={{ color: 'var(--color-solidOne)' }}>
-            ⚠ Only {qty} left
-          </p>
+          <p className="mb-2 text-xs font-semibold text-pepper-deep">Only {qty} left</p>
         ) : cartCount >= 3 ? (
-          <div
-            className="flex items-center gap-1 text-xs font-medium mb-2"
-            style={{ color: 'var(--color-solidOne)' }}
-          >
+          <div className="mb-2 flex items-center gap-1 text-xs font-medium text-pepper-deep">
             <Users className="w-3 h-3" />
             <span>{cartCount} people eyeing this</span>
           </div>
         ) : null}
 
         {/* Price + cart control */}
-        <div className="mt-1 flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between">
+        <div className="mt-1 flex flex-col gap-2.5">
           <div>
-            <p
-              className="md:text-base text-sm font-bold whitespace-nowrap"
-              style={{ color: 'var(--color-solid)' }}
-            >
+            <p className="whitespace-nowrap font-display text-xl leading-none tracking-wide text-moringa md:text-2xl">
               RWF {(offerPrice || 0).toLocaleString()}
             </p>
             {price > offerPrice && (
@@ -168,42 +152,35 @@ const ProductCard = memo(({ product, priority = false }) => {
             )}
           </div>
 
-          <div className="relative z-10 w-full sm:w-auto">
+          <div className="relative z-10 w-full">
             {!cartItems[product._id] || cartItems[product._id] === 0 ? (
               <button
-                className="flex items-center justify-center gap-1 border w-full sm:w-20 h-11 md:h-[34px] rounded-lg font-semibold cursor-pointer hover:opacity-90 active:scale-95 transition-all text-white text-xs"
-                style={{ backgroundColor: 'var(--color-solid)', borderColor: 'var(--color-solid)' }}
+                className="flex h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-moringa text-sm font-semibold text-fufu transition-colors hover:bg-moringa-dark active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 md:h-10"
                 onClick={() => addToCart(product._id)}
                 disabled={product.status !== 'active'}
                 aria-label={`Add ${product.name || 'product'} to cart`}
               >
-                <ShoppingCart className="w-3.5 h-3.5" aria-hidden="true" />
+                <ShoppingCart className="h-4 w-4" aria-hidden="true" />
                 Add
               </button>
             ) : (
-              <div
-                className="flex items-center justify-between w-full sm:w-24 h-11 md:h-[34px] rounded-lg select-none"
-                style={{ backgroundColor: 'rgba(0, 168, 107, 0.15)' }}
-              >
+              <div className="flex h-11 w-full select-none items-center justify-between rounded-xl bg-fufu md:h-10">
                 <button
                   onClick={() => removeFromCart(product._id)}
-                  className="cursor-pointer text-lg md:text-base px-3 md:px-2 h-full font-bold hover:opacity-70 transition"
-                  style={{ color: 'var(--color-solid)' }}
+                  className="h-full flex-1 cursor-pointer text-lg font-bold text-moringa transition hover:opacity-70"
                   aria-label={`Remove one ${product.name || 'item'} from cart`}
                 >
                   -
                 </button>
                 <span
-                  className="w-5 text-center font-semibold text-sm"
-                  style={{ color: 'var(--color-textColor)' }}
+                  className="w-8 text-center text-sm font-semibold text-char"
                   aria-live="polite"
                 >
                   {cartItems[product._id]}
                 </span>
                 <button
                   onClick={() => addToCart(product._id)}
-                  className="cursor-pointer text-lg md:text-base px-3 md:px-2 h-full font-bold hover:opacity-70 transition"
-                  style={{ color: 'var(--color-solid)' }}
+                  className="h-full flex-1 cursor-pointer text-lg font-bold text-moringa transition hover:opacity-70"
                   aria-label={`Add another ${product.name || 'item'} to cart`}
                 >
                   +

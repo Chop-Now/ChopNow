@@ -1,5 +1,5 @@
 import React, { useId, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown } from '../icons';
 
 /**
  * A settings card. On a phone the long platform-settings page is easier to move
@@ -11,7 +11,7 @@ export default function SettingsAccordion({ header, children, defaultOpen = fals
   const id = useId();
 
   return (
-    <div className="rounded-lg border border-slate-200/50 bg-white/80 p-3 backdrop-blur-xl md:p-5 dark:border-slate-700/50 dark:bg-slate-900/80">
+    <div className="rounded-lg border border-black/[0.06] bg-white p-3 md:p-5 dark:border-white/[0.08] dark:bg-slate-900">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}

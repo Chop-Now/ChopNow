@@ -27,11 +27,11 @@ class ErrorBoundary extends React.Component {
       }
 
       return (
-        <div className="min-h-screen flex items-center justify-center bg-fufu px-4">
+        <div className="min-h-screen flex items-center justify-center bg-scaffold px-4">
           <div className="max-w-md w-full text-center">
             <div className="mb-6">
               <svg
-                className="mx-auto h-16 w-16 text-red-400"
+                className="mx-auto h-16 w-16 text-red-600"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -45,20 +45,22 @@ class ErrorBoundary extends React.Component {
                 />
               </svg>
             </div>
-            <h1 className="text-2xl font-bold text-gray-900 mb-2">Something went wrong</h1>
-            <p className="text-gray-600 mb-6">
+            <h1 className="mb-3 font-display text-4xl uppercase leading-none text-moringa">
+              Something went wrong
+            </h1>
+            <p className="mb-6 text-moringa-muted">
               We're sorry for the inconvenience. Please try refreshing the page.
             </p>
             <div className="flex gap-3 justify-center">
               <button
                 onClick={this.handleReset}
-                className="px-4 py-2 bg-moringa text-white rounded-lg hover:bg-moringa-dark transition-colors"
+                className="min-h-11 rounded-xl bg-moringa px-5 py-2 font-semibold text-fufu transition-colors hover:bg-moringa-dark"
               >
                 Try Again
               </button>
               <button
                 onClick={() => (window.location.href = '/')}
-                className="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition-colors"
+                className="min-h-11 rounded-xl border border-moringa px-5 py-2 font-semibold text-moringa transition-colors hover:bg-moringa hover:text-fufu"
               >
                 Go Home
               </button>

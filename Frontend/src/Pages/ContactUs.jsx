@@ -1,19 +1,40 @@
 import React, { useState } from 'react';
 import toast from 'react-hot-toast';
+import { CheckCircle2, Mail, MapPin, Phone } from 'lucide-react';
 import api from '../services/api';
-// eslint-disable-next-line no-unused-vars
-import { motion } from 'motion/react';
-import { ArrowLeft, Building2, MapPin, Mail, User } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import Footer from '../Components/Footer';
+import SiteLayout from '../site/SiteLayout';
+import Seo from '../site/Seo';
+import { PageHero } from '../site/sections';
 import { company } from '../config/company';
+import { usePlatformSettings } from '../context/PlatformSettingsContext';
+import { CONTACT_EMAIL } from '../site/config';
+import { Card, Container, Display, IconTile, Section } from '../site/ui';
+
+const TOPICS = [
+  'General inquiry or order support',
+  'Selling on ChopNow',
+  'A problem with an order',
+  'Riding with ChopNow',
+  'Press and partnerships',
+];
+
+const inputClass =
+  'mt-2 h-12 w-full rounded-xl border border-fufu-border bg-surface px-4 text-base text-moringa outline-none transition-colors placeholder:text-moringa-muted/70 focus:border-moringa';
 
 const ContactUs = () => {
-  const navigate = useNavigate();
-  const [form, setForm] = useState({ name: '', email: '', message: '' });
+  const { settings } = usePlatformSettings();
+  const email = CONTACT_EMAIL;
+  const phone = settings?.supportPhone;
+
+  const [form, setForm] = useState({
+    subject: TOPICS[0],
+    name: '',
+    email: '',
+    orderNumber: '',
+    message: '',
+  });
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
-
   const update = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
 
   const handleSubmit = async (e) => {
@@ -24,223 +45,191 @@ const ContactUs = () => {
     }
     setSending(true);
     try {
-      await api.post('/api/contact', form, { silent: true });
+      // The same /api/contact call as before. subject and orderNumber are the optional fields the
+      // server already accepts; an empty order number is simply left out.
+      const payload = {
+        name: form.name,
+        email: form.email,
+        message: form.message,
+        subject: form.subject,
+        ...(form.orderNumber.trim() ? { orderNumber: form.orderNumber.trim() } : {}),
+      };
+      await api.post('/api/contact', payload, { silent: true });
       setSent(true);
-      setForm({ name: '', email: '', message: '' });
+      setForm({ subject: TOPICS[0], name: '', email: '', orderNumber: '', message: '' });
     } catch (error) {
+      // A server-side failure (the mail service is down) is answered with our public address, not
+      // whichever inbox the server happens to name in its own text.
+      const serverSide = (error.response?.status || 0) >= 500;
       toast.error(
-        error.response?.data?.errors?.[0]?.msg ||
-          error.response?.data?.message ||
-          'We could not send your message. Please try again.'
+        serverSide
+          ? `We could not send your message right now. Please email ${email} instead.`
+          : error.response?.data?.errors?.[0]?.msg ||
+              error.response?.data?.message ||
+              'We could not send your message. Please try again.'
       );
     } finally {
       setSending(false);
     }
   };
 
+  const details = [
+    { icon: Mail, label: 'Email', value: email, href: `mailto:${email}` },
+    phone && {
+      icon: Phone,
+      label: 'Phone',
+      value: phone,
+      href: `tel:${phone.replace(/\s+/g, '')}`,
+    },
+    { icon: MapPin, label: 'Office', value: company.address },
+  ].filter(Boolean);
+
   return (
-    <>
-      <style>{`
-            .button-wrapper::before {
-                animation: spin-gradient 4s linear infinite;
-            }
-        
-            @keyframes spin-gradient {
-                from {
-                    transform: rotate(0deg);
-                }
-        
-                to {
-                    transform: rotate(360deg);
-                }
-            }
-        `}</style>
-      <div className="min-h-screen w-full bg-white px-6 md:px-16 lg:px-24 xl:px-32 py-12">
-        {/* Back button */}
-        <motion.div
-          className="mb-8"
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-        >
-          <div className="relative inline-block p-0.5 rounded-full overflow-hidden before:content-[''] before:absolute before:inset-0 before:bg-[conic-gradient(from_0deg,#0F3D2E,#0F3D2E30,#E8552F,#E8552F30,#0F3D2E)] button-wrapper">
-            <motion.button
-              onClick={() => navigate(-1)}
-              className="relative z-10 rounded-full px-6 py-2.5 font-medium text-sm flex items-center gap-2 cursor-pointer text-white"
-              style={{ backgroundColor: 'var(--color-solid)' }}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              transition={{ type: 'spring', stiffness: 400, damping: 17 }}
-            >
-              <ArrowLeft size={18} />
-              Back
-            </motion.button>
-          </div>
-        </motion.div>
+    <SiteLayout>
+      <Seo path="/contact-us" crumb="Contact" />
+      <PageHero
+        eyebrow="Contact"
+        title="We read every message."
+        intro="Questions about an order or selling on ChopNow? Send us a note and we will get back to you."
+      />
 
-        <motion.div
-          className="flex flex-col items-center text-center"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.1 }}
-        >
-          <h1 className="text-3xl md:text-4xl font-semibold text-slate-800 mt-2">
-            Get in touch with us
-          </h1>
-          <p className="text-sm text-slate-500 text-center mt-4 max-w-xl">
-            Have questions about ChopNow? We'd love to hear from you.
-            <br />
-            Send us a message and we'll respond as soon as possible.
-          </p>
+      <Section tone="fufu" className="lg:py-24">
+        <Container className="grid items-start gap-8 lg:grid-cols-[1.25fr_1fr] lg:gap-10">
+          <Card className="p-6 sm:p-10">
+            <Display as="h2" size="h3">
+              Send us a message
+            </Display>
 
-          {/* Contact Info */}
-          <motion.div
-            className="mt-8 mb-10 w-full max-w-xl rounded-2xl border border-gray-200 p-5 text-left"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.5, delay: 0.2 }}
-          >
-            <ul className="space-y-4 text-sm text-slate-600">
-              <li className="flex items-start gap-3">
-                <Building2
-                  size={18}
-                  className="mt-0.5 shrink-0"
-                  style={{ color: 'var(--color-solid)' }}
-                  aria-hidden="true"
-                />
-                <span>
-                  <span className="block font-semibold text-slate-800">Company</span>
-                  {company.legalName}
-                </span>
-              </li>
-              <li className="flex items-start gap-3">
-                <MapPin
-                  size={18}
-                  className="mt-0.5 shrink-0"
-                  style={{ color: 'var(--color-solid)' }}
-                  aria-hidden="true"
-                />
-                <address className="not-italic">
-                  <span className="block font-semibold text-slate-800">Address</span>
-                  {company.address}
-                </address>
-              </li>
-              <li className="flex items-start gap-3">
-                <Mail
-                  size={18}
-                  className="mt-0.5 shrink-0"
-                  style={{ color: 'var(--color-solid)' }}
-                  aria-hidden="true"
-                />
-                <span>
-                  <span className="block font-semibold text-slate-800">Email</span>
-                  <a
-                    href={`mailto:${company.email}`}
-                    className="break-all underline underline-offset-2 hover:text-slate-900"
+            {sent ? (
+              <div role="status" className="mt-6 rounded-2xl bg-fufu p-6 text-center">
+                <CheckCircle2 className="mx-auto h-9 w-9 text-moringa" aria-hidden="true" />
+                <p className="mt-3 text-lg font-semibold text-moringa">
+                  Thanks, your message has been sent.
+                </p>
+                <p className="mt-1 text-base text-moringa-muted">
+                  We will reply to your email address as soon as we can.
+                </p>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit} className="mt-6 grid gap-5 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <label htmlFor="topic" className="text-sm font-semibold text-moringa">
+                    Topic
+                  </label>
+                  <select
+                    id="topic"
+                    className={inputClass}
+                    value={form.subject}
+                    onChange={update('subject')}
                   >
-                    {company.email}
-                  </a>
-                </span>
-              </li>
-            </ul>
-          </motion.div>
-        </motion.div>
+                    {TOPICS.map((t) => (
+                      <option key={t}>{t}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="name" className="text-sm font-semibold text-moringa">
+                    Your name
+                  </label>
+                  <input
+                    id="name"
+                    name="name"
+                    className={inputClass}
+                    value={form.name}
+                    onChange={update('name')}
+                    maxLength={100}
+                    placeholder="Full name"
+                    autoComplete="name"
+                    required
+                  />
+                </div>
+                <div>
+                  <label htmlFor="email" className="text-sm font-semibold text-moringa">
+                    Email
+                  </label>
+                  <input
+                    id="email"
+                    name="email"
+                    type="email"
+                    className={inputClass}
+                    value={form.email}
+                    onChange={update('email')}
+                    placeholder="you@example.com"
+                    autoComplete="email"
+                    required
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label htmlFor="orderNumber" className="text-sm font-semibold text-moringa">
+                    Order number (optional)
+                  </label>
+                  <input
+                    id="orderNumber"
+                    name="orderNumber"
+                    className={inputClass}
+                    value={form.orderNumber}
+                    onChange={update('orderNumber')}
+                    maxLength={30}
+                    placeholder="Shown on your order"
+                    autoComplete="off"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label htmlFor="message" className="text-sm font-semibold text-moringa">
+                    Message
+                  </label>
+                  <textarea
+                    id="message"
+                    name="message"
+                    className={`${inputClass} h-40 resize-none py-3`}
+                    value={form.message}
+                    onChange={update('message')}
+                    maxLength={2000}
+                    placeholder="How can we help?"
+                    required
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <button
+                    type="submit"
+                    disabled={sending}
+                    className="inline-flex min-h-14 w-full items-center justify-center rounded-xl bg-moringa px-8 text-base font-semibold text-fufu transition-colors hover:bg-moringa-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-moringa disabled:opacity-60 sm:w-auto"
+                  >
+                    {sending ? 'Sending…' : 'Send message'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </Card>
 
-        {sent && (
-          <div
-            role="status"
-            className="max-w-3xl mx-auto mb-8 rounded-lg border border-green-200 bg-green-50 p-4 text-center text-sm text-green-800"
-          >
-            Thanks, your message has been sent. We will reply to your email address as soon as we
-            can.
+          <div className="space-y-4">
+            {details.map((d) => (
+              <Card key={d.label} className="flex items-center gap-4 p-5">
+                <IconTile icon={d.icon} size="sm" />
+                <div className="min-w-0">
+                  <p className="text-sm text-moringa-muted">{d.label}</p>
+                  {d.href ? (
+                    <a
+                      href={d.href}
+                      className="break-words text-[1.0625rem] font-bold text-moringa underline-offset-2 hover:underline"
+                    >
+                      {d.value}
+                    </a>
+                  ) : (
+                    <p className="text-[1.0625rem] font-bold leading-snug text-moringa">
+                      {d.value}
+                    </p>
+                  )}
+                </div>
+              </Card>
+            ))}
+            <p className="px-1 text-sm leading-relaxed text-moringa-muted">
+              Company: {company.legalName}, {company.country}.
+            </p>
           </div>
-        )}
-
-        <motion.form
-          onSubmit={handleSubmit}
-          className="flex flex-col items-center text-sm max-w-3xl mx-auto"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.3 }}
-        >
-          <div className="flex flex-col md:flex-row items-start gap-6 w-full">
-            <div className="w-full">
-              <label className="text-slate-700 font-medium" htmlFor="name">
-                Your Name
-              </label>
-              <div className="relative mt-2">
-                <User
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500"
-                  size={18}
-                />
-                <input
-                  className="h-12 pl-10 pr-4 w-full border-2 border-gray-200 rounded-lg outline-none transition-all duration-200 focus:border-(--color-solid)"
-                  id="name"
-                  name="name"
-                  value={form.name}
-                  onChange={update('name')}
-                  maxLength={100}
-                  type="text"
-                  placeholder="John Doe"
-                  autoComplete="name"
-                  required
-                />
-              </div>
-            </div>
-            <div className="w-full">
-              <label className="text-slate-700 font-medium" htmlFor="email">
-                Your Email
-              </label>
-              <div className="relative mt-2">
-                <Mail
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500"
-                  size={18}
-                />
-                <input
-                  className="h-12 pl-10 pr-4 w-full border-2 border-gray-200 rounded-lg outline-none transition-all duration-200 focus:border-(--color-solid)"
-                  id="email"
-                  name="email"
-                  value={form.email}
-                  onChange={update('email')}
-                  type="email"
-                  placeholder="john@example.com"
-                  autoComplete="email"
-                  required
-                />
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-6 w-full">
-            <label className="text-slate-700 font-medium" htmlFor="message">
-              Message
-            </label>
-            <textarea
-              className="w-full mt-2 p-4 h-40 border-2 border-gray-200 rounded-lg resize-none outline-none transition-all duration-200 focus:border-(--color-solid)"
-              id="message"
-              name="message"
-              value={form.message}
-              onChange={update('message')}
-              maxLength={2000}
-              placeholder="Tell us how we can help you..."
-              required
-            ></textarea>
-          </div>
-
-          <motion.button
-            type="submit"
-            disabled={sending}
-            className="mt-8 disabled:opacity-60 text-white h-12 px-8 rounded-lg font-medium transition-all duration-200 hover:opacity-90"
-            style={{ backgroundColor: 'var(--color-solid)' }}
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-          >
-            {sending ? 'Sending…' : 'Send Message'}
-          </motion.button>
-        </motion.form>
-      </div>
-      <Footer />
-    </>
+        </Container>
+      </Section>
+    </SiteLayout>
   );
 };
 

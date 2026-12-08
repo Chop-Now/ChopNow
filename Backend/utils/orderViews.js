@@ -39,6 +39,12 @@ const forVendor = (order) => {
   if (!order) return order;
   const view = plain(order);
   view.pricing = vendorPricing(view.pricing);
+  // The shop gets the customer's name and phone (to hand over the order), not their email:
+  // messages to customers go through ChopNow.
+  if (view.customer && typeof view.customer === 'object') {
+    const { email: _email, ...customer } = view.customer;
+    view.customer = customer;
+  }
   // The vendor needs to know a rider is booked, and the reference to quote; not what it cost.
   if (view.courier) {
     view.courier = {

@@ -4,5 +4,5 @@ export const company = {
   legalName: 'ChopNow Limited',
   country: 'Rwanda',
   address: 'KG48A House 48, Kibagabaga, Nyirabwana, Kibagabaga, Kimironko, Gasabo, Kigali, Rwanda',
-  email: 'chibueze@chopnow.app',
+  email: 'contact@chopnow.app',
 };

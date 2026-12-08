@@ -5,12 +5,16 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/prerender-meta.mjs",
     "lint": "eslint .",
     "preview": "vite preview",
     "check:mobile": "node scripts/check-mobile-budget.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^5.3.1",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource/anton": "^5.3.1",
+    "@phosphor-icons/react": "^2.1.10",
     "@radix-ui/react-slot": "^1.5.0",
     "@react-oauth/google": "^0.13.4",
     "@tabler/icons-react": "^3.55.0",
@@ -18,6 +22,7 @@
     "axios": "^1.22.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "inspirational-quotes": "^2.0.1",
     "jsqr": "^1.4.0",
     "jwt-decode": "^4.0.0",
     "leaflet": "^1.9.4",

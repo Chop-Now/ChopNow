@@ -18,7 +18,7 @@ import {
   ChevronRight,
   Info,
   RefreshCw,
-} from 'lucide-react';
+} from '../icons';
 import toast from 'react-hot-toast';
 
 // Shop Admin Payouts Component
@@ -277,7 +277,9 @@ const ShopAdminPayouts = () => {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Payment Settings</h1>
+          <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">
+            Payment Settings
+          </h1>
           <p className="text-slate-600 dark:text-slate-400 mt-1">
             Manage your payout methods and view payment history
           </p>
@@ -292,7 +294,7 @@ const ShopAdminPayouts = () => {
       </div>
 
       {/* Balance & payout request */}
-      <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-6 border border-slate-200/50 dark:border-slate-700/50">
+      <div className="bg-white dark:bg-slate-900 rounded-xl p-6 border border-black/[0.06] dark:border-white/[0.08]">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3">
             <div className="p-2.5 bg-green-100 dark:bg-green-900/30 rounded-lg shrink-0">
@@ -300,7 +302,7 @@ const ShopAdminPayouts = () => {
             </div>
             <div>
               <p className="text-sm text-slate-600 dark:text-slate-400">Your balance</p>
-              <p className="text-3xl font-bold text-slate-900 dark:text-white">
+              <p className="text-3xl font-semibold text-slate-900 dark:text-white">
                 {payoutsLoading ? '…' : formatAmount(summary.balance)}
               </p>
               {!payoutsLoading && summary.heldAmount > 0 && (
@@ -399,7 +401,7 @@ const ShopAdminPayouts = () => {
       </div>
 
       {/* Payout Method Form - set-once configuration, so on phones it follows the history */}
-      <div className="order-last md:order-none bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-6 border border-slate-200/50 dark:border-slate-700/50">
+      <div className="order-last md:order-none bg-white dark:bg-slate-900 rounded-xl p-6 border border-black/[0.06] dark:border-white/[0.08]">
         <h2 className="text-lg font-semibold text-slate-900 dark:text-white mb-4">Payout Method</h2>
 
         {/* Preferred Method Selection */}
@@ -622,7 +624,7 @@ const ShopAdminPayouts = () => {
       </div>
 
       {/* Recent Payouts Table */}
-      <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-6 border border-slate-200/50 dark:border-slate-700/50">
+      <div className="bg-white dark:bg-slate-900 rounded-xl p-6 border border-black/[0.06] dark:border-white/[0.08]">
         <h2 className="text-lg font-semibold text-slate-900 dark:text-white mb-4">
           Recent Payouts
         </h2>
@@ -693,7 +695,7 @@ const ShopAdminPayouts = () => {
       </div>
 
       {/* Balance History (ledger) - full transparency into every credit/debit */}
-      <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-6 border border-slate-200/50 dark:border-slate-700/50">
+      <div className="bg-white dark:bg-slate-900 rounded-xl p-6 border border-black/[0.06] dark:border-white/[0.08]">
         <div className="flex items-center justify-between mb-4">
           <div>
             <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
@@ -1047,7 +1049,9 @@ const WebsiteAdminPayouts = () => {
       {/* Header with Refresh Button */}
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Payout Management</h1>
+          <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">
+            Payout Management
+          </h1>
           <p className="text-slate-600 dark:text-slate-400 mt-1">
             Review and approve vendor payout requests
           </p>
@@ -1066,7 +1070,7 @@ const WebsiteAdminPayouts = () => {
       <div className="flex snap-x gap-3 overflow-x-auto md:grid md:grid-cols-2 xl:grid-cols-4 md:gap-4 md:overflow-visible [&>*]:min-w-[11rem] [&>*]:shrink-0 [&>*]:snap-start md:[&>*]:min-w-0">
         {/* Total Pending */}
         <div
-          className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-4 border border-slate-200/50 dark:border-slate-700/50 hover:shadow-xl hover:shadow-slate-200/20 dark:hover:shadow-slate-900/20 transition-all duration-300 group cursor-pointer"
+          className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-black/[0.06] dark:border-white/[0.08] transition-all duration-300 group cursor-pointer"
           onClick={() => setActiveTab('pending')}
         >
           <div className="flex items-start justify-between">
@@ -1074,14 +1078,14 @@ const WebsiteAdminPayouts = () => {
               <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
                 Pending Approval
               </p>
-              <p className="text-xl font-bold text-slate-800 dark:text-white mb-2">
+              <p className="text-xl font-semibold text-slate-800 dark:text-white mb-2">
                 RWF {totalPendingAmount.toLocaleString()}
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 {pendingPayouts.length} requests
               </p>
             </div>
-            <div className="p-2.5 rounded-xl bg-yellow-50 dark:bg-yellow-900/20 group-hover:scale-110 transition-all duration-300">
+            <div className="p-2.5 rounded-xl bg-yellow-50 dark:bg-yellow-900/20 transition-all duration-300">
               <Clock className="w-6 h-6 text-yellow-600 dark:text-yellow-400" />
             </div>
           </div>
@@ -1089,7 +1093,7 @@ const WebsiteAdminPayouts = () => {
 
         {/* Processing */}
         <div
-          className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-4 border border-slate-200/50 dark:border-slate-700/50 hover:shadow-xl hover:shadow-slate-200/20 dark:hover:shadow-slate-900/20 transition-all duration-300 group cursor-pointer"
+          className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-black/[0.06] dark:border-white/[0.08] transition-all duration-300 group cursor-pointer"
           onClick={() => setActiveTab('processing')}
         >
           <div className="flex items-start justify-between">
@@ -1097,32 +1101,32 @@ const WebsiteAdminPayouts = () => {
               <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
                 Processing
               </p>
-              <p className="text-xl font-bold text-slate-800 dark:text-white mb-2">
+              <p className="text-xl font-semibold text-slate-800 dark:text-white mb-2">
                 {totalProcessing}
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400">Awaiting completion</p>
             </div>
-            <div className="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-900/20 group-hover:scale-110 transition-all duration-300">
+            <div className="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-900/20 transition-all duration-300">
               <RefreshCw className="w-6 h-6 text-blue-600 dark:text-blue-400" />
             </div>
           </div>
         </div>
 
         {/* Mobile Money */}
-        <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-4 border border-slate-200/50 dark:border-slate-700/50 hover:shadow-xl hover:shadow-slate-200/20 dark:hover:shadow-slate-900/20 transition-all duration-300 group">
+        <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-black/[0.06] dark:border-white/[0.08] transition-all duration-300 group">
           <div className="flex items-start justify-between">
             <div className="flex-1">
               <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
                 Mobile Money (Pending)
               </p>
-              <p className="text-xl font-bold text-slate-800 dark:text-white mb-2">
+              <p className="text-xl font-semibold text-slate-800 dark:text-white mb-2">
                 RWF {mtnAmount.toLocaleString()}
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 {mtnPayouts.length} requests
               </p>
             </div>
-            <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 group-hover:scale-110 transition-all duration-300">
+            <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 transition-all duration-300">
               <Smartphone className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
             </div>
           </div>
@@ -1130,16 +1134,18 @@ const WebsiteAdminPayouts = () => {
 
         {/* Failed */}
         <div
-          className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-4 border border-slate-200/50 dark:border-slate-700/50 hover:shadow-xl hover:shadow-slate-200/20 dark:hover:shadow-slate-900/20 transition-all duration-300 group cursor-pointer"
+          className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-black/[0.06] dark:border-white/[0.08] transition-all duration-300 group cursor-pointer"
           onClick={() => setActiveTab('failed')}
         >
           <div className="flex items-start justify-between">
             <div className="flex-1">
               <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Failed</p>
-              <p className="text-xl font-bold text-slate-800 dark:text-white mb-2">{totalFailed}</p>
+              <p className="text-xl font-semibold text-slate-800 dark:text-white mb-2">
+                {totalFailed}
+              </p>
               <p className="text-xs text-slate-500 dark:text-slate-400">Requires attention</p>
             </div>
-            <div className="p-2.5 rounded-xl bg-red-50 dark:bg-red-900/20 group-hover:scale-110 transition-all duration-300">
+            <div className="p-2.5 rounded-xl bg-red-50 dark:bg-red-900/20 transition-all duration-300">
               <AlertCircle className="w-6 h-6 text-red-600 dark:text-red-400" />
             </div>
           </div>
@@ -1169,7 +1175,7 @@ const WebsiteAdminPayouts = () => {
       )}
 
       {/* Tabs and Table */}
-      <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-200/50 dark:border-slate-700/50">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-black/[0.06] dark:border-white/[0.08]">
         {/* Tabs */}
         <div className="flex items-center gap-1 p-2 border-b border-slate-200 dark:border-slate-700 overflow-x-auto">
           {[
@@ -1423,7 +1429,7 @@ const WebsiteAdminPayouts = () => {
       {/* Action Modal (Complete/Reject) */}
       {actionModal.open && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 max-w-md w-full border border-slate-200 dark:border-slate-700 shadow-xl">
+          <div className="bg-white dark:bg-slate-900 rounded-xl p-6 max-w-md w-full border border-slate-200 dark:border-slate-700 shadow-xl">
             <h3 className="text-xl font-semibold text-slate-900 dark:text-white mb-2">
               {actionModal.action === 'complete'
                 ? 'Mark Payout as Complete'
@@ -1485,7 +1491,7 @@ const WebsiteAdminPayouts = () => {
       {/* Message Modal */}
       {messageModal.open && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 max-w-md w-full border border-slate-200 dark:border-slate-700 shadow-xl">
+          <div className="bg-white dark:bg-slate-900 rounded-xl p-6 max-w-md w-full border border-slate-200 dark:border-slate-700 shadow-xl">
             <h3 className="text-xl font-semibold text-slate-900 dark:text-white mb-2">
               Send Message to {messageModal.vendor?.name}
             </h3>
@@ -1528,7 +1534,7 @@ const WebsiteAdminPayouts = () => {
           are looking at the same numbers when there's a question. */}
       {ledgerModal.open && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 max-w-2xl w-full max-h-[85vh] overflow-y-auto border border-slate-200 dark:border-slate-700 shadow-xl">
+          <div className="bg-white dark:bg-slate-900 rounded-xl p-6 max-w-2xl w-full max-h-[85vh] overflow-y-auto border border-slate-200 dark:border-slate-700 shadow-xl">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
                 Balance History — {ledgerModal.name}

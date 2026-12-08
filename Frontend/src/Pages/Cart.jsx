@@ -14,6 +14,8 @@ import {
   AlertTriangle,
   Store,
   LocateFixed,
+  Smartphone,
+  Banknote,
 } from 'lucide-react';
 import React, { useEffect, useState, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -257,12 +259,12 @@ const Cart = () => {
   const checkoutDisabled = placing || quoteLoading || !!quoteError || !quote;
 
   return (
-    <div className="bg-white min-h-screen pt-20">
+    <div className="bg-scaffold min-h-screen pt-20">
       <PageNavbar />
       <div className="max-w-7xl mx-auto px-6 py-8">
         {getTotalCartItems() === 0 ? (
           <div className="text-center py-16">
-            <h1 className="text-xl font-semibold mb-4" style={{ color: 'var(--color-textColor)' }}>
+            <h1 className="mb-4 font-display uppercase leading-none text-moringa text-3xl md:text-4xl">
               Your cart is empty
             </h1>
             <button
@@ -270,8 +272,7 @@ const Cart = () => {
                 navigate('/shop');
                 window.scrollTo(0, 0);
               }}
-              className="px-6 py-3 rounded-lg text-white font-medium hover:opacity-90 transition cursor-pointer"
-              style={{ backgroundColor: 'var(--color-solid)' }}
+              className="cursor-pointer rounded-xl bg-moringa px-6 py-3 font-semibold text-fufu transition-colors hover:bg-moringa-dark"
             >
               Start Shopping
             </button>
@@ -280,10 +281,7 @@ const Cart = () => {
           <div className="flex flex-col lg:flex-row gap-8">
             {/* Left Side - Cart Items */}
             <div className="flex-1">
-              <h1
-                className="text-xl md:text-2xl font-semibold mb-4"
-                style={{ color: 'var(--color-textColor)' }}
-              >
+              <h1 className="mb-4 font-display uppercase leading-none text-moringa text-3xl md:text-4xl">
                 Shopping Cart{' '}
                 <span
                   className="text-sm font-normal"
@@ -321,7 +319,7 @@ const Cart = () => {
                   <div
                     key={index}
                     className="flex gap-4 p-4 border rounded-xl"
-                    style={{ borderColor: '#E5E5E5' }}
+                    style={{ borderColor: 'var(--color-surface-border)' }}
                   >
                     <div
                       onClick={() => {
@@ -331,7 +329,7 @@ const Cart = () => {
                         window.scrollTo(0, 0);
                       }}
                       className="cursor-pointer w-24 h-24 shrink-0 rounded-lg overflow-hidden border"
-                      style={{ borderColor: '#E5E5E5' }}
+                      style={{ borderColor: 'var(--color-surface-border)' }}
                     >
                       <img
                         loading="lazy"
@@ -461,14 +459,20 @@ const Cart = () => {
             {/* Right Side - Fulfillment & Summary */}
             <div className="lg:w-96 shrink-0">
               {/* 1. Fulfillment Method */}
-              <div className="p-5 rounded-xl border mb-6" style={{ borderColor: '#E5E5E5' }}>
+              <div
+                className="p-5 rounded-xl border mb-6"
+                style={{ borderColor: 'var(--color-surface-border)' }}
+              >
                 <h3
                   className="text-base font-semibold mb-4"
                   style={{ color: 'var(--color-textColor)' }}
                 >
                   1. Fulfillment Method
                 </h3>
-                <div className="p-1 rounded-lg" style={{ backgroundColor: '#E5E5E5' }}>
+                <div
+                  className="p-1 rounded-lg"
+                  style={{ backgroundColor: 'var(--color-surface-border)' }}
+                >
                   <div className="flex gap-2">
                     {['Pickup', 'Delivery'].map((method) => (
                       <button
@@ -494,7 +498,10 @@ const Cart = () => {
               </div>
 
               {/* 2. Address Section */}
-              <div className="p-5 rounded-xl border mb-6" style={{ borderColor: '#E5E5E5' }}>
+              <div
+                className="p-5 rounded-xl border mb-6"
+                style={{ borderColor: 'var(--color-surface-border)' }}
+              >
                 <h3
                   className="text-base font-semibold mb-4"
                   style={{ color: 'var(--color-textColor)' }}
@@ -603,7 +610,10 @@ const Cart = () => {
               </div>
 
               {/* 3. Payment Method */}
-              <div className="p-5 rounded-xl border mb-6" style={{ borderColor: '#E5E5E5' }}>
+              <div
+                className="p-5 rounded-xl border mb-6"
+                style={{ borderColor: 'var(--color-surface-border)' }}
+              >
                 <h3
                   className="text-base font-semibold mb-4"
                   style={{ color: 'var(--color-textColor)' }}
@@ -614,32 +624,32 @@ const Cart = () => {
                   {[
                     {
                       key: 'momo',
-                      icon: '📱',
+                      icon: Smartphone,
                       title: 'MTN Mobile Money',
                       subtitle: 'Pay securely with MoMo',
-                      active: 'border-amber-400 bg-amber-50/50',
-                      accent: 'accent-amber-500',
+                      active: 'border-moringa bg-fufu',
+                      accent: 'accent-moringa',
                     },
                     {
                       key: 'airtel',
-                      icon: '📲',
+                      icon: Smartphone,
                       title: 'Airtel Money',
                       subtitle: 'Pay securely with Airtel',
-                      active: 'border-red-400 bg-red-50/50',
-                      accent: 'accent-red-500',
+                      active: 'border-moringa bg-fufu',
+                      accent: 'accent-moringa',
                     },
                     ...(cashEnabled
                       ? [
                           {
                             key: 'cash',
-                            icon: '💵',
+                            icon: Banknote,
                             title:
                               fulfillmentMethod === 'Delivery'
                                 ? 'Cash on Delivery'
                                 : 'Cash on Pickup',
                             subtitle: 'Pay in person',
-                            active: 'border-emerald-400 bg-emerald-50/50',
-                            accent: 'accent-emerald-500',
+                            active: 'border-moringa bg-fufu',
+                            accent: 'accent-moringa',
                           },
                         ]
                       : []),
@@ -653,7 +663,7 @@ const Cart = () => {
                       }`}
                     >
                       <div className="flex items-center gap-3">
-                        <span className="text-xl">{option.icon}</span>
+                        <option.icon className="h-5 w-5 text-moringa" aria-hidden="true" />
                         <div>
                           <p className="text-sm font-semibold text-gray-800">{option.title}</p>
                           <p className="text-xs text-gray-500">{option.subtitle}</p>
@@ -679,7 +689,10 @@ const Cart = () => {
               {/* Order Summary */}
               <div
                 className="p-5 pb-28 md:pb-5 rounded-xl border"
-                style={{ borderColor: '#E5E5E5', backgroundColor: 'var(--color-primary)' }}
+                style={{
+                  borderColor: 'var(--color-surface-border)',
+                  backgroundColor: 'var(--color-primary)',
+                }}
               >
                 <h3
                   className="text-base font-semibold mb-4"
@@ -747,7 +760,7 @@ const Cart = () => {
                       ))}
                     </div>
 
-                    <hr className="my-4" style={{ borderColor: '#E5E5E5' }} />
+                    <hr className="my-4" style={{ borderColor: 'var(--color-surface-border)' }} />
 
                     <div className="space-y-2 text-xs">
                       <div className="flex justify-between">
@@ -785,7 +798,10 @@ const Cart = () => {
                   </>
                 )}
 
-                <hr className="my-4 hidden md:block" style={{ borderColor: '#E5E5E5' }} />
+                <hr
+                  className="my-4 hidden md:block"
+                  style={{ borderColor: 'var(--color-surface-border)' }}
+                />
 
                 {/* On phones the total and checkout button ride above the tab bar, so they
                     are reachable from anywhere on this long page. */}

@@ -1,4 +1,4 @@
-import { assets } from '../assets/assets';
+import BrandLogo from './brand/BrandLogo';
 import {
   Bell,
   Search,
@@ -33,9 +33,9 @@ const TABS = [
 
 // Help and legal pages live here (and in the account menu) instead of a website footer.
 const HELP_LINKS = [
-  { to: '/faq', label: 'Help & FAQ', Icon: CircleHelp },
+  { to: '/#faq', label: 'Help & FAQ', Icon: CircleHelp },
   { to: '/contact-us', label: 'Contact us', Icon: Mail },
-  { to: '/how-we-calculate-impact', label: 'How impact is calculated', Icon: Leaf },
+  { to: '/#impact', label: 'How impact is calculated', Icon: Leaf },
   { to: '/terms-of-service', label: 'Terms & conditions', Icon: FileText },
   { to: '/privacy-policy', label: 'Privacy policy', Icon: Shield },
 ];
@@ -180,54 +180,42 @@ const PageNavbar = ({ onMobileFilterClick, hideTabBar = false, tabBarOnly = fals
   const onCart = location.pathname === '/cart';
   const onNotifications = location.pathname === '/notifications';
   const desktopLink = ({ isActive }) =>
-    `text-sm border-b-2 pb-0.5 transition-opacity ${
-      isActive ? 'font-semibold border-yellow' : 'font-medium border-transparent hover:opacity-70'
+    `text-sm border-b-2 pb-0.5 transition-colors ${
+      isActive
+        ? 'font-semibold border-yellow text-yellow'
+        : 'font-medium border-transparent text-fufu hover:text-yellow'
     }`;
 
   return (
     <>
       {!tabBarOnly && (
-        <nav
-          className="fixed top-0 left-0 right-0 z-30 flex items-center justify-between px-4 sm:px-6 md:px-16 lg:px-24 xl:px-32 py-2.5 md:py-4 border-b transition-all bg-white shadow-sm"
-          style={{ borderColor: '#E5E5E5' }}
-        >
+        <nav className="fixed top-0 left-0 right-0 z-30 flex items-center justify-between border-b border-moringa-dark bg-moringa px-4 py-2.5 shadow-sm transition-all sm:px-6 md:px-16 md:py-4 lg:px-24 xl:px-32">
           <NavLink to="/" aria-label="ChopNow home" className="flex min-h-11 items-center">
-            <img src={assets.wordmarklogo} alt="ChopNow" className="h-8 md:h-9 w-auto" />
+            <BrandLogo onDark height={30} />
           </NavLink>
 
           {/* Desktop Menu */}
           <div className="hidden md:flex items-center gap-6 lg:gap-8">
-            <NavLink to="/shop" className={desktopLink} style={{ color: 'var(--color-textColor)' }}>
+            <NavLink to="/shop" className={desktopLink}>
               Shop
             </NavLink>
-            <NavLink
-              to="/my-orders"
-              className={desktopLink}
-              style={{ color: 'var(--color-textColor)' }}
-            >
+            <NavLink to="/my-orders" className={desktopLink}>
               My orders
             </NavLink>
-            <NavLink
-              to="/my-impact"
-              className={desktopLink}
-              style={{ color: 'var(--color-textColor)' }}
-            >
+            <NavLink to="/my-impact" className={desktopLink}>
               Impact
             </NavLink>
 
             {!hideSearch && (
-              <div
-                className="hidden lg:flex items-center text-sm gap-2 px-3 py-1.5 rounded-full"
-                style={{ border: '1px solid var(--color-moringa-muted)', backgroundColor: 'white' }}
-              >
+              <div className="hidden lg:flex items-center gap-2 rounded-full bg-fufu px-3.5 py-1.5 text-sm">
                 <input
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-transparent outline-none text-sm"
-                  style={{ color: 'var(--color-textColor)' }}
+                  className="w-full bg-transparent text-sm text-char outline-none placeholder:text-moringa-muted"
                   type="text"
+                  aria-label="Search products"
                   placeholder="Search products"
                 />
-                <Search className="w-4 h-4" style={{ color: 'var(--color-moringa-muted)' }} />
+                <Search className="w-4 h-4 text-moringa-muted" />
               </div>
             )}
 
@@ -236,16 +224,15 @@ const PageNavbar = ({ onMobileFilterClick, hideTabBar = false, tabBarOnly = fals
               onClick={() => navigate('/cart')}
               aria-label="Cart"
               aria-current={onCart ? 'page' : undefined}
-              className={`relative cursor-pointer transition-opacity hover:opacity-70 ${
-                onCart ? '-m-1.5 rounded-full bg-yellow p-1.5' : ''
+              className={`relative cursor-pointer transition-colors ${
+                onCart
+                  ? '-m-1.5 rounded-full bg-yellow p-1.5 text-moringa'
+                  : 'text-fufu hover:text-yellow'
               }`}
             >
-              <ShoppingCart className="w-5 h-5" style={{ color: 'var(--color-textColor)' }} />
+              <ShoppingCart className="w-5 h-5" />
               {getTotalCartItems() > 0 && (
-                <span
-                  className="absolute -top-1.5 -right-1.5 text-xs text-white w-4 h-4 rounded-full flex items-center justify-center font-semibold"
-                  style={{ backgroundColor: 'var(--color-solid)' }}
-                >
+                <span className="absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-pepper px-1 text-xs font-semibold leading-none text-char">
                   {getTotalCartItems()}
                 </span>
               )}
@@ -256,15 +243,14 @@ const PageNavbar = ({ onMobileFilterClick, hideTabBar = false, tabBarOnly = fals
               onClick={() => navigate('/notifications')}
               aria-label="Notifications"
               aria-current={onNotifications ? 'page' : undefined}
-              className={`relative cursor-pointer transition-opacity hover:opacity-70 ${
-                onNotifications ? '-m-1.5 rounded-full bg-yellow p-1.5' : ''
+              className={`relative cursor-pointer transition-colors ${
+                onNotifications
+                  ? '-m-1.5 rounded-full bg-yellow p-1.5 text-moringa'
+                  : 'text-fufu hover:text-yellow'
               }`}
             >
-              <Bell className="w-5 h-5" style={{ color: 'var(--color-textColor)' }} />
-              <span
-                className="absolute -top-1 -right-1 w-2 h-2 rounded-full"
-                style={{ backgroundColor: 'var(--color-solidOne)' }}
-              />
+              <Bell className="w-5 h-5" />
+              <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-pepper" />
             </button>
 
             <div className="relative">
@@ -272,20 +258,25 @@ const PageNavbar = ({ onMobileFilterClick, hideTabBar = false, tabBarOnly = fals
                 onClick={() => setShowProfileMenu(!showProfileMenu)}
                 aria-label="Account menu"
                 aria-expanded={showProfileMenu}
-                className="flex items-center justify-center w-9 h-9 rounded-full hover:opacity-80 transition-opacity cursor-pointer"
-                style={{ backgroundColor: 'var(--color-solid)' }}
+                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-yellow text-moringa transition-opacity hover:opacity-90"
               >
-                <User className="w-5 h-5 text-white" />
+                <User className="w-5 h-5" />
               </button>
 
               {showProfileMenu && (
                 <div
-                  className="absolute right-0 top-12 w-48 rounded-lg shadow-lg py-2 z-50"
-                  style={{ backgroundColor: 'white', border: '1px solid #E5E5E5' }}
+                  className="absolute right-0 top-12 z-50 w-56 rounded-xl py-2 shadow-lg"
+                  style={{
+                    backgroundColor: 'white',
+                    border: '1px solid var(--color-surface-border)',
+                  }}
                 >
                   {isAuthenticated && user ? (
                     <>
-                      <div className="px-4 py-2 border-b" style={{ borderColor: '#E5E5E5' }}>
+                      <div
+                        className="px-4 py-2 border-b"
+                        style={{ borderColor: 'var(--color-surface-border)' }}
+                      >
                         <p
                           className="text-sm font-semibold"
                           style={{ color: 'var(--color-textColor)' }}
@@ -299,7 +290,10 @@ const PageNavbar = ({ onMobileFilterClick, hideTabBar = false, tabBarOnly = fals
 
                       {/* Role Switcher - Only show if user has multiple roles */}
                       {availableRoles && availableRoles.length > 1 && (
-                        <div className="px-4 py-2 border-b" style={{ borderColor: '#E5E5E5' }}>
+                        <div
+                          className="px-4 py-2 border-b"
+                          style={{ borderColor: 'var(--color-surface-border)' }}
+                        >
                           <p
                             className="text-xs font-medium mb-2"
                             style={{ color: 'var(--color-moringa-muted)' }}
@@ -406,7 +400,10 @@ const PageNavbar = ({ onMobileFilterClick, hideTabBar = false, tabBarOnly = fals
                       >
                         Saved deals
                       </NavLink>
-                      <div className="border-t py-1" style={{ borderColor: '#E5E5E5' }}>
+                      <div
+                        className="border-t py-1"
+                        style={{ borderColor: 'var(--color-surface-border)' }}
+                      >
                         {HELP_LINKS.map(({ to, label }) => (
                           <NavLink
                             key={to}
@@ -461,27 +458,18 @@ const PageNavbar = ({ onMobileFilterClick, hideTabBar = false, tabBarOnly = fals
             type="button"
             onClick={() => navigate('/notifications')}
             aria-label="Notifications"
-            className="md:hidden relative flex items-center justify-center rounded-full"
+            className="md:hidden relative flex min-h-11 min-w-11 items-center justify-center rounded-full text-fufu"
           >
-            <Bell className="w-6 h-6" style={{ color: 'var(--color-textColor)' }} />
-            <span
-              className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full"
-              style={{ backgroundColor: 'var(--color-solidOne)' }}
-            />
+            <Bell className="w-6 h-6" />
+            <span className="absolute top-2.5 right-2.5 h-2 w-2 rounded-full bg-pepper" />
           </button>
         </nav>
       )}
 
       {/* Mobile Search Bar - Below Navbar */}
       {!tabBarOnly && !hideSearch && (
-        <div
-          className="md:hidden sticky top-16 z-20 px-4 py-2 bg-white border-b"
-          style={{ borderColor: '#E5E5E5' }}
-        >
-          <div
-            className="flex items-center text-sm gap-2 pl-4 pr-1 rounded-full w-full"
-            style={{ border: '1px solid var(--color-moringa-muted)' }}
-          >
+        <div className="md:hidden sticky top-16 z-20 border-b border-surface-border bg-scaffold px-4 py-2">
+          <div className="flex w-full items-center gap-2 rounded-full border border-surface-border bg-white pl-4 pr-1 text-sm">
             <Search className="w-4 h-4" style={{ color: 'var(--color-moringa-muted)' }} />
             <input
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -565,7 +553,10 @@ const PageNavbar = ({ onMobileFilterClick, hideTabBar = false, tabBarOnly = fals
           </div>
         )}
 
-        <div className="grid gap-1 border-t pt-3" style={{ borderColor: '#E5E5E5' }}>
+        <div
+          className="grid gap-1 border-t pt-3"
+          style={{ borderColor: 'var(--color-surface-border)' }}
+        >
           {isAuthenticated ? (
             <>
               <NavLink

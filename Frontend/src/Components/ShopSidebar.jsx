@@ -36,26 +36,23 @@ const ShopSidebar = ({ sortBy, setSortBy, priceRange, setPriceRange }) => {
 
   return (
     <div
-      className="w-full flex flex-col rounded-2xl p-5 h-full"
+      className="flex h-full w-full flex-col rounded-3xl p-5"
       style={{
         backgroundColor: 'white',
-        border: '1px solid #E5E5E5',
+        border: '1px solid #E3EBE6',
       }}
     >
       {/* Sort By Section */}
       <div className="mb-6">
-        <label
-          className="block mb-2 text-xs font-semibold"
-          style={{ color: 'var(--color-textColor)' }}
-        >
+        <label className="mb-2 block font-mono text-xs font-medium uppercase tracking-[0.14em] text-moringa-muted">
           Sort By
         </label>
         <div className="relative">
           <button
             onClick={() => setShowSortDropdown(!showSortDropdown)}
-            className="w-full px-3 py-2 rounded-lg flex items-center justify-between text-xs transition-all hover:border-opacity-70"
+            className="flex w-full items-center rounded-xl bg-white px-3 py-2.5 justify-between text-xs transition-all hover:border-opacity-70"
             style={{
-              border: '1px solid var(--color-moringa-muted)',
+              border: '1px solid var(--color-surface-border)',
               color: 'var(--color-textColor)',
             }}
           >
@@ -71,7 +68,7 @@ const ShopSidebar = ({ sortBy, setSortBy, priceRange, setPriceRange }) => {
               className="absolute top-full left-0 right-0 mt-2 rounded-lg shadow-lg py-2 z-50"
               style={{
                 backgroundColor: 'white',
-                border: '1px solid #E5E5E5',
+                border: '1px solid #E3EBE6',
               }}
             >
               {sortOptions.map((option, index) => (
@@ -97,10 +94,7 @@ const ShopSidebar = ({ sortBy, setSortBy, priceRange, setPriceRange }) => {
 
       {/* Price Range Section */}
       <div className="flex-1">
-        <label
-          className="block mb-2 text-xs font-semibold"
-          style={{ color: 'var(--color-textColor)' }}
-        >
+        <label className="mb-2 block font-mono text-xs font-medium uppercase tracking-[0.14em] text-moringa-muted">
           Price Range
         </label>
 
@@ -115,7 +109,7 @@ const ShopSidebar = ({ sortBy, setSortBy, priceRange, setPriceRange }) => {
             onChange={(e) => setPriceRange(Number(e.target.value))}
             className="w-full h-2 rounded-full appearance-none cursor-pointer"
             style={{
-              background: `linear-gradient(to right, var(--color-solid) 0%, var(--color-solid) ${(priceRange / 100000) * 100}%, #E5E5E5 ${(priceRange / 100000) * 100}%, #E5E5E5 100%)`,
+              background: `linear-gradient(to right, var(--color-solid) 0%, var(--color-solid) ${(priceRange / 100000) * 100}%, #E3EBE6 ${(priceRange / 100000) * 100}%, #E3EBE6 100%)`,
             }}
           />
           <style>{`
@@ -156,29 +150,14 @@ const ShopSidebar = ({ sortBy, setSortBy, priceRange, setPriceRange }) => {
       </div>
 
       {/* Your Impact Section */}
-      <div
-        className="mt-auto pt-4 rounded-xl p-4"
-        style={{
-          backgroundColor: 'var(--color-primary)',
-          border: '1px solid #E5E5E5',
-        }}
-      >
-        <h3
-          className="text-xs font-semibold mb-2 text-center"
-          style={{ color: 'var(--color-solid)' }}
-        >
-          Your Impact
+      <div className="mt-auto rounded-2xl bg-moringa p-4 pt-4">
+        <h3 className="mb-2 text-center font-mono text-xs font-medium uppercase tracking-[0.16em] text-yellow">
+          Your impact
         </h3>
-        <p
-          className="text-xs leading-relaxed text-center"
-          style={{ color: 'var(--color-moringa-muted)' }}
-        >
+        <p className="text-center text-xs leading-relaxed text-fufu/90">
           {isAuthenticated && co2Saved !== null ? (
             <>
-              You've saved about{' '}
-              <strong style={{ color: 'var(--color-textColor)' }}>
-                {formatImpactKg(co2Saved)}
-              </strong>{' '}
+              You've saved about <strong className="text-yellow">{formatImpactKg(co2Saved)}</strong>{' '}
               of CO
               <sub>2</sub>e so far (estimate). Keep it up!
             </>

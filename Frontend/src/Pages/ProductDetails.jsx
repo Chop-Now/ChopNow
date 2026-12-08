@@ -94,7 +94,7 @@ const ProductDetails = () => {
 
   if (!product) {
     return (
-      <div className="bg-white min-h-screen pt-20">
+      <div className="bg-scaffold min-h-screen pt-20">
         <PageNavbar />
         <div className="max-w-6xl mx-auto px-6 py-12 text-center">
           <p className="text-xl" style={{ color: 'var(--color-textColor)' }}>
@@ -102,8 +102,7 @@ const ProductDetails = () => {
           </p>
           <button
             onClick={() => navigate('/shop')}
-            className="mt-4 px-6 py-2 rounded-lg text-white font-medium"
-            style={{ backgroundColor: 'var(--color-solid)' }}
+            className="mt-4 min-h-11 rounded-xl bg-moringa px-6 py-2 font-semibold text-fufu transition-colors hover:bg-moringa-dark"
           >
             Back to Shop
           </button>
@@ -198,7 +197,7 @@ const ProductDetails = () => {
     : product.description;
 
   return (
-    <div className="bg-white min-h-screen pt-20">
+    <div className="bg-scaffold min-h-screen pt-20">
       <SEO
         title={product.name || 'Deal'}
         description={(shareDescription || 'A discounted surplus food deal on ChopNow.').slice(
@@ -255,7 +254,10 @@ const ProductDetails = () => {
                   onClick={() => setThumbnail(image)}
                   aria-label={`Show photo ${index + 1}`}
                   className={`shrink-0 border rounded-lg overflow-hidden cursor-pointer hover:border-solid transition w-16 h-16 lg:w-20 lg:h-20 ${thumbnail === image ? 'border-2' : ''}`}
-                  style={{ borderColor: thumbnail === image ? 'var(--color-solid)' : '#E5E5E5' }}
+                  style={{
+                    borderColor:
+                      thumbnail === image ? 'var(--color-solid)' : 'var(--color-surface-border)',
+                  }}
                 >
                   <img
                     loading="lazy"
@@ -270,7 +272,7 @@ const ProductDetails = () => {
 
             <div
               className="hidden lg:block flex-1 border rounded-lg overflow-hidden relative cursor-crosshair"
-              style={{ borderColor: '#E5E5E5' }}
+              style={{ borderColor: 'var(--color-surface-border)' }}
               onMouseEnter={() => setShowMagnifier(true)}
               onMouseLeave={() => setShowMagnifier(false)}
               onMouseMove={handleMouseMove}
@@ -314,10 +316,7 @@ const ProductDetails = () => {
           {/* Right Side - Details */}
           <div className="flex-1">
             <div className="flex items-center justify-between mb-2">
-              <h1
-                className="text-2xl md:text-3xl font-semibold"
-                style={{ color: 'var(--color-textColor)' }}
-              >
+              <h1 className="font-display uppercase leading-none text-moringa text-3xl md:text-4xl">
                 {product.name}
               </h1>
               <div className="flex items-center gap-2">
@@ -396,14 +395,11 @@ const ProductDetails = () => {
             {/* Price */}
             <div className="mb-4">
               <div className="flex items-center gap-3">
-                <p className="text-3xl font-bold" style={{ color: 'var(--color-solid)' }}>
+                <p className="font-display text-4xl leading-none tracking-wide text-moringa">
                   RWF {(productOfferPrice || 0).toLocaleString()}
                 </p>
                 {discountPercent > 0 && (
-                  <span
-                    className="px-2 py-1 rounded-full text-xs font-semibold text-white"
-                    style={{ backgroundColor: 'var(--color-solidOne)' }}
-                  >
+                  <span className="rounded-full bg-pepper px-3 py-1.5 font-mono text-xs font-bold leading-none text-char">
                     {discountPercent}% OFF
                   </span>
                 )}
@@ -448,7 +444,7 @@ const ProductDetails = () => {
               style={{ backgroundColor: 'var(--color-primary)' }}
             >
               <p className="text-sm font-medium" style={{ color: 'var(--color-textColor)' }}>
-                🕐 Pickup: {product.pickupTime}
+                Pickup: {product.pickupTime}
               </p>
             </div>
 
@@ -469,7 +465,7 @@ const ProductDetails = () => {
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold"
                     style={{ backgroundColor: '#fef2f2', color: '#dc2626' }}
                   >
-                    ⚠ Only {qty} left
+                    Only {qty} left
                   </div>
                 )}
                 {cartCount >= 2 && (
@@ -647,7 +643,7 @@ const ProductDetails = () => {
         )}
 
         {/* Customer Reviews Section */}
-        <div className="mt-12 border-t pt-8" style={{ borderColor: '#E5E5E5' }}>
+        <div className="mt-12 border-t pt-8" style={{ borderColor: 'var(--color-surface-border)' }}>
           <h2 className="text-2xl font-semibold mb-6" style={{ color: 'var(--color-textColor)' }}>
             Customer Reviews
           </h2>
@@ -678,7 +674,7 @@ const ProductDetails = () => {
                 <div
                   key={reviewItem._id}
                   className="p-5 rounded-lg border"
-                  style={{ borderColor: '#E5E5E5' }}
+                  style={{ borderColor: 'var(--color-surface-border)' }}
                 >
                   <div className="flex items-start justify-between mb-3">
                     <div>

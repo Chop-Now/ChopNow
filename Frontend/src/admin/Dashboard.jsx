@@ -8,8 +8,6 @@ import VendorQuickBar from './components/VendorQuickBar';
 import {
   AllListings,
   AllOrders,
-  AllUsers,
-  AllVendors,
   CompletedOrders,
   CustomerComplaints,
   DashboardNotifications,
@@ -20,13 +18,9 @@ import {
   Overview,
   Payouts,
   PendingOrders,
-  RefundRequests,
   Reports,
   Reviews,
-  RolesPermissions,
   Settings,
-  UserActivity,
-  VendorApproval,
 } from './lazyPages';
 import Content from './components/Content/Content';
 import { AdminModeProvider } from './context/AdminModeContext';
@@ -48,7 +42,6 @@ const Dashboard = () => {
   const { user, isAuthenticated, isLoading } = useAppContext();
   const [authChecked, setAuthChecked] = useState(false);
 
-  const [sideBarCollapsed, setSideBarCollapsed] = useState(false);
   const isMobile = useMediaQuery(DASHBOARD_DRAWER_QUERY);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState('dashboard');
@@ -235,13 +228,6 @@ const Dashboard = () => {
         return <Insights />;
       case 'impact':
         return <Impact />;
-      // Users (admin only)
-      case 'all-users':
-        return <AllUsers />;
-      case 'roles':
-        return <RolesPermissions />;
-      case 'activity':
-        return <UserActivity />;
       // Orders
       case 'all-orders':
         return <AllOrders />;
@@ -256,14 +242,7 @@ const Dashboard = () => {
         return <AllListings />;
       case 'new-listing':
         return <NewListing />;
-      // Vendors (admin only)
-      case 'all-vendors':
-        return <AllVendors />;
-      case 'vendor-approval':
-        return <VendorApproval />;
-      // Disputes (admin only)
-      case 'refunds':
-        return <RefundRequests />;
+      // Problems customers reported about this shop (view only; ChopNow resolves them)
       case 'complaints':
         return <CustomerComplaints />;
       // Other
@@ -282,11 +261,17 @@ const Dashboard = () => {
 
   return (
     <AdminModeProvider userRole={currentUserRole}>
-      <div className="min-h-dvh bg-linear-to-br from-slate-50 via-blue-50 to-indigo-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 transition-all duration-500">
-        <div className="flex h-dvh overflow-hidden">
+      <div
+        className="admin-shell min-h-dvh bg-[#f3f4f3] font-sans text-[13px] text-char dark:bg-[#0b1210] dark:text-white"
+        style={{ letterSpacing: '-0.005em' }}
+      >
+        <Header
+          onMenuClick={() => setMobileNavOpen((open) => !open)}
+          onNavigateToSettings={handleNavigateToSettings}
+          onPageChange={handlePageChange}
+        />
+        <div className="flex">
           <Sidebar
-            collapsed={sideBarCollapsed}
-            onToggle={() => setSideBarCollapsed(!sideBarCollapsed)}
             currentPage={currentPage}
             setCurrentPage={setCurrentPage}
             onPageChange={setCurrentPage}
@@ -295,19 +280,9 @@ const Dashboard = () => {
             onMobileClose={() => setMobileNavOpen(false)}
             businessName={business?.name}
           />
-          <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-            <Header
-              onMenuClick={() =>
-                isMobile
-                  ? setMobileNavOpen((open) => !open)
-                  : setSideBarCollapsed(!sideBarCollapsed)
-              }
-              onNavigateToSettings={handleNavigateToSettings}
-              onPageChange={handlePageChange}
-            />
-
-            <div className="flex-1 overflow-y-auto bg-transparent">
-              <StackedTables className="p-3 space-y-4 sm:p-4 lg:space-y-6 lg:p-6">
+          <div className="min-w-0 flex-1 px-3 py-5 sm:px-4 md:px-8">
+            <div className="mx-auto max-w-[1180px]">
+              <StackedTables className="space-y-4 lg:space-y-5">
                 <h1 className="sr-only">Vendor dashboard</h1>
                 {currentPage === 'dashboard' && (
                   <VendorQuickBar business={business} onNavigate={setCurrentPage} />

@@ -58,9 +58,8 @@ const Categories = () => {
               {categories.map((category, index) => (
                 <div
                   key={`${setIndex}-${index}`}
-                  className="group cursor-pointer py-2.5 px-2 gap-1.5 rounded-lg flex flex-col justify-center items-center shrink-0"
+                  className="group flex shrink-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-surface-border bg-white px-2 py-3 shadow-[0_2px_10px_rgba(15,61,46,0.06)] transition-colors hover:border-moringa"
                   style={{
-                    backgroundColor: category.bgColor,
                     minWidth: '105px',
                     maxWidth: '105px',
                   }}
@@ -78,7 +77,7 @@ const Categories = () => {
                     height={64}
                     className="group-hover:scale-110 transition max-w-16"
                   />
-                  <p className="text-xs font-medium">{category.text}</p>
+                  <p className="text-center text-xs font-semibold text-moringa">{category.text}</p>
                 </div>
               ))}
             </React.Fragment>

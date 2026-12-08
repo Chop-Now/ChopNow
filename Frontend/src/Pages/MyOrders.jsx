@@ -539,12 +539,14 @@ const MyOrders = () => {
 
   return (
     <>
-      <div className="bg-white min-h-screen pt-20">
+      <div className="bg-scaffold min-h-screen pt-20">
         <PageNavbar />
         <div className="mt-10 pb-16 px-6 md:px-16 lg:px-24 xl:px-32">
           <div className="flex flex-col items-start mb-8 mt-12">
-            <h1 className="text-2xl font-medium">Order History</h1>
-            <p className="text-gray-600">
+            <h1 className="font-display uppercase leading-none text-moringa text-3xl md:text-4xl">
+              Order History
+            </h1>
+            <p className="mt-2 text-moringa-muted">
               Review your past and current orders. Thank you for helping reduce food waste!
             </p>
           </div>
@@ -1097,9 +1099,9 @@ const MyOrders = () => {
                       ) : orderDetails ? (
                         <div className="space-y-6">
                           {/* Pickup Code & QR Code Pass */}
-                          <div className="bg-gradient-to-r from-green-50 to-emerald-50 border border-green-100 p-5 rounded-2xl flex flex-col sm:flex-row items-center gap-5 shadow-sm text-left">
+                          <div className="flex flex-col items-center gap-5 rounded-3xl bg-moringa p-5 text-left shadow-sm sm:flex-row">
                             {/* QR Code */}
-                            <div className="bg-white p-2.5 rounded-xl border border-green-100/50 shadow-sm flex-shrink-0">
+                            <div className="flex-shrink-0 rounded-2xl bg-white p-2.5 shadow-sm">
                               <PickupQr
                                 code={orderDetails.pickupDetails?.pickupCode}
                                 className="w-44 h-44 sm:w-32 sm:h-32 object-contain"
@@ -1108,15 +1110,15 @@ const MyOrders = () => {
 
                             {/* Code details & Copy */}
                             <div className="flex-1 text-center sm:text-left space-y-2 w-full">
-                              <span className="text-xs tracking-wider font-bold text-green-700 uppercase bg-green-100/80 px-2.5 py-1 rounded-full">
+                              <span className="rounded-full bg-yellow px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-[0.14em] text-moringa">
                                 Your Store Pickup Pass
                               </span>
                               <div>
-                                <p className="text-gray-500 font-semibold text-xs mt-1">
-                                  PICKUP CODE
+                                <p className="mt-2 font-mono text-xs font-medium uppercase tracking-[0.14em] text-fufu/70">
+                                  Pickup code
                                 </p>
                                 <div className="flex items-center justify-center sm:justify-start gap-2 mt-1">
-                                  <span className="text-3xl font-extrabold text-green-800 tracking-widest font-mono">
+                                  <span className="font-display text-4xl uppercase tracking-[0.18em] text-yellow">
                                     {orderDetails.pickupDetails?.pickupCode || 'N/A'}
                                   </span>
                                   <button
@@ -1126,7 +1128,7 @@ const MyOrders = () => {
                                         'code'
                                       )
                                     }
-                                    className="p-1.5 text-green-700 hover:text-green-800 hover:bg-green-100 rounded-lg transition-colors"
+                                    className="rounded-lg p-1.5 text-fufu transition-colors hover:bg-fufu/10 hover:text-yellow"
                                     title="Copy Code"
                                   >
                                     {copiedText === 'code' ? (
@@ -1137,7 +1139,7 @@ const MyOrders = () => {
                                   </button>
                                 </div>
                               </div>
-                              <p className="text-xs text-green-800/80 leading-relaxed font-medium">
+                              <p className="text-xs font-medium leading-relaxed text-fufu/85">
                                 Show either this QR code or the code digits to the vendor at the
                                 pickup counter.
                               </p>
@@ -1145,7 +1147,7 @@ const MyOrders = () => {
                           </div>
 
                           {/* Store Info Card */}
-                          <div className="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden text-left">
+                          <div className="overflow-hidden rounded-3xl border border-surface-border bg-white text-left shadow-sm">
                             <div className="p-4 border-b border-gray-100 bg-fufu-dim/50 flex justify-between items-center">
                               <h5 className="font-semibold text-gray-800 text-sm">
                                 Store Info & Directions
@@ -1263,7 +1265,7 @@ const MyOrders = () => {
                                   >
                                     <Popup>
                                       <div className="text-xs font-semibold text-center">
-                                        🏪 {orderDetails.business?.name || 'Store'}
+                                        {orderDetails.business?.name || 'Store'}
                                       </div>
                                     </Popup>
                                   </Marker>
@@ -1432,7 +1434,6 @@ const MyOrders = () => {
                                 >
                                   <Popup>
                                     <div className="text-xs font-semibold">
-                                      🏪{' '}
                                       {orderDetails.delivery?.pickupLocation?.businessName ||
                                         orderDetails.business?.name ||
                                         'Restaurant'}
@@ -1448,7 +1449,7 @@ const MyOrders = () => {
                                 >
                                   <Popup>
                                     <div className="text-xs font-semibold">
-                                      🏠 Delivery Destination
+                                      Delivery destination
                                     </div>
                                   </Popup>
                                 </Marker>
@@ -1461,7 +1462,7 @@ const MyOrders = () => {
                                     title="Rider location"
                                   >
                                     <Popup>
-                                      <div className="text-xs font-semibold">🚴 Rider (Live)</div>
+                                      <div className="text-xs font-semibold">Rider (live)</div>
                                     </Popup>
                                   </Marker>
                                 )}

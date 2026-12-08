@@ -60,7 +60,7 @@ const privacyPolicy = LegalDoc(
     LegalSection(number: '2', title: 'Information We Collect', blocks: [
       LegalHeading('2.1 Information You Provide'),
       LegalParagraph([LegalRun('We collect information you voluntarily provide when using our Service, including:')]),
-      LegalList([[LegalRun('Account Information:', bold: true), LegalRun(' Name, email address, phone number, password, and profile picture.')], [LegalRun('Business Information (for Vendors):', bold: true), LegalRun(' Business name, address, registration documents, food handling licenses, and banking details for payouts.')], [LegalRun('Transaction Information:', bold: true), LegalRun(' Order history, payment details, and delivery/pickup addresses.')], [LegalRun('Communications:', bold: true), LegalRun(' Messages, reviews, ratings, and customer support inquiries.')], [LegalRun('Identity Verification:', bold: true), LegalRun(' Government-issued ID and verification documents when required.')]]),
+      LegalList([[LegalRun('Account Information:', bold: true), LegalRun(' Name, email address, phone number, password, and profile picture.')], [LegalRun('Business Information (for Vendors):', bold: true), LegalRun(' Business name, address, registration documents, food handling licenses, and banking details for payouts.')], [LegalRun('Transaction Information:', bold: true), LegalRun(' Order history, payment details, and delivery/pickup addresses.')], [LegalRun('Communications:', bold: true), LegalRun(' Messages, reviews, ratings, and customer support inquiries.')], [LegalRun('Identity Verification:', bold: true), LegalRun(' Government-issued ID and verification documents when required.')], [LegalRun('Newsletter:', bold: true), LegalRun(' If you sign up for our newsletter, your email address. It is stored by our email provider, Brevo, and you are only added once you confirm by clicking the link in the email we send. Every newsletter has an unsubscribe link, and you can unsubscribe at any time.')]]),
       LegalHeading('2.2 Information Collected Automatically'),
       LegalParagraph([LegalRun('When you use our Service, we automatically collect certain information, including:')]),
       LegalList([[LegalRun('Device Information:', bold: true), LegalRun(' Device type, operating system, unique device identifiers, and browser type.')], [LegalRun('Location Information:', bold: true), LegalRun(' GPS data, IP address, and general location to show nearby food options.')], [LegalRun('Usage Information:', bold: true), LegalRun(' Pages visited, features used, search queries, and interaction with listings.')], [LegalRun('Cookies and Tracking:', bold: true), LegalRun(' We use cookies and similar technologies to enhance your experience and analyze usage patterns.')]]),
@@ -98,7 +98,7 @@ const privacyPolicy = LegalDoc(
     LegalSection(number: '7', title: 'Your Rights and Choices', blocks: [
       LegalParagraph([LegalRun('Depending on your location, you may have the following rights regarding your personal information:')]),
       LegalList([[LegalRun('Access:', bold: true), LegalRun(' Request a copy of the personal information we hold about you.')], [LegalRun('Correction:', bold: true), LegalRun(' Request correction of inaccurate or incomplete information.')], [LegalRun('Deletion:', bold: true), LegalRun(' Request deletion of your personal information, subject to legal requirements.')], [LegalRun('Portability:', bold: true), LegalRun(' Request a copy of your data in a portable format.')], [LegalRun('Opt-Out:', bold: true), LegalRun(' Unsubscribe from marketing communications at any time.')], [LegalRun('Withdraw Consent:', bold: true), LegalRun(' Where processing is based on consent, you may withdraw it at any time.')]]),
-      LegalParagraph([LegalRun('To exercise these rights, please contact us at chopnow.app@gmail.com. We will respond to your request within 30 days.')]),
+      LegalParagraph([LegalRun('To exercise these rights, please contact us at contact@chopnow.app. We will respond to your request within 30 days.')]),
     ]),
     LegalSection(number: '8', title: 'Cookies and Tracking Technologies', blocks: [
       LegalParagraph([LegalRun('We use cookies and similar tracking technologies to:')]),
@@ -106,7 +106,7 @@ const privacyPolicy = LegalDoc(
       LegalParagraph([LegalRun('You can control cookies through your browser settings. Note that disabling certain cookies may affect the functionality of our Service.')]),
     ]),
     LegalSection(number: '9', title: 'Children\'s Privacy', blocks: [
-      LegalParagraph([LegalRun('Our Service is not intended for children under 18 years of age. We do not knowingly collect personal information from children. If you believe we have collected information from a child, please contact us immediately at chopnow.app@gmail.com, and we will take steps to delete such information.')]),
+      LegalParagraph([LegalRun('Our Service is not intended for children under 18 years of age. We do not knowingly collect personal information from children. If you believe we have collected information from a child, please contact us immediately at contact@chopnow.app, and we will take steps to delete such information.')]),
     ]),
     LegalSection(number: '10', title: 'International Data Transfers', blocks: [
       LegalParagraph([LegalRun('Your information may be transferred to and processed in countries other than your country of residence. These countries may have different data protection laws. When we transfer your information internationally, we take appropriate safeguards to ensure your information remains protected in accordance with this Privacy Policy and applicable laws.')]),
@@ -119,10 +119,10 @@ const privacyPolicy = LegalDoc(
     ]),
     LegalSection(number: '13', title: 'Contact Us', blocks: [
       LegalParagraph([LegalRun('If you have any questions, concerns, or requests regarding this Privacy Policy or our data practices, please contact us:')]),
-      LegalList([[LegalRun('Email:', bold: true), LegalRun(' chopnow.app@gmail.com')], [LegalRun('General Inquiries:', bold: true), LegalRun(' chopnow.app@gmail.com')], [LegalRun('Website:', bold: true), LegalRun(' Contact Us Page')]]),
+      LegalList([[LegalRun('Email:', bold: true), LegalRun(' contact@chopnow.app')], [LegalRun('General Inquiries:', bold: true), LegalRun(' contact@chopnow.app')], [LegalRun('Website:', bold: true), LegalRun(' Contact Us Page')]]),
     ]),
     LegalSection(number: '14', title: 'Data Protection Officer', blocks: [
-      LegalParagraph([LegalRun('For data protection inquiries, you may contact us at chopnow.app@gmail.com.')]),
+      LegalParagraph([LegalRun('For data protection inquiries, you may contact us at contact@chopnow.app.')]),
     ]),
   ],
 );
@@ -198,7 +198,7 @@ const termsOfService = LegalDoc(
     ]),
     LegalSection(number: '16', title: 'Contact Us', blocks: [
       LegalParagraph([LegalRun('If you have any questions about these Terms of Service, please contact us:')]),
-      LegalList([[LegalRun('Email:', bold: true), LegalRun(' chopnow.app@gmail.com')], [LegalRun('Website:', bold: true), LegalRun(' Contact Us Page')]]),
+      LegalList([[LegalRun('Email:', bold: true), LegalRun(' contact@chopnow.app')], [LegalRun('Website:', bold: true), LegalRun(' Contact Us Page')]]),
     ]),
   ],
 );

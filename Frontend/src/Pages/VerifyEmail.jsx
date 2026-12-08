@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, XCircle, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { assets } from '../assets/assets';
+import AuthShell, { authField, authInput, authPrimaryBtn } from '../Components/brand/AuthShell';
 import { authService } from '../services';
 
 const VerifyEmail = () => {
@@ -48,33 +48,25 @@ const VerifyEmail = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-4 py-8">
-      <img src={assets.wordmarklogo} alt="ChopNow" className="h-12 mb-8" />
-      <div className="w-full max-w-md rounded-2xl border border-gray-500/20 p-8 text-center">
+    <AuthShell>
+      <div className="text-center">
         {status === 'loading' && (
           <>
-            <Loader2
-              className="mx-auto mb-4 h-10 w-10 animate-spin"
-              style={{ color: 'var(--color-solid)' }}
-            />
-            <p style={{ color: 'var(--color-textColor)' }}>Verifying your email…</p>
+            <Loader2 className="mx-auto mb-4 h-10 w-10 animate-spin text-moringa" />
+            <p className="text-char">Verifying your email…</p>
           </>
         )}
 
         {status === 'success' && (
           <>
             <CheckCircle2 className="mx-auto mb-4 h-12 w-12 text-green-700" />
-            <h1 className="mb-2 text-xl font-semibold" style={{ color: 'var(--color-textColor)' }}>
+            <h1 className="mb-3 font-display text-3xl uppercase leading-none text-moringa">
               Email verified
             </h1>
-            <p className="mb-6 text-sm" style={{ color: 'var(--color-moringa-muted)' }}>
+            <p className="mb-6 text-sm text-moringa-muted">
               Your account is ready. You can log in now.
             </p>
-            <Link
-              to="/login"
-              className="inline-block rounded-lg px-6 py-3 font-medium text-white hover:opacity-90"
-              style={{ backgroundColor: 'var(--color-solid)' }}
-            >
+            <Link to="/login" className={authPrimaryBtn}>
               Go to login
             </Link>
           </>
@@ -82,38 +74,35 @@ const VerifyEmail = () => {
 
         {status === 'error' && (
           <>
-            <XCircle className="mx-auto mb-4 h-12 w-12 text-red-500" />
-            <h1 className="mb-2 text-xl font-semibold" style={{ color: 'var(--color-textColor)' }}>
+            <XCircle className="mx-auto mb-4 h-12 w-12 text-red-600" />
+            <h1 className="mb-3 font-display text-3xl uppercase leading-none text-moringa">
               We couldn't verify your email
             </h1>
-            <p className="mb-6 text-sm" style={{ color: 'var(--color-moringa-muted)' }}>
+            <p className="mb-6 text-sm text-moringa-muted">
               {errorMessage} Links expire after 24 hours — request a new one below.
             </p>
             <form onSubmit={handleResend} className="flex flex-col gap-3 text-left">
-              <label htmlFor="resend-email" className="text-sm font-medium">
+              <label htmlFor="resend-email" className="text-sm font-medium text-moringa">
                 Email address
               </label>
-              <input
-                id="resend-email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                className="h-11 rounded-lg border border-gray-300 px-3 text-sm"
-              />
-              <button
-                type="submit"
-                disabled={resending}
-                className="h-11 rounded-lg font-medium text-white hover:opacity-90 disabled:opacity-50"
-                style={{ backgroundColor: 'var(--color-solid)' }}
-              >
+              <div className={authField}>
+                <input
+                  id="resend-email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  className={authInput}
+                />
+              </div>
+              <button type="submit" disabled={resending} className={authPrimaryBtn}>
                 {resending ? 'Sending…' : 'Send a new verification link'}
               </button>
             </form>
           </>
         )}
       </div>
-    </div>
+    </AuthShell>
   );
 };
 

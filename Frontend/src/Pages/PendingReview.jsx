@@ -14,21 +14,18 @@ const PendingReview = () => {
   const navigate = useNavigate();
 
   return (
-    <div className="min-h-screen w-full bg-gray-100 flex items-center justify-center px-4 py-8">
+    <div className="min-h-screen w-full bg-scaffold flex items-center justify-center px-4 py-8">
       <div className="max-w-2xl w-full">
         <div className="bg-white rounded-2xl border border-gray-200 p-8 md:p-12">
           {/* Hourglass Icon */}
           <div className="flex justify-center mb-5">
-            <div className="w-16 h-16 rounded-full bg-orange-100 flex items-center justify-center">
-              <Hourglass className="w-8 h-8 text-orange-500" />
+            <div className="w-16 h-16 rounded-full bg-yellow flex items-center justify-center">
+              <Hourglass className="w-8 h-8 text-moringa" />
             </div>
           </div>
 
           {/* Title */}
-          <h1
-            className="text-xl font-semibold text-center mb-2"
-            style={{ color: 'var(--color-textColor)' }}
-          >
+          <h1 className="mb-2 text-center font-display uppercase leading-none text-moringa text-3xl">
             We're reviewing your details
           </h1>
 

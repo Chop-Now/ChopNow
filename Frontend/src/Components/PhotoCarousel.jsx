@@ -31,7 +31,7 @@ export default function PhotoCarousel({ images = [], alt = '' }) {
         onScroll={onScroll}
         tabIndex={0}
         className="flex snap-x snap-mandatory overflow-x-auto rounded-lg border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        style={{ borderColor: '#E5E5E5' }}
+        style={{ borderColor: 'var(--color-surface-border)' }}
       >
         {photos.map((src, i) => (
           <img

@@ -103,7 +103,7 @@ const ExpiryCountdown = ({ until, variant = 'pill', className = '' }) => {
         <Clock className="w-4 h-4 shrink-0" style={{ color: text }} />
         <div>
           <p className="text-xs font-semibold leading-none" style={{ color: text }}>
-            {level === 'critical' ? '⚠️ Grab it now!' : 'Time-sensitive deal'}
+            {level === 'critical' ? 'Grab it now!' : 'Time-sensitive deal'}
           </p>
           <p className="text-xs mt-0.5" style={{ color: text, opacity: 0.85 }}>
             {label}

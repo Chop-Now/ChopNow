@@ -1,66 +1,60 @@
 import React from 'react';
 import { Wrench, Mail, Phone } from 'lucide-react';
 import { usePlatformSettings } from '../context/PlatformSettingsContext';
+import BrandLogo from './brand/BrandLogo';
 
 // Values the admin Settings page shipped with. They were never real contact details, so they
-// are never shown to visitors - the real mailbox is used instead and the phone is left out.
-const PLACEHOLDER_EMAILS = ['support@chopnow.com'];
+// are never shown to visitors. Visitors are always sent to the ChopNow mailbox.
 const PLACEHOLDER_PHONES = ['+250 788 000 000', '+250788000000'];
 
 const MaintenanceMode = () => {
   const { settings } = usePlatformSettings();
-  const email = PLACEHOLDER_EMAILS.includes(settings.supportEmail)
-    ? ''
-    : settings.supportEmail || '';
-  const supportEmail = email || 'chopnow.app@gmail.com';
+  const supportEmail = 'contact@chopnow.app';
   const supportPhone = PLACEHOLDER_PHONES.includes(settings.supportPhone)
     ? ''
     : settings.supportPhone || '';
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 flex items-center justify-center p-4">
-      <div className="max-w-lg w-full text-center">
-        {/* Animated wrench icon */}
-        <div className="relative mb-8">
-          <div className="w-24 h-24 bg-yellow-500/20 rounded-full flex items-center justify-center mx-auto animate-pulse">
-            <Wrench className="w-12 h-12 text-yellow-500" />
-          </div>
-          <div className="absolute inset-0 w-24 h-24 mx-auto rounded-full border-4 border-yellow-500/30 animate-ping" />
+    <div className="flex min-h-screen items-center justify-center bg-moringa p-4">
+      <div className="w-full max-w-lg text-center">
+        <div className="mb-8 flex justify-center">
+          <BrandLogo onDark height={40} />
         </div>
 
-        {/* Title */}
-        <h1 className="text-4xl font-bold text-white mb-4">{settings.platformName || 'ChopNow'}</h1>
+        <span className="mx-auto mb-8 flex h-20 w-20 items-center justify-center rounded-full bg-yellow text-moringa">
+          <Wrench className="h-10 w-10" />
+        </span>
 
-        <h2 className="text-2xl font-semibold text-yellow-500 mb-6">Under Maintenance</h2>
+        <h1 className="mb-6 font-display text-[clamp(2.5rem,8vw,4rem)] uppercase leading-none text-fufu">
+          Back soon
+        </h1>
 
-        {/* Message */}
-        <p className="text-slate-300 text-lg mb-8 leading-relaxed">
-          We're currently performing scheduled maintenance to improve your experience. We'll be back
-          shortly. Thank you for your patience!
+        <p className="mb-8 text-lg leading-relaxed text-fufu/85">
+          {settings.platformName || 'ChopNow'} is down for scheduled maintenance. We'll be back
+          shortly. Thank you for your patience.
         </p>
 
-        {/* Contact Info */}
-        <div className="bg-slate-800/50 rounded-xl p-6 backdrop-blur-sm border border-slate-700">
-          <p className="text-slate-400 mb-4">Need urgent assistance? Contact us:</p>
+        <div className="rounded-3xl bg-moringa-soft p-6">
+          <p className="mb-4 text-fufu/85">Need urgent assistance? Contact us:</p>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+          <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
             <a
               href={`mailto:${supportEmail}`}
-              className="flex items-center gap-2 text-white hover:text-yellow-500 transition-colors"
+              className="flex items-center gap-2 text-fufu transition-colors hover:text-yellow"
             >
-              <Mail className="w-5 h-5" />
+              <Mail className="h-5 w-5" />
               <span>{supportEmail}</span>
             </a>
 
             {supportPhone && (
               <>
-                <span className="hidden sm:block text-slate-600">|</span>
+                <span className="hidden text-fufu/40 sm:block">|</span>
 
                 <a
                   href={`tel:${supportPhone.replace(/\s+/g, '')}`}
-                  className="flex items-center gap-2 text-white hover:text-yellow-500 transition-colors"
+                  className="flex items-center gap-2 text-fufu transition-colors hover:text-yellow"
                 >
-                  <Phone className="w-5 h-5" />
+                  <Phone className="h-5 w-5" />
                   <span>{supportPhone}</span>
                 </a>
               </>
@@ -68,8 +62,7 @@ const MaintenanceMode = () => {
           </div>
         </div>
 
-        {/* Tagline */}
-        <p className="text-slate-500 mt-8 text-sm">
+        <p className="mt-8 font-mono text-xs uppercase tracking-[0.16em] text-fufu/60">
           {settings.platformTagline || 'Save Food, Save Money, Save the Planet'}
         </p>
       </div>

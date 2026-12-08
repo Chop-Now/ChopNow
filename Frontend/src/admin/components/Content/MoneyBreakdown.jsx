@@ -45,7 +45,7 @@ const MoneyBreakdown = () => {
   const awaiting = d.awaitingBooking || {};
 
   return (
-    <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-4 border border-slate-200/50 dark:border-slate-700/50">
+    <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-black/[0.06] dark:border-white/[0.08]">
       <h3 className="text-sm font-semibold text-slate-800 dark:text-white">Where the money goes</h3>
       <p className="mb-3 text-xs text-slate-600 dark:text-slate-400">
         Food sales and delivery are counted separately. Delivery is collected from customers and

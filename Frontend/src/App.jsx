@@ -13,7 +13,9 @@ import GoogleAuthProvider from './Components/GoogleAuthProvider';
 import AccessibilityEnhancer from './Components/AccessibilityEnhancer';
 import HomeRoute from './Components/HomeRoute';
 import ConfirmHost from './Components/ConfirmHost';
+import VisitTracker from './Components/VisitTracker';
 import RouteMeta from './Components/RouteMeta';
+import ScrollManager from './site/ScrollManager';
 
 // Lazy-loaded page components for code splitting
 const Home = lazyWithRetry(() => import('./Pages/Home'));
@@ -32,13 +34,12 @@ const BusinessVerification = lazyWithRetry(() => import('./Pages/BusinessVerific
 const RiderVerification = lazyWithRetry(() => import('./Pages/RiderRegistration'));
 const RiderDashboard = lazyWithRetry(() => import('./Pages/RiderDashboard'));
 const PendingReview = lazyWithRetry(() => import('./Pages/PendingReview'));
-const FAQ = lazyWithRetry(() => import('./Pages/FAQ'));
 const ContactUs = lazyWithRetry(() => import('./Pages/ContactUs'));
-const Vendors = lazyWithRetry(() => import('./Pages/Vendors'));
+const ForBusinesses = lazyWithRetry(() => import('./Pages/ForBusinesses'));
+const Riders = lazyWithRetry(() => import('./Pages/Riders'));
 const TermsOfService = lazyWithRetry(() => import('./Pages/TermsOfService'));
 const PrivacyPolicy = lazyWithRetry(() => import('./Pages/PrivacyPolicy'));
 const DeleteAccount = lazyWithRetry(() => import('./Pages/DeleteAccount'));
-const ImpactMethodology = lazyWithRetry(() => import('./Pages/ImpactMethodology'));
 const Dashboard = lazyWithRetry(() => import('./admin/Dashboard'));
 const AdminDashboard = lazyWithRetry(() => import('./admin/AdminDashboard'));
 const AdminLogin = lazyWithRetry(() => import('./Pages/AdminLogin'));
@@ -80,6 +81,8 @@ const App = () => {
 
       {/* On phones, toasts sit above the bottom tab bar (and the home indicator) rather than over the header. */}
       <RouteMeta />
+      <ScrollManager />
+      <VisitTracker />
       <DialogEnhancer />
       <ConfirmHost />
       <AccessibilityEnhancer />
@@ -131,13 +134,21 @@ const App = () => {
             <Route path="/shop" element={<Shop />} />
             <Route path="/shop/:category" element={<CategoryPage />} />
             <Route path="/shop/:category/:id" element={<ProductDetails />} />
-            <Route path="/faq" element={<FAQ />} />
             <Route path="/contact-us" element={<ContactUs />} />
-            <Route path="/vendors" element={<Vendors />} />
+            <Route path="/for-businesses" element={<ForBusinesses />} />
+            <Route path="/riders" element={<Riders />} />
+            {/* These used to be pages of their own. They are sections of the landing page now, and
+                the old addresses (links in emails, the app and search results) still land on them. */}
+            <Route path="/faq" element={<Navigate to="/#faq" replace />} />
+            <Route path="/how-it-works" element={<Navigate to="/#how-it-works" replace />} />
+            <Route path="/impact" element={<Navigate to="/#impact" replace />} />
+            <Route path="/about" element={<Navigate to="/#about" replace />} />
+            <Route path="/how-we-calculate-impact" element={<Navigate to="/#impact" replace />} />
+            <Route path="/vendors" element={<Navigate to="/for-businesses" replace />} />
+            <Route path="/contact" element={<Navigate to="/contact-us" replace />} />
             <Route path="/terms-of-service" element={<TermsOfService />} />
             <Route path="/privacy-policy" element={<PrivacyPolicy />} />
             <Route path="/delete-account" element={<DeleteAccount />} />
-            <Route path="/how-we-calculate-impact" element={<ImpactMethodology />} />
 
             {/* ===== Authenticated Routes ===== */}
             <Route

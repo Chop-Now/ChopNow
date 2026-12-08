@@ -142,7 +142,7 @@ const getListings = async (req, res) => {
     const query = {};
 
     // Filter by category
-    if (category) query.category = category;
+    if (category) query.category = { $eq: String(category) }; // exact text, never an operator
 
     // Filter by status (default to active only). Only an admin, or the owner of the shop being
     // asked about, may see listings that are not live (drafts, paused, expired, 'all').
@@ -151,7 +151,7 @@ const getListings = async (req, res) => {
     if (wantsUnpublished && !seeUnpublished) {
       query.status = publicStatusFilter(status);
     } else if (status && status !== 'all') {
-      query.status = status;
+      query.status = { $eq: status };
     } else if (!status) {
       query.status = 'active';
     }
@@ -161,12 +161,12 @@ const getListings = async (req, res) => {
       if (!mongoose.isValidObjectId(business)) {
         return res.status(400).json({ message: 'Invalid business id' });
       }
-      query.business = business;
+      query.business = { $eq: business };
     }
 
     // Text search
     if (search) {
-      query.$text = { $search: search };
+      query.$text = { $search: String(search) };
       recordSearch(search); // for "trending searches"; never blocks or breaks the search
     }
 
@@ -265,7 +265,7 @@ const getNearbyListings = async (req, res) => {
       status: 'active',
     };
 
-    if (category) query.category = category;
+    if (category) query.category = { $eq: String(category) }; // exact text, never an operator
 
     const filterError = applyExtraFilters(query, req.query);
     if (filterError) return res.status(400).json({ message: filterError });
@@ -551,11 +551,11 @@ const getListingsByBusiness = async (req, res) => {
     const limit = Math.min(parseInt(req.query.limit) || 20, 500);
     const skip = (page - 1) * limit;
 
-    const query = { business: req.params.businessId };
+    const query = { business: { $eq: String(req.params.businessId) } };
 
     // The shop's owner (and an admin) see every listing; everyone else only live ones.
     if (await canSeeUnpublished(req, req.params.businessId)) {
-      if (status && status !== 'all') query.status = status;
+      if (status && status !== 'all') query.status = { $eq: String(status) };
     } else {
       query.status = publicStatusFilter(status);
     }

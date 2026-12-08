@@ -503,7 +503,7 @@ const Notification = () => {
   };
 
   return (
-    <div className="bg-white min-h-screen pt-20">
+    <div className="bg-scaffold min-h-screen pt-20">
       <PageNavbar />
 
       <div className="container mx-auto px-4 py-8">
@@ -572,7 +572,9 @@ const Notification = () => {
           <div className="flex-1">
             {/* Header */}
             <div className="mb-6">
-              <h1 className="text-3xl font-bold text-textColor mb-2">Notifications Center</h1>
+              <h1 className="mb-2 font-display uppercase leading-none text-moringa text-3xl md:text-4xl">
+                Notifications Center
+              </h1>
               <p className="text-moringa-muted">All your recent updates in one place</p>
             </div>
 

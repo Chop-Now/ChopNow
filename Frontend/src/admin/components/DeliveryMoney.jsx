@@ -47,7 +47,7 @@ const DeliveryMoney = () => {
 
   const s = data?.summary;
   return (
-    <div className="mb-6 rounded-2xl border border-slate-200/60 bg-white/80 p-4 dark:border-slate-700/60 dark:bg-slate-900/80">
+    <div className="mb-6 rounded-xl border border-black/[0.06] bg-white p-4 dark:border-slate-700/60 dark:bg-slate-900">
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div>
           <h3 className="text-base font-semibold text-slate-900 dark:text-white">

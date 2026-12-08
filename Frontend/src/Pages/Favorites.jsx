@@ -47,11 +47,11 @@ const Favorites = () => {
     listing.status !== 'active' || (listing.inventory?.quantity ?? 0) <= 0;
 
   return (
-    <div className="bg-white min-h-screen pt-20">
+    <div className="bg-scaffold min-h-screen pt-20">
       <SEO title="Saved deals" description="Deals you have saved on ChopNow." />
       <PageNavbar />
       <div className="mx-auto max-w-3xl px-4 py-6 md:px-6">
-        <h1 className="mb-1 text-2xl font-bold" style={{ color: 'var(--color-textColor)' }}>
+        <h1 className="mb-2 font-display uppercase leading-none text-moringa text-3xl md:text-4xl">
           Saved deals
         </h1>
         <p className="mb-6 text-sm" style={{ color: 'var(--color-moringa-muted)' }}>
@@ -87,7 +87,7 @@ const Favorites = () => {
               <li
                 key={_id}
                 className="flex items-center gap-3 rounded-xl border p-3"
-                style={{ borderColor: '#E5E5E5' }}
+                style={{ borderColor: 'var(--color-surface-border)' }}
               >
                 <Link
                   to={`/shop/${listing.category}/${listing._id}`}

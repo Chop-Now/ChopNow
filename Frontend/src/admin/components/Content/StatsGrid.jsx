@@ -6,7 +6,7 @@ import {
   Users,
   Wallet,
   Loader2,
-} from 'lucide-react';
+} from '../../icons';
 import React, { useState, useEffect } from 'react';
 import { useAdminMode } from '../../context/AdminModeContext';
 import { analyticsService } from '../../../services';
@@ -202,7 +202,7 @@ const StatsGrid = () => {
         {[1, 2, 3, 4].map((_, index) => (
           <div
             key={index}
-            className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-4 border border-slate-200/50 dark:border-slate-700/50 animate-pulse"
+            className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-black/[0.06] dark:border-white/[0.08] animate-pulse"
           >
             <div className="flex items-start justify-between">
               <div className="flex-1">
@@ -303,7 +303,7 @@ const StatsGrid = () => {
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 md:gap-4">
         {placeholderStats.map((stat, index) => (
           <div
-            className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-4 border border-slate-200/50 dark:border-slate-700/50"
+            className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-black/[0.06] dark:border-white/[0.08]"
             key={index}
           >
             <div className="flex items-start justify-between">
@@ -311,7 +311,7 @@ const StatsGrid = () => {
                 <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
                   {stat.title}
                 </p>
-                <p className="text-xl font-bold text-slate-800 dark:text-white mb-2">
+                <p className="text-xl font-semibold text-slate-800 dark:text-white mb-2">
                   {stat.value}
                 </p>
                 <div className="flex items-center space-x-1.5">
@@ -337,7 +337,7 @@ const StatsGrid = () => {
       {displayStats.map((stat, index) => {
         return (
           <div
-            className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-4 border border-slate-200/50 dark:border-slate-700/50 hover:shadow-xl hover:shadow-slate-200/20 dark:hover:shadow-slate-900/20 transition-all duration-300 group"
+            className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-black/[0.06] dark:border-white/[0.08] transition-all duration-300 group"
             key={index}
           >
             <div className="flex items-start justify-between">
@@ -345,7 +345,7 @@ const StatsGrid = () => {
                 <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
                   {stat.title}
                 </p>
-                <p className="text-xl font-bold text-slate-800 dark:text-white mb-2">
+                <p className="text-xl font-semibold text-slate-800 dark:text-white mb-2">
                   {stat.value}
                 </p>
                 <div className="flex items-center space-x-1.5">

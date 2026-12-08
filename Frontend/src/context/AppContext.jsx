@@ -1,3 +1,4 @@
+import { track } from '../services/visitTracker';
 import React, { createContext, useContext, useEffect, useState, useRef, useCallback } from 'react';
 import toast from 'react-hot-toast';
 import { authService, api, listingService, userService, cartService } from '../services';
@@ -592,6 +593,7 @@ const AppContextProvider = ({ children }) => {
       cartData[itemId] = 1;
     }
     setCartItems(cartData);
+    track('add_to_cart');
     toast.success('Added to cart');
   };
 

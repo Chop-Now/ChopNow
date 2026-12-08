@@ -1,5 +1,13 @@
 @import 'tailwindcss';
 
+/* Brand fonts, bundled (the CSP allows fonts from our own origin only).
+   Anton = headlines and prices, Inter = body, JetBrains Mono = small eyebrows.
+   Same trio as the mobile app. */
+@import '@fontsource/anton/latin-400.css';
+@import '@fontsource/anton/latin-ext-400.css';
+@import '@fontsource-variable/inter/index.css';
+@import '@fontsource-variable/jetbrains-mono/index.css';
+
 @plugin "tailwindcss-animate";
 @import 'tw-animate-css';
 
@@ -21,6 +29,18 @@
   --color-fufu-dim: #f2ead6; /* slightly deeper fufu: alternating sections */
   --color-fufu-border: #e6dcc6; /* hairline borders on fufu */
   --color-char: #17150f; /* near-black: highest-contrast text, mono wordmark */
+
+  /* Website additions (from the website design pack). */
+  --color-forest: #062b20; /* footer ground, deeper than moringa */
+  --color-moringa-soft: #1b4a3b; /* raised tile on a moringa panel */
+  --color-pepper-deep: #b2381a; /* pepper at small sizes: 5.6:1 on white, 5.1:1 on fufu */
+
+  --font-sans:
+    'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue',
+    Arial, sans-serif;
+  --font-display: 'Anton', 'Arial Narrow', Impact, sans-serif;
+  --font-mono:
+    'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
   /* ── Backgrounds ──
      Scaffold is the main page ground; Surface is the standard card/panel fill.
@@ -46,6 +66,49 @@
   --color-solidTwo: var(--color-yellow); /* was #FFB366 soft orange */
   --color-tertiary: var(--color-moringa-dark); /* hover/pressed */
   --color-textColor: var(--color-char); /* was #2E2E2E neutral */
+
+  /* ── Neutral and green ramps, tuned to the brand ──
+     Tailwind's default greys are blue-tinted and its greens are minty, which made the web app look
+     like a different product from the website and the mobile app. These are the same scales with a
+     Moringa (green-black) tint, so every existing `text-gray-*`, `bg-slate-*` and `text-green-*` call
+     site lands on-brand without a rewrite. Success keeps a green hue, one step lighter than Moringa
+     itself. (gray-50 stays Tailwind's near-white on purpose: see CLAUDE.md.) */
+  --color-gray-100: #f1f4f2;
+  --color-gray-200: #e3e9e5;
+  --color-gray-300: #cdd6d0;
+  --color-gray-400: #98a59d;
+  --color-gray-500: #6b7a72;
+  --color-gray-600: #4f625a;
+  --color-gray-700: #36463f;
+  --color-gray-800: #1f2e28;
+  --color-gray-900: #12201a;
+  --color-gray-950: #0a1410;
+  --color-slate-50: #f6f9f7;
+  --color-slate-100: #f1f4f2;
+  --color-slate-200: #e3e9e5;
+  --color-slate-300: #cdd6d0;
+  --color-slate-400: #98a59d;
+  --color-slate-500: #6b7a72;
+  --color-slate-600: #4f625a;
+  --color-slate-700: #36463f;
+  --color-slate-800: #1f2e28;
+  --color-slate-900: #12201a;
+  --color-slate-950: #0a1410;
+  --color-green-50: #f1f8f4;
+  --color-green-100: #dcefe3;
+  --color-green-200: #bcdcc9;
+  --color-green-300: #92c3a8;
+  --color-green-400: #5fa583;
+  --color-green-500: #2f8a63;
+  --color-green-600: #1f7050;
+  --color-green-700: #155a40;
+  --color-green-800: #0f3d2e;
+  --color-green-900: #0a2e22;
+  --color-emerald-50: #f1f8f4;
+  --color-emerald-100: #dcefe3;
+  --color-emerald-500: #2f8a63;
+  --color-emerald-600: #1f7050;
+  --color-emerald-700: #155a40;
 }
 
 html,
@@ -53,8 +116,7 @@ body {
   background-color: var(--color-primary);
   scroll-behavior: smooth;
   font-family:
-    ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
-    'Noto Color Emoji';
+    var(--font-sans), 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 }
 
 ::-webkit-scrollbar {
@@ -108,7 +170,7 @@ body {
 }
 
 :root {
-  --radius: 0.625rem;
+  --radius: 0.75rem; /* 12px: the brand button and field radius */
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -191,6 +253,7 @@ body {
    to every screen rather than page by page. They are unlayered on purpose: they
    have to win over single-class utilities such as `text-sm` or `h-8`. */
 html {
+  scroll-padding-top: 5.5rem;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
@@ -300,6 +363,231 @@ label[for] {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* ───────────────────────── Website motion (public pages) ─────────────────────────
+   Used by `src/site/motion.jsx`, the landing page and the site header. Everything animates
+   transform / opacity / translate / scale only (no layout), and every rule is switched off in the
+   reduced-motion block at the end of this section. */
+:root {
+  --site-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --site-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes site-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 28px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes site-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes site-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4) rotate(-14deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes collage-in {
+  from {
+    opacity: 0;
+    transform: translate3d(var(--fx, 0px), var(--fy, 48px), 0) scale(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Uses the individual `translate` / `scale` properties so it never fights the `rotate` the
+   collage photos already carry. */
+@keyframes site-float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 var(--float, -10px);
+  }
+}
+
+@keyframes site-pulse {
+  0%,
+  100% {
+    scale: 1;
+  }
+  50% {
+    scale: 1.07;
+  }
+}
+
+@keyframes site-breathe {
+  0%,
+  100% {
+    scale: 1;
+    opacity: 1;
+  }
+  50% {
+    scale: 1.045;
+    opacity: 0.7;
+  }
+}
+
+@keyframes site-marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes site-menu-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Plays on load (hero). Set the start with `[--d:120ms]`. */
+.rise {
+  animation: site-rise 0.85s var(--site-ease) var(--d, 0ms) backwards;
+}
+
+.page-in {
+  animation: site-fade 0.5s ease-out backwards;
+}
+
+.menu-in {
+  animation: site-menu-in 0.22s var(--site-ease) backwards;
+}
+
+/* Hero photo collage: each card flies in from its own side, then floats for good. */
+.collage-card {
+  animation:
+    collage-in 1s var(--site-ease) var(--d, 0ms) backwards,
+    site-float var(--fd, 7s) ease-in-out calc(var(--d, 0ms) + 1000ms) infinite;
+  will-change: transform;
+}
+
+.badge-pop {
+  animation:
+    site-pop 0.7s var(--site-spring) var(--d, 0ms) backwards,
+    site-pulse 3.2s ease-in-out calc(var(--d, 0ms) + 700ms) infinite;
+}
+
+.float-slow {
+  animation: site-float var(--fd, 7s) ease-in-out var(--fdelay, 0s) infinite;
+}
+
+.arc-breathe {
+  animation: site-breathe 9s ease-in-out infinite;
+}
+
+/* Scroll reveal (see `Reveal`). Hidden until the element is near the viewport. */
+.reveal {
+  opacity: 0;
+  transition:
+    opacity 0.8s var(--site-ease) var(--reveal-delay, 0ms),
+    transform 0.8s var(--site-ease) var(--reveal-delay, 0ms);
+}
+
+.reveal[data-reveal='up'] {
+  transform: translate3d(0, 34px, 0);
+}
+
+.reveal[data-reveal='scale'] {
+  transform: translate3d(0, 22px, 0) scale(0.95);
+}
+
+.reveal[data-in] {
+  opacity: 1;
+  transform: none;
+}
+
+/* Children that pop in one after another (see `RevealGroup`). */
+.reveal-group .reveal-child {
+  opacity: 0;
+  transform: translate3d(0, 20px, 0) scale(0.86) rotate(-3deg);
+  transition:
+    opacity 0.5s var(--site-ease) calc(var(--i, 0) * 90ms),
+    transform 0.7s var(--site-spring) calc(var(--i, 0) * 90ms);
+}
+
+.reveal-group[data-in] .reveal-child {
+  opacity: 1;
+  transform: none;
+}
+
+/* The dish-name ribbon under the hero. The track holds two identical halves, so sliding it
+   by half its width loops without a jump. */
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: site-marquee 46s linear infinite;
+}
+
+.marquee:hover .marquee-track,
+.marquee:focus-within .marquee-track,
+.marquee[data-active='false'] .marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .reveal-group .reveal-child,
+  .rise,
+  .page-in,
+  .menu-in,
+  .collage-card,
+  .badge-pop,
+  .float-slow,
+  .arc-breathe {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .marquee-track {
+    animation: none !important;
+    width: auto;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .marquee-dup {
+    display: none;
+  }
+}
+
+@media print {
+  .reveal,
+  .reveal-group .reveal-child {
+    opacity: 1 !important;
+    transform: none !important;
   }
 }
 
@@ -441,4 +729,92 @@ label[for] {
 .dark .text-slate-500,
 .dark .dark\:text-slate-500 {
   color: #94a3b8;
+}
+
+/* ── Admin + shop dashboards (Gameroo admin look) ─────────────────────────────
+   The dashboard pages were written with Tailwind's slate greys and blue/indigo
+   accents. Inside .admin-shell those scales are re-pointed: slate becomes a
+   neutral grey (green-tinted in dark mode, to sit on the #0b1210 ground), blue and
+   indigo become Moringa, and the type scale is the denser 12/13px one. One place
+   to tune instead of ~4,000 call sites. */
+.admin-shell {
+  --color-slate-50: #f7f8f7;
+  --color-slate-100: #eff1ef;
+  --color-slate-200: #e4e7e5;
+  --color-slate-300: #d0d5d2;
+  --color-slate-400: #97a09b;
+  --color-slate-500: #6a716d;
+  --color-slate-600: #4d5450;
+  --color-slate-700: #2c3833;
+  --color-slate-800: #1b2622;
+  --color-slate-900: #131c19;
+  --color-slate-950: #0b1210;
+  --color-gray-100: #eff1ef;
+  --color-gray-200: #e4e7e5;
+  --color-gray-300: #d0d5d2;
+  --color-gray-400: #97a09b;
+  --color-gray-500: #6a716d;
+  --color-gray-600: #4d5450;
+  --color-gray-700: #2c3833;
+  --color-gray-800: #1b2622;
+  --color-gray-900: #131c19;
+
+  --color-blue-50: #eef6f1;
+  --color-blue-100: #dcefe3;
+  --color-blue-200: #b9dcc6;
+  --color-blue-300: #8cc3a2;
+  --color-blue-400: #5fa883;
+  --color-blue-500: #1f6b4a;
+  --color-blue-600: #0f3d2e;
+  --color-blue-700: #0a2e22;
+  --color-blue-800: #0a2e22;
+  --color-blue-900: #0f3d2e;
+  --color-indigo-50: #eef6f1;
+  --color-indigo-100: #dcefe3;
+  --color-indigo-200: #b9dcc6;
+  --color-indigo-400: #5fa883;
+  --color-indigo-500: #1f6b4a;
+  --color-indigo-600: #0f3d2e;
+  --color-indigo-700: #0a2e22;
+  --color-indigo-900: #0f3d2e;
+
+  --text-xs: 0.75rem; /* 12px */
+  --text-sm: 0.8125rem; /* 13px */
+  --text-base: 0.875rem; /* 14px */
+  --text-lg: 1rem;
+  --text-xl: 1.125rem;
+  --text-2xl: 1.25rem;
+  --text-3xl: 1.5rem;
+  --text-4xl: 1.875rem;
+}
+
+/* Dark mode: Moringa is too dark to read on the near-black ground, so filled
+   buttons and accent text use a mid green (white text on it: 5:1). */
+.dark .admin-shell {
+  --color-moringa: #2e7d57;
+  --color-solid: #2e7d57;
+  --color-tertiary: #256a49;
+  --color-blue-400: #8fd4ac;
+  --color-blue-500: #2e7d57;
+  --color-blue-600: #2e7d57;
+  --color-blue-700: #256a49;
+  --color-indigo-400: #8fd4ac;
+  --color-indigo-500: #2e7d57;
+  --color-indigo-600: #2e7d57;
+  --color-indigo-700: #256a49;
+}
+
+/* Dashboard dropdowns: the browser's own arrow sat tight against the right edge and at a
+   different height in each browser. Our own chevron, centred, with room around it. */
+.admin-shell select:not([multiple]):not([size]) {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M3 4.5 6 7.5l3-3' stroke='%234d5450' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 12px 12px;
+  padding-right: 2.25rem;
+}
+.dark .admin-shell select:not([multiple]):not([size]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M3 4.5 6 7.5l3-3' stroke='%23c7d0cb' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }

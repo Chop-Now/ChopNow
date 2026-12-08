@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Camera, X } from 'lucide-react';
+import { Camera, X } from '../icons';
 
 /**
  * Scans the customer's pickup QR with the phone camera and hands the code back.

@@ -143,8 +143,10 @@ const Products = forwardRef(({ sortBy, priceRange, category, setSortBy, setPrice
         {/* Title and Price Slider Row */}
         <div className="flex items-center justify-between gap-4">
           <div className="flex flex-col items-end w-max">
-            <p className="md:text-2xl text-lg font-medium">{getSortTitle()}</p>
-            <div className="w-16 h-0.5 bg-solid rounded-full"></div>
+            <p className="font-display text-2xl uppercase leading-none text-moringa md:text-4xl">
+              {getSortTitle()}
+            </p>
+            <div className="mt-2 h-1 w-16 rounded-full bg-yellow"></div>
           </div>
 
           {priceRange < 100000 && (
@@ -201,7 +203,7 @@ const Products = forwardRef(({ sortBy, priceRange, category, setSortBy, setPrice
                   className="mb-5 w-full cursor-pointer appearance-none rounded-lg"
                   style={{
                     height: '6px',
-                    background: `linear-gradient(to right, var(--color-solid) 0%, var(--color-solid) ${(priceRange / 100000) * 100}%, #E5E5E5 ${(priceRange / 100000) * 100}%, #E5E5E5 100%)`,
+                    background: `linear-gradient(to right, var(--color-solid) 0%, var(--color-solid) ${(priceRange / 100000) * 100}%, #E3EBE6 ${(priceRange / 100000) * 100}%, #E3EBE6 100%)`,
                   }}
                 />
 
@@ -275,7 +277,7 @@ const Products = forwardRef(({ sortBy, priceRange, category, setSortBy, setPrice
               <div
                 key={i}
                 className="h-[22.5rem] md:h-80 animate-pulse rounded-xl border bg-gray-100"
-                style={{ borderColor: '#E5E5E5' }}
+                style={{ borderColor: 'var(--color-surface-border)' }}
               />
             ))}
           </div>
