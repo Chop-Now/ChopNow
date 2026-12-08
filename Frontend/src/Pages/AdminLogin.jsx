@@ -141,7 +141,7 @@ const AdminLogin = () => {
         <div className="flex flex-1 items-center justify-center py-10">
           <div className="w-full max-w-[400px]">
             <div className="text-center">
-              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-pepper-text">
+              <p className="font-mono text-xs font-medium uppercase tracking-[0.2em] text-pepper-text">
                 Admin
               </p>
               <h1 className="mt-2 font-display text-[2.25rem] uppercase leading-none text-moringa">
@@ -175,7 +175,7 @@ const AdminLogin = () => {
                 )}
               </div>
 
-              <div className="flex items-center gap-4 py-1 text-[11px] text-moringa-muted">
+              <div className="flex items-center gap-4 py-1 text-xs text-moringa-muted">
                 <span className="h-px flex-1 bg-moringa/10" />
                 OR
                 <span className="h-px flex-1 bg-moringa/10" />
@@ -269,7 +269,7 @@ const AdminLogin = () => {
           </div>
         </div>
 
-        <p className="text-center text-[11px] text-moringa-muted/80 lg:text-left">
+        <p className="text-center text-xs text-moringa-muted/80 lg:text-left">
           © {new Date().getFullYear()} ChopNow. Admin access only.
         </p>
       </div>

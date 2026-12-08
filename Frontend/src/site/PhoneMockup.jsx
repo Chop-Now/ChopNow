@@ -16,6 +16,8 @@ import jollofChickenPhoto from '../assets/site/jollof-chicken.jpg';
 import { STORE_LINKS } from './config';
 import { cx } from './ui';
 
+/* budget:allow-small-text (see scripts/check-mobile-budget.mjs: these are drawings of the app, not page copy) */
+
 /* Phone screens drawn in HTML, following the ChopNow mobile app (forest header, Anton headlines,
    mono eyebrows, cream cards). They are illustrations of the app, so they are hidden from screen readers;
    the text around them says everything that matters. */

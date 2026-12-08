@@ -2,7 +2,6 @@ import { assets } from '../assets/assets';
 import React, { useEffect, useRef, useState } from 'react';
 import PageNavbar from '../Components/PageNavbar';
 import PickupQr from '../Components/PickupQr';
-import Footer from '../Components/Footer';
 import {
   Truck,
   Calendar,
@@ -1504,8 +1503,6 @@ const MyOrders = () => {
           }}
         />
       )}
-
-      <Footer />
     </>
   );
 };

@@ -70,7 +70,11 @@ for (const f of ['manifest.webmanifest', 'sw.js', 'offline.html', 'icon-192.png'
 for (const file of walk(src)) {
   if (!/\.(jsx?|css)$/.test(extname(file) ? file : '')) continue;
   const text = readFileSync(file, 'utf8');
-  const tiny = text.match(/text-\[(?:[0-9]|1[01])px\]/g);
+  // A file can opt out with the marker below. Only the phone-screen drawings do: they reproduce the
+  // app's own small type inside an aria-hidden illustration, so the text there is not page copy.
+  const tiny = text.includes('budget:allow-small-text')
+    ? null
+    : text.match(/text-\[(?:[0-9]|1[01])px\]/g);
   if (tiny)
     failures.push(
       `${relative(root, file)}: ${tiny.length}x text under 12px (${tiny[0]}) - use text-xs or larger`

@@ -720,7 +720,7 @@ void main() {
 
     testWidgets("shows the server's reason when it cannot send", (t) async {
       _override = (o) => o.method == 'POST' && o.path == AppEndpoints.contact
-          ? const FakeResponse(503, {'message': 'We could not send your message right now. Please email chopnow.app@gmail.com instead.'})
+          ? const FakeResponse(503, {'message': 'We could not send your message right now. Please email contact@chopnow.app instead.'})
           : null;
       await openContact(t);
       await t.enterText(find.byType(TextField).at(3), 'Where is my order, please?');
@@ -772,7 +772,7 @@ void main() {
       await t.tap(find.text('14. Data Protection Officer'));
       await t.pumpAndSettle();
       expect(find.text('14. DATA PROTECTION OFFICER'), findsOneWidget);
-      expect(find.textContaining('chopnow.app@gmail.com'), findsWidgets);
+      expect(find.textContaining('contact@chopnow.app'), findsWidgets);
     });
 
     testWidgets('terms: opens, and the contact link goes to the form', (t) async {

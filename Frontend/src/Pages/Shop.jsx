@@ -1,5 +1,4 @@
 import Categories from '../Components/Categories';
-import Footer from '../Components/Footer';
 import PageNavbar from '../Components/PageNavbar';
 import Products from '../Components/Products';
 import ShopSidebar from '../Components/ShopSidebar';
@@ -45,7 +44,6 @@ const Shop = () => {
           </div>
         </div>
       </div>
-      <Footer />
     </div>
   );
 };

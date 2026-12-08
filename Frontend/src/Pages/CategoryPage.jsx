@@ -1,5 +1,4 @@
 import Breadcrumb from '../Components/Breadcrumb';
-import Footer from '../Components/Footer';
 import PageNavbar from '../Components/PageNavbar';
 import SEO from '../Components/SEO';
 import Products from '../Components/Products';
@@ -59,7 +58,6 @@ const CategoryPage = () => {
           </div>
         </div>
       </div>
-      <Footer />
     </div>
   );
 };
