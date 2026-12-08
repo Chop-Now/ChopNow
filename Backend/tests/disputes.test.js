@@ -344,6 +344,9 @@ describe('the shop is told everything about a complaint (transparency emails)', 
   it('emails the shop a copy of the complaint when a customer files it', async () => {
     const { order, consumerToken, consumer } = await createDisputedOrder();
     await Dispute.deleteMany({ order: order._id });
+    // The fixture's payment is settled but the order is still waiting on the callback; a customer
+    // can only report a paid order, so move it on as the payment callback would.
+    await Order.updateOne({ _id: order._id }, { status: 'confirmed' });
     emailService.sendVendorComplaintOpenedEmail.mockClear();
 
     const res = await request(app)
