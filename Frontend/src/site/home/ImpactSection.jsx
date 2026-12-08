@@ -1,18 +1,6 @@
 import React from 'react';
-import { HelpCircle, Leaf } from 'lucide-react';
-import { useImpactMethod } from '../sections';
 import { Reveal, RevealGroup, revealIndex } from '../motion';
-import {
-  Btn,
-  Card,
-  Container,
-  Display,
-  Eyebrow,
-  IconTile,
-  Lead,
-  Section,
-  SectionHead,
-} from '../ui';
+import { Card, Container, Display, Eyebrow, Lead, Section, SectionHead } from '../ui';
 
 const RULES = [
   {
@@ -30,8 +18,6 @@ const RULES = [
 ];
 
 const ImpactSection = () => {
-  const { method } = useImpactMethod();
-
   return (
     <div id="impact">
       <section className="bg-moringa text-fufu">
@@ -43,7 +29,7 @@ const ImpactSection = () => {
             </Display>
             <Lead tone="dark" className="mt-5 max-w-xl">
               We count meals rescued, kilograms of food saved and the CO2e that saves, every time an
-              order is collected. Here is how we count it, and what we do not.
+              order is collected. Here is how we count it.
             </Lead>
           </Reveal>
           <RevealGroup as="dl" className="grid grid-cols-2 gap-4">
@@ -51,7 +37,7 @@ const ImpactSection = () => {
               ['1 meal', 'Counted for each item collected'],
               ['Kg', 'Food weight is worked out from each listing'],
               ['Collected', 'Only collected orders add to your impact'],
-              ['Open', 'Our method and sources are public'],
+              ['Open', 'Our counting rules are public'],
             ].map(([big, label], i) => (
               <div
                 key={big + label}
@@ -87,59 +73,6 @@ const ImpactSection = () => {
               </Reveal>
             ))}
           </ol>
-        </Container>
-      </Section>
-
-      <Section tone="fufu">
-        <Container>
-          <SectionHead eyebrow="Your part" title="What counts, and what does not." />
-          <div className="mt-10 grid gap-5 md:grid-cols-2 lg:gap-6">
-            <Reveal>
-              <Card lift className="h-full">
-                <IconTile icon={HelpCircle} tone="fufu" />
-                <h3 className="mt-5 font-display text-[1.5rem] uppercase leading-none text-moringa">
-                  What we do not count
-                </h3>
-                <p className="mt-3 text-base leading-relaxed text-moringa-muted">
-                  Refunded orders, and methane from landfill. The figures sit on the cautious side,
-                  so we would rather under-count than over-claim.
-                </p>
-              </Card>
-            </Reveal>
-            <Reveal delay={120}>
-              <Card lift className="h-full">
-                <IconTile icon={Leaf} tone="fufu" />
-                <h3 className="mt-5 font-display text-[1.5rem] uppercase leading-none text-moringa">
-                  Your own impact
-                </h3>
-                <p className="mt-3 text-base leading-relaxed text-moringa-muted">
-                  Every customer and shop sees their own totals and badges, updated when each order
-                  is collected.
-                </p>
-                <Btn to="/my-impact" variant="outline-dark" className="mt-5" arrow>
-                  See my impact
-                </Btn>
-              </Card>
-            </Reveal>
-          </div>
-
-          {method?.sources?.length > 0 && (
-            <Reveal className="mt-14">
-              <Display as="h3" size="h3">
-                Sources
-              </Display>
-              <Lead className="mt-3 max-w-3xl text-base sm:text-base">
-                Our figures follow published research. The sources are listed here.
-              </Lead>
-              <ul className="mt-5 max-w-3xl space-y-2 text-base text-moringa-muted">
-                {method.sources.map((s) => (
-                  <li key={s.name}>
-                    {s.name}: <em>{s.use}</em>
-                  </li>
-                ))}
-              </ul>
-            </Reveal>
-          )}
         </Container>
       </Section>
     </div>

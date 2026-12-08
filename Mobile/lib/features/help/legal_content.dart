@@ -205,10 +205,10 @@ const termsOfService = LegalDoc(
 
 /// The website's buyer FAQ (Frontend/src/Pages/FAQ.jsx).
 const websiteFaqs = <FaqItem>[
-  FaqItem('How does ChopNow help me save money on food?', 'ChopNow connects you with restaurants, bakeries, and shops selling surplus food at discounted prices—often up to 50-70% off. You get quality meals while helping reduce food waste.', 'Ordering'),
-  FaqItem('Is the food on ChopNow safe to eat?', 'Yes! All food items meet safety standards and are from verified businesses. Items are perfectly good to eat but may be nearing their "best before" date or are end-of-day surplus.', 'Ordering'),
+  FaqItem('How does ChopNow help me save money on food?', 'ChopNow connects you with restaurants, bakeries, and shops selling surplus food at discounted prices—with savings of up to 70%. You get good food while helping reduce food waste.', 'Ordering'),
+  FaqItem('Is the food on ChopNow safe to eat?', 'Shops are reviewed by ChopNow before they can sell. The food is surplus, not spoiled: it is end-of-day stock or close to its "best before" date. Each listing shows what is on offer, and if something is wrong with an order you can report it from My Orders.', 'Ordering'),
   FaqItem('How do I pick up my order?', 'After you pay, your order shows a pickup code and QR code in My Orders, with the business\'s address. Head there during the pickup window, show the code to the vendor, and collect your food. You can also choose delivery where a vendor offers it.', 'Pickup & Delivery'),
-  FaqItem('Can I choose what\'s in my order?', 'Most orders are "surprise bags" where businesses pack a variety of items. This helps them manage surplus efficiently. However, some vendors list specific items you can select.', 'Ordering'),
+  FaqItem('Can I choose what\'s in my order?', 'Yes. Every listing shows the exact item, its price and the quantity left, and you choose how many to buy. Shops add new listings through the day, so check back often.', 'Ordering'),
   FaqItem('What if I can\'t make it to pick up my order?', 'You can cancel an order yourself from My Orders until the vendor starts preparing it, and anything you already paid is refunded. If a vendor cannot fulfil your order they can cancel it and you are refunded in full. If something is wrong with an order you collected, use "Report a problem" on the order and our team will look into it.', 'Pickup & Delivery'),
   FaqItem('How does ChopNow contribute to reducing food waste?', 'Every order you place rescues food from going to waste. You\'re directly helping reduce environmental impact while supporting local businesses and making nutritious food more accessible.', 'Ordering'),
 ];

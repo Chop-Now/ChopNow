@@ -9,7 +9,6 @@ import puffPuffPhoto from '../assets/site/puff-puff.jpg';
 import jollofSkewersPhoto from '../assets/site/jollof-skewers.jpg';
 import SiteLayout from '../site/SiteLayout';
 import Seo from '../site/Seo';
-import LiveDeals from '../site/LiveDeals';
 import { GetStartedBand } from '../site/sections';
 import { BUSINESS_SIGNUP_PATH, MARKETPLACE_PATH } from '../site/config';
 import HowItWorksSection from '../site/home/HowItWorksSection';
@@ -102,29 +101,6 @@ const Hero = () => (
       </div>
     </Container>
   </section>
-);
-
-const Deals = () => (
-  <Section tone="fufu">
-    <Container>
-      <SectionHead
-        eyebrow={
-          <span className="inline-flex items-center gap-2.5">
-            <span className="relative flex h-2.5 w-2.5" aria-hidden="true">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-pepper opacity-60" />
-              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-pepper" />
-            </span>
-            Ending soon
-          </span>
-        }
-        title="Deals near you right now."
-        intro="Live listings from shops across Kigali. They change every day."
-      />
-      <div className="mt-10">
-        <LiveDeals />
-      </div>
-    </Container>
-  </Section>
 );
 
 const Partners = () => (
@@ -226,7 +202,6 @@ const Home = () => {
       <Hero />
       <MarqueeBand />
       <HowItWorksSection />
-      <Deals />
       <Partners />
       <ImpactSection />
       <AboutSection />

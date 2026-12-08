@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { Reveal } from '../site/motion';
-import { Btn, AccordionItem, Container, Display, Eyebrow, Pill, Section, cx } from '../site/ui';
+import { AccordionItem, Container, Display, Eyebrow, Pill, Section } from '../site/ui';
 
 // The buyer questions below are also shown in the mobile app: tool/gen_legal_content.py reads this array
 // (Mobile/test/legal_content_test.dart fails if the two drift apart). Keep the shape: { question, answer }.
@@ -10,12 +10,12 @@ const buyerFAQs = [
   {
     question: 'How does ChopNow help me save money on food?',
     answer:
-      'ChopNow connects you with restaurants, bakeries, and shops selling surplus food at discounted prices—often up to 50-70% off. You get quality meals while helping reduce food waste.',
+      'ChopNow connects you with restaurants, bakeries, and shops selling surplus food at discounted prices—with savings of up to 70%. You get good food while helping reduce food waste.',
   },
   {
     question: 'Is the food on ChopNow safe to eat?',
     answer:
-      'Yes! All food items meet safety standards and are from verified businesses. Items are perfectly good to eat but may be nearing their "best before" date or are end-of-day surplus.',
+      'Shops are reviewed by ChopNow before they can sell. The food is surplus, not spoiled: it is end-of-day stock or close to its "best before" date. Each listing shows what is on offer, and if something is wrong with an order you can report it from My Orders.',
   },
   {
     question: 'How do I pick up my order?',
@@ -25,7 +25,7 @@ const buyerFAQs = [
   {
     question: "Can I choose what's in my order?",
     answer:
-      'Most orders are "surprise bags" where businesses pack a variety of items. This helps them manage surplus efficiently. However, some vendors list specific items you can select.',
+      'Yes. Every listing shows the exact item, its price and the quantity left, and you choose how many to buy. Shops add new listings through the day, so check back often.',
   },
   {
     question: "What if I can't make it to pick up my order?",
@@ -75,7 +75,7 @@ const MORE_FAQS = [
     group: 'Delivery',
     question: 'Is delivery available?',
     answer:
-      'Not yet. Delivery by a courier is coming soon, and we will announce it on the website and in the app. For now you reserve online and collect from the shop.',
+      'Yes, from shops that offer it. Choose Delivery in your cart and set your drop-off spot on the map. The delivery fee is worked out for that address and shown before you pay. Otherwise you can collect from the shop.',
   },
   {
     group: 'Vendors',
@@ -123,25 +123,24 @@ const FaqSection = () => {
     );
   }, [group, query]);
 
-  // Shown in two groups of columns, by topic, when nothing is being searched.
+  // One list, in topic order, with a small heading per topic.
   const grouped = GROUPS.slice(1)
     .map((g) => [g, visible.filter((f) => f.group === g)])
     .filter(([, items]) => items.length);
 
   return (
     <Section id="faq" tone="scaffold">
-      <Container>
-        <Reveal className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <Eyebrow>Help centre</Eyebrow>
-            <Display as="h2" size="h2" className="mt-4">
-              Frequently asked questions.
-            </Display>
-            <p className="mt-4 max-w-xl text-lg text-moringa-muted">
-              Answers about orders, payments, pickup, selling and more.
-            </p>
-          </div>
-          <form role="search" onSubmit={(e) => e.preventDefault()} className="w-full max-w-md">
+      <Container className="grid gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-16">
+        {/* Left: title, search and a way to reach us. Stays in view while the list scrolls. */}
+        <Reveal className="lg:sticky lg:top-28 lg:self-start">
+          <Eyebrow>Help centre</Eyebrow>
+          <Display as="h2" size="h2" className="mt-4">
+            Frequently asked questions.
+          </Display>
+          <p className="mt-4 max-w-md text-lg text-moringa-muted">
+            Answers about orders, payments, pickup, selling and more.
+          </p>
+          <form role="search" onSubmit={(e) => e.preventDefault()} className="mt-8 max-w-md">
             <label htmlFor="faq-search" className="sr-only">
               Search questions
             </label>
@@ -158,70 +157,70 @@ const FaqSection = () => {
               />
             </div>
           </form>
-        </Reveal>
-
-        <Reveal
-          delay={100}
-          role="group"
-          aria-label="Question topics"
-          className="-mx-5 mt-8 flex gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
-        >
-          {GROUPS.map((g) => (
-            <Pill
-              key={g}
-              as="button"
-              type="button"
-              active={group === g}
-              aria-pressed={group === g}
-              onClick={() => setGroup(g)}
-              className="shrink-0 font-semibold"
-            >
-              {g}
-            </Pill>
-          ))}
-        </Reveal>
-
-        {visible.length === 0 ? (
-          <p className="mt-10 text-lg text-moringa-muted" role="status">
-            No questions match that search. Try another word, or{' '}
+          <p className="mt-8 text-base text-moringa-muted">
+            Cannot find your answer?{' '}
             <Link
               to="/contact-us"
               className="font-semibold text-moringa underline underline-offset-2"
             >
-              ask us directly
-            </Link>
-            .
+              Write to us
+            </Link>{' '}
+            and we will reply by email.
           </p>
-        ) : (
-          <div className={cx('mt-10 grid gap-x-8 gap-y-12 lg:grid-cols-2')}>
-            {grouped.map(([g, items], i) => (
-              <Reveal key={g} delay={(i % 2) * 120}>
-                <Display as="h3" size="h3">
-                  {g}
-                </Display>
-                <div className="mt-5 space-y-3">
-                  {items.map((f) => (
-                    <AccordionItem key={f.question} question={f.question}>
-                      {f.answer}
-                    </AccordionItem>
-                  ))}
-                </div>
-              </Reveal>
+        </Reveal>
+
+        {/* Right: topic filter and the questions, one column. */}
+        <div>
+          <div
+            role="group"
+            aria-label="Question topics"
+            className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+          >
+            {GROUPS.map((g) => (
+              <Pill
+                key={g}
+                as="button"
+                type="button"
+                active={group === g}
+                aria-pressed={group === g}
+                onClick={() => setGroup(g)}
+                className="shrink-0 font-semibold"
+              >
+                {g}
+              </Pill>
             ))}
           </div>
-        )}
 
-        <Reveal className="mt-14 flex flex-col items-start justify-between gap-6 rounded-[2rem] bg-moringa p-7 sm:flex-row sm:items-center sm:p-10">
-          <div>
-            <Display as="h3" size="h2" tone="dark">
-              Still need help?
-            </Display>
-            <p className="mt-3 text-base text-fufu/85">Write to us and we will reply by email.</p>
-          </div>
-          <Btn to="/contact-us" variant="yellow" size="lg" arrow>
-            Contact us
-          </Btn>
-        </Reveal>
+          {visible.length === 0 ? (
+            <p className="mt-8 text-lg text-moringa-muted" role="status">
+              No questions match that search. Try another word, or{' '}
+              <Link
+                to="/contact-us"
+                className="font-semibold text-moringa underline underline-offset-2"
+              >
+                ask us directly
+              </Link>
+              .
+            </p>
+          ) : (
+            <div className="mt-8 space-y-10">
+              {grouped.map(([g, items]) => (
+                <div key={g}>
+                  <h3 className="font-mono text-[12px] font-medium uppercase tracking-[0.18em] text-moringa-muted">
+                    {g}
+                  </h3>
+                  <div className="mt-3 space-y-3">
+                    {items.map((f) => (
+                      <AccordionItem key={f.question} question={f.question}>
+                        {f.answer}
+                      </AccordionItem>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </Container>
     </Section>
   );
