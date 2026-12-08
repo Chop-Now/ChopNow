@@ -631,11 +631,11 @@ void main() {
       await settle(t);
 
       expect(find.text('HELP & FAQ'), findsNWidgets(2)); // top bar + title
-      expect(find.textContaining('verified businesses'), findsNothing);
+      expect(find.textContaining('reviewed by ChopNow'), findsNothing);
       await tapIt(t, find.text('Is the food on ChopNow safe to eat?'));
-      expect(find.textContaining('verified businesses'), findsOneWidget);
+      expect(find.textContaining('reviewed by ChopNow'), findsOneWidget);
       await tapIt(t, find.text('Is the food on ChopNow safe to eat?'));
-      expect(find.textContaining('verified businesses'), findsNothing);
+      expect(find.textContaining('reviewed by ChopNow'), findsNothing);
     });
 
     testWidgets('tabs and search narrow the list', (t) async {
