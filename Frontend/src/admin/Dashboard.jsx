@@ -209,7 +209,6 @@ const Dashboard = () => {
     'all-vendors',
     'vendor-approval',
     'refunds',
-    'complaints',
   ]);
 
   const renderPage = () => {

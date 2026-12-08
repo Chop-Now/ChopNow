@@ -356,6 +356,60 @@ export const RefundRequests = () => {
 const quickAction =
   'flex items-center justify-center gap-2 px-4 py-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer';
 
+const formatRwf = (n) => `RWF ${Math.round(Number(n) || 0).toLocaleString()}`;
+
+/**
+ * What was decided on a resolved problem, in plain words, for the shop and the admin:
+ * the outcome, the refund, exactly what (if anything) came out of the shop's earnings,
+ * and the reason the ChopNow team gave.
+ */
+export const SettlementSummary = ({ issue }) => {
+  const r = issue.resolution;
+  if (!r?.action) return null;
+  const isRefund = r.action === 'full_refund' || r.action === 'partial_refund';
+  const taken = isRefund && r.fundedBy === 'vendor' && Number(r.vendorDeduction) > 0;
+  const outcome = isRefund
+    ? `The customer was refunded ${formatRwf(r.amount)}${r.action === 'full_refund' ? ' (the full order)' : ' (a partial refund)'}.`
+    : r.action === 'replacement'
+      ? 'The customer was offered a replacement.'
+      : 'The report was closed without a refund.';
+  return (
+    <div
+      className={`mb-4 p-4 rounded-lg border ${
+        taken
+          ? 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800'
+          : 'bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700'
+      }`}
+      data-testid="settlement-summary"
+    >
+      <h4 className="text-sm font-semibold text-slate-900 dark:text-white mb-2">
+        How it was settled
+      </h4>
+      <p className="text-sm text-slate-700 dark:text-slate-200">{outcome}</p>
+      <p
+        className={`text-sm mt-1 ${taken ? 'font-semibold text-red-700 dark:text-red-300' : 'text-slate-700 dark:text-slate-200'}`}
+      >
+        {taken
+          ? `${formatRwf(r.vendorDeduction)} was taken from the shop's earnings on this order.`
+          : isRefund
+            ? 'Nothing was taken from the shop: ChopNow covered this refund.'
+            : 'Nothing was taken from the shop.'}
+      </p>
+      {r.comment && (
+        <p className="text-sm mt-2 text-slate-600 dark:text-slate-300">
+          <span className="font-medium">Reason from the ChopNow team: </span>
+          {r.comment}
+        </p>
+      )}
+      {issue.reference && (
+        <p className="text-xs mt-2 text-slate-500 dark:text-slate-400">
+          Reference {issue.reference}
+        </p>
+      )}
+    </div>
+  );
+};
+
 export const CustomerComplaints = () => {
   const { adminMode } = useAdminMode();
   const [issues, setIssues] = useState([]);
@@ -421,6 +475,9 @@ export const CustomerComplaints = () => {
     timeline: dispute.timeline || [],
     actions: getActionsForType(dispute.type),
     status: dispute.status,
+    reference: dispute.ticketNumber || '',
+    // How ChopNow settled it: the shop and the admin both see this in full.
+    resolution: dispute.resolution?.action ? dispute.resolution : null,
   });
 
   // Get appropriate actions based on dispute type. These strings must match
@@ -1323,6 +1380,9 @@ export const CustomerComplaints = () => {
                     </div>
                   </div>
                 )}
+
+              {/* How it was settled: what was decided, what it cost the shop, and why */}
+              {selectedIssue.resolution && <SettlementSummary issue={selectedIssue} />}
 
               {/* Timeline */}
               {selectedIssue.timeline && selectedIssue.timeline.length > 0 && (
