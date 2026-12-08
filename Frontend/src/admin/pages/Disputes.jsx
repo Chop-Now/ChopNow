@@ -831,7 +831,7 @@ export const CustomerComplaints = () => {
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
               }`}
             >
-              Missing Items ({categoryCounts.missing})
+              Missing Items ({categoryCounts.missing_item})
             </button>
             <button
               onClick={() => setCategoryFilter('vendor_unresponsive')}
@@ -841,7 +841,7 @@ export const CustomerComplaints = () => {
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
               }`}
             >
-              Vendor Issues ({categoryCounts.vendor})
+              Vendor Issues ({categoryCounts.vendor_unresponsive})
             </button>
             <button
               onClick={() => setCategoryFilter('delivery_issue')}
@@ -851,7 +851,7 @@ export const CustomerComplaints = () => {
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
               }`}
             >
-              Late Delivery ({categoryCounts.delivery})
+              Late Delivery ({categoryCounts.delivery_issue})
             </button>
           </div>
 
