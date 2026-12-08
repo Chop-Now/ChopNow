@@ -47,6 +47,35 @@ import toast from 'react-hot-toast';
 import { confirmAction } from '../../utils/confirm';
 import { compressImage } from '../../utils/compressImage';
 
+// "Mozilla/5.0 (Windows NT 10.0; Win64; x64) ... Chrome/158 ..." means nothing to a person:
+// show "Chrome on Windows". Anything unrecognised is shown as it came.
+const friendlyDevice = (ua = '') => {
+  if (!/Mozilla\//.test(ua)) return ua || 'Unknown device';
+  const browser = /Edg\//.test(ua)
+    ? 'Edge'
+    : /OPR\/|Opera/.test(ua)
+      ? 'Opera'
+      : /Firefox\//.test(ua)
+        ? 'Firefox'
+        : /Chrome\/|CriOS/.test(ua)
+          ? 'Chrome'
+          : /Safari\//.test(ua)
+            ? 'Safari'
+            : 'Browser';
+  const os = /Windows/.test(ua)
+    ? 'Windows'
+    : /Android/.test(ua)
+      ? 'Android'
+      : /iPhone|iPad|iOS/.test(ua)
+        ? 'iOS'
+        : /Mac OS X|Macintosh/.test(ua)
+          ? 'Mac'
+          : /Linux/.test(ua)
+            ? 'Linux'
+            : '';
+  return os ? `${browser} on ${os}` : browser;
+};
+
 const Settings = ({ initialTab = 'profile' }) => {
   const { adminMode } = useAdminMode();
   const { user } = useAppContext();
@@ -731,8 +760,10 @@ const Settings = ({ initialTab = 'profile' }) => {
         if (!isMounted) return;
         const formattedSessions = (sessionsData.sessions || []).map((session) => ({
           id: session.id || session._id,
-          device: session.device || 'Unknown Device',
-          location: session.location || 'Unknown Location',
+          device: friendlyDevice(session.device),
+          location: ['Unknown Location', 'Current Location'].includes(session.location)
+            ? ''
+            : session.location || '',
           icon:
             session.device?.toLowerCase().includes('mobile') ||
             session.device?.toLowerCase().includes('iphone') ||
@@ -749,7 +780,7 @@ const Settings = ({ initialTab = 'profile' }) => {
           {
             id: 'current',
             device: navigator.userAgent.includes('Mobile') ? 'Mobile Browser' : 'Desktop Browser',
-            location: 'Current Location',
+            location: '',
             icon: navigator.userAgent.includes('Mobile') ? Smartphone : Monitor,
             lastActive: 'Current session',
           },
@@ -2021,13 +2052,17 @@ const Settings = ({ initialTab = 'profile' }) => {
                                 {session.device}
                               </h3>
                               <div className="flex items-center space-x-2 mt-0.5">
-                                <MapPin className="w-4 h-4 text-slate-500 dark:text-slate-400" />
-                                <p className="text-xs text-slate-600 dark:text-slate-400">
-                                  {session.location}
-                                </p>
-                                <span className="text-xs text-slate-500 dark:text-slate-400">
-                                  •
-                                </span>
+                                {session.location && (
+                                  <>
+                                    <MapPin className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+                                    <p className="text-xs text-slate-600 dark:text-slate-400">
+                                      {session.location}
+                                    </p>
+                                    <span className="text-xs text-slate-500 dark:text-slate-400">
+                                      •
+                                    </span>
+                                  </>
+                                )}
                                 <p className="text-xs text-slate-500 dark:text-slate-400">
                                   {session.lastActive}
                                 </p>
