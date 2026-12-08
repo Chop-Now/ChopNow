@@ -9,7 +9,6 @@ import {
   CheckCircle,
   Phone,
   MessageSquare,
-  ShieldAlert,
   Check,
   BadgeDollarSign,
   TruckIcon,
@@ -423,9 +422,20 @@ export const CustomerComplaints = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedIssue, setSelectedIssue] = useState(null);
   const [resolvingId, setResolvingId] = useState(null);
+  // How many of this list's problems were settled today (the stats endpoint is admin-only).
+  const [closedToday, setClosedToday] = useState(0);
   // History: resolved and rejected problems instead of the open ones.
   const [showHistory, setShowHistory] = useState(false);
   const isClosed = (d) => ['resolved', 'rejected', 'closed'].includes(d.status);
+  const countClosedToday = (list) => {
+    const today = new Date().toDateString();
+    return list.filter(
+      (d) =>
+        isClosed(d) &&
+        d.resolution?.resolvedAt &&
+        new Date(d.resolution.resolvedAt).toDateString() === today
+    ).length;
+  };
   // Dispute being resolved in the resolution dialog
   const [resolveTarget, setResolveTarget] = useState(null);
   const itemsPerPage = 9;
@@ -512,6 +522,7 @@ export const CustomerComplaints = () => {
         .filter((d) => (showHistory ? isClosed(d) : !isClosed(d)))
         .map(transformDispute);
       setIssues(transformedDisputes);
+      setClosedToday(countClosedToday(disputes));
     } catch (error) {
       console.error('Error fetching disputes:', error);
       toast.error('Failed to load disputes');
@@ -534,6 +545,7 @@ export const CustomerComplaints = () => {
           .filter((d) => (showHistory ? isClosed(d) : !isClosed(d)))
           .map(transformDispute);
         setIssues(transformedDisputes);
+        setClosedToday(countClosedToday(disputes));
       } catch (error) {
         if (!isMounted) return;
         console.error('Error fetching disputes:', error);
@@ -584,7 +596,7 @@ export const CustomerComplaints = () => {
     critical: issues.filter((i) => i.priority === 'critical').length,
     high: issues.filter((i) => i.priority === 'high').length,
     medium: issues.filter((i) => i.priority === 'medium').length,
-    resolvedToday: disputeStats.resolvedToday,
+    resolvedToday: adminMode === 'website' ? disputeStats.resolvedToday : closedToday,
   };
 
   const activeIssues = issues.filter(
@@ -664,7 +676,7 @@ export const CustomerComplaints = () => {
     {
       title: 'Critical Priority',
       value: stats.critical,
-      subtitle: `${stats.critical} active issues`,
+      subtitle: `${stats.critical} ${showHistory ? 'settled' : 'active'} issues`,
       icon: <AlertOctagon className="w-6 h-6" />,
       bgColor: 'bg-red-50 dark:bg-red-900/20',
       iconColor: 'text-red-600 dark:text-red-400',
@@ -672,7 +684,7 @@ export const CustomerComplaints = () => {
     {
       title: 'High Priority',
       value: stats.high,
-      subtitle: `${stats.high} active issues`,
+      subtitle: `${stats.high} ${showHistory ? 'settled' : 'active'} issues`,
       icon: <AlertTriangle className="w-6 h-6" />,
       bgColor: 'bg-orange-50 dark:bg-orange-900/20',
       iconColor: 'text-orange-600 dark:text-orange-400',
@@ -680,7 +692,7 @@ export const CustomerComplaints = () => {
     {
       title: 'Medium Priority',
       value: stats.medium,
-      subtitle: `${stats.medium} active issues`,
+      subtitle: `${stats.medium} ${showHistory ? 'settled' : 'active'} issues`,
       icon: <AlertCircle className="w-6 h-6" />,
       bgColor: 'bg-yellow-50 dark:bg-yellow-900/20',
       iconColor: 'text-yellow-600 dark:text-yellow-400',
@@ -689,9 +701,11 @@ export const CustomerComplaints = () => {
       title: 'Resolved Today',
       value: stats.resolvedToday,
       subtitle:
-        disputeStats.avgResolutionMinutes > 0
+        adminMode === 'website' && disputeStats.avgResolutionMinutes > 0
           ? `Avg Resolution: ${formatResolutionTime(disputeStats.avgResolutionMinutes)}`
-          : 'No resolutions yet',
+          : stats.resolvedToday > 0
+            ? 'Settled by the ChopNow team'
+            : 'No resolutions yet',
       icon: <CircleCheck className="w-6 h-6" />,
       bgColor: 'bg-green-50 dark:bg-green-900/20',
       iconColor: 'text-green-600 dark:text-green-400',
@@ -768,16 +782,8 @@ export const CustomerComplaints = () => {
           </button>
         );
       case 'alert':
-        return (
-          <button
-            onClick={() => setSelectedIssue(issue)}
-            aria-label="Review alert"
-            title="Review alert"
-            className="flex items-center gap-1 px-3 py-2 bg-amber-700 hover:bg-amber-800 text-white rounded-lg text-sm font-medium transition-colors cursor-pointer"
-          >
-            <ShieldAlert className="w-4 h-4" />
-          </button>
-        );
+        // Replaced by the labelled "View details" button on every card.
+        return null;
       case 'resolve':
         return (
           <button
@@ -801,7 +807,9 @@ export const CustomerComplaints = () => {
         <div>
           <h1 className="text-2xl font-semibold text-slate-800 dark:text-white">Problem Queue</h1>
           <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-            {activeIssues} active issues require immediate resolution
+            {showHistory
+              ? `${issues.length} settled ${issues.length === 1 ? 'problem' : 'problems'}`
+              : `${activeIssues} active issues require immediate resolution`}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -1088,8 +1096,18 @@ export const CustomerComplaints = () => {
                   </span>
                 </div>
 
+                {/* How a settled problem ended, so a shop never has to guess what was taken */}
+                {issue.resolution && <SettlementSummary issue={issue} />}
+
                 {/* Action Buttons - Always at Bottom */}
-                <div className="flex items-center gap-2 pt-3 border-t border-slate-200 dark:border-slate-700 mt-auto">
+                <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-200 dark:border-slate-700 mt-auto">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedIssue(issue)}
+                    className="flex min-h-11 items-center justify-center gap-1 px-3 py-2 border border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-100 rounded-lg text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  >
+                    View details
+                  </button>
                   {issue.actions.map((action, idx) => (
                     <React.Fragment key={idx}>{getActionButton(action, issue)}</React.Fragment>
                   ))}
