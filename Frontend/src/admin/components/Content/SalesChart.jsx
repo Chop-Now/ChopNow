@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
-import { Loader2 } from 'lucide-react';
+import { Loader2 } from '../../icons';
 import { useAdminMode } from '../../context/AdminModeContext';
 import { analyticsService } from '../../../services';
 
@@ -46,9 +46,9 @@ const SalesChart = () => {
   };
 
   return (
-    <div className="bg-white dark:bg-slate-900 backdrop-blur-xl rounded-b-2xl p-6 border border-slate-200/50 dark:border-slate-700/50">
+    <div className="bg-white dark:bg-slate-900 rounded-b-2xl p-6 border border-black/[0.06] dark:border-white/[0.08]">
       <div className="mb-6">
-        <h3 className="text-lg- font-bold text-slate-800 dark:text-white">Sales by Category</h3>
+        <h3 className="text-lg- font-semibold text-slate-800 dark:text-white">Sales by Category</h3>
         <p className="text-sm text-slate-500 dark:text-slate-400">
           {adminMode === 'shop' ? 'Sales Distribution' : 'Production Distribution'}
         </p>

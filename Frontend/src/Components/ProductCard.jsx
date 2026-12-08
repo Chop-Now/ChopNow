@@ -1,217 +1,258 @@
-import { ShoppingCart, Flame, Users, MapPin } from 'lucide-react';
-import React, { useCallback, memo } from 'react';
+import { Clock, Flame, Heart, MapPin, Minus, Plus, Store, TicketPercent } from 'lucide-react';
+import React, { memo } from 'react';
 import { useAppContext } from '../context/AppContext';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import ExpiryCountdown from './ui/ExpiryCountdown';
 import { optimizedImage, optimizedSrcSet } from '../utils/imageUrl';
+import useSavedDeals from '../utils/useSavedDeals';
 
 const PLACEHOLDER_IMAGE = '/placeholder-food.svg';
+const rwf = (n) => `RWF ${Math.round(n || 0).toLocaleString()}`;
+// "07:49 PM - 09:30 PM" -> "07:49–09:30 PM" (one AM/PM when both ends share it)
+const compactWindow = (w) => {
+  const [a, b] = String(w).split(' - ');
+  if (!b) return w;
+  const [ta, pa] = a.split(' ');
+  const [tb, pb] = b.split(' ');
+  return pa && pa === pb ? `${ta}–${tb} ${pb}` : `${a}–${b}`;
+};
 
+/**
+ * A deal in the shop grid: a wide rounded photo (save heart, urgency badge,
+ * Add pill, and a discount strip under it), then the name and one line of
+ * facts: price, shop, pickup window, distance.
+ */
 const ProductCard = memo(({ product, priority = false }) => {
-  const { addToCart, removeFromCart, cartItems, setSearchQuery } = useAppContext();
+  const { addToCart, removeFromCart, cartItems, setSearchQuery, isAuthenticated, user } =
+    useAppContext();
   const navigate = useNavigate();
+  const { isSaved, toggle } = useSavedDeals(isAuthenticated ? user?._id : null);
 
   if (!product) return null;
 
   const price = product.price || 0;
   const offerPrice = product.offerPrice || price;
   const discountPercent = price > 0 ? Math.round(((price - offerPrice) / price) * 100) : 0;
+  const inCart = cartItems[product._id] || 0;
+  const live = product.status === 'active';
+  const saved = isSaved(product._id);
 
-  // Urgency signals
+  // Urgency signals: one badge, the most pressing first
   const qty = product.quantity || 0;
-  const isLowStock = qty > 0 && qty <= 3;
   const totalQty = product.totalQuantity || qty;
   const soldPercent = totalQty > 0 ? (product.soldCount || 0) / totalQty : 0;
-  const isSellingFast = soldPercent >= 0.5 && qty > 0;
-  const cartCount = product.cartCount || 0;
+  const endsSoon =
+    product.availableUntil && new Date(product.availableUntil) - Date.now() < 12 * 60 * 60 * 1000;
+  const urgency = !live
+    ? null
+    : endsSoon
+      ? 'expiry'
+      : qty > 0 && qty <= 3
+        ? 'low'
+        : soldPercent >= 0.5 && qty > 0
+          ? 'fast'
+          : null;
 
-  // Show expiry if within 12 hours
-  const showExpiry = product.availableUntil
-    ? new Date(product.availableUntil) - Date.now() < 12 * 60 * 60 * 1000
-    : false;
+  const hasWindow = product.pickupTime && product.pickupTime !== 'Flexible';
+  // Pickup window and distance, with a leading dot when they follow other facts.
+  const whenWhere = (leadingDot) => (
+    <>
+      {hasWindow && (
+        <>
+          {leadingDot && <span aria-hidden="true">·</span>}
+          <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
+          <span className="shrink-0" aria-label={`Pickup ${product.pickupTime}`}>
+            {compactWindow(product.pickupTime)}
+          </span>
+        </>
+      )}
+      {product.distance != null && (
+        <>
+          {(leadingDot || hasWindow) && <span aria-hidden="true">·</span>}
+          <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
+          <span className="shrink-0">{product.distance} km</span>
+        </>
+      )}
+    </>
+  );
 
-  const handleProductClick = () => {
+  const href = `/shop/${product.category?.toLowerCase() || 'all'}/${product._id}`;
+  const open = () => {
     setSearchQuery('');
-    const category = product.category?.toLowerCase() || 'all';
-    navigate(`/shop/${category}/${product._id}`);
+    navigate(href);
     window.scrollTo(0, 0);
+  };
+
+  const onHeart = async () => {
+    if (!isAuthenticated) {
+      navigate('/login');
+      return;
+    }
+    try {
+      const now = await toggle(product._id);
+      toast.success(now ? 'Saved to your deals' : 'Removed from saved deals');
+    } catch {
+      toast.error('Could not update saved deals');
+    }
   };
 
   return (
     <article
-      aria-label={`${product.name || 'Product'}, RWF ${(offerPrice || 0).toLocaleString()}${discountPercent > 0 ? `, ${discountPercent}% off` : ''}`}
-      className="relative border rounded-xl bg-white w-full shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden focus-within:ring-2 focus-within:ring-green-500 group"
-      style={{ borderColor: '#E5E5E5' }}
+      aria-label={`${product.name || 'Product'}, ${rwf(offerPrice)}${discountPercent > 0 ? `, ${discountPercent}% off` : ''}`}
+      // isolate: the heart / Add layers stay inside the card, under sticky bars
+      className="group relative isolate w-full"
     >
-      {/* ── Image ── */}
-      <div className="relative h-32 md:h-40 overflow-hidden">
-        <img
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-          src={optimizedImage(product.image?.[0], 480) || PLACEHOLDER_IMAGE}
-          srcSet={optimizedSrcSet(product.image?.[0])}
-          sizes="(min-width: 768px) 25vw, 50vw"
-          alt=""
-          width="400"
-          height="300"
-          loading={priority ? 'eager' : 'lazy'}
-          fetchPriority={priority ? 'high' : undefined}
-          decoding="async"
-          onError={(e) => {
-            if (!e.currentTarget.src.endsWith(PLACEHOLDER_IMAGE)) {
-              e.currentTarget.src = PLACEHOLDER_IMAGE;
-            }
-          }}
-        />
+      {/* ── Photo ── */}
+      <div className="relative overflow-hidden rounded-2xl border border-moringa/10 bg-moringa/5">
+        <div className="relative aspect-[4/3] overflow-hidden sm:aspect-[2/1]">
+          <img
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+            src={optimizedImage(product.image?.[0], 640) || PLACEHOLDER_IMAGE}
+            srcSet={optimizedSrcSet(product.image?.[0])}
+            sizes="(min-width: 1280px) 25vw, (min-width: 640px) 50vw, 100vw"
+            alt=""
+            width="640"
+            height="320"
+            loading={priority ? 'eager' : 'lazy'}
+            fetchPriority={priority ? 'high' : undefined}
+            decoding="async"
+            onError={(e) => {
+              if (!e.currentTarget.src.endsWith(PLACEHOLDER_IMAGE)) {
+                e.currentTarget.src = PLACEHOLDER_IMAGE;
+              }
+            }}
+          />
 
-        {/* Discount badge – top right */}
+          {!live && (
+            <div className="absolute inset-0 z-10 flex items-center justify-center bg-char/50">
+              <span className="rounded-full bg-char/70 px-3 py-1 text-sm font-semibold text-fufu">
+                {product.status === 'expired' ? 'Expired' : 'Sold out'}
+              </span>
+            </div>
+          )}
+
+          {urgency && (
+            <div className="absolute left-2 right-12 top-2 z-10 flex sm:left-3 sm:right-auto sm:top-3">
+              {urgency === 'expiry' ? (
+                <ExpiryCountdown
+                  until={product.availableUntil}
+                  variant="pill"
+                  className="max-w-full"
+                />
+              ) : (
+                <span className="flex min-w-0 items-center gap-1 whitespace-nowrap rounded-full bg-pepper-dark px-2 py-0.5 text-xs font-semibold text-white sm:px-2.5 sm:py-1">
+                  {urgency === 'fast' && <Flame className="h-3 w-3" aria-hidden="true" />}
+                  {urgency === 'low' ? `Only ${qty} left` : 'Selling fast'}
+                </span>
+              )}
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={onHeart}
+            aria-pressed={saved}
+            aria-label={saved ? `Remove ${product.name} from saved deals` : `Save ${product.name}`}
+            className="absolute right-1.5 top-1.5 z-20 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white shadow-md transition hover:scale-105 sm:right-3 sm:top-3 sm:h-11 sm:w-11"
+          >
+            <Heart
+              className={`h-4 w-4 sm:h-5 sm:w-5 ${saved ? 'fill-pepper-dark text-pepper-dark' : 'text-moringa'}`}
+            />
+          </button>
+
+          {live && (
+            <div className="absolute bottom-2 right-2 z-20 sm:bottom-3 sm:right-3">
+              {inCart === 0 ? (
+                <button
+                  type="button"
+                  onClick={() => addToCart(product._id)}
+                  aria-label={`Add ${product.name || 'product'} to cart`}
+                  className="flex h-8 cursor-pointer items-center gap-1 rounded-full bg-white px-3 text-xs font-semibold text-char shadow-md hover:bg-fufu sm:h-9 sm:gap-1.5 sm:px-3.5 sm:text-sm"
+                >
+                  Add <Plus className="h-4 w-4" aria-hidden="true" />
+                </button>
+              ) : (
+                <div className="flex h-8 items-center gap-2.5 rounded-full bg-white px-2.5 text-xs font-semibold text-char shadow-md sm:h-9 sm:gap-3 sm:px-3 sm:text-sm">
+                  <button
+                    type="button"
+                    onClick={() => removeFromCart(product._id)}
+                    aria-label={`Remove one ${product.name || 'item'} from cart`}
+                    className="cursor-pointer"
+                  >
+                    <Minus className="h-4 w-4" />
+                  </button>
+                  <span aria-live="polite">{inCart}</span>
+                  <button
+                    type="button"
+                    onClick={() => addToCart(product._id)}
+                    disabled={qty > 0 && inCart >= qty}
+                    aria-label={`Add another ${product.name || 'item'} to cart`}
+                    className="cursor-pointer disabled:opacity-40"
+                  >
+                    <Plus className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
         {discountPercent > 0 && (
-          <div
-            className="absolute top-2 right-2 px-2 py-0.5 rounded-full text-xs font-bold text-white z-10"
-            style={{ backgroundColor: 'var(--color-solidOne)' }}
-          >
-            -{discountPercent}%
-          </div>
-        )}
-
-        {/* Selling fast badge – top left */}
-        {isSellingFast && (
-          <div
-            className="absolute top-2 left-2 flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold text-white z-10"
-            style={{ backgroundColor: 'var(--color-solidOne)' }}
-          >
-            <Flame className="w-3 h-3" />
-            Selling fast
-          </div>
-        )}
-
-        {/* Expired / out of stock overlay */}
-        {product.status !== 'active' && (
-          <div className="absolute inset-0 bg-black/50 flex items-center justify-center z-10">
-            <span className="text-white font-semibold text-sm bg-black/60 px-3 py-1 rounded-full">
-              {product.status === 'expired' ? 'Expired' : 'Sold Out'}
-            </span>
-          </div>
+          <p className="flex items-center justify-center gap-1.5 truncate bg-yellow/30 px-2 py-1.5 text-xs font-medium text-char sm:gap-2 sm:px-3 sm:py-2.5 sm:text-sm">
+            <TicketPercent
+              className="h-4 w-4 shrink-0 text-moringa sm:h-5 sm:w-5"
+              aria-hidden="true"
+            />
+            {discountPercent}% off
+            <span className="hidden sm:inline"> · save {rwf(price - offerPrice)}</span>
+          </p>
         )}
       </div>
 
-      {/* ── Body ── */}
-      <div className="px-3 md:px-4 pb-3 pt-2">
-        {/* The title is the card's link; its ::after stretches over the whole card
-            so the card is one big tap target while the cart buttons stay separate. */}
+      {/* ── Name and facts ── */}
+      <div className="pt-2 sm:pt-3">
+        {/* The name is the card's link; its ::after stretches over the whole card
+            so the card is one big tap target while the buttons stay separate. */}
         <a
-          href={`/shop/${product.category?.toLowerCase() || 'all'}/${product._id}`}
+          href={href}
           onClick={(e) => {
             if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
             e.preventDefault();
-            handleProductClick();
+            open();
           }}
-          className="block font-semibold text-sm md:text-base truncate mb-0.5 after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
-          style={{ color: 'var(--color-textColor)' }}
+          className="block truncate text-sm font-semibold text-char after:absolute after:inset-0 after:content-[''] focus-visible:outline-none sm:text-base md:text-lg"
         >
           {product.name || 'Product'}
         </a>
 
-        <div
-          className="flex items-center gap-1 text-xs mb-0.5"
-          style={{ color: 'var(--color-moringa-muted)' }}
-        >
-          <span className="truncate">{product.vendor || 'Unknown Vendor'}</span>
-          {product.distance != null && (
-            <span className="flex items-center gap-0.5 shrink-0 whitespace-nowrap">
-              <span aria-hidden="true">·</span>
-              <MapPin className="w-3 h-3" aria-hidden="true" />
-              {product.distance} km
-            </span>
-          )}
-        </div>
-
-        {/* Pickup time row */}
-        <p className="text-xs mb-1.5" style={{ color: 'var(--color-moringa-muted)' }}>
-          Pickup at {product.pickupTime || 'Flexible'}
-        </p>
-
-        {/* Urgency row: expiry countdown OR low-stock OR cart-count */}
-        {showExpiry ? (
-          <div className="mb-2">
-            <ExpiryCountdown until={product.availableUntil} variant="pill" />
-          </div>
-        ) : isLowStock ? (
-          <p className="text-xs font-semibold mb-2" style={{ color: 'var(--color-solidOne)' }}>
-            ⚠ Only {qty} left
-          </p>
-        ) : cartCount >= 3 ? (
-          <div
-            className="flex items-center gap-1 text-xs font-medium mb-2"
-            style={{ color: 'var(--color-solidOne)' }}
-          >
-            <Users className="w-3 h-3" />
-            <span>{cartCount} people eyeing this</span>
-          </div>
-        ) : null}
-
-        {/* Price + cart control */}
-        <div className="mt-1 flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <p
-              className="md:text-base text-sm font-bold whitespace-nowrap"
-              style={{ color: 'var(--color-solid)' }}
+        {/* One line: price · shop · pickup window · distance. The old price is in
+            the discount strip above. The shop name gives way (truncates) if the
+            line is still too long; the rest never wraps. */}
+        <p className="mt-1 flex min-w-0 items-center gap-1 whitespace-nowrap text-xs text-moringa-muted">
+          <span className="shrink-0 font-semibold text-char">{rwf(offerPrice)}</span>
+          <span aria-hidden="true">·</span>
+          <Store className="h-3 w-3 shrink-0" aria-hidden="true" />
+          {product.vendorId ? (
+            <Link
+              to={`/store/${product.vendorId}`}
+              // Above the card's stretched deal link (its ::after covers the card).
+              className="relative z-10 min-w-0 truncate hover:text-moringa hover:underline"
             >
-              RWF {(offerPrice || 0).toLocaleString()}
-            </p>
-            {price > offerPrice && (
-              <p
-                className="text-xs line-through whitespace-nowrap"
-                style={{ color: 'var(--color-moringa-muted)' }}
-              >
-                RWF {price.toLocaleString()}
-              </p>
-            )}
-          </div>
-
-          <div className="relative z-10 w-full sm:w-auto">
-            {!cartItems[product._id] || cartItems[product._id] === 0 ? (
-              <button
-                className="flex items-center justify-center gap-1 border w-full sm:w-20 h-11 md:h-[34px] rounded-lg font-semibold cursor-pointer hover:opacity-90 active:scale-95 transition-all text-white text-xs"
-                style={{ backgroundColor: 'var(--color-solid)', borderColor: 'var(--color-solid)' }}
-                onClick={() => addToCart(product._id)}
-                disabled={product.status !== 'active'}
-                aria-label={`Add ${product.name || 'product'} to cart`}
-              >
-                <ShoppingCart className="w-3.5 h-3.5" aria-hidden="true" />
-                Add
-              </button>
-            ) : (
-              <div
-                className="flex items-center justify-between w-full sm:w-24 h-11 md:h-[34px] rounded-lg select-none"
-                style={{ backgroundColor: 'rgba(0, 168, 107, 0.15)' }}
-              >
-                <button
-                  onClick={() => removeFromCart(product._id)}
-                  className="cursor-pointer text-lg md:text-base px-3 md:px-2 h-full font-bold hover:opacity-70 transition"
-                  style={{ color: 'var(--color-solid)' }}
-                  aria-label={`Remove one ${product.name || 'item'} from cart`}
-                >
-                  -
-                </button>
-                <span
-                  className="w-5 text-center font-semibold text-sm"
-                  style={{ color: 'var(--color-textColor)' }}
-                  aria-live="polite"
-                >
-                  {cartItems[product._id]}
-                </span>
-                <button
-                  onClick={() => addToCart(product._id)}
-                  className="cursor-pointer text-lg md:text-base px-3 md:px-2 h-full font-bold hover:opacity-70 transition"
-                  style={{ color: 'var(--color-solid)' }}
-                  aria-label={`Add another ${product.name || 'item'} to cart`}
-                >
-                  +
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
+              {product.vendor || 'Local shop'}
+            </Link>
+          ) : (
+            <span className="min-w-0 truncate">{product.vendor || 'Local shop'}</span>
+          )}
+          {/* Wider screens: the pickup window and distance stay on this one line. */}
+          <span className="hidden min-w-0 items-center gap-1 sm:flex">{whenWhere(true)}</span>
+        </p>
+        {/* Phones (two cards a row): they get their own line. */}
+        {(hasWindow || product.distance != null) && (
+          <p className="mt-0.5 flex min-w-0 items-center gap-1 whitespace-nowrap text-xs text-moringa-muted sm:hidden">
+            {whenWhere(false)}
+          </p>
+        )}
       </div>
     </article>
   );

@@ -28,8 +28,13 @@ const protect = async (req, res, next) => {
           .json({ message: 'Not authorized, refresh token cannot be used as an access token' });
       }
 
-      // Get user from token (exclude password)
-      req.user = await User.findById(decoded.id).select('-passwordHash +tokenVersion');
+      // Get user from token (exclude password). optionalAuth may already have read this
+      // user from the database during this request; otherwise read it now (never from
+      // the short-lived cache, so a suspension or sign-out-everywhere applies at once).
+      req.user =
+        req.freshUser && String(req.freshUser._id) === String(decoded.id)
+          ? req.freshUser
+          : await User.findById(decoded.id).select('-passwordHash +tokenVersion');
 
       if (!req.user) {
         return res.status(401).json({ message: 'User not found' });
@@ -168,7 +173,12 @@ const optionalAuth = async (req, res, next) => {
         let candidate = cachedUser(id);
         if (!candidate) {
           candidate = await User.findById(decoded.id).select('-passwordHash +tokenVersion');
-          if (candidate) rememberUser(id, candidate);
+          if (candidate) {
+            rememberUser(id, candidate);
+            // Read from the database during this very request: `protect` can use it
+            // instead of loading the same user again (one fewer slow round trip).
+            req.freshUser = candidate;
+          }
         }
         if (candidate && (decoded.tokenVersion || 0) === (candidate.tokenVersion || 0)) {
           req.user = candidate;

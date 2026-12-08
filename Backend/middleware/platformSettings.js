@@ -36,7 +36,7 @@ const checkMaintenanceMode = async (req, res, next) => {
       return next();
     }
 
-    const settings = await PlatformSettings.getSettings();
+    const settings = await PlatformSettings.getCachedSettings();
 
     if (settings.maintenanceMode) {
       // Allow admins to bypass maintenance mode, regardless of active role.

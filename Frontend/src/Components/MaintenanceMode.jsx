@@ -12,7 +12,7 @@ const MaintenanceMode = () => {
   const email = PLACEHOLDER_EMAILS.includes(settings.supportEmail)
     ? ''
     : settings.supportEmail || '';
-  const supportEmail = email || 'chopnow.app@gmail.com';
+  const supportEmail = email || 'contact@chopnow.app';
   const supportPhone = PLACEHOLDER_PHONES.includes(settings.supportPhone)
     ? ''
     : settings.supportPhone || '';

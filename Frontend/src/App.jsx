@@ -13,16 +13,26 @@ import GoogleAuthProvider from './Components/GoogleAuthProvider';
 import AccessibilityEnhancer from './Components/AccessibilityEnhancer';
 import HomeRoute from './Components/HomeRoute';
 import ConfirmHost from './Components/ConfirmHost';
+import VisitTracker from './Components/VisitTracker';
 import RouteMeta from './Components/RouteMeta';
+// The landing page is loaded on demand so it (and its animation library) stays out of the
+// main bundle, which CI caps for phones (scripts/check-mobile-budget.mjs). To avoid a
+// spinner on a first visit: the download starts at once when someone lands on "/", in
+// parallel with the app starting, and while it finishes the page shows the header's
+// green (HomeFallback) instead of a spinner.
+const loadHome = () => import('./Pages/Home');
+if (typeof window !== 'undefined' && window.location.pathname === '/') loadHome();
+const Home = lazyWithRetry(loadHome);
+const HomeFallback = () => <div className="min-h-dvh bg-moringa" aria-busy="true" />;
 
 // Lazy-loaded page components for code splitting
-const Home = lazyWithRetry(() => import('./Pages/Home'));
 const Login = lazyWithRetry(() => import('./Pages/Login'));
 const SignUp = lazyWithRetry(() => import('./Pages/SignUp'));
 const Shop = lazyWithRetry(() => import('./Pages/Shop'));
 const CategoryPage = lazyWithRetry(() => import('./Pages/CategoryPage'));
 const ProductDetails = lazyWithRetry(() => import('./Pages/ProductDetails'));
-const Cart = lazyWithRetry(() => import('./Pages/Cart'));
+const Checkout = lazyWithRetry(() => import('./Pages/Checkout'));
+const ShopPage = lazyWithRetry(() => import('./Pages/ShopPage'));
 const MyOrders = lazyWithRetry(() => import('./Pages/MyOrders'));
 const MyImpact = lazyWithRetry(() => import('./Pages/MyImpact'));
 const Favorites = lazyWithRetry(() => import('./Pages/Favorites'));
@@ -32,9 +42,7 @@ const BusinessVerification = lazyWithRetry(() => import('./Pages/BusinessVerific
 const RiderVerification = lazyWithRetry(() => import('./Pages/RiderRegistration'));
 const RiderDashboard = lazyWithRetry(() => import('./Pages/RiderDashboard'));
 const PendingReview = lazyWithRetry(() => import('./Pages/PendingReview'));
-const FAQ = lazyWithRetry(() => import('./Pages/FAQ'));
 const ContactUs = lazyWithRetry(() => import('./Pages/ContactUs'));
-const Vendors = lazyWithRetry(() => import('./Pages/Vendors'));
 const TermsOfService = lazyWithRetry(() => import('./Pages/TermsOfService'));
 const PrivacyPolicy = lazyWithRetry(() => import('./Pages/PrivacyPolicy'));
 const DeleteAccount = lazyWithRetry(() => import('./Pages/DeleteAccount'));
@@ -80,6 +88,7 @@ const App = () => {
 
       {/* On phones, toasts sit above the bottom tab bar (and the home indicator) rather than over the header. */}
       <RouteMeta />
+      <VisitTracker />
       <DialogEnhancer />
       <ConfirmHost />
       <AccessibilityEnhancer />
@@ -106,7 +115,9 @@ const App = () => {
               path="/"
               element={
                 <HomeRoute>
-                  <Home />
+                  <Suspense fallback={<HomeFallback />}>
+                    <Home />
+                  </Suspense>
                 </HomeRoute>
               }
             />
@@ -131,9 +142,13 @@ const App = () => {
             <Route path="/shop" element={<Shop />} />
             <Route path="/shop/:category" element={<CategoryPage />} />
             <Route path="/shop/:category/:id" element={<ProductDetails />} />
-            <Route path="/faq" element={<FAQ />} />
+            <Route path="/store/:id" element={<ShopPage />} />
+            {/* FAQs live on the home page now; keep old /faq links working. */}
+            <Route path="/faq" element={<Navigate to="/#faqs" replace />} />
             <Route path="/contact-us" element={<ContactUs />} />
-            <Route path="/vendors" element={<Vendors />} />
+            {/* The /vendors page was removed; old links and search results
+                land on business sign-up instead. */}
+            <Route path="/vendors" element={<Navigate to="/signup?type=business" replace />} />
             <Route path="/terms-of-service" element={<TermsOfService />} />
             <Route path="/privacy-policy" element={<PrivacyPolicy />} />
             <Route path="/delete-account" element={<DeleteAccount />} />
@@ -141,13 +156,15 @@ const App = () => {
 
             {/* ===== Authenticated Routes ===== */}
             <Route
-              path="/cart"
+              path="/checkout"
               element={
                 <ProtectedRoute>
-                  <Cart />
+                  <Checkout />
                 </ProtectedRoute>
               }
             />
+            {/* The cart is a drawer now; old /cart links go to checkout. */}
+            <Route path="/cart" element={<Navigate to="/checkout" replace />} />
             <Route
               path="/my-orders"
               element={

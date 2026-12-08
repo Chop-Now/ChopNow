@@ -21,7 +21,7 @@ describe('POST /api/v1/contact', () => {
     expect(res.status).toBe(202);
     expect(emailService.sendContactMessage).toHaveBeenCalledTimes(1);
     const [inbox, payload] = emailService.sendContactMessage.mock.calls[0];
-    expect(inbox).toBe('chopnow.app@gmail.com');
+    expect(inbox).toBe('contact@chopnow.app');
     expect(payload).toMatchObject(valid);
     expect(payload.reference).toMatch(/^MSG-[0-9A-F]{8}$/);
     expect(res.body.reference).toBe(payload.reference);
@@ -39,6 +39,22 @@ describe('POST /api/v1/contact', () => {
     const [, payload] = emailService.sendContactMessage.mock.calls[0];
     expect(payload.subject).toBe('Payment or Refund Inquiry');
     expect(payload.orderNumber).toBe('#CN-84920');
+  });
+
+  it('passes an optional phone number to the support inbox, trimmed and capped', async () => {
+    await send({ ...valid, phone: '  +250 788 000 000  ' });
+    let [, payload] = emailService.sendContactMessage.mock.calls[0];
+    expect(payload.phone).toBe('+250 788 000 000');
+
+    emailService.sendContactMessage.mockClear();
+    await send({ ...valid, phone: '1'.repeat(100) });
+    [, payload] = emailService.sendContactMessage.mock.calls[0];
+    expect(payload.phone).toHaveLength(30);
+
+    emailService.sendContactMessage.mockClear();
+    await send({ ...valid, phone: { $gt: '' } });
+    [, payload] = emailService.sendContactMessage.mock.calls[0];
+    expect(payload.phone).toBeUndefined();
   });
 
   it('caps the optional fields and ignores non-text values', async () => {
@@ -64,6 +80,6 @@ describe('POST /api/v1/contact', () => {
     emailService.sendContactMessage.mockResolvedValueOnce(false);
     const res = await send(valid);
     expect(res.status).toBe(503);
-    expect(res.body.message).toMatch(/chopnow\.app@gmail\.com/);
+    expect(res.body.message).toMatch(/contact@chopnow\.app/);
   });
 });

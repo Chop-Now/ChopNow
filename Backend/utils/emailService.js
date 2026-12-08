@@ -974,7 +974,7 @@ const sendBusinessRescindedEmail = async (email, businessName, ownerName, reason
  */
 const sendContactMessage = async (
   inbox,
-  { name, email, message, subject, orderNumber, reference }
+  { name, email, message, subject, orderNumber, phone, reference }
 ) => {
   const content = `
     ${detailsCard([
@@ -982,6 +982,7 @@ const sendContactMessage = async (
       reference ? ['Reference', reference] : null,
       subject ? ['Topic', subject] : null,
       orderNumber ? ['Order number', orderNumber] : null,
+      phone ? ['Phone', phone] : null,
     ])}
     <div style="background:${C.fufuDim};border-radius:14px;padding:20px;margin:0 0 20px;white-space:pre-wrap;font-family:${F_BODY};font-size:15px;line-height:1.6;color:${C.char};">${esc(message)}</div>
     ${small('Sent from the ChopNow Contact page. Reply to this email to answer them.')}
@@ -999,47 +1000,8 @@ const sendContactMessage = async (
   );
 };
 
-/**
- * A vendor's "I'd like to sell on ChopNow" form from the public /vendors page.
- * Replying to the email answers the vendor directly.
- */
-const sendVendorInterest = async (
-  inbox,
-  { businessName, contactName, phone, email, location, foodType, message }
-) => {
-  const content = `
-    ${detailsCard([
-      ['Business', businessName || '-'],
-      ['Contact person', contactName || '-'],
-      ['Phone', phone || '-'],
-      ['Email', email || '-'],
-      ['Location', location || '-'],
-      ['Type of food', foodType || '-'],
-    ])}
-    ${
-      message
-        ? `<div style="background:${C.fufuDim};border-radius:14px;padding:20px;margin:0 0 20px;white-space:pre-wrap;font-family:${F_BODY};font-size:15px;line-height:1.6;color:${C.char};">${esc(message)}</div>`
-        : ''
-    }
-    ${small('Sent from the ChopNow vendor sign-up form. Reply to this email to answer them.')}
-  `;
-  return sendEmail(
-    inbox,
-    `New vendor interest: ${String(businessName).slice(0, 60)}`,
-    emailTemplate('A vendor wants to join', content, {
-      tone: 'yellow',
-      eyebrow: 'Vendor sign-up form',
-      tag: 'Inbox',
-      reason: 'Internal notice from the ChopNow website.',
-      signoff: false,
-    }),
-    { replyTo: email }
-  );
-};
-
 module.exports = {
   sendRefundCompletedEmail,
-  sendVendorInterest,
   sendVendorOrderReminderEmail,
   sendContactMessage,
   sendVerificationEmail,

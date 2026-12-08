@@ -20,6 +20,27 @@ const isPawapayProduction = () => process.env.PAWAPAY_ENVIRONMENT === 'productio
  */
 const isPaymentTestMode = () => !isPawapayProduction() && process.env.PAYMENT_TEST_MODE !== 'false';
 
+// What the customer is told for pawaPay's deposit failure codes (v2). pawaPay's own message
+// is used for anything not listed.
+const FAILURE_TEXT = {
+  PAYER_NOT_FOUND:
+    'This number is not registered for mobile money. Check the number and the network.',
+  PAYMENT_NOT_APPROVED:
+    'The payment was not approved on the phone (cancelled, wrong PIN or no answer in time).',
+  INSUFFICIENT_BALANCE: 'There is not enough money in this mobile money account.',
+  PAYER_LIMIT_REACHED: 'This account has reached its mobile money limit for now.',
+  WALLET_LIMIT_REACHED: 'This account has reached its mobile money limit for now.',
+  PAYMENT_IN_PROGRESS:
+    'Another payment is still waiting on this number. Finish or cancel it first.',
+  TRANSACTION_ALREADY_IN_PROCESS:
+    'Another payment is still waiting on this number. Finish or cancel it first.',
+  UNSPECIFIED_FAILURE:
+    'The mobile money provider could not complete the payment. Please try again.',
+  UNKNOWN_ERROR: 'The mobile money provider could not complete the payment. Please try again.',
+};
+const friendlyFailure = (code, message) =>
+  FAILURE_TEXT[code] || message || (code ? `Payment failed (${code})` : undefined);
+
 const emitOrderUpdate = (order) => {
   try {
     socketManager
@@ -60,6 +81,17 @@ const applyDepositOutcome = async ({
   failureReason,
   rawCallbackData,
 }) => {
+  if (!completed) {
+    // Why pawaPay failed it, for the Render logs (no phone number or amount).
+    logger.info(
+      {
+        depositId,
+        failureCode: failureReason?.failureCode || failureReason?.code,
+        failureMessage: failureReason?.failureMessage || failureReason?.description,
+      },
+      'pawaPay deposit failed'
+    );
+  }
   const claimFilter = completed
     ? {
         depositId,
@@ -88,9 +120,15 @@ const applyDepositOutcome = async ({
             ...(providerTransactionId ? { providerTransactionId } : {}),
             ...(failureReason
               ? {
+                  // pawaPay v2 sends { failureCode, failureMessage }; older payloads and our own
+                  // internal failures use { code, description }. Before this mapping, every
+                  // pawaPay failure was saved empty and the customer saw "Transaction failed".
                   failureReason: {
-                    code: failureReason.code,
-                    description: failureReason.description,
+                    code: failureReason.failureCode || failureReason.code,
+                    description: friendlyFailure(
+                      failureReason.failureCode || failureReason.code,
+                      failureReason.failureMessage || failureReason.description
+                    ),
                   },
                 }
               : {}),

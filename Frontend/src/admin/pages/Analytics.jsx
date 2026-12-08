@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { downloadCsv, today } from '../ui/csv';
 import { useAdminMode } from '../context/AdminModeContext';
 import analyticsService from '../../services/analyticsService';
 import {
@@ -24,7 +25,7 @@ import {
   Waves,
   Home,
   Sparkles,
-} from 'lucide-react';
+} from '../icons';
 import {
   BarChart,
   Bar,
@@ -146,7 +147,7 @@ const ShopAdminOverview = () => {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Shop Overview</h1>
+        <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Shop Overview</h1>
         <p className="text-slate-600 dark:text-slate-400 mt-1">
           View your shop's performance metrics and insights
         </p>
@@ -155,13 +156,13 @@ const ShopAdminOverview = () => {
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Total Revenue */}
-        <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-4 border border-slate-200/50 dark:border-slate-700/50 hover:shadow-xl hover:shadow-slate-200/20 dark:hover:shadow-slate-900/20 transition-all duration-300 group">
+        <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-black/[0.06] dark:border-white/[0.08] transition-all duration-300 group">
           <div className="flex items-start justify-between">
             <div className="flex-1">
               <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
                 Total Revenue
               </p>
-              <p className="text-2xl font-bold text-slate-800 dark:text-white mb-2">
+              <p className="text-2xl font-semibold text-slate-800 dark:text-white mb-2">
                 RWF {totalRevenue.toLocaleString()}
               </p>
               <div className="flex items-center space-x-1.5">
@@ -181,20 +182,20 @@ const ShopAdminOverview = () => {
                 </span>
               </div>
             </div>
-            <div className="p-2.5 rounded-xl bg-solid/10 dark:bg-solid/20 group-hover:scale-110 transition-all duration-300">
+            <div className="p-2.5 rounded-xl bg-solid/10 dark:bg-solid/20 transition-all duration-300">
               <BarChart3 className="w-6 h-6 text-solid" />
             </div>
           </div>
         </div>
 
         {/* Total Orders */}
-        <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-4 border border-slate-200/50 dark:border-slate-700/50 hover:shadow-xl hover:shadow-slate-200/20 dark:hover:shadow-slate-900/20 transition-all duration-300 group">
+        <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-black/[0.06] dark:border-white/[0.08] transition-all duration-300 group">
           <div className="flex items-start justify-between">
             <div className="flex-1">
               <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
                 Total Orders
               </p>
-              <p className="text-2xl font-bold text-slate-800 dark:text-white mb-2">
+              <p className="text-2xl font-semibold text-slate-800 dark:text-white mb-2">
                 {totalOrders}
               </p>
               <div className="flex items-center space-x-1.5">
@@ -214,20 +215,20 @@ const ShopAdminOverview = () => {
                 </span>
               </div>
             </div>
-            <div className="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-900/20 group-hover:scale-110 transition-all duration-300">
+            <div className="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-900/20 transition-all duration-300">
               <UtensilsCrossed className="w-6 h-6 text-blue-600 dark:text-blue-400" />
             </div>
           </div>
         </div>
 
         {/* Average Order Value */}
-        <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-4 border border-slate-200/50 dark:border-slate-700/50 hover:shadow-xl hover:shadow-slate-200/20 dark:hover:shadow-slate-900/20 transition-all duration-300 group">
+        <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-black/[0.06] dark:border-white/[0.08] transition-all duration-300 group">
           <div className="flex items-start justify-between">
             <div className="flex-1">
               <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
                 Avg Order Value
               </p>
-              <p className="text-2xl font-bold text-slate-800 dark:text-white mb-2">
+              <p className="text-2xl font-semibold text-slate-800 dark:text-white mb-2">
                 RWF {avgOrderValue.toLocaleString()}
               </p>
               <div className="flex items-center space-x-1.5">
@@ -247,7 +248,7 @@ const ShopAdminOverview = () => {
                 </span>
               </div>
             </div>
-            <div className="p-2.5 rounded-xl bg-orange-50 dark:bg-orange-900/20 group-hover:scale-110 transition-all duration-300">
+            <div className="p-2.5 rounded-xl bg-orange-50 dark:bg-orange-900/20 transition-all duration-300">
               <TrendingUp className="w-6 h-6 text-orange-600 dark:text-orange-400" />
             </div>
           </div>
@@ -255,10 +256,10 @@ const ShopAdminOverview = () => {
       </div>
 
       {/* Sales Trend Chart */}
-      <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-200/50 dark:border-slate-700/50 p-6 hover:shadow-xl hover:shadow-slate-200/20 dark:hover:shadow-slate-900/20 transition-all duration-300">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-black/[0.06] dark:border-white/[0.08] p-6 transition-all duration-300">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-3">
           <div>
-            <h3 className="text-lg font-bold text-slate-800 dark:text-white">
+            <h3 className="text-lg font-semibold text-slate-800 dark:text-white">
               Sales & Orders Trend
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -349,7 +350,7 @@ const ShopAdminOverview = () => {
       </div>
 
       {/* Top Selling Products */}
-      <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-6 border border-slate-200/50 dark:border-slate-700/50">
+      <div className="bg-white dark:bg-slate-900 rounded-xl p-6 border border-black/[0.06] dark:border-white/[0.08]">
         <div className="mb-4">
           <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
             Top 5 Selling Products
@@ -527,7 +528,7 @@ const WebsiteAdminOverview = () => {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Platform Overview</h1>
+        <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Platform Overview</h1>
         <p className="text-slate-600 dark:text-slate-400 mt-1">
           Monitor overall platform performance and environmental impact
         </p>
@@ -536,13 +537,13 @@ const WebsiteAdminOverview = () => {
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Total Meals Rescued */}
-        <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-4 border border-slate-200/50 dark:border-slate-700/50 hover:shadow-xl hover:shadow-slate-200/20 dark:hover:shadow-slate-900/20 transition-all duration-300 group">
+        <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-black/[0.06] dark:border-white/[0.08] transition-all duration-300 group">
           <div className="flex items-start justify-between">
             <div className="flex-1">
               <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
                 Total Meals Rescued
               </p>
-              <p className="text-2xl font-bold text-slate-800 dark:text-white mb-2">
+              <p className="text-2xl font-semibold text-slate-800 dark:text-white mb-2">
                 {totalMealsRescued.toLocaleString()}
               </p>
               <div className="flex items-center space-x-1.5">
@@ -570,20 +571,20 @@ const WebsiteAdminOverview = () => {
                 )}
               </div>
             </div>
-            <div className="p-2.5 rounded-xl bg-solid/10 dark:bg-solid/20 group-hover:scale-110 transition-all duration-300">
+            <div className="p-2.5 rounded-xl bg-solid/10 dark:bg-solid/20 transition-all duration-300">
               <UtensilsCrossed className="w-6 h-6 text-solid" />
             </div>
           </div>
         </div>
 
         {/* Total CO2e Saved */}
-        <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-4 border border-slate-200/50 dark:border-slate-700/50 hover:shadow-xl hover:shadow-slate-200/20 dark:hover:shadow-slate-900/20 transition-all duration-300 group">
+        <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-black/[0.06] dark:border-white/[0.08] transition-all duration-300 group">
           <div className="flex items-start justify-between">
             <div className="flex-1">
               <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
                 Total CO2e Saved (est.)
               </p>
-              <p className="text-2xl font-bold text-slate-800 dark:text-white mb-2">
+              <p className="text-2xl font-semibold text-slate-800 dark:text-white mb-2">
                 {totalCo2Saved.toLocaleString()} kg
               </p>
               <div className="flex items-center space-x-1.5">
@@ -611,20 +612,20 @@ const WebsiteAdminOverview = () => {
                 )}
               </div>
             </div>
-            <div className="p-2.5 rounded-xl bg-green-50 dark:bg-green-900/20 group-hover:scale-110 transition-all duration-300">
+            <div className="p-2.5 rounded-xl bg-green-50 dark:bg-green-900/20 transition-all duration-300">
               <Leaf className="w-6 h-6 text-green-600 dark:text-green-400" />
             </div>
           </div>
         </div>
 
         {/* Total Water Saved */}
-        <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-4 border border-slate-200/50 dark:border-slate-700/50 hover:shadow-xl hover:shadow-slate-200/20 dark:hover:shadow-slate-900/20 transition-all duration-300 group">
+        <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-black/[0.06] dark:border-white/[0.08] transition-all duration-300 group">
           <div className="flex items-start justify-between">
             <div className="flex-1">
               <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
                 Total Water Saved (est.)
               </p>
-              <p className="text-2xl font-bold text-slate-800 dark:text-white mb-2">
+              <p className="text-2xl font-semibold text-slate-800 dark:text-white mb-2">
                 {(totalWaterSaved / 1000).toFixed(1)}k L
               </p>
               <div className="flex items-center space-x-1.5">
@@ -652,7 +653,7 @@ const WebsiteAdminOverview = () => {
                 )}
               </div>
             </div>
-            <div className="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-900/20 group-hover:scale-110 transition-all duration-300">
+            <div className="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-900/20 transition-all duration-300">
               <Droplet className="w-6 h-6 text-blue-600 dark:text-blue-400" />
             </div>
           </div>
@@ -660,10 +661,12 @@ const WebsiteAdminOverview = () => {
       </div>
 
       {/* CO2e Saved Trend Chart */}
-      <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-200/50 dark:border-slate-700/50 p-6 hover:shadow-xl hover:shadow-slate-200/20 dark:hover:shadow-slate-900/20 transition-all duration-300">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-black/[0.06] dark:border-white/[0.08] p-6 transition-all duration-300">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-3">
           <div>
-            <h3 className="text-lg font-bold text-slate-800 dark:text-white">CO2e Saved Trend</h3>
+            <h3 className="text-lg font-semibold text-slate-800 dark:text-white">
+              CO2e Saved Trend
+            </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               Last 30 days breakdown by week
             </p>
@@ -736,7 +739,7 @@ const WebsiteAdminOverview = () => {
       </div>
 
       {/* Vendor Leaderboard */}
-      <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-6 border border-slate-200/50 dark:border-slate-700/50">
+      <div className="bg-white dark:bg-slate-900 rounded-xl p-6 border border-black/[0.06] dark:border-white/[0.08]">
         <div className="mb-4">
           <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
             Top 10 Vendor Leaderboard
@@ -918,20 +921,40 @@ const ShopAdminReports = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Shop Reports</h1>
+          <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Shop Reports</h1>
           <p className="text-slate-600 dark:text-slate-400 mt-1">
             Generate and download detailed shop reports
           </p>
         </div>
-        <button className="flex items-center gap-2 px-4 py-2.5 bg-solid hover:bg-tertiary text-white rounded-xl font-medium transition-all duration-300 hover:shadow-lg hover:shadow-solid/20">
+        <button
+          type="button"
+          onClick={() =>
+            downloadCsv(`chopnow-shop-report-${today()}.csv`, [
+              { title: 'Revenue by month (RWF)', rows: revenueData },
+              {
+                title: 'Sales by category',
+                rows: categoryData.map(({ name, value }) => ({ category: name, percent: value })),
+              },
+              {
+                title: 'Orders by hour (last 30 days)',
+                rows: peakHoursData.map(({ time, orders }) => ({ hour: time, orders })),
+              },
+              {
+                title: 'Order outcomes',
+                rows: fulfillmentMetrics.map(({ status, value }) => ({ status, percent: value })),
+              },
+            ])
+          }
+          className="flex cursor-pointer items-center gap-2 px-4 py-2.5 bg-solid hover:bg-tertiary text-white rounded-xl font-medium transition-all duration-300 hover:shadow-solid/20"
+        >
           <Download className="w-4 h-4" />
           Export Report
         </button>
       </div>
 
       {/* Revenue vs Cost Chart */}
-      <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-200/50 dark:border-slate-700/50 p-6">
-        <h3 className="text-lg font-bold text-slate-800 dark:text-white mb-4">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-black/[0.06] dark:border-white/[0.08] p-6">
+        <h3 className="text-lg font-semibold text-slate-800 dark:text-white mb-4">
           Revenue & Cost Analysis
         </h3>
         {!hasRevenueData ? (
@@ -984,8 +1007,8 @@ const ShopAdminReports = () => {
       {/* Charts Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Category Distribution */}
-        <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-200/50 dark:border-slate-700/50 p-6">
-          <h3 className="text-lg font-bold text-slate-800 dark:text-white mb-4">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-black/[0.06] dark:border-white/[0.08] p-6">
+          <h3 className="text-lg font-semibold text-slate-800 dark:text-white mb-4">
             Sales by Category
           </h3>
           {categoryData.length === 0 ? (
@@ -1050,8 +1073,8 @@ const ShopAdminReports = () => {
         </div>
 
         {/* Peak Hours */}
-        <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-200/50 dark:border-slate-700/50 p-6">
-          <h3 className="text-lg font-bold text-slate-800 dark:text-white mb-4">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-black/[0.06] dark:border-white/[0.08] p-6">
+          <h3 className="text-lg font-semibold text-slate-800 dark:text-white mb-4">
             Peak Sales Hours
           </h3>
           {!hasPeakHoursData ? (
@@ -1100,8 +1123,8 @@ const ShopAdminReports = () => {
       </div>
 
       {/* Order Fulfillment Status */}
-      <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-200/50 dark:border-slate-700/50 p-6">
-        <h3 className="text-lg font-bold text-slate-800 dark:text-white mb-4">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-black/[0.06] dark:border-white/[0.08] p-6">
+        <h3 className="text-lg font-semibold text-slate-800 dark:text-white mb-4">
           Order Fulfillment Status
         </h3>
         {fulfillmentMetrics.length === 0 || !fb.total ? (
@@ -1114,7 +1137,7 @@ const ShopAdminReports = () => {
                   <span className="text-sm font-medium text-slate-700 dark:text-slate-300">
                     {metric.status}
                   </span>
-                  <span className="text-sm font-bold text-slate-900 dark:text-white">
+                  <span className="text-sm font-semibold text-slate-900 dark:text-white">
                     {metric.value}%
                   </span>
                 </div>
@@ -1255,12 +1278,41 @@ const WebsiteAdminReports = () => {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Platform Reports</h1>
+          <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">
+            Platform Reports
+          </h1>
           <p className="text-slate-600 dark:text-slate-400 mt-1">
             Generate comprehensive platform-wide reports
           </p>
         </div>
-        <button className="flex items-center gap-2 px-4 py-2.5 bg-solid hover:bg-tertiary text-white rounded-lg transition-colors font-medium text-sm">
+        <button
+          type="button"
+          onClick={() =>
+            downloadCsv(`chopnow-platform-report-${today()}.csv`, [
+              {
+                title: 'Summary',
+                rows: [
+                  { measure: 'Total orders', value: totalOrders },
+                  { measure: 'Active vendors', value: activeVendors },
+                  { measure: 'Total users', value: totalUsers },
+                  { measure: 'Food sales (RWF)', value: totalRevenue },
+                  { measure: 'Average order value (RWF)', value: avgOrderValue },
+                ],
+              },
+              { title: 'Food sales by month (RWF)', rows: revenueData },
+              {
+                title: 'Sales by category',
+                rows: categoryData.map(({ name, value }) => ({ category: name, percent: value })),
+              },
+              { title: 'Order outcomes', rows: fulfillmentData },
+              {
+                title: 'Orders by hour (last 30 days)',
+                rows: peakHoursData.map(({ time, orders }) => ({ hour: time, orders })),
+              },
+            ])
+          }
+          className="flex cursor-pointer items-center gap-2 px-4 py-2.5 bg-solid hover:bg-tertiary text-white rounded-lg transition-colors font-medium text-sm"
+        >
           <Download className="w-4 h-4" />
           Export Report
         </button>
@@ -1268,43 +1320,43 @@ const WebsiteAdminReports = () => {
 
       {/* Quick Stats */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-xl p-4 border border-slate-200/50 dark:border-slate-700/50">
+        <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-black/[0.06] dark:border-white/[0.08]">
           <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
             Total Orders
           </p>
-          <p className="text-2xl font-bold text-slate-800 dark:text-white">
+          <p className="text-2xl font-semibold text-slate-800 dark:text-white">
             {totalOrders.toLocaleString()}
           </p>
         </div>
-        <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-xl p-4 border border-slate-200/50 dark:border-slate-700/50">
+        <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-black/[0.06] dark:border-white/[0.08]">
           <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
             Active Vendors
           </p>
-          <p className="text-2xl font-bold text-slate-800 dark:text-white">
+          <p className="text-2xl font-semibold text-slate-800 dark:text-white">
             {activeVendors.toLocaleString()}
           </p>
         </div>
-        <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-xl p-4 border border-slate-200/50 dark:border-slate-700/50">
+        <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-black/[0.06] dark:border-white/[0.08]">
           <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Total Users</p>
-          <p className="text-2xl font-bold text-slate-800 dark:text-white">
+          <p className="text-2xl font-semibold text-slate-800 dark:text-white">
             {totalUsers.toLocaleString()}
           </p>
         </div>
-        <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-xl p-4 border border-slate-200/50 dark:border-slate-700/50">
+        <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-black/[0.06] dark:border-white/[0.08]">
           <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
             Avg Order Value
           </p>
-          <p className="text-2xl font-bold text-slate-800 dark:text-white">
+          <p className="text-2xl font-semibold text-slate-800 dark:text-white">
             RWF {avgOrderValue.toLocaleString()}
           </p>
         </div>
       </div>
 
       {/* Revenue Chart */}
-      <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-200/50 dark:border-slate-700/50 p-6">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-black/[0.06] dark:border-white/[0.08] p-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-3">
           <div>
-            <h3 className="text-lg font-bold text-slate-800 dark:text-white">Revenue</h3>
+            <h3 className="text-lg font-semibold text-slate-800 dark:text-white">Revenue</h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               This month vs. last month (All values in RWF)
             </p>
@@ -1364,9 +1416,11 @@ const WebsiteAdminReports = () => {
       {/* Category Distribution & Peak Hours */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Category Distribution */}
-        <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-200/50 dark:border-slate-700/50 p-6">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-black/[0.06] dark:border-white/[0.08] p-6">
           <div className="mb-4">
-            <h3 className="text-lg font-bold text-slate-800 dark:text-white">Sales by Category</h3>
+            <h3 className="text-lg font-semibold text-slate-800 dark:text-white">
+              Sales by Category
+            </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">Product distribution</p>
           </div>
           {categoryData.length === 0 ? (
@@ -1428,9 +1482,11 @@ const WebsiteAdminReports = () => {
         </div>
 
         {/* Peak Hours */}
-        <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-200/50 dark:border-slate-700/50 p-6">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-black/[0.06] dark:border-white/[0.08] p-6">
           <div className="mb-4">
-            <h3 className="text-lg font-bold text-slate-800 dark:text-white">Peak Order Hours</h3>
+            <h3 className="text-lg font-semibold text-slate-800 dark:text-white">
+              Peak Order Hours
+            </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               Orders by hour of day (last 30 days)
             </p>
@@ -1480,8 +1536,8 @@ const WebsiteAdminReports = () => {
       </div>
 
       {/* Order Fulfillment Status */}
-      <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-6 border border-slate-200/50 dark:border-slate-700/50">
-        <h3 className="text-lg font-bold text-slate-800 dark:text-white mb-4">
+      <div className="bg-white dark:bg-slate-900 rounded-xl p-6 border border-black/[0.06] dark:border-white/[0.08]">
+        <h3 className="text-lg font-semibold text-slate-800 dark:text-white mb-4">
           Order Fulfillment Status
         </h3>
         <div className="space-y-4">
@@ -1642,7 +1698,7 @@ const ShopAdminInsights = () => {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Shop Insights</h1>
+        <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Shop Insights</h1>
         <p className="text-slate-600 dark:text-slate-400 mt-1">
           Discover insights to grow your business
         </p>
@@ -1653,7 +1709,7 @@ const ShopAdminInsights = () => {
         {insights.map((insight) => (
           <div
             key={insight.title}
-            className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-4 border border-slate-200/50 dark:border-slate-700/50 hover:shadow-xl hover:shadow-slate-200/20 dark:hover:shadow-slate-900/20 transition-all duration-300 group"
+            className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-black/[0.06] dark:border-white/[0.08] transition-all duration-300 group"
           >
             <div className="flex items-start justify-between mb-3">
               <div
@@ -1684,7 +1740,7 @@ const ShopAdminInsights = () => {
               {insight.title}
             </h3>
             {insight.value !== null ? (
-              <p className="text-2xl font-bold text-slate-900 dark:text-white mb-2">
+              <p className="text-2xl font-semibold text-slate-900 dark:text-white mb-2">
                 {insight.value}
               </p>
             ) : (
@@ -1699,8 +1755,8 @@ const ShopAdminInsights = () => {
       </div>
 
       {/* Customer Behavior Chart */}
-      <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-200/50 dark:border-slate-700/50 p-6">
-        <h3 className="text-lg font-bold text-slate-800 dark:text-white mb-4">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-black/[0.06] dark:border-white/[0.08] p-6">
+        <h3 className="text-lg font-semibold text-slate-800 dark:text-white mb-4">
           Customer Behavior (Last 7 Days)
         </h3>
         <div className="flex items-center justify-center py-8">
@@ -1711,8 +1767,8 @@ const ShopAdminInsights = () => {
       </div>
 
       {/* Product Performance Table */}
-      <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-200/50 dark:border-slate-700/50 p-6">
-        <h3 className="text-lg font-bold text-slate-800 dark:text-white mb-4">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-black/[0.06] dark:border-white/[0.08] p-6">
+        <h3 className="text-lg font-semibold text-slate-800 dark:text-white mb-4">
           Product Conversion Funnel
         </h3>
         <div className="flex items-center justify-center py-8">
@@ -1723,8 +1779,8 @@ const ShopAdminInsights = () => {
       </div>
 
       {/* Growth Opportunities */}
-      <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-200/50 dark:border-slate-700/50 p-6">
-        <h3 className="text-lg font-bold text-slate-800 dark:text-white mb-4">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-black/[0.06] dark:border-white/[0.08] p-6">
+        <h3 className="text-lg font-semibold text-slate-800 dark:text-white mb-4">
           Growth Opportunities
         </h3>
         <div className="flex items-center justify-center py-8">
@@ -1813,16 +1869,16 @@ const WebsiteAdminInsights = () => {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Platform Insights</h1>
+        <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Platform Insights</h1>
         <p className="text-slate-600 dark:text-slate-400 mt-1">
           Data-driven insights for platform optimization
         </p>
       </div>
 
       {/* New Signups Chart */}
-      <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-200/50 dark:border-slate-700/50 p-6">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-black/[0.06] dark:border-white/[0.08] p-6">
         <div className="mb-4">
-          <h3 className="text-lg font-bold text-slate-800 dark:text-white">New Signups</h3>
+          <h3 className="text-lg font-semibold text-slate-800 dark:text-white">New Signups</h3>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             New user registrations, last month vs this month
           </p>
@@ -1879,8 +1935,8 @@ const WebsiteAdminInsights = () => {
           satisfaction and delivery time are not tracked anywhere in the
           backend yet, so this is an honest placeholder rather than the
           fabricated "12 mins" / "94%" / "4.7/5" figures that were here. */}
-      <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-6 border border-slate-200/50 dark:border-slate-700/50">
-        <h3 className="text-lg font-bold text-slate-800 dark:text-white mb-4">
+      <div className="bg-white dark:bg-slate-900 rounded-xl p-6 border border-black/[0.06] dark:border-white/[0.08]">
+        <h3 className="text-lg font-semibold text-slate-800 dark:text-white mb-4">
           Vendor Performance Metrics
         </h3>
         <div className="flex items-center justify-center py-8">
@@ -2051,7 +2107,7 @@ const ShopAdminImpact = () => {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Shop Impact</h1>
+        <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Shop Impact</h1>
         <p className="text-slate-600 dark:text-slate-400 mt-1">
           Track your environmental and social impact
         </p>
@@ -2060,14 +2116,14 @@ const ShopAdminImpact = () => {
       {/* Impact Stats Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
         {/* Meals Rescued */}
-        <div className="bg-linear-to-br from-blue-50 to-blue-100 dark:from-blue-900/30 dark:to-blue-800/20 backdrop-blur-xl rounded-2xl p-5 border border-blue-200/50 dark:border-blue-700/50 hover:shadow-xl hover:shadow-blue-200/30 dark:hover:shadow-blue-900/20 transition-all duration-300 group">
+        <div className="bg-linear-to-br from-blue-50 to-blue-100 dark:from-blue-900/30 dark:to-blue-800/20 rounded-xl p-5 border border-blue-200/50 dark:border-blue-700/50 hover:shadow-blue-200/30 dark:hover:shadow-blue-900/20 transition-all duration-300 group">
           <div className="flex items-start justify-between mb-3">
-            <div className="p-3 rounded-xl bg-white/80 dark:bg-slate-900/40 group-hover:scale-110 transition-all duration-300">
+            <div className="p-3 rounded-xl bg-white dark:bg-slate-900/40 transition-all duration-300">
               <UtensilsCrossed className="w-6 h-6 text-blue-600 dark:text-blue-400" />
             </div>
           </div>
           <p className="text-sm font-medium text-blue-700 dark:text-blue-300 mb-1">Meals Rescued</p>
-          <p className="text-3xl font-bold text-blue-900 dark:text-white mb-2">
+          <p className="text-3xl font-semibold text-blue-900 dark:text-white mb-2">
             {totalMeals.toLocaleString()}
           </p>
           <p className="text-xs text-blue-500 dark:text-blue-400/70 font-medium italic">
@@ -2076,9 +2132,9 @@ const ShopAdminImpact = () => {
         </div>
 
         {/* CO2e Saved */}
-        <div className="bg-linear-to-br from-green-50 to-green-100 dark:from-green-900/30 dark:to-green-800/20 backdrop-blur-xl rounded-2xl p-5 border border-green-200/50 dark:border-green-700/50 hover:shadow-xl hover:shadow-green-200/30 dark:hover:shadow-green-900/20 transition-all duration-300 group">
+        <div className="bg-linear-to-br from-green-50 to-green-100 dark:from-green-900/30 dark:to-green-800/20 rounded-xl p-5 border border-green-200/50 dark:border-green-700/50 hover:shadow-green-200/30 dark:hover:shadow-green-900/20 transition-all duration-300 group">
           <div className="flex items-start justify-between mb-3">
-            <div className="p-3 rounded-xl bg-white/80 dark:bg-slate-900/40 group-hover:scale-110 transition-all duration-300">
+            <div className="p-3 rounded-xl bg-white dark:bg-slate-900/40 transition-all duration-300">
               <Leaf className="w-6 h-6 text-green-600 dark:text-green-400" />
             </div>
             <TrendingUp className="w-5 h-5 text-green-600 dark:text-green-400" />
@@ -2086,7 +2142,7 @@ const ShopAdminImpact = () => {
           <p className="text-sm font-medium text-green-700 dark:text-green-300 mb-1">
             CO2e Saved (est.)
           </p>
-          <p className="text-3xl font-bold text-green-900 dark:text-white mb-2">
+          <p className="text-3xl font-semibold text-green-900 dark:text-white mb-2">
             {totalCo2.toLocaleString()} kg
           </p>
           <p className="text-xs text-green-600 dark:text-green-400 font-medium">
@@ -2095,15 +2151,15 @@ const ShopAdminImpact = () => {
         </div>
 
         {/* Water Saved */}
-        <div className="bg-linear-to-br from-cyan-50 to-cyan-100 dark:from-cyan-900/30 dark:to-cyan-800/20 backdrop-blur-xl rounded-2xl p-5 border border-cyan-200/50 dark:border-cyan-700/50 hover:shadow-xl hover:shadow-cyan-200/30 dark:hover:shadow-cyan-900/20 transition-all duration-300 group">
+        <div className="bg-linear-to-br from-cyan-50 to-cyan-100 dark:from-cyan-900/30 dark:to-cyan-800/20 rounded-xl p-5 border border-cyan-200/50 dark:border-cyan-700/50 hover:shadow-cyan-200/30 dark:hover:shadow-cyan-900/20 transition-all duration-300 group">
           <div className="flex items-start justify-between mb-3">
-            <div className="p-3 rounded-xl bg-white/80 dark:bg-slate-900/40 group-hover:scale-110 transition-all duration-300">
+            <div className="p-3 rounded-xl bg-white dark:bg-slate-900/40 transition-all duration-300">
               <Droplet className="w-6 h-6 text-cyan-600 dark:text-cyan-400" />
             </div>
             <TrendingUp className="w-5 h-5 text-cyan-600 dark:text-cyan-400" />
           </div>
           <p className="text-sm font-medium text-cyan-700 dark:text-cyan-300 mb-1">Water Saved</p>
-          <p className="text-3xl font-bold text-cyan-900 dark:text-white mb-2">
+          <p className="text-3xl font-semibold text-cyan-900 dark:text-white mb-2">
             {totalWater.toLocaleString()} L
           </p>
           <p className="text-xs text-cyan-600 dark:text-cyan-400 font-medium">
@@ -2112,9 +2168,9 @@ const ShopAdminImpact = () => {
         </div>
 
         {/* Shop Ranking */}
-        <div className="bg-linear-to-br from-orange-50 to-orange-100 dark:from-orange-900/30 dark:to-orange-800/20 backdrop-blur-xl rounded-2xl p-5 border border-orange-200/50 dark:border-orange-700/50 hover:shadow-xl hover:shadow-orange-200/30 dark:hover:shadow-orange-900/20 transition-all duration-300 group">
+        <div className="bg-linear-to-br from-orange-50 to-orange-100 dark:from-orange-900/30 dark:to-orange-800/20 rounded-xl p-5 border border-orange-200/50 dark:border-orange-700/50 hover:shadow-orange-200/30 dark:hover:shadow-orange-900/20 transition-all duration-300 group">
           <div className="flex items-start justify-between mb-3">
-            <div className="p-3 rounded-xl bg-white/80 dark:bg-slate-900/40 group-hover:scale-110 transition-all duration-300">
+            <div className="p-3 rounded-xl bg-white dark:bg-slate-900/40 transition-all duration-300">
               <Award className="w-6 h-6 text-orange-600 dark:text-orange-400" />
             </div>
             <TrendingUp className="w-5 h-5 text-orange-600 dark:text-orange-400" />
@@ -2122,7 +2178,7 @@ const ShopAdminImpact = () => {
           <p className="text-sm font-medium text-orange-700 dark:text-orange-300 mb-1">
             Platform Rank
           </p>
-          <p className="text-3xl font-bold text-orange-900 dark:text-white mb-2">
+          <p className="text-3xl font-semibold text-orange-900 dark:text-white mb-2">
             {shopRank !== null ? `#${shopRank}` : '—'}
           </p>
           <p className="text-xs text-orange-600 dark:text-orange-400 font-medium">
@@ -2132,8 +2188,8 @@ const ShopAdminImpact = () => {
       </div>
 
       {/* Monthly Impact Trend */}
-      <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-200/50 dark:border-slate-700/50 p-6">
-        <h3 className="text-lg font-bold text-slate-800 dark:text-white mb-4">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-black/[0.06] dark:border-white/[0.08] p-6">
+        <h3 className="text-lg font-semibold text-slate-800 dark:text-white mb-4">
           Monthly Impact Trend
         </h3>
         <div className="h-72">
@@ -2210,8 +2266,8 @@ const ShopAdminImpact = () => {
       </div>
 
       {/* Category Impact Table */}
-      <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-200/50 dark:border-slate-700/50 p-6">
-        <h3 className="text-lg font-bold text-slate-800 dark:text-white mb-4">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-black/[0.06] dark:border-white/[0.08] p-6">
+        <h3 className="text-lg font-semibold text-slate-800 dark:text-white mb-4">
           Impact by Category
         </h3>
         <div className="overflow-x-auto">
@@ -2286,53 +2342,53 @@ const ShopAdminImpact = () => {
 
       {/* Environmental Equivalents */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
-        <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-5 border border-slate-200/50 dark:border-slate-700/50">
+        <div className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-black/[0.06] dark:border-white/[0.08]">
           <div className="flex items-center gap-3 mb-2">
             <Car className="w-5 h-5 text-slate-600 dark:text-slate-400" />
             <span className="text-sm font-medium text-slate-700 dark:text-slate-300">
               Cars Off Road
             </span>
           </div>
-          <p className="text-2xl font-bold text-slate-900 dark:text-white">
+          <p className="text-2xl font-semibold text-slate-900 dark:text-white">
             {equivalents.carsOffRoad}
           </p>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">For a full year</p>
         </div>
 
-        <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-5 border border-slate-200/50 dark:border-slate-700/50">
+        <div className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-black/[0.06] dark:border-white/[0.08]">
           <div className="flex items-center gap-3 mb-2">
             <Trees className="w-5 h-5 text-slate-600 dark:text-slate-400" />
             <span className="text-sm font-medium text-slate-700 dark:text-slate-300">
               Trees Planted
             </span>
           </div>
-          <p className="text-2xl font-bold text-slate-900 dark:text-white">
+          <p className="text-2xl font-semibold text-slate-900 dark:text-white">
             {equivalents.treesPlanted}
           </p>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Carbon absorbed</p>
         </div>
 
-        <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-5 border border-slate-200/50 dark:border-slate-700/50">
+        <div className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-black/[0.06] dark:border-white/[0.08]">
           <div className="flex items-center gap-3 mb-2">
             <Waves className="w-5 h-5 text-slate-600 dark:text-slate-400" />
             <span className="text-sm font-medium text-slate-700 dark:text-slate-300">
               Olympic Pools
             </span>
           </div>
-          <p className="text-2xl font-bold text-slate-900 dark:text-white">
+          <p className="text-2xl font-semibold text-slate-900 dark:text-white">
             {equivalents.poolsFilled}
           </p>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Water saved</p>
         </div>
 
-        <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-5 border border-slate-200/50 dark:border-slate-700/50">
+        <div className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-black/[0.06] dark:border-white/[0.08]">
           <div className="flex items-center gap-3 mb-2">
             <Home className="w-5 h-5 text-slate-600 dark:text-slate-400" />
             <span className="text-sm font-medium text-slate-700 dark:text-slate-300">
               Households Fed
             </span>
           </div>
-          <p className="text-2xl font-bold text-slate-900 dark:text-white">
+          <p className="text-2xl font-semibold text-slate-900 dark:text-white">
             {equivalents.householdsPowered}
           </p>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">For a month</p>
@@ -2340,13 +2396,13 @@ const ShopAdminImpact = () => {
       </div>
 
       {/* Impact Statement Banner */}
-      <div className="bg-linear-to-r from-solid/10 via-solid/5 to-tertiary/10 dark:from-solid/20 dark:via-solid/10 dark:to-tertiary/20 backdrop-blur-xl rounded-2xl p-6 border border-solid/20 dark:border-solid/30">
+      <div className="bg-linear-to-r from-solid/10 via-solid/5 to-tertiary/10 dark:from-solid/20 dark:via-solid/10 dark:to-tertiary/20 rounded-xl p-6 border border-solid/20 dark:border-solid/30">
         <div className="flex items-start gap-4">
           <div className="p-3 bg-solid/20 dark:bg-solid/30 rounded-xl">
             <Sparkles className="w-6 h-6 text-solid" />
           </div>
           <div className="flex-1">
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">
+            <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-2">
               Your Impact Matters!
             </h3>
             <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
@@ -2483,7 +2539,7 @@ const WebsiteAdminImpact = () => {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Platform Impact</h1>
+        <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Platform Impact</h1>
         <p className="text-slate-600 dark:text-slate-400 mt-1">
           Measure the platform's overall environmental and social impact
         </p>
@@ -2491,51 +2547,53 @@ const WebsiteAdminImpact = () => {
 
       {/* Total Impact Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
-        <div className="bg-linear-to-br from-solid to-tertiary rounded-2xl p-5 text-white shadow-lg">
+        <div className="bg-moringa rounded-xl p-5 text-white shadow-lg">
           <div className="flex items-center justify-between mb-2">
             <UtensilsCrossed className="w-8 h-8 opacity-80" />
             <span className="text-3xl">🍽️</span>
           </div>
           <p className="text-sm opacity-90 mb-1">Total Meals Rescued</p>
-          <p className="text-3xl font-bold">{totalImpact.meals.toLocaleString()}</p>
+          <p className="text-3xl font-semibold">{totalImpact.meals.toLocaleString()}</p>
           <p className="text-xs opacity-75 mt-2">Since platform launch</p>
         </div>
 
-        <div className="bg-linear-to-br from-green-500 to-green-600 rounded-2xl p-5 text-white shadow-lg">
+        <div className="bg-linear-to-br from-green-500 to-green-600 rounded-xl p-5 text-white shadow-lg">
           <div className="flex items-center justify-between mb-2">
             <Leaf className="w-8 h-8 opacity-80" />
             <span className="text-3xl">🌱</span>
           </div>
           <p className="text-sm opacity-90 mb-1">CO2e Emissions Saved (est.)</p>
-          <p className="text-3xl font-bold">{totalImpact.co2.toLocaleString()} kg</p>
+          <p className="text-3xl font-semibold">{totalImpact.co2.toLocaleString()} kg</p>
           <p className="text-xs opacity-75 mt-2">Carbon footprint reduced</p>
         </div>
 
-        <div className="bg-linear-to-br from-blue-500 to-blue-600 rounded-2xl p-5 text-white shadow-lg">
+        <div className="bg-linear-to-br from-blue-500 to-blue-600 rounded-xl p-5 text-white shadow-lg">
           <div className="flex items-center justify-between mb-2">
             <Droplet className="w-8 h-8 opacity-80" />
             <span className="text-3xl">💧</span>
           </div>
           <p className="text-sm opacity-90 mb-1">Water Conserved</p>
-          <p className="text-3xl font-bold">{(totalImpact.water / 1000).toFixed(0)}k L</p>
+          <p className="text-3xl font-semibold">{(totalImpact.water / 1000).toFixed(0)}k L</p>
           <p className="text-xs opacity-75 mt-2">Liters saved from waste</p>
         </div>
 
-        <div className="bg-linear-to-br from-orange-500 to-orange-600 rounded-2xl p-5 text-white shadow-lg">
+        <div className="bg-linear-to-br from-orange-500 to-orange-600 rounded-xl p-5 text-white shadow-lg">
           <div className="flex items-center justify-between mb-2">
             <span className="text-3xl">♻️</span>
             <span className="text-3xl">🗑️</span>
           </div>
           <p className="text-sm opacity-90 mb-1">Waste Reduced</p>
-          <p className="text-3xl font-bold">{(totalImpact.wasteReduced / 1000).toFixed(1)}t</p>
+          <p className="text-3xl font-semibold">{(totalImpact.wasteReduced / 1000).toFixed(1)}t</p>
           <p className="text-xs opacity-75 mt-2">Tonnes diverted from landfills</p>
         </div>
       </div>
 
       {/* Monthly Impact Trend */}
-      <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-200/50 dark:border-slate-700/50 p-6">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-black/[0.06] dark:border-white/[0.08] p-6">
         <div className="mb-4">
-          <h3 className="text-lg font-bold text-slate-800 dark:text-white">Monthly Impact Trend</h3>
+          <h3 className="text-lg font-semibold text-slate-800 dark:text-white">
+            Monthly Impact Trend
+          </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             Environmental impact over time
           </p>
@@ -2606,8 +2664,8 @@ const WebsiteAdminImpact = () => {
       </div>
 
       {/* Impact by Category */}
-      <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-6 border border-slate-200/50 dark:border-slate-700/50">
-        <h3 className="text-lg font-bold text-slate-800 dark:text-white mb-4">
+      <div className="bg-white dark:bg-slate-900 rounded-xl p-6 border border-black/[0.06] dark:border-white/[0.08]">
+        <h3 className="text-lg font-semibold text-slate-800 dark:text-white mb-4">
           Impact by Food Category
         </h3>
         <div className="overflow-x-auto">
@@ -2688,17 +2746,19 @@ const WebsiteAdminImpact = () => {
 
       {/* Environmental Equivalents */}
       <div>
-        <h3 className="text-lg font-bold text-slate-800 dark:text-white mb-4">
+        <h3 className="text-lg font-semibold text-slate-800 dark:text-white mb-4">
           Environmental Equivalents
         </h3>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
           {environmentalEquivalents.map((item, index) => (
             <div
               key={index}
-              className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-5 border border-slate-200/50 dark:border-slate-700/50 hover:shadow-xl transition-all duration-300"
+              className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-black/[0.06] dark:border-white/[0.08] transition-all duration-300"
             >
               <div className="text-4xl mb-3">{item.icon}</div>
-              <p className="text-3xl font-bold text-slate-900 dark:text-white mb-1">{item.value}</p>
+              <p className="text-3xl font-semibold text-slate-900 dark:text-white mb-1">
+                {item.value}
+              </p>
               <p className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">
                 {item.title}
               </p>
@@ -2709,15 +2769,15 @@ const WebsiteAdminImpact = () => {
       </div>
 
       {/* Impact Statement */}
-      <div className="bg-linear-to-r from-solid to-tertiary rounded-2xl p-8 text-white">
+      <div className="bg-moringa rounded-xl p-8 text-white">
         <div className="max-w-3xl mx-auto text-center">
-          <h3 className="text-2xl font-bold mb-3">Our Collective Impact</h3>
+          <h3 className="text-2xl font-semibold mb-3">Our Collective Impact</h3>
           <p className="text-lg opacity-90 mb-4">
             Together with our vendors and customers, we've rescued{' '}
-            <span className="font-bold">{totalImpact.meals.toLocaleString()} meals</span>, saved{' '}
-            <span className="font-bold">{totalImpact.co2.toLocaleString()} kg of CO2e</span>, and
-            conserved{' '}
-            <span className="font-bold">
+            <span className="font-semibold">{totalImpact.meals.toLocaleString()} meals</span>, saved{' '}
+            <span className="font-semibold">{totalImpact.co2.toLocaleString()} kg of CO2e</span>,
+            and conserved{' '}
+            <span className="font-semibold">
               {(totalImpact.water / 1000).toFixed(0)}k liters of water
             </span>
             .

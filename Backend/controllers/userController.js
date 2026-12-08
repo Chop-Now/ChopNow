@@ -85,6 +85,14 @@ const recordFailedCodeAttempt = async (email) => {
 };
 
 /**
+ * The refresh token goes in the response body only for the mobile app, which stores it
+ * itself. A browser gets it as an httpOnly cookie (set by setAuthCookies) and never needs
+ * the body copy; leaving it out keeps it away from any script running on the page.
+ * Browsers always send an Origin header on these POST requests; the app does not.
+ */
+const refreshTokenForBody = (req, token) => (req.get('origin') ? {} : { refreshToken: token });
+
+/**
  * @desc    Register a new user
  * @route   POST /api/users/register
  * @access  Public
@@ -175,7 +183,7 @@ const registerUser = async (req, res) => {
         lastName: user.lastName,
         emailVerified: user.emailVerified,
         token: generateToken(user._id, user.tokenVersion),
-        refreshToken: refreshTokenValue,
+        ...refreshTokenForBody(req, refreshTokenValue),
         csrfToken,
         message: 'Registration successful. Please check your email to verify your account.',
       });
@@ -271,7 +279,7 @@ const loginUser = async (req, res) => {
       lastName: user.lastName,
       avatar: user.avatar,
       token: generateToken(user._id, user.tokenVersion),
-      refreshToken: refreshTokenValue,
+      ...refreshTokenForBody(req, refreshTokenValue),
       csrfToken,
     });
   } catch (error) {
@@ -908,7 +916,7 @@ const verifyOTP = async (req, res) => {
       lastName: user.lastName,
       avatar: user.avatar,
       token: generateToken(user._id, user.tokenVersion),
-      refreshToken: refreshTokenValue,
+      ...refreshTokenForBody(req, refreshTokenValue),
       csrfToken,
     });
   } catch (error) {
@@ -1020,7 +1028,7 @@ const googleLogin = async (req, res) => {
       lastName: user.lastName,
       avatar: user.avatar,
       token: generateToken(user._id, user.tokenVersion),
-      refreshToken: refreshTokenValue,
+      ...refreshTokenForBody(req, refreshTokenValue),
       csrfToken,
     });
   } catch (error) {
@@ -1120,7 +1128,7 @@ const appleLogin = async (req, res) => {
       lastName: user.lastName,
       avatar: user.avatar,
       token: generateToken(user._id, user.tokenVersion),
-      refreshToken: refreshTokenValue,
+      ...refreshTokenForBody(req, refreshTokenValue),
       csrfToken,
     });
   } catch (error) {
@@ -1880,7 +1888,7 @@ const refreshAccessToken = async (req, res) => {
 
     res.json({
       token: generateToken(user._id, user.tokenVersion),
-      refreshToken: newRefreshToken,
+      ...refreshTokenForBody(req, newRefreshToken),
       csrfToken,
     });
   } catch (error) {
@@ -2068,7 +2076,9 @@ const getRidersForAdmin = async (req, res) => {
 
     const [riders, total] = await Promise.all([
       User.find(query)
-        .select('firstName lastName email phone roles riderStatus riderDetails createdAt')
+        .select(
+          'firstName lastName email phone roles riderStatus riderDetails createdAt status avatar stats.riderBalance'
+        )
         .sort({ 'riderDetails.appliedAt': -1, createdAt: -1 })
         .skip(skip)
         .limit(limit)

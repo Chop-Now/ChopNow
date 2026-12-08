@@ -193,7 +193,7 @@ void main() {
   });
   snap('08_account_settings', const Size(390, 1300), () => const SettingsScreen());
   snap('09_help_faq', const Size(390, 1100), () => const HelpScreen(), signedIn: false, act: (t) async {
-    await t.tap(find.text('How does ChopNow help me save money on food?'));
+    await t.tap(find.text('What is in a surplus bag?'));
   });
   snap('10_contact', const Size(390, 1300), () => const ContactScreen());
   snap('11_message_sent', const Size(390, 844),

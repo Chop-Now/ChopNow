@@ -1,5 +1,5 @@
 import React, { useId, useState } from 'react';
-import { ChevronDown, SlidersHorizontal } from 'lucide-react';
+import { ChevronDown, SlidersHorizontal } from '../icons';
 
 /**
  * Secondary filters (dates, sort, status) take a whole screen on a phone and

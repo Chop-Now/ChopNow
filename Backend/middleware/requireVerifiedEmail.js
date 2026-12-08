@@ -14,7 +14,7 @@ const requireVerifiedEmail = async (req, res, next) => {
     if (!req.user || req.user.emailVerified || req.user.roles?.includes('admin')) {
       return next();
     }
-    const settings = await PlatformSettings.getSettings();
+    const settings = await PlatformSettings.getCachedSettings();
     if (!settings.requireEmailVerification) return next();
 
     return res.status(403).json({

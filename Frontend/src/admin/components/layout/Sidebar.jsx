@@ -15,9 +15,8 @@ import {
   ExternalLink,
   Bike,
   X,
-} from 'lucide-react';
+} from '../../icons';
 import React, { useEffect, useState } from 'react';
-import { useAdminMode } from '../../context/AdminModeContext';
 import { useAppContext } from '../../../context/AppContext';
 
 const shopAdminMenuItems = [
@@ -58,6 +57,11 @@ const shopAdminMenuItems = [
     ],
   },
   {
+    id: 'complaints',
+    icon: <ServerCrash className="w-5 h-5 text-slate-400" />,
+    label: 'Problems',
+  },
+  {
     id: 'reviews',
     icon: <MessageSquareText className="w-5 h-5 text-slate-400" />,
     label: 'Reviews',
@@ -86,6 +90,7 @@ const websiteAdminMenuItems = [
     label: 'Analytics',
     submenu: [
       { id: 'overview', label: 'Overview' },
+      { id: 'live', label: 'Live View' },
       { id: 'reports', label: 'Reports' },
       { id: 'insights', label: 'Insights' },
       { id: 'impact', label: 'Impact' },
@@ -163,8 +168,6 @@ const websiteAdminMenuItems = [
 ];
 
 const Sidebar = ({
-  collapsed,
-  onToggle,
   currentPage,
   onPageChange,
   isAdminDashboard = false,
@@ -173,26 +176,27 @@ const Sidebar = ({
   onMobileClose,
   businessName,
 }) => {
-  const { adminMode, isAdmin } = useAdminMode();
   const { user } = useAppContext();
-  const [openMenus, setOpenMenus] = useState({});
-  const [isHovered, setIsHovered] = useState(false);
-
   // For admin dashboard (/admin), always use website admin menu items
   // For vendor dashboard (/dashboard), always use shop admin menu items
   const menuItems = isAdminDashboard ? websiteAdminMenuItems : shopAdminMenuItems;
+  const groupOf = (page) => menuItems.find((m) => m.submenu?.some((s) => s.id === page));
+
+  // The group holding the current page opens (also after search jumps there).
+  const [openMenus, setOpenMenus] = useState(() => {
+    const g = groupOf(currentPage);
+    return g ? { [g.id]: true } : {};
+  });
+  const [shownPage, setShownPage] = useState(currentPage);
+  if (shownPage !== currentPage) {
+    setShownPage(currentPage);
+    const g = groupOf(currentPage);
+    if (g) setOpenMenus({ [g.id]: true });
+  }
 
   const toggleMenu = (menuId) => {
-    setOpenMenus((prev) => {
-      const isCurrentlyOpen = prev[menuId];
-      // Close all menus and only open the clicked one if it was closed
-      return isCurrentlyOpen ? {} : { [menuId]: true };
-    });
+    setOpenMenus((prev) => (prev[menuId] ? {} : { [menuId]: true }));
   };
-
-  // On phones the sidebar is an off-canvas drawer and always shows labels;
-  // the icon-only collapsed mode is a desktop feature.
-  const isExpanded = isMobile || !collapsed || isHovered;
 
   const handlePage = (id) => {
     onPageChange(id);
@@ -203,140 +207,141 @@ const Sidebar = ({
     if (!isMobile || !mobileOpen) return undefined;
     const onKey = (e) => e.key === 'Escape' && onMobileClose?.();
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = '';
+    };
   }, [isMobile, mobileOpen, onMobileClose]);
 
-  return (
-    <>
-      {isMobile && mobileOpen && (
-        <div
-          className="fixed inset-0 z-55 bg-black/50 lg:hidden"
-          onClick={onMobileClose}
-          aria-hidden="true"
-        />
-      )}
-      <aside
-        id="dashboard-nav"
-        aria-label="Main navigation"
-        inert={isMobile && !mobileOpen ? true : undefined}
-        className={`fixed inset-y-0 left-0 z-60 flex w-72 max-w-[85vw] transform flex-col border-r border-slate-200/50 bg-white transition-all duration-300 ease-in-out dark:border-slate-700/50 dark:bg-slate-900 lg:static lg:z-10 lg:max-w-none lg:translate-x-0 lg:bg-white/80 lg:backdrop-blur-xl lg:dark:bg-slate-900/80 ${mobileOpen ? 'translate-x-0' : '-translate-x-full'} ${isExpanded ? 'lg:w-72' : 'lg:w-20'}`}
-        onMouseEnter={() => collapsed && !isMobile && setIsHovered(true)}
-        onMouseLeave={() => collapsed && !isMobile && setIsHovered(false)}
-      >
-        {/*Logo*/}
-        <div className="p-4 lg:p-6 border-b border-slate-200/50 dark:border-slate-700/50">
-          <div className="flex items-center space-x-3">
-            <img src={assets.logomarkgreen} alt="ChopNow" className="w-10 h-10" />
+  // Gameroo-style nav row: small text, bold 16px icon, the current page a white pill.
+  const rowClass = (on) =>
+    `flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left font-medium md:py-1.5 ${
+      on
+        ? 'bg-white text-char shadow-[0_1px_0_rgba(0,0,0,0.05)] dark:bg-white/[0.1] dark:text-white'
+        : 'text-black/80 hover:bg-black/[0.04] dark:text-white/75 dark:hover:bg-white/[0.06]'
+    }`;
+  const iconOf = (item) =>
+    React.isValidElement(item.icon)
+      ? React.cloneElement(item.icon, { className: 'h-4 w-4 shrink-0', weight: 'bold' })
+      : null;
 
-            {/*Conditional Rendering*/}
-            {isExpanded && (
-              <div>
-                <h1 className="text-lg font-bold text-slate-800 dark:text-white">ChopNow</h1>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {isAdminDashboard ? 'Admin Panel' : 'Vendor Dashboard'}
-                </p>
-                {!isAdminDashboard && businessName && (
-                  <p className="mt-0.5 max-w-44 truncate text-xs font-semibold text-slate-700 dark:text-slate-200">
-                    {businessName}
-                  </p>
-                )}
+  const links = (
+    <>
+      {menuItems.map((item) => {
+        const open = !!openMenus[item.id];
+        const childActive = item.submenu?.some((s) => s.id === currentPage);
+        return (
+          <div key={item.id}>
+            <button
+              type="button"
+              onClick={() => (item.submenu ? toggleMenu(item.id) : handlePage(item.id))}
+              aria-expanded={item.submenu ? open : undefined}
+              aria-current={currentPage === item.id ? 'page' : undefined}
+              className={rowClass(currentPage === item.id)}
+            >
+              {iconOf(item)}
+              <span className={`flex-1 ${childActive ? 'font-semibold' : ''}`}>{item.label}</span>
+              {item.count && (
+                <span className="rounded-full bg-yellow px-1.5 text-xs font-semibold text-char">
+                  {item.count}
+                </span>
+              )}
+              {item.submenu && (
+                <ChevronDown
+                  className={`h-3.5 w-3.5 shrink-0 opacity-60 transition-transform ${open ? 'rotate-180' : ''}`}
+                />
+              )}
+            </button>
+            {item.submenu && open && (
+              <div className="mt-0.5 flex flex-col gap-0.5">
+                {item.submenu.map((sub) => (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    onClick={() => handlePage(sub.id)}
+                    aria-current={currentPage === sub.id ? 'page' : undefined}
+                    className={`${rowClass(currentPage === sub.id)} pl-9 text-[12px] font-normal`}
+                  >
+                    {sub.label}
+                  </button>
+                ))}
               </div>
             )}
-            {isMobile && (
-              <button
-                type="button"
-                onClick={onMobileClose}
-                aria-label="Close menu"
-                className="ml-auto flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            )}
           </div>
-        </div>
+        );
+      })}
+    </>
+  );
 
-        {/*Sidebar Items*/}
-        <div className="flex-1 p-4 space-y-4 overflow-y-auto">
-          {menuItems.map((item) => (
-            <div key={item.id}>
-              <button
-                onClick={() => {
-                  if (item.submenu) {
-                    toggleMenu(item.id);
-                  } else {
-                    handlePage(item.id);
-                  }
-                }}
-                className={`w-full min-h-11 flex items-center ${isExpanded ? 'justify-between pl-5' : 'justify-center'} p-2.5 rounded-lg transition-all duration-200 cursor-pointer ${
-                  currentPage === item.id
-                    ? 'bg-slate-200 dark:bg-slate-700 text-slate-900 dark:text-white'
-                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/50'
-                }`}
-              >
-                <div className={`flex items-center ${isExpanded ? 'space-x-3' : ''}`}>
-                  {item.icon}
-                  {/*conditional rendering*/}
-                  {isExpanded && (
-                    <>
-                      <span className="text-sm text-slate-800 dark:text-white font-medium">
-                        {item.label}
-                      </span>
-                      {item.count && (
-                        <span className="px-2 py-0.5 text-xs bg-solidTwo text-white rounded-full ml-2">
-                          {item.count}
-                        </span>
-                      )}
-                    </>
-                  )}
-                </div>
+  const footer = (
+    <div className="border-t border-black/10 p-3 text-[12px] text-black/60 dark:border-white/10 dark:text-white/55">
+      {!isAdminDashboard && businessName && (
+        <p className="truncate font-semibold text-black/80 dark:text-white/85">{businessName}</p>
+      )}
+      <p className="truncate">{user?.email}</p>
+      <a
+        href={isAdminDashboard ? '/' : '/shop'}
+        target="_blank"
+        rel="noreferrer"
+        className="mt-2 flex items-center gap-1.5 font-medium text-black/80 hover:text-black dark:text-white/80 dark:hover:text-white"
+      >
+        <ExternalLink className="h-3.5 w-3.5" />{' '}
+        {isAdminDashboard ? 'View website' : 'View storefront'}
+      </a>
+    </div>
+  );
 
-                {isExpanded && item.submenu && (
-                  <ChevronDown
-                    className={`w-4 h-4 transition-transform ${
-                      openMenus[item.id] ? 'rotate-180' : ''
-                    }`}
-                  />
-                )}
-              </button>
-              {/*Submenu*/}
-              {isExpanded && item.submenu && openMenus[item.id] && (
-                <div className="ml-8 mt-2 space-y-1">
-                  {item.submenu.map((subitem) => (
-                    <button
-                      key={subitem.id}
-                      onClick={() => handlePage(subitem.id)}
-                      className={`w-full min-h-11 text-left px-3 py-2.5 text-sm font-medium rounded-lg transition-colors cursor-pointer ${
-                        currentPage === subitem.id
-                          ? 'bg-slate-200 dark:bg-slate-700 text-slate-900 dark:text-white'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
-                      }`}
-                    >
-                      {subitem.label}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-
-        {/* View Storefront Button - Only for Vendor Dashboard */}
-        {!isAdminDashboard && (
-          <div className="p-4 border-t border-slate-200 dark:border-slate-700">
+  // Phones / small tablets: slide-out drawer from the hamburger in the top bar.
+  if (isMobile) {
+    return (
+      <>
+        <div
+          onClick={onMobileClose}
+          aria-hidden="true"
+          className={`fixed inset-0 z-50 bg-black/40 transition-opacity duration-300 ${mobileOpen ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+        />
+        <aside
+          id="dashboard-nav"
+          aria-label="Main navigation"
+          inert={!mobileOpen ? true : undefined}
+          className={`fixed inset-y-0 left-0 z-50 flex w-[260px] max-w-[85vw] flex-col bg-[#f3f4f3] text-[13px] shadow-xl transition-transform duration-300 ease-out dark:bg-[#0b1210] ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}
+        >
+          <div className="flex h-12 shrink-0 items-center justify-between bg-moringa px-4 text-fufu dark:bg-[#071a14]">
+            <span className="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.04em]">
+              <img src={assets.logomarkyellow} alt="" className="h-5 w-5" /> ChopNow{' '}
+              <span className="font-normal text-fufu/60">
+                {isAdminDashboard ? 'admin' : 'business'}
+              </span>
+            </span>
             <button
-              onClick={() => {
-                // Navigate to storefront - you can customize the URL or navigation logic
-                window.open('/shop', '_blank');
-              }}
-              className={`w-full flex items-center ${isExpanded ? 'justify-center gap-3 px-4' : 'justify-center'} py-3 rounded-xl transition-all duration-300 bg-solid hover:bg-tertiary text-white font-medium shadow-lg hover:shadow-xl hover:shadow-solid/20 cursor-pointer`}
+              type="button"
+              onClick={onMobileClose}
+              aria-label="Close menu"
+              className="cursor-pointer rounded-md p-1 hover:bg-white/10"
             >
-              <ExternalLink className="w-5 h-5" />
-              {isExpanded && <span className="text-sm">View Storefront</span>}
+              <X className="h-[18px] w-[18px]" />
             </button>
           </div>
-        )}
-      </aside>
-    </>
+          <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto p-2" aria-label="Dashboard">
+            {links}
+          </nav>
+          {footer}
+        </aside>
+      </>
+    );
+  }
+
+  return (
+    <aside
+      id="dashboard-nav"
+      aria-label="Main navigation"
+      className="sticky top-12 flex h-[calc(100dvh-48px)] w-[220px] shrink-0 flex-col text-[13px]"
+    >
+      <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto p-2" aria-label="Dashboard">
+        {links}
+      </nav>
+    </aside>
   );
 };
 

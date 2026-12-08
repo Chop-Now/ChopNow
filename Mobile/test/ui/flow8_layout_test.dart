@@ -284,7 +284,7 @@ final _cases = <_Case>[
 
   _Case('help', (t, s, z) => _show(t, const HelpScreen(), s, z, signedIn: false)),
   _Case('help one answer open', (t, s, z) => _show(t, const HelpScreen(), s, z, signedIn: false, act: () async {
-        await t.tap(find.text('What if I can\'t make it to pick up my order?'));
+        await t.tap(find.text('How much can I save?'));
       })),
   _Case('help nothing found', (t, s, z) => _show(t, const HelpScreen(), s, z, signedIn: false, act: () async {
         await t.enterText(find.byType(TextField), 'zzzzzz');

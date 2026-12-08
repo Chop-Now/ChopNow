@@ -32,8 +32,8 @@ const DeleteAccount = () => {
             <h2 className="text-2xl font-semibold text-moringa mb-4">Ask us to delete it</h2>
             <p className="text-moringa-muted leading-relaxed mb-4">
               If you cannot sign in, email{' '}
-              <a href="mailto:chopnow.app@gmail.com" className="text-moringa hover:underline">
-                chopnow.app@gmail.com
+              <a href="mailto:contact@chopnow.app" className="text-moringa hover:underline">
+                contact@chopnow.app
               </a>{' '}
               from the address on your account, with the subject &ldquo;Delete my account&rdquo;. We
               confirm it is you, then delete the account and tell you when it is done. You can also

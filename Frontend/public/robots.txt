@@ -1,5 +1,7 @@
 User-agent: *
 Allow: /
+# The shop-page sitemap is served by the API; the rest of /api is not for crawlers.
+Allow: /api/sitemap/
 Disallow: /api/
 Disallow: /admin
 Disallow: /dashboard
@@ -15,3 +17,4 @@ Disallow: /pending-review
 Disallow: /rider-verification
 
 Sitemap: https://www.chopnow.app/sitemap.xml
+Sitemap: https://www.chopnow.app/api/sitemap/shops.xml

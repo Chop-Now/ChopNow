@@ -2,32 +2,25 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Bike,
-  Compass,
-  DollarSign,
   Smartphone,
-  Download,
-  UserCheck,
-  CheckCircle2,
-  TrendingUp,
-  Sparkles,
-  MapPin,
   Loader2,
   ArrowRight,
-  TrendingDown,
-  CreditCard,
+  Wallet,
   History,
   X,
-  AlertCircle,
+  ShoppingBag,
+  CalendarDays,
+  Coins,
 } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import { api, payoutService } from '../services';
 import toast from 'react-hot-toast';
+import { OnboardingShell, Section, Note } from '../Components/onboarding/OnboardingShell';
+import { fieldLabel, fieldInput, primaryBtn } from '../Components/onboarding/styles';
 
 const RiderDashboard = () => {
   const navigate = useNavigate();
   const { user, refreshUser, switchRole } = useAppContext();
-  const [isOnline, setIsOnline] = useState(true);
-  const [isToggling, setIsToggling] = useState(false);
 
   // States for API data
   const [stats, setStats] = useState(null);
@@ -74,15 +67,6 @@ const RiderDashboard = () => {
     } finally {
       setLoadingPayouts(false);
     }
-  };
-
-  const toggleOnline = () => {
-    setIsToggling(true);
-    setTimeout(() => {
-      setIsOnline(!isOnline);
-      setIsToggling(false);
-      toast.success(`You are now ${!isOnline ? 'ONLINE 🟢' : 'OFFLINE 🔴'}`);
-    }, 400);
   };
 
   const handleSwitchToBuyer = async () => {
@@ -137,456 +121,274 @@ const RiderDashboard = () => {
 
   // Helper to format currency
   const formatCurrency = (val) => {
-    return new Intl.NumberFormat('en-US').format(val) + ' RWF';
+    return 'RWF ' + new Intl.NumberFormat('en-US').format(Math.round(val || 0));
   };
 
-  // Helper to color-code payout statuses
-  const getStatusBadge = (status) => {
-    switch (status) {
-      case 'completed':
-        return (
-          <span className="bg-green-50 text-green-700 border border-green-200 rounded-full px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider">
-            Completed
-          </span>
-        );
-      case 'requested':
-      case 'processing':
-        return (
-          <span className="bg-amber-50 text-amber-700 border border-amber-200 rounded-full px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider animate-pulse">
-            Pending
-          </span>
-        );
-      case 'failed':
-      case 'cancelled':
-        return (
-          <span className="bg-rose-50 text-rose-700 border border-rose-200 rounded-full px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider">
-            Failed
-          </span>
-        );
-      default:
-        return (
-          <span className="bg-slate-50 text-slate-700 border border-slate-200 rounded-full px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider">
-            {status}
-          </span>
-        );
-    }
+  const STATUS = {
+    completed: ['Paid', 'bg-mint text-moringa'],
+    requested: ['Pending', 'bg-yellow/30 text-char'],
+    processing: ['Pending', 'bg-yellow/30 text-char'],
+    failed: ['Failed', 'bg-red-50 text-red-800'],
+    cancelled: ['Cancelled', 'bg-red-50 text-red-800'],
   };
+  const statusBadge = (status) => {
+    const [label, cls] = STATUS[status] || [status, 'bg-scaffold text-moringa-muted'];
+    return <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${cls}`}>{label}</span>;
+  };
+
+  const balance = user?.stats?.riderBalance || 0;
+  const weekly = stats?.weeklyData || [];
+  const maxDay = Math.max(...weekly.map((b) => b.amount), 1);
+  const spinner = <Loader2 className="h-5 w-5 animate-spin text-moringa" aria-label="Loading" />;
 
   return (
-    <div className="min-h-screen bg-slate-50 py-8 px-4 sm:px-6 lg:px-8 mt-16">
-      <div className="max-w-6xl mx-auto space-y-8">
-        {/* Top Header Card */}
-        <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-emerald-950 rounded-2xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2 z-10">
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-green-400 animate-pulse" />
-              <span className="text-xs tracking-widest text-green-400 font-bold uppercase">
-                Rider Partner Portal
-              </span>
-            </div>
-            <h1 className="text-3xl font-extrabold tracking-tight">
-              Hello, {user?.firstName || 'Rider'} 👋
-            </h1>
-            <p className="text-slate-300 text-sm max-w-md">
-              Welcome back to your dashboard. Deliver surplus meals, earn fees, and reduce food
-              waste!
-            </p>
-          </div>
+    <OnboardingShell
+      wide
+      actions={
+        <button
+          type="button"
+          onClick={handleSwitchToBuyer}
+          className="flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-yellow px-3 text-[13px] font-semibold text-char transition hover:bg-yellow-dark"
+        >
+          <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+          <span className="hidden sm:inline">Switch to buying</span>
+        </button>
+      }
+      eyebrow="Rider dashboard"
+      title={`Hello, ${user?.firstName || 'rider'}`}
+      intro="Your earnings and payouts. Deliveries themselves happen in the ChopNow app."
+    >
+      <div className="space-y-4">
+        <Note tone="info" icon={Smartphone} title="Deliveries are in the mobile app">
+          To accept orders, follow the map and confirm drop-offs, use the ChopNow app on your phone.{' '}
+          <a href="/#getTheApp" className="font-semibold underline underline-offset-2">
+            Get the app
+          </a>
+        </Note>
 
-          {/* Action Row */}
-          <div className="flex flex-wrap items-center gap-4 z-10">
-            {/* Go Online Switcher Card */}
-            <div className="bg-white/10 backdrop-blur-md rounded-xl p-3.5 border border-white/10 shrink-0 flex items-center gap-4">
-              <div>
-                <p className="text-xs uppercase tracking-wider text-slate-400 font-medium">
-                  Status
-                </p>
-                <p className="text-xs font-bold flex items-center gap-1.5 mt-0.5">
-                  <span
-                    className={`w-2 h-2 rounded-full ${isOnline ? 'bg-green-400' : 'bg-red-400'}`}
-                  />
-                  {isOnline ? 'Online' : 'Offline'}
-                </p>
-              </div>
-              <button
-                onClick={toggleOnline}
-                disabled={isToggling}
-                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all active:scale-95 cursor-pointer ${
-                  isOnline
-                    ? 'bg-red-600 hover:bg-red-700 text-white'
-                    : 'bg-moringa hover:bg-moringa-dark text-white'
-                }`}
-              >
-                {isToggling ? 'Syncing...' : isOnline ? 'Go Offline' : 'Go Online'}
-              </button>
-            </div>
-
-            {/* Switch to Buyer Mode shortcut */}
-            <button
-              onClick={handleSwitchToBuyer}
-              className="bg-white text-slate-900 hover:bg-slate-100 px-4 py-3 rounded-xl text-xs font-bold transition-all shadow-md flex items-center gap-1.5 cursor-pointer"
-            >
-              Switch to Buyer Mode 🛒
-            </button>
-          </div>
-
-          {/* Absolute decorative background sphere */}
-          <div className="absolute right-0 bottom-0 w-80 h-80 rounded-full bg-green-500/10 blur-3xl -z-0" />
-        </div>
-
-        {/* Dynamic Mobile App Promo Notice */}
-        <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 flex flex-col md:flex-row items-center justify-between gap-6 shadow-sm">
-          <div className="flex gap-4 items-start">
-            <div className="p-3 bg-emerald-100 text-emerald-800 rounded-xl">
-              <Smartphone className="w-6 h-6" />
-            </div>
-            <div className="space-y-1">
-              <h3 className="font-bold text-sm text-slate-900">
-                Rider Deliveries are Mobile-Only 📱
-              </h3>
-              <p className="text-xs text-slate-600 leading-relaxed max-w-xl">
-                To accept orders, use live GPS navigation, and upload proof of delivery, please use
-                the ChopNow Mobile App. Download it from the Google Play Store or iOS App Store
-                today.
-              </p>
-            </div>
-          </div>
-          <div className="flex gap-3 w-full sm:w-auto shrink-0 justify-end">
-            <button className="flex items-center gap-2 px-4 py-2 border border-slate-200 hover:border-slate-300 bg-white text-xs font-bold rounded-xl transition-all cursor-pointer">
-              <Download className="w-4 h-4" />
-              Get Android App
-            </button>
-            <button className="flex items-center gap-2 px-4 py-2 border border-slate-200 hover:border-slate-300 bg-white text-xs font-bold rounded-xl transition-all cursor-pointer">
-              <Download className="w-4 h-4" />
-              Get iOS App
-            </button>
-          </div>
-        </div>
-
-        {/* Payout & Earnings Summary Card */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-6">
+        {/* Balance */}
+        <div className="flex flex-col gap-4 rounded-xl bg-moringa p-5 text-fufu sm:flex-row sm:items-center sm:justify-between sm:p-6">
           <div className="flex items-center gap-4">
-            <div className="p-4 bg-emerald-50 text-emerald-700 rounded-2xl border border-emerald-100">
-              <CreditCard className="w-6 h-6" />
-            </div>
+            <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-yellow text-char">
+              <Wallet className="h-5 w-5" aria-hidden="true" />
+            </span>
             <div>
-              <p className="text-xs text-slate-400 font-bold uppercase tracking-wider">
-                Available Balance
+              <p className="font-mono text-xs uppercase tracking-[0.2em] text-yellow">
+                Ready to cash out
               </p>
-              <h2 className="text-3xl font-black text-slate-900 mt-0.5">
-                {formatCurrency(user?.stats?.riderBalance || 0)}
-              </h2>
+              <p className="mt-0.5 text-2xl font-semibold">{formatCurrency(balance)}</p>
             </div>
           </div>
           <button
+            type="button"
             onClick={() => setShowPayoutModal(true)}
-            className="w-full sm:w-auto py-3 px-6 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 cursor-pointer"
+            className="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-yellow px-5 text-[13px] font-semibold text-char transition hover:bg-yellow-dark"
           >
-            Withdraw Earnings
-            <ArrowRight className="w-4 h-4" />
+            Cash out
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        {/* Quick Stats Summary Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-          {/* Earnings Card */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
-            {loadingStats ? (
-              <div className="flex items-center justify-center h-20">
-                <Loader2 className="w-6 h-6 animate-spin text-green-500" />
-              </div>
-            ) : (
-              <>
-                <div className="flex justify-between items-start">
-                  <div className="space-y-1">
-                    <p className="text-xs text-slate-400 font-bold uppercase tracking-wider">
-                      All-Time Earnings
-                    </p>
-                    <p className="text-2xl font-black text-slate-900">
-                      {formatCurrency(stats?.totalEarnings || 0)}
-                    </p>
+        {/* Stats */}
+        <div className="grid gap-4 sm:grid-cols-3">
+          {[
+            [Coins, 'All-time earnings', formatCurrency(stats?.totalEarnings), null],
+            [
+              Bike,
+              'Deliveries done',
+              `${stats?.totalTrips || 0}`,
+              stats?.activeTrips > 0 ? `${stats.activeTrips} in progress` : 'None in progress',
+            ],
+            [CalendarDays, 'This week', formatCurrency(stats?.weeklyEarningsSum), 'Last 7 days'],
+          ].map(([Icon, label, value, sub]) => (
+            <Section key={label}>
+              {loadingStats ? (
+                <div className="flex h-14 items-center justify-center">{spinner}</div>
+              ) : (
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-medium text-moringa-muted">{label}</p>
+                    <p className="mt-1 text-xl font-semibold text-moringa">{value}</p>
+                    {sub && <p className="mt-1 text-xs text-moringa-muted">{sub}</p>}
                   </div>
-                  <div className="p-2.5 bg-green-50 text-green-700 rounded-xl">
-                    <DollarSign className="w-5 h-5" />
-                  </div>
-                </div>
-                <div className="mt-4 flex items-center gap-1 text-xs text-green-700">
-                  <TrendingUp className="w-3.5 h-3.5" />
-                  <span>+{formatCurrency(stats?.weeklyEarningsSum || 0)} this week</span>
-                </div>
-              </>
-            )}
-          </div>
-
-          {/* Deliveries Card */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow">
-            {loadingStats ? (
-              <div className="flex items-center justify-center h-20">
-                <Loader2 className="w-6 h-6 animate-spin text-blue-500" />
-              </div>
-            ) : (
-              <>
-                <div className="flex justify-between items-start">
-                  <div className="space-y-1">
-                    <p className="text-xs text-slate-400 font-bold uppercase tracking-wider">
-                      Total Deliveries
-                    </p>
-                    <p className="text-2xl font-black text-slate-900">
-                      {stats?.totalTrips || 0} Trips
-                    </p>
-                  </div>
-                  <div className="p-2.5 bg-blue-50 text-blue-700 rounded-xl">
-                    <Bike className="w-5 h-5" />
-                  </div>
-                </div>
-                <p className="mt-4 text-xs text-slate-400">
-                  {stats?.activeTrips > 0 ? (
-                    <span className="text-green-700 font-semibold">
-                      {stats.activeTrips} active deliveries
-                    </span>
-                  ) : (
-                    'No active deliveries'
-                  )}
-                </p>
-              </>
-            )}
-          </div>
-
-          {/* Rating Card */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow">
-            {loadingStats ? (
-              <div className="flex items-center justify-center h-20">
-                <Loader2 className="w-6 h-6 animate-spin text-orange-500" />
-              </div>
-            ) : (
-              <>
-                <div className="flex justify-between items-start">
-                  <div className="space-y-1">
-                    <p className="text-xs text-slate-400 font-bold uppercase tracking-wider">
-                      Rider Rating
-                    </p>
-                    <p className="text-2xl font-black text-slate-900">
-                      {(stats?.rating || 4.9).toFixed(1)} / 5.0
-                    </p>
-                  </div>
-                  <div className="p-2.5 bg-orange-50 text-orange-700 rounded-xl">
-                    <UserCheck className="w-5 h-5" />
-                  </div>
-                </div>
-                <div className="mt-4 flex items-center gap-1 text-xs text-orange-600">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>Excellent Standing (Top 5%)</span>
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-
-        {/* Lower Content Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Left / Center: Weekly Earnings Chart Panel */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm lg:col-span-2 space-y-6">
-            <div>
-              <h3 className="font-bold text-sm text-slate-900">Weekly Earnings</h3>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Overview of earnings for the last 7 days
-              </p>
-            </div>
-
-            {loadingStats ? (
-              <div className="flex items-center justify-center h-64">
-                <Loader2 className="w-8 h-8 animate-spin text-green-500" />
-              </div>
-            ) : (
-              <>
-                {/* Custom SVG/CSS Bar Chart */}
-                <div className="h-64 flex items-end gap-3 sm:gap-6 pt-4 border-b border-slate-100 pb-2">
-                  {(stats?.weeklyData || []).map((bar, index) => {
-                    const maxAmount = Math.max(
-                      ...(stats?.weeklyData || []).map((b) => b.amount),
-                      5000
-                    );
-                    const heightPercent = bar.amount > 0 ? (bar.amount / maxAmount) * 100 : 0;
-                    return (
-                      <div
-                        key={index}
-                        className="flex-1 flex flex-col items-center gap-2 group h-full justify-end"
-                      >
-                        <div className="relative w-full flex justify-center">
-                          {/* Tooltip */}
-                          {bar.amount > 0 && (
-                            <div className="absolute bottom-full mb-1 opacity-0 group-hover:opacity-100 transition-opacity bg-slate-800 text-white text-xs px-2 py-0.5 rounded-md font-bold whitespace-nowrap shadow z-20">
-                              {formatCurrency(bar.amount)}
-                            </div>
-                          )}
-                          <div
-                            className={`w-full max-w-[28px] rounded-t-lg transition-all duration-500 ${
-                              bar.amount > 0
-                                ? 'bg-gradient-to-t from-green-500 to-emerald-600'
-                                : 'bg-slate-100'
-                            }`}
-                            style={{ height: `${heightPercent || 5}%` }}
-                          />
-                        </div>
-                        <span className="text-xs text-slate-500 font-medium">{bar.day}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-                <div className="flex justify-between items-center text-xs text-slate-500 pt-2">
-                  <span className="font-semibold text-slate-800">Total Weekly Earnings:</span>
-                  <span className="font-bold text-green-700">
-                    {formatCurrency(stats?.weeklyEarningsSum || 0)}
+                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-mint text-moringa">
+                    <Icon className="h-4 w-4" aria-hidden="true" />
                   </span>
                 </div>
-              </>
-            )}
-          </div>
+              )}
+            </Section>
+          ))}
+        </div>
 
-          {/* Right: Payout Details & History */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-6 flex flex-col justify-between">
-            <div className="space-y-6">
-              <div>
-                <h3 className="font-bold text-sm text-slate-900 font-sans flex items-center gap-2">
-                  <History className="w-4 h-4 text-slate-500" />
-                  Payout History
-                </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Overview of recent cashouts completed
-                </p>
-              </div>
-
-              {loadingPayouts ? (
-                <div className="flex items-center justify-center py-12">
-                  <Loader2 className="w-6 h-6 animate-spin text-green-500" />
-                </div>
-              ) : payouts.length === 0 ? (
-                <div className="text-center py-12 text-slate-400">
-                  <AlertCircle className="w-8 h-8 mx-auto mb-2 opacity-50" />
-                  <p className="text-xs">No payouts requested yet</p>
-                </div>
-              ) : (
-                <div className="space-y-4 max-h-72 overflow-y-auto pr-1">
-                  {payouts.map((pay) => (
+        <div className="grid gap-4 lg:grid-cols-3">
+          {/* Weekly earnings */}
+          <Section
+            className="lg:col-span-2"
+            title="Earnings this week"
+            hint="Delivery fees per day, last 7 days"
+          >
+            {loadingStats ? (
+              <div className="flex h-56 items-center justify-center">{spinner}</div>
+            ) : (
+              <>
+                <div className="flex h-56 items-end gap-2 border-b border-surface-border pb-2 sm:gap-4">
+                  {weekly.map((bar) => (
                     <div
-                      key={pay._id}
-                      className="flex items-center justify-between border-b border-slate-50 pb-3 last:border-0 last:pb-0"
+                      key={bar.day}
+                      className="group flex h-full flex-1 flex-col items-center justify-end gap-2"
                     >
-                      <div className="space-y-0.5">
-                        <p className="text-xs font-bold text-slate-800">
-                          {formatCurrency(pay.amount)}
-                        </p>
-                        <p className="text-xs text-slate-400">
-                          {new Date(pay.createdAt).toLocaleDateString(undefined, {
-                            month: 'short',
-                            day: 'numeric',
-                            year: 'numeric',
-                          })}{' '}
-                          · {pay.method === 'mobile' ? 'Mobile Money' : 'Bank Transfer'}
-                        </p>
-                      </div>
-                      {getStatusBadge(pay.status)}
+                      <span className="text-xs font-semibold text-moringa opacity-0 transition group-hover:opacity-100">
+                        {bar.amount > 0 ? formatCurrency(bar.amount) : ''}
+                      </span>
+                      <div
+                        className={`w-full max-w-[32px] rounded-t-md ${bar.amount > 0 ? 'bg-moringa' : 'bg-moringa/10'}`}
+                        style={{
+                          height: `${bar.amount > 0 ? Math.max((bar.amount / maxDay) * 85, 4) : 3}%`,
+                        }}
+                        title={`${bar.day}: ${formatCurrency(bar.amount)}`}
+                      />
+                      <span className="text-xs text-moringa-muted">{bar.day}</span>
                     </div>
                   ))}
                 </div>
-              )}
-            </div>
-          </div>
+                <p className="mt-2 flex justify-between text-xs">
+                  <span className="text-moringa-muted">Total this week</span>
+                  <span className="font-semibold text-moringa">
+                    {formatCurrency(stats?.weeklyEarningsSum)}
+                  </span>
+                </p>
+              </>
+            )}
+          </Section>
+
+          {/* Payouts */}
+          <Section title="Cash-outs" hint="Your recent payout requests">
+            {loadingPayouts ? (
+              <div className="flex justify-center py-10">{spinner}</div>
+            ) : payouts.length === 0 ? (
+              <div className="py-10 text-center text-xs text-moringa-muted">
+                <History className="mx-auto mb-2 h-6 w-6 opacity-50" aria-hidden="true" />
+                No cash-outs yet
+              </div>
+            ) : (
+              <ul className="max-h-72 divide-y divide-surface-border overflow-y-auto">
+                {payouts.map((pay) => (
+                  <li key={pay._id} className="flex items-center justify-between gap-3 py-2.5">
+                    <div>
+                      <p className="text-[13px] font-semibold text-char">
+                        {formatCurrency(pay.amount)}
+                      </p>
+                      <p className="text-xs text-moringa-muted">
+                        {new Date(pay.createdAt).toLocaleDateString(undefined, {
+                          month: 'short',
+                          day: 'numeric',
+                          year: 'numeric',
+                        })}{' '}
+                        · {pay.method === 'mobile' ? 'Mobile Money' : 'Bank transfer'}
+                      </p>
+                    </div>
+                    {statusBadge(pay.status)}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
         </div>
       </div>
 
-      {/* Payout Request Modal */}
+      {/* Payout request */}
       {showPayoutModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-all">
-          <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-100 overflow-hidden animate-scaleIn">
-            <div className="p-6 bg-slate-900 text-white flex justify-between items-center">
-              <div className="flex items-center gap-2">
-                <DollarSign className="w-5 h-5 text-emerald-400" />
-                <h3 className="font-bold text-sm">Request Payout</h3>
-              </div>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-char/50 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="payout-title"
+        >
+          <div className="w-full max-w-md overflow-hidden rounded-xl bg-surface shadow-2xl">
+            <div className="flex items-center justify-between border-b border-surface-border px-5 py-4">
+              <h2 id="payout-title" className="text-[15px] font-semibold text-moringa">
+                Cash out your earnings
+              </h2>
               <button
+                type="button"
                 onClick={() => setShowPayoutModal(false)}
-                className="text-slate-400 hover:text-white transition-colors"
+                aria-label="Close"
+                className="cursor-pointer rounded-full p-1.5 text-moringa-muted hover:bg-scaffold"
               >
-                <X className="w-5 h-5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
 
-            <form onSubmit={handleRequestPayoutSubmit} className="p-6 space-y-6">
-              <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 text-center">
-                <p className="text-xs text-slate-400 font-bold uppercase tracking-wider">
-                  Available Balance
-                </p>
-                <p className="text-2xl font-black text-slate-900 mt-1">
-                  {formatCurrency(user?.stats?.riderBalance || 0)}
+            <form onSubmit={handleRequestPayoutSubmit} className="space-y-4 p-5">
+              <div className="rounded-lg bg-scaffold px-4 py-3 text-center">
+                <p className="text-xs text-moringa-muted">Ready to cash out</p>
+                <p className="mt-0.5 text-xl font-semibold text-moringa">
+                  {formatCurrency(balance)}
                 </p>
               </div>
 
-              <div className="space-y-2">
-                <label className="block text-xs font-bold text-slate-700">
-                  Withdrawal Amount (RWF)
+              <div>
+                <label className={fieldLabel} htmlFor="payout-amount">
+                  Amount (RWF)
                 </label>
                 <input
+                  id="payout-amount"
                   type="number"
                   required
                   min="5000"
-                  max={user?.stats?.riderBalance || 0}
-                  placeholder="Minimum 5,000 RWF"
+                  max={balance}
+                  placeholder="At least 5,000"
                   value={payoutAmount}
                   onChange={(e) => setPayoutAmount(e.target.value)}
-                  className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 outline-none transition-all font-semibold"
+                  className={fieldInput}
                 />
+                <p className="mt-1 text-xs text-moringa-muted">The minimum is RWF 5,000.</p>
               </div>
 
-              <div className="space-y-2">
-                <label className="block text-xs font-bold text-slate-700">Payment Method</label>
-                <div className="grid grid-cols-2 gap-4">
-                  <button
-                    type="button"
-                    onClick={() => setPayoutMethod('mobile')}
-                    className={`p-3 rounded-xl border text-center font-bold text-xs transition-all ${
-                      payoutMethod === 'mobile'
-                        ? 'border-emerald-600 bg-emerald-50/50 text-emerald-950 ring-2 ring-emerald-600/20'
-                        : 'border-slate-200 text-slate-600 hover:bg-slate-50'
-                    }`}
-                  >
-                    Mobile Money
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPayoutMethod('bank')}
-                    className={`p-3 rounded-xl border text-center font-bold text-xs transition-all ${
-                      payoutMethod === 'bank'
-                        ? 'border-emerald-600 bg-emerald-50/50 text-emerald-950 ring-2 ring-emerald-600/20'
-                        : 'border-slate-200 text-slate-600 hover:bg-slate-50'
-                    }`}
-                  >
-                    Bank Transfer
-                  </button>
+              <div>
+                <p className={fieldLabel}>Send it to</p>
+                <div
+                  className="grid grid-cols-2 gap-2"
+                  role="radiogroup"
+                  aria-label="Payment method"
+                >
+                  {[
+                    ['mobile', 'Mobile Money'],
+                    ['bank', 'Bank transfer'],
+                  ].map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      role="radio"
+                      aria-checked={payoutMethod === key}
+                      onClick={() => setPayoutMethod(key)}
+                      className={`h-11 cursor-pointer rounded-lg border text-[13px] font-semibold transition ${
+                        payoutMethod === key
+                          ? 'border-moringa bg-mint/50 text-moringa ring-2 ring-moringa/15'
+                          : 'border-surface-border text-moringa-muted hover:border-moringa/40'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
                 </div>
               </div>
 
-              <div className="pt-2">
-                <button
-                  type="submit"
-                  disabled={requestingPayout}
-                  className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-75 text-white rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md hover:shadow-lg"
-                >
-                  {requestingPayout ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      Processing request...
-                    </>
-                  ) : (
-                    'Confirm Withdrawal'
-                  )}
-                </button>
-              </div>
+              <button type="submit" disabled={requestingPayout} className={primaryBtn}>
+                {requestingPayout ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    Sending request...
+                  </>
+                ) : (
+                  'Request cash-out'
+                )}
+              </button>
             </form>
           </div>
         </div>
       )}
-    </div>
+    </OnboardingShell>
   );
 };
 

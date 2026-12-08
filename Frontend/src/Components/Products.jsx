@@ -1,20 +1,16 @@
-import React, { useEffect, useState, useImperativeHandle, forwardRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAppContext } from '../context/AppContext';
 import ProductCard from './ProductCard';
-import { MapPin } from 'lucide-react';
 import { getCategoryBackend } from '../utils/transforms';
+import { DEFAULT_FILTERS, activeFilterCount, visibleDeals, sortDeals } from './shop/filterLogic';
 
-const Products = forwardRef(({ sortBy, priceRange, category, setSortBy, setPriceRange }, ref) => {
-  const { products, searchQuery, productsLoading, locationStatus, requestNearby } = useAppContext();
+// `filters` comes from the shop's filter chips (Components/shop/ShopFilters.jsx).
+const Products = ({ filters, setFilters, category }) => {
+  const { sortBy } = filters;
+  const { products, searchQuery, productsLoading } = useAppContext();
   const [filteredProducts, setFilteredProducts] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
-  const [showMobileSort, setShowMobileSort] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
-
-  // Expose method to parent
-  useImperativeHandle(ref, () => ({
-    openMobileSort: () => setShowMobileSort(true),
-  }));
 
   // Check if mobile
   useEffect(() => {
@@ -24,80 +20,27 @@ const Products = forwardRef(({ sortBy, priceRange, category, setSortBy, setPrice
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
-  const productsPerPage = isMobile ? 10 : 9;
+  // 12 fills three rows of four on wide screens
+  const productsPerPage = isMobile ? 10 : 12;
 
-  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => {
     // Ensure products is an array before filtering
     if (!Array.isArray(products)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setFilteredProducts([]);
       return;
     }
 
-    let filtered = products.filter((product) => product?.inStock);
-
-    // Filter by category if provided
-    // The category tiles link to paths like /shop/vegetables while listings carry
-    // backend values like "fruit-veg", so compare both as backend categories.
-    if (category && category.toLowerCase() !== 'all') {
-      const wanted = getCategoryBackend(category);
-      filtered = filtered.filter((product) => getCategoryBackend(product?.category) === wanted);
-    }
-
-    // Filter by search query
-    if (searchQuery && searchQuery.length > 0) {
-      filtered = filtered.filter((product) =>
-        product?.name?.toLowerCase()?.includes(searchQuery.toLowerCase())
-      );
-    }
-
-    // Filter by price range
-    filtered = filtered.filter((product) => (product?.offerPrice || 0) <= priceRange);
-
-    // Sort products
-    if (sortBy === 'Distance (Nearest First)') {
-      // Products without a known distance (no geolocation permission, or the
-      // listing's business has no location on file) sort to the end.
-      filtered = [...filtered].sort((a, b) => {
-        if (a?.distance == null && b?.distance == null) return 0;
-        if (a?.distance == null) return 1;
-        if (b?.distance == null) return -1;
-        return a.distance - b.distance;
-      });
-    } else if (sortBy === 'Price: Low to High') {
-      filtered = [...filtered].sort((a, b) => (a?.offerPrice || 0) - (b?.offerPrice || 0));
-    } else if (sortBy === 'Price: High to Low') {
-      filtered = [...filtered].sort((a, b) => (b?.offerPrice || 0) - (a?.offerPrice || 0));
-    } else if (sortBy === 'Date Posted') {
-      filtered = filtered.sort((a, b) => new Date(b?.createdAt || 0) - new Date(a?.createdAt || 0));
-    } else if (sortBy === 'A to Z') {
-      filtered = filtered.sort((a, b) => (a?.name || '').localeCompare(b?.name || ''));
-    } else if (sortBy === 'Vendor Rating') {
-      filtered = filtered.sort((a, b) => (b?.rating || 0) - (a?.rating || 0));
-    }
+    // Same rules as the phone filter panel's count (shop/filterLogic.js).
+    const filtered = sortDeals(
+      visibleDeals(products, { category, searchQuery, filters }, getCategoryBackend),
+      sortBy
+    );
 
     setFilteredProducts(filtered);
     setCurrentPage(1); // Reset to page 1 when filters change
-  }, [products, searchQuery, sortBy, priceRange, category]);
+  }, [products, searchQuery, filters, sortBy, category]);
 
-  const getSortTitle = () => {
-    switch (sortBy) {
-      case 'Distance (Nearest First)':
-        return 'Fresh Deals Near You';
-      case 'Price: Low to High':
-        return 'Lowest Prices First';
-      case 'Price: High to Low':
-        return 'Highest Prices First';
-      case 'Date Posted':
-        return 'Recently Posted Deals';
-      case 'A to Z':
-        return 'All Deals A-Z';
-      case 'Vendor Rating':
-        return 'Top Rated Vendors';
-      default:
-        return 'Fresh Deals Near You';
-    }
-  };
   // Pagination calculations
   const totalPages = Math.ceil(filteredProducts.length / productsPerPage);
   const indexOfLastProduct = currentPage * productsPerPage;
@@ -140,143 +83,38 @@ const Products = forwardRef(({ sortBy, priceRange, category, setSortBy, setPrice
   return (
     <>
       <div className="mt-1 flex flex-col relative">
-        {/* Title and Price Slider Row */}
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex flex-col items-end w-max">
-            <p className="md:text-2xl text-lg font-medium">{getSortTitle()}</p>
-            <div className="w-16 h-0.5 bg-solid rounded-full"></div>
-          </div>
-
-          {priceRange < 100000 && (
+        {/* With a filter on: "N results" and Reset (keeps the sort order). The
+            old "Fresh Deals Near You" title is gone: the sort says what this is. */}
+        {activeFilterCount(filters) > 0 && (
+          <div className="flex items-center justify-between gap-4">
+            <p className="text-xl font-semibold text-char md:text-2xl" role="status">
+              {productsLoading
+                ? 'Searching...'
+                : `${filteredProducts.length} ${filteredProducts.length === 1 ? 'result' : 'results'}`}
+            </p>
             <button
               type="button"
-              onClick={() => setPriceRange(100000)}
-              className="md:hidden inline-flex items-center gap-1 rounded-full border px-3 text-xs font-medium"
-              style={{ borderColor: 'var(--color-solid)', color: 'var(--color-solid)' }}
-              aria-label={`Remove price limit of RWF ${priceRange.toLocaleString()}`}
+              onClick={() => setFilters((f) => ({ ...DEFAULT_FILTERS, sortBy: f.sortBy }))}
+              className="h-10 cursor-pointer rounded-full bg-moringa/5 px-4 text-sm font-semibold text-moringa hover:bg-moringa/10"
             >
-              Up to RWF {priceRange.toLocaleString()} <span aria-hidden="true">✕</span>
+              Reset
             </button>
-          )}
-        </div>
-
-        {/* Mobile Sort Modal */}
-        {showMobileSort && (
-          <>
-            <div
-              className="fixed inset-0 bg-black/30 z-40 md:hidden"
-              onClick={() => setShowMobileSort(false)}
-            />
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-label="Sort and filter"
-              className="fixed bottom-0 left-0 right-0 max-h-[85dvh] overflow-y-auto bg-white rounded-t-2xl shadow-2xl z-50 md:hidden animate-slide-up pb-safe"
-            >
-              <div className="p-6">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg font-semibold" style={{ color: 'var(--color-textColor)' }}>
-                    Sort &amp; filter
-                  </h3>
-                  <button
-                    onClick={() => setShowMobileSort(false)}
-                    aria-label="Close"
-                    className="text-gray-500"
-                  >
-                    ✕
-                  </button>
-                </div>
-
-                <p className="mb-2 text-sm font-medium" style={{ color: 'var(--color-textColor)' }}>
-                  Maximum price: RWF {priceRange.toLocaleString()}
-                </p>
-                <input
-                  type="range"
-                  min="0"
-                  max="100000"
-                  step="1000"
-                  value={priceRange}
-                  aria-label="Maximum price"
-                  onChange={(e) => setPriceRange(parseInt(e.target.value))}
-                  className="mb-5 w-full cursor-pointer appearance-none rounded-lg"
-                  style={{
-                    height: '6px',
-                    background: `linear-gradient(to right, var(--color-solid) 0%, var(--color-solid) ${(priceRange / 100000) * 100}%, #E5E5E5 ${(priceRange / 100000) * 100}%, #E5E5E5 100%)`,
-                  }}
-                />
-
-                <p className="mb-2 text-sm font-medium" style={{ color: 'var(--color-textColor)' }}>
-                  Sort by
-                </p>
-                <div className="flex flex-col gap-3">
-                  {[
-                    'Distance (Nearest First)',
-                    'Price: Low to High',
-                    'Price: High to Low',
-                    'Date Posted',
-                    'A to Z',
-                    'Vendor Rating',
-                  ].map((option) => (
-                    <button
-                      key={option}
-                      onClick={() => {
-                        setSortBy(option);
-                        setShowMobileSort(false);
-                      }}
-                      className={`text-left px-4 py-3 rounded-lg transition ${
-                        sortBy === option ? 'font-semibold' : ''
-                      }`}
-                      style={{
-                        color: sortBy === option ? 'var(--color-solid)' : 'var(--color-textColor)',
-                        backgroundColor:
-                          sortBy === option ? 'rgba(0, 168, 107, 0.1)' : 'transparent',
-                      }}
-                    >
-                      {option}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </>
+          </div>
         )}
-
-        {/* Distances are opt-in: nothing asks for location until the shopper taps this. */}
-        <div className="mt-4 flex min-h-11 flex-wrap items-center gap-3">
-          {!productsLoading && locationStatus !== 'granted' && products.length > 0 && (
-            <>
-              <button
-                type="button"
-                onClick={requestNearby}
-                disabled={locationStatus === 'locating'}
-                className="inline-flex items-center gap-2 rounded-full border px-4 text-sm font-medium disabled:opacity-60"
-                style={{ borderColor: 'var(--color-solid)', color: 'var(--color-solid)' }}
-              >
-                <MapPin className="h-4 w-4" aria-hidden="true" />
-                {locationStatus === 'locating' ? 'Finding you...' : 'Show distances from me'}
-              </button>
-              {locationStatus === 'denied' && (
-                <p className="text-xs text-gray-500" role="status">
-                  Location is blocked. Allow it in your browser settings to see distances.
-                </p>
-              )}
-            </>
-          )}
-        </div>
 
         {/* Loading State: placeholder cards hold the grid's space so the page doesn't jump */}
         {productsLoading && (
           <div
-            className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-6 mt-6"
+            className="mt-3 grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-6 sm:gap-y-8 lg:grid-cols-3 xl:grid-cols-4"
             role="status"
             aria-label="Loading products"
           >
-            {Array.from({ length: 10 }).map((_, i) => (
-              <div
-                key={i}
-                className="h-[22.5rem] md:h-80 animate-pulse rounded-xl border bg-gray-100"
-                style={{ borderColor: '#E5E5E5' }}
-              />
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div key={i} className="animate-pulse">
+                <div className="aspect-[4/3] rounded-2xl bg-moringa/10 sm:aspect-[2/1]" />
+                <div className="mt-3 h-5 w-2/3 rounded bg-moringa/10" />
+                <div className="mt-2 h-4 w-1/2 rounded bg-moringa/10" />
+              </div>
             ))}
           </div>
         )}
@@ -314,7 +152,7 @@ const Products = forwardRef(({ sortBy, priceRange, category, setSortBy, setPrice
 
         {/* Product Grid */}
         {!productsLoading && currentProducts.length > 0 && (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-6 mt-6">
+          <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-6 sm:gap-y-8 lg:grid-cols-3 xl:grid-cols-4">
             {currentProducts.map((product, index) => (
               <ProductCard key={product._id || index} product={product} priority={index < 4} />
             ))}
@@ -399,7 +237,7 @@ const Products = forwardRef(({ sortBy, priceRange, category, setSortBy, setPrice
       </div>
     </>
   );
-});
+};
 
 Products.displayName = 'Products';
 

@@ -18,6 +18,7 @@ import {
   Insights,
   NewListing,
   Overview,
+  LiveView,
   Payouts,
   PendingOrders,
   RefundRequests,
@@ -53,7 +54,6 @@ const AdminDashboard = () => {
   const [isAdminRole, setIsAdminRole] = useState(false);
   const [accessDenied, setAccessDenied] = useState(false);
 
-  const [sideBarCollapsed, setSideBarCollapsed] = useState(false);
   const isMobile = useMediaQuery(DASHBOARD_DRAWER_QUERY);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState('dashboard');
@@ -157,7 +157,7 @@ const AdminDashboard = () => {
               />
             </svg>
           </div>
-          <h2 className="text-xl font-bold text-slate-800 dark:text-slate-100 mb-2">
+          <h2 className="text-xl font-semibold text-slate-800 dark:text-slate-100 mb-2">
             Access Denied
           </h2>
           <p className="text-slate-600 dark:text-slate-400 mb-4">
@@ -207,6 +207,8 @@ const AdminDashboard = () => {
       // Analytics
       case 'overview':
         return <Overview />;
+      case 'live':
+        return <LiveView />;
       case 'reports':
         return <Reports />;
       case 'insights':
@@ -217,7 +219,7 @@ const AdminDashboard = () => {
       case 'all-users':
         return <AllUsers />;
       case 'roles':
-        return <RolesPermissions />;
+        return <RolesPermissions onNavigate={setCurrentPage} />;
       case 'activity':
         return <UserActivity />;
       // Orders
@@ -265,11 +267,18 @@ const AdminDashboard = () => {
 
   return (
     <AdminModeProvider userRole="admin">
-      <div className="min-h-dvh bg-linear-to-br from-slate-50 via-blue-50 to-indigo-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 transition-all duration-500">
-        <div className="flex h-dvh overflow-hidden">
+      <div
+        className="admin-shell min-h-dvh bg-[#f3f4f3] font-sans text-[13px] text-char dark:bg-[#0b1210] dark:text-white"
+        style={{ letterSpacing: '-0.005em' }}
+      >
+        <Header
+          onMenuClick={() => setMobileNavOpen((open) => !open)}
+          onNavigateToSettings={handleNavigateToSettings}
+          onPageChange={handlePageChange}
+          isAdminDashboard={true}
+        />
+        <div className="flex">
           <Sidebar
-            collapsed={sideBarCollapsed}
-            onToggle={() => setSideBarCollapsed(!sideBarCollapsed)}
             currentPage={currentPage}
             setCurrentPage={setCurrentPage}
             onPageChange={setCurrentPage}
@@ -278,20 +287,9 @@ const AdminDashboard = () => {
             mobileOpen={mobileNavOpen}
             onMobileClose={() => setMobileNavOpen(false)}
           />
-          <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-            <Header
-              onMenuClick={() =>
-                isMobile
-                  ? setMobileNavOpen((open) => !open)
-                  : setSideBarCollapsed(!sideBarCollapsed)
-              }
-              onNavigateToSettings={handleNavigateToSettings}
-              onPageChange={handlePageChange}
-              isAdminDashboard={true}
-            />
-
-            <div className="flex-1 overflow-y-auto bg-transparent">
-              <StackedTables className="p-3 space-y-4 sm:p-4 lg:space-y-6 lg:p-6">
+          <div className="min-w-0 flex-1 px-3 py-5 sm:px-4 md:px-8">
+            <div className="mx-auto max-w-[1180px]">
+              <StackedTables className="space-y-4 lg:space-y-5">
                 <h1 className="sr-only">Admin panel</h1>
                 <Suspense fallback={<PageFallback />}>{renderPage()}</Suspense>
               </StackedTables>

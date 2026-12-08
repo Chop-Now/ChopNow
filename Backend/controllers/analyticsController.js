@@ -1321,6 +1321,7 @@ const getAdminStats = async (req, res) => {
     const consumers = userRoleMap['consumer'] || 0;
     const vendors = userRoleMap['business_owner'] || 0;
     const riders = userRoleMap['rider'] || 0;
+    const admins = userRoleMap['admin'] || 0;
     const usersThisMonth = userStats[0]?.thisMonth[0]?.count || 0;
     const usersLastMonth = userStats[0]?.lastMonth[0]?.count || 0;
     const newUsersThisWeek = userStats[0]?.thisWeek[0]?.count || 0;
@@ -1412,6 +1413,7 @@ const getAdminStats = async (req, res) => {
         consumers,
         vendors,
         riders,
+        admins,
         weeklyChange,
         thisMonth: usersThisMonth,
         lastMonth: usersLastMonth,
@@ -1683,26 +1685,40 @@ const getBusinessSalesSeries = async (req, res) => {
 
     const now = new Date();
     const { start, end } = salesWindowFor(range, now);
+    // The same-length period just before, for the "vs last week / month / year" trend.
+    const prevNow =
+      range === 'week' ? new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000) : new Date(start - 1);
+    const prevWindow = salesWindowFor(range, prevNow);
     // An order counts on the day it completed; an old one with no completion
     // time counts on the day it was placed.
-    const orders = await Order.find({
-      business: business._id,
-      status: 'completed',
-      $or: [
-        { 'statusTimestamps.completedAt': { $gte: start, $lt: end } },
-        {
-          'statusTimestamps.completedAt': { $exists: false },
-          createdAt: { $gte: start, $lt: end },
-        },
-      ],
-    })
-      .select(
-        'status createdAt statusTimestamps.completedAt pricing.subtotal pricing.vendorAmount impact'
-      )
-      .limit(50000)
-      .lean();
+    const ordersIn = (from, to) =>
+      Order.find({
+        business: business._id,
+        status: 'completed',
+        $or: [
+          { 'statusTimestamps.completedAt': { $gte: from, $lt: to } },
+          {
+            'statusTimestamps.completedAt': { $exists: false },
+            createdAt: { $gte: from, $lt: to },
+          },
+        ],
+      })
+        .select(
+          'status createdAt statusTimestamps.completedAt pricing.subtotal pricing.vendorAmount impact'
+        )
+        .limit(50000)
+        .lean();
+    const [orders, prevOrders] = await Promise.all([
+      ordersIn(start, end),
+      ordersIn(prevWindow.start, prevWindow.end),
+    ]);
+    const prev = buildSalesSeries(prevOrders, range, prevNow);
 
-    res.json({ ...buildSalesSeries(orders, range, now), shopName: business.name });
+    res.json({
+      ...buildSalesSeries(orders, range, now),
+      previous: { totalSales: prev.totalSales, completedOrders: prev.completedOrders },
+      shopName: business.name,
+    });
   } catch (error) {
     logger.error({ err: error }, 'Business sales series error');
     res.status(500).json({

@@ -1,6 +1,8 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { LogOut, Trash2, X } from 'lucide-react';
+// Named Phosphor imports (not ../icons): this modal is also used on the public site
+// (ConfirmHost), and ../icons would pull the whole admin icon set into every page.
+import { SignOutIcon as LogOut, TrashIcon as Trash2, XIcon as X } from '@phosphor-icons/react';
 
 const ConfirmationModal = ({
   isOpen,
@@ -81,7 +83,8 @@ const ConfirmationModal = ({
     </div>
   );
 
-  return createPortal(modalContent, document.body);
+  // Inside the dashboard, render in its wrapper so the dashboard's colours and type apply.
+  return createPortal(modalContent, document.querySelector('.admin-shell') || document.body);
 };
 
 export default ConfirmationModal;

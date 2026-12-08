@@ -358,11 +358,22 @@ const getLedger = async (req, res) => {
  */
 const getAdminPayouts = async (req, res) => {
   try {
-    const { status } = req.query;
+    const { status, business, user } = req.query;
     const query = {};
 
     if (status && status !== 'all') {
       query.status = status;
+    }
+    // One shop's or one rider's payouts (admin vendor / rider profile pages).
+    for (const [field, value] of [
+      ['business', business],
+      ['user', user],
+    ]) {
+      if (value === undefined) continue;
+      if (typeof value !== 'string' || !mongoose.isValidObjectId(value)) {
+        return res.status(400).json({ message: `Invalid ${field} id` });
+      }
+      query[field] = value;
     }
 
     const page = Math.max(parseInt(req.query.page) || 1, 1);

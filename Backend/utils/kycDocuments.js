@@ -32,9 +32,22 @@ const signedDocumentUrl = (doc, now = Date.now()) => {
 };
 
 /** A copy of [doc] that is safe to send to its owner or an admin. */
+// What kind of file it is, so the admin viewer knows how to show it (the signed link
+// itself does not end in a file extension).
+const IMAGE_FORMATS = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'heif', 'avif', 'bmp'];
+const documentKind = (doc) => {
+  const ext =
+    String(doc?.format || '').toLowerCase() ||
+    (String(doc?.url || '').match(/\.([a-z0-9]+)(?:[?#]|$)/i)?.[1] || '').toLowerCase();
+  if (ext === 'pdf') return 'pdf';
+  if (IMAGE_FORMATS.includes(ext)) return 'image';
+  if (!ext && doc?.resourceType === 'image') return 'image';
+  return 'file';
+};
+
 const presentDocument = (doc, now) => {
   const plain = typeof doc?.toObject === 'function' ? doc.toObject() : { ...doc };
-  const out = { ...plain, url: signedDocumentUrl(plain, now) };
+  const out = { ...plain, url: signedDocumentUrl(plain, now), kind: documentKind(plain) };
   // The storage id is never needed by a client.
   delete out.publicId;
   delete out.resourceType;
@@ -52,6 +65,7 @@ const withPresentedDocuments = (business, now) => {
 };
 
 module.exports = {
+  documentKind,
   KYC_FOLDER,
   LINK_LIFETIME_SECONDS,
   isPrivateDocument,

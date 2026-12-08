@@ -28,7 +28,8 @@ List<String> _headings(String jsx) => RegExp(r'<h2[^>]*>(.*?)</h2>', dotAll: tru
     .toList();
 
 String _updated(String jsx) =>
-    RegExp(r'Last updated:\s*([^<]+)<').firstMatch(jsx)!.group(1)!.trim();
+    // The date is either page text ("Last updated: X<") or a prop (updated="Last updated: X").
+    RegExp(r'Last updated:\s*([^<"]+)').firstMatch(jsx)!.group(1)!.trim();
 
 void main() {
   for (final entry in {
@@ -89,12 +90,19 @@ void main() {
   }
 
   group('Buyer FAQ matches the website', () {
-    final jsx = _page('FAQ.jsx');
-    final region = jsx.substring(
-      jsx.indexOf('const buyerFAQs = ['),
-      jsx.indexOf('];', jsx.indexOf('const buyerFAQs = [')),
-    );
-    final siteQuestions = RegExp(r'question:\s*(?:"((?:[^"\\]|\\.)*)"|' "'((?:[^'\\\\]|\\\\.)*)')")
+    // The FAQ is on the home page (Frontend/src/Components/HomeFaq.jsx): one object of
+    // tabs; the app shows the buyer tabs (orders, payments, pickup), in that order.
+    final f = File('../Frontend/src/Components/HomeFaq.jsx');
+    if (!f.existsSync()) {
+      throw StateError('cannot find ../Frontend/src/Components/HomeFaq.jsx (run from Mobile/)');
+    }
+    final jsx = f.readAsStringSync();
+    final all = jsx.substring(jsx.indexOf('const faqs = {'), jsx.indexOf('\n};', jsx.indexOf('const faqs = {')));
+    final region = ['orders', 'payments', 'pickup'].map((tab) {
+      final start = all.indexOf('\n  $tab: [');
+      return all.substring(start, all.indexOf('\n  ],', start));
+    }).join();
+    final siteQuestions = RegExp(r'\bq:\s*(?:"((?:[^"\\]|\\.)*)"|' "'((?:[^'\\\\]|\\\\.)*)')")
         .allMatches(region)
         .map((m) => (m.group(1) ?? m.group(2)!).replaceAll(r"\'", "'"))
         .toList();
@@ -120,7 +128,7 @@ void main() {
   group('FAQ search', () {
     test('every word typed must appear, in the question or the answer', () {
       expect(filterFaqs(allFaqs, query: 'pick up').map((f) => f.question),
-          contains('How do I pick up my order?'));
+          contains('How does pickup work?'));
       expect(filterFaqs(allFaqs, query: 'MOBILE money').length, greaterThan(0));
       expect(filterFaqs(allFaqs, query: 'pick zzzzzz'), isEmpty);
       expect(filterFaqs(allFaqs, query: '   '), hasLength(allFaqs.length));

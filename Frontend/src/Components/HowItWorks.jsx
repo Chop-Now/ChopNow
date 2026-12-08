@@ -1,108 +1,114 @@
 import React, { useState } from 'react';
-import { Plane, Users, Truck, Check, Sprout, Coins, MessageCircleHeart } from 'lucide-react';
-import { assets } from '../assets/assets';
+import { Link } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
+import pastryBox from '../assets/pastry_box.webp';
+import chickenSalad from '../assets/chicken_salad.webp';
 // eslint-disable-next-line no-unused-vars
 import { motion } from 'motion/react';
+import SegmentedToggle from './ui/SegmentedToggle';
 
-const stepsForVendors = [
-  {
-    id: '01',
-    title: 'List Surplus Food',
-    description:
-      'Post your surplus meals with photos, pricing, and pickup times. Set your availability and quantities.',
-    icon: <Plane className="w-6 h-6 text-white" />,
-    bg: 'bg-gradient-to-br from-blue-400 to-blue-600',
-  },
-  {
-    id: '02',
-    title: 'Get Matched',
-    description:
-      'Connect with nearby consumers and NGOs looking for affordable meals. Review orders instantly.',
-    icon: <Users className="w-6 h-6 text-white" />,
-    bg: 'bg-gradient-to-br from-purple-400 to-purple-600',
-  },
-  {
-    id: '03',
-    title: 'Fulfill Orders',
-    description:
-      'Prepare orders and coordinate pickup times. Track your environmental impact in real-time.',
-    icon: <Truck className="w-6 h-6 text-white" />,
-    bg: 'bg-gradient-to-br from-green-400 to-green-600',
-  },
-  {
-    id: '04',
-    title: 'Earn & Impact',
-    description:
-      'Receive payments automatically. Reduce waste, help communities, and track your sustainability metrics.',
-    icon: <Check className="w-6 h-6 text-white" />,
-    bg: 'bg-gradient-to-br from-orange-400 to-orange-500',
-  },
+// Three steps per audience; the toggle below picks which set shows.
+const stepsByAudience = {
+  consumer: [
+    {
+      id: '01',
+      title: 'Find a deal',
+      description: 'Browse surplus food from bakeries, restaurants and grocers near you.',
+    },
+    {
+      id: '02',
+      title: 'Reserve and pay',
+      description: 'Pay with MTN MoMo, Airtel Money or in person when you collect.',
+    },
+    {
+      id: '03',
+      title: 'Pick up or get it delivered',
+      description: 'Show your pickup code at the shop, or a rider brings it to you.',
+    },
+  ],
+  business: [
+    {
+      id: '01',
+      title: 'List your surplus',
+      description:
+        'Snap a photo, set a rescue price, quantity and pickup window. It takes about a minute.',
+    },
+    {
+      id: '02',
+      title: 'Customers order and pay',
+      description: 'They pay in the app with MTN MoMo or Airtel Money, or in person.',
+    },
+    {
+      id: '03',
+      title: 'Hand over and get paid',
+      description: "Scan the customer's code to confirm pickup, or send it out with a courier.",
+    },
+  ],
+  rider: [
+    {
+      id: '01',
+      title: 'Ride when you want',
+      description: 'Go online when it suits you. No fixed shifts.',
+    },
+    {
+      id: '02',
+      title: 'Get paid to mobile money',
+      description: 'Request payouts of what you earn to your MoMo number.',
+    },
+    {
+      id: '03',
+      title: 'Short city trips',
+      description: 'Deliveries across Kigali neighbourhoods like Kimironko, Kacyiru and Remera.',
+    },
+  ],
+};
+
+const audiences = [
+  { key: 'consumer', label: 'For Consumers' },
+  { key: 'business', label: 'For Businesses' },
+  { key: 'rider', label: 'For Riders' },
 ];
 
-const stepsForConsumers = [
+// Colour pairs are from the root CLAUDE.md contrast table: Fufu on Moringa
+// 11:1, Yellow on Moringa 7.7:1, Moringa on Yellow 7.7:1. A button on a
+// panel of its own colour would vanish, so each panel takes the other's.
+const joinCards = [
   {
-    id: '01',
-    title: 'Browse Meals',
-    description:
-      'Discover surplus meals from restaurants, markets, and bakeries near you at discounted prices.',
-    icon: <Plane className="w-6 h-6 text-white" />,
-    bg: 'bg-gradient-to-br from-blue-400 to-blue-600',
+    eyebrow: 'For businesses',
+    title: 'Turn surplus into sales.',
+    body: 'List what did not sell, reach nearby customers and get paid by Mobile Money.',
+    cta: 'Register your business',
+    to: '/signup?type=business',
+    image: pastryBox,
+    alt: 'Box of fresh pastries',
+    panel: 'bg-moringa',
+    eyebrowColor: 'text-yellow',
+    titleColor: 'text-fufu',
+    bodyColor: 'text-fufu/85',
+    button: 'bg-yellow text-char hover:bg-yellow-dark',
   },
   {
-    id: '02',
-    title: 'Place Order',
-    description:
-      'Select your meals, choose pickup time, and complete secure payment through the app.',
-    icon: <Users className="w-6 h-6 text-white" />,
-    bg: 'bg-gradient-to-br from-purple-400 to-purple-600',
-  },
-  {
-    id: '03',
-    title: 'Pick Up',
-    description:
-      'Head to the vendor location at your scheduled time. Show your QR code or ticket and collect your meal.',
-    icon: <Truck className="w-6 h-6 text-white" />,
-    bg: 'bg-gradient-to-br from-green-400 to-green-600',
-  },
-  {
-    id: '04',
-    title: 'Enjoy & Rate',
-    description:
-      'Enjoy quality food at great prices. Rate your experience and see the waste you helped prevent.',
-    icon: <Check className="w-6 h-6 text-white" />,
-    bg: 'bg-gradient-to-br from-orange-400 to-orange-500',
-  },
-];
-
-const features = [
-  {
-    icon: <Truck />,
-    title: 'Pickup or Delivery',
-    description: 'Collect from the shop, or have it delivered by courier in Kigali.',
-  },
-  {
-    icon: <Sprout />,
-    title: 'Good Food, Not Waste',
-    description: 'Every order keeps good surplus food on a plate instead of in the bin.',
-  },
-  {
-    icon: <Coins />,
-    title: 'Affordable Prices',
-    description: 'Save money with discounted surplus food.',
-  },
-  {
-    icon: <MessageCircleHeart />,
-    title: 'Pay with Mobile Money',
-    description: 'Pay securely with MTN Mobile Money or Airtel Money.',
+    eyebrow: 'For riders',
+    title: 'Deliver and earn.',
+    body: 'Pick up orders from local shops and deliver across Kigali on your own schedule.',
+    cta: 'Become a rider',
+    to: '/rider-verification',
+    image: chickenSalad,
+    alt: 'Bowl of chicken salad',
+    panel: 'bg-yellow',
+    eyebrowColor: 'text-moringa',
+    titleColor: 'text-moringa',
+    bodyColor: 'text-moringa',
+    button: 'bg-moringa text-fufu hover:bg-moringa-dark',
   },
 ];
 
 const HowItWorks = () => {
   const [active, setActive] = useState('consumer');
-  const steps = active === 'consumer' ? stepsForConsumers : stepsForVendors;
+  const steps = stepsByAudience[active];
 
   return (
-    <div id="howItWorks" className="py-14 w-full relative overflow-hidden bg-fufu">
+    <div id="howItWorks" className="py-14 w-full relative overflow-hidden bg-surface">
       {/* Section Title */}
       <motion.div
         className="text-center mb-8 px-4"
@@ -125,45 +131,33 @@ const HowItWorks = () => {
         viewport={{ once: true }}
         transition={{ duration: 0.5, delay: 0.2 }}
       >
-        <div className="bg-surface shadow-lg rounded-xl p-1.5 flex gap-1">
-          <button
-            onClick={() => setActive('consumer')}
-            className={`px-6 py-2.5 rounded-lg transition font-semibold cursor-pointer ${
-              active === 'consumer'
-                ? 'bg-moringa text-fufu'
-                : 'text-moringa-muted hover:bg-scaffold hover:text-moringa'
-            }`}
-          >
-            For Consumers
-          </button>
-
-          <button
-            onClick={() => setActive('vendor')}
-            className={`px-6 py-2.5 rounded-lg transition font-semibold cursor-pointer ${
-              active === 'vendor'
-                ? 'bg-moringa text-fufu'
-                : 'text-moringa-muted hover:bg-scaffold hover:text-moringa'
-            }`}
-          >
-            For Vendors
-          </button>
-        </div>
+        <SegmentedToggle
+          options={audiences}
+          value={active}
+          onChange={setActive}
+          layoutId="audiencePill"
+          label="Who is it for"
+        />
       </motion.div>
 
-      {/* Steps */}
-      <div className="relative max-w-7xl mx-auto px-6 md:px-6">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 md:gap-8">
+      {/* Steps. A faint green blob sits behind the glass cards: frosted glass
+          over a flat fill looks like plain white, the blur needs something
+          to blur. (No yellow blob: it tinted the first card orange.) */}
+      <div className="relative max-w-4xl mx-auto px-6">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-6 right-[10%] h-72 w-72 rounded-full bg-moringa/15 blur-3xl"
+        />
+        <div className="relative grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-8">
           {steps.map((step, index) => (
             <motion.div
-              key={step.id}
-              className={`bg-surface rounded-2xl p-5 md:p-8 md:h-[350px] shadow-lg flex flex-row md:flex-col items-center gap-4 md:gap-0 text-left md:text-center cursor-pointer transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl max-w-sm mx-auto md:max-w-none md:mx-0 ${
-                index === 1 || index === 3 ? 'md:mt-12' : 'md:mt-0'
+              key={`${active}-${step.id}`}
+              className={`glass rounded-2xl p-5 md:p-7 md:h-[340px] flex flex-row md:flex-col items-center gap-4 md:gap-0 text-left md:text-center transition-all duration-300 hover:-translate-y-2 max-w-sm w-full mx-auto md:max-w-none md:mx-0 ${
+                index === 1 ? 'md:mt-12' : 'md:mt-0'
               }`}
-              initial={{ y: 50, opacity: 0 }}
-              whileInView={{ y: 0, opacity: 1 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: index * 0.1 }}
-              whileHover={{ scale: 1.03 }}
+              initial={{ y: 30, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              transition={{ duration: 0.4, delay: index * 0.1 }}
             >
               {/* Step number */}
               <p
@@ -186,89 +180,47 @@ const HowItWorks = () => {
           ))}
         </div>
       </div>
-      <p className="mx-auto mt-8 max-w-2xl px-6 text-center text-sm text-moringa-muted">
-        Coming next: we are planning AI-powered meal recommendations and surplus forecasting.{' '}
-        <a
-          href="#innovation"
-          onClick={(e) => {
-            e.preventDefault();
-            document.getElementById('innovation')?.scrollIntoView({ behavior: 'smooth' });
-          }}
-          className="font-semibold text-moringa underline"
-        >
-          Read about our plans
-        </a>
-        .
-      </p>
-      {/* Why We Are The Best Banner */}
-      <motion.div
-        className="mt-12 md:mt-24 max-w-6xl mx-auto px-4 md:px-6"
-        initial={{ y: 50, opacity: 0 }}
-        whileInView={{ y: 0, opacity: 1 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.6 }}
-      >
-        <div className="bg-surface rounded-3xl shadow-md overflow-hidden">
-          <div className="flex flex-col md:flex-row items-center gap-6 p-6 md:p-8">
-            {/* Left Side - Image */}
-            <motion.div
-              className="w-full md:w-1/2 shrink-0 overflow-hidden"
-              initial={{ x: -50, opacity: 0 }}
-              whileInView={{ x: 0, opacity: 1 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: 0.2 }}
-            >
-              <img
-                loading="lazy"
-                decoding="async"
-                src={assets.fresh_produce}
-                alt="Man holding basket"
-                className="w-full h-56 md:h-72 object-cover cursor-pointer transition-transform duration-300 hover:scale-110"
-              />
-            </motion.div>
-
-            {/* Right Side - Content */}
-            <motion.div
-              className="flex-1 md:pl-12"
-              initial={{ x: 50, opacity: 0 }}
-              whileInView={{ x: 0, opacity: 1 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: 0.3 }}
-            >
-              <h1 className="text-2xl md:text-3xl font-bold mb-6 text-moringa">
-                Why We Are the Best?
-              </h1>
-              <div className="space-y-5">
-                {features.map((feature, index) => (
-                  <motion.div
-                    key={index}
-                    className="flex items-center gap-4"
-                    initial={{ x: 30, opacity: 0 }}
-                    whileInView={{ x: 0, opacity: 1 }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 0.4, delay: 0.4 + index * 0.1 }}
-                  >
-                    {/* Cocoa tile + yellow glyph mirrors the brand app icon */}
-                    <div className="shrink-0 w-10 h-10 md:w-11 md:h-11 rounded-lg flex items-center justify-center bg-moringa">
-                      {React.cloneElement(feature.icon, {
-                        className: 'w-5 h-5 md:w-6 md:h-6 text-yellow',
-                      })}
-                    </div>
-                    <div className="flex-1">
-                      <h3 className="text-base md:text-lg font-semibold text-moringa">
-                        {feature.title}
-                      </h3>
-                      <p className="text-sm md:text-base text-moringa-muted">
-                        {feature.description}
-                      </p>
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
-            </motion.div>
-          </div>
-        </div>
-      </motion.div>
+      {/* Join-us cards: businesses (Moringa) and riders (Now Yellow). */}
+      <div className="mx-auto mt-12 grid max-w-4xl grid-cols-1 gap-5 px-4 md:mt-20 md:grid-cols-2 md:px-6">
+        {joinCards.map((card, index) => (
+          <motion.article
+            key={card.eyebrow}
+            className={`flex flex-col overflow-hidden rounded-2xl shadow-lg ${card.panel}`}
+            initial={{ y: 40, opacity: 0 }}
+            whileInView={{ y: 0, opacity: 1 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.5, delay: index * 0.1 }}
+          >
+            <img
+              src={card.image}
+              alt={card.alt}
+              loading="lazy"
+              decoding="async"
+              className="h-36 w-full object-cover md:h-40"
+            />
+            <div className="flex flex-1 flex-col items-start p-5 md:p-6">
+              <p
+                className={`font-mono text-xs font-medium uppercase tracking-[0.2em] ${card.eyebrowColor}`}
+              >
+                {card.eyebrow}
+              </p>
+              <h3
+                className={`mt-2 font-display text-2xl uppercase leading-none md:text-3xl ${card.titleColor}`}
+              >
+                {card.title}
+              </h3>
+              <p className={`mt-2 text-sm leading-relaxed ${card.bodyColor}`}>{card.body}</p>
+              <Link
+                to={card.to}
+                className={`mt-5 inline-flex h-10 items-center gap-2 rounded-lg px-4 text-sm font-semibold transition active:scale-95 ${card.button}`}
+              >
+                {card.cta}
+                <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            </div>
+          </motion.article>
+        ))}
+      </div>
     </div>
   );
 };
