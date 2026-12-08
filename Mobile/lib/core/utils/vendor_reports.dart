@@ -11,7 +11,16 @@ num? _n(dynamic v) => v is num ? v : num.tryParse('$v');
 String _s(dynamic v) => v == null ? '' : '$v'.trim();
 
 /// How a complaint was settled.
-enum ReportOutcome { open, refundVendor, refundPlatform, replacement, closed }
+enum ReportOutcome {
+  open,
+  refundVendor,
+  refundPlatform,
+
+  /// Settled before the server recorded who paid: we cannot say what it cost the shop.
+  refundUnrecorded,
+  replacement,
+  closed,
+}
 
 class VendorReport {
   const VendorReport({
@@ -56,13 +65,15 @@ class VendorReport {
 
   bool get isRefund =>
       outcome == ReportOutcome.refundVendor ||
-      outcome == ReportOutcome.refundPlatform;
+      outcome == ReportOutcome.refundPlatform ||
+      outcome == ReportOutcome.refundUnrecorded;
 
   /// "ChopNow decided" line for a resolved report.
   String get decision => switch (outcome) {
         ReportOutcome.open => 'Under review by the ChopNow team',
         ReportOutcome.refundVendor ||
-        ReportOutcome.refundPlatform =>
+        ReportOutcome.refundPlatform ||
+        ReportOutcome.refundUnrecorded =>
           refundAmount == null
               ? 'The customer was refunded'
               : 'The customer was refunded ${rwf(refundAmount!)}',
@@ -79,6 +90,9 @@ class VendorReport {
           'Nothing was taken from you (the order had not earned anything yet).',
         ReportOutcome.refundPlatform =>
           'Nothing was taken from you. ChopNow covered this refund.',
+        ReportOutcome.refundUnrecorded =>
+          'This was settled before we kept a record of who paid. Open Payouts and '
+              '"Balance history" to see exactly what, if anything, came out of your earnings.',
         _ => 'Nothing was taken from you.',
       };
 }
@@ -102,12 +116,16 @@ VendorReport reportOf(Json d) {
   if (!resolved) {
     outcome = ReportOutcome.open;
   } else if (isRefund) {
-    // Disputes settled before the server recorded who paid are shown as the
-    // shop's cost only when a deduction was really recorded.
+    // Disputes settled before the server recorded who paid: never claim ChopNow
+    // covered it (or that the shop paid) unless a figure was really recorded.
     final deduction = _n(resolution['vendorDeduction']) ?? 0;
-    outcome = fundedBy == 'platform' || (fundedBy.isEmpty && deduction <= 0)
-        ? ReportOutcome.refundPlatform
-        : ReportOutcome.refundVendor;
+    if (fundedBy == 'platform') {
+      outcome = ReportOutcome.refundPlatform;
+    } else if (fundedBy == 'vendor' || deduction > 0) {
+      outcome = ReportOutcome.refundVendor;
+    } else {
+      outcome = ReportOutcome.refundUnrecorded;
+    }
   } else if (action == 'replacement') {
     outcome = ReportOutcome.replacement;
   } else {

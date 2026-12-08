@@ -367,6 +367,8 @@ export const SettlementSummary = ({ issue }) => {
   if (!r?.action) return null;
   const isRefund = r.action === 'full_refund' || r.action === 'partial_refund';
   const taken = isRefund && r.fundedBy === 'vendor' && Number(r.vendorDeduction) > 0;
+  // Settled before the server recorded who paid: say so rather than guess.
+  const unrecorded = isRefund && !r.fundedBy && !(Number(r.vendorDeduction) > 0);
   const outcome = isRefund
     ? `The customer was refunded ${formatRwf(r.amount)}${r.action === 'full_refund' ? ' (the full order)' : ' (a partial refund)'}.`
     : r.action === 'replacement'
@@ -390,9 +392,13 @@ export const SettlementSummary = ({ issue }) => {
       >
         {taken
           ? `${formatRwf(r.vendorDeduction)} was taken from the shop's earnings on this order.`
-          : isRefund
-            ? 'Nothing was taken from the shop: ChopNow covered this refund.'
-            : 'Nothing was taken from the shop.'}
+          : unrecorded
+            ? 'This was settled before we kept a record of who paid. Open Payouts, then Balance History, to see exactly what (if anything) came out of the shop’s earnings.'
+            : isRefund && r.fundedBy === 'vendor'
+              ? 'Nothing was taken from the shop (the order had not earned anything yet).'
+              : isRefund
+                ? 'Nothing was taken from the shop: ChopNow covered this refund.'
+                : 'Nothing was taken from the shop.'}
       </p>
       {r.comment && (
         <p className="text-sm mt-2 text-slate-600 dark:text-slate-300">

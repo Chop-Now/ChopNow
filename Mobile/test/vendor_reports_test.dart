@@ -58,13 +58,17 @@ void main() {
     expect(r.shopCost, contains('ChopNow covered this refund'));
   });
 
-  test('an older refund with no record of who paid is not blamed on the shop',
+  test(
+      'an older refund with no record of who paid claims neither side and points to the balance history',
       () {
     final r = reportOf(dispute(
         status: 'resolved',
         resolution: {'action': 'full_refund', 'amount': 20}));
-    expect(r.outcome, ReportOutcome.refundPlatform);
-    expect(r.vendorDeduction, 0);
+    expect(r.outcome, ReportOutcome.refundUnrecorded);
+    expect(r.isRefund, isTrue);
+    expect(r.decision, 'The customer was refunded 20 RWF');
+    expect(r.shopCost, isNot(contains('ChopNow covered')));
+    expect(r.shopCost, contains('Balance history'));
   });
 
   test('a rejected report is closed with nothing taken', () {
