@@ -738,9 +738,23 @@ const OrdersTable = ({ title, statusFilter }) => {
                     <div className="flex justify-between">
                       <span className="text-slate-500 dark:text-slate-400">Payment Status:</span>
                       <span
-                        className={`font-semibold ${selectedOrder.payment?.paymentStatus === 'completed' ? 'text-green-600' : 'text-yellow-600'}`}
+                        className={`font-semibold ${
+                          ['completed', 'refund_pending', 'refunded'].includes(
+                            selectedOrder.payment?.paymentStatus
+                          )
+                            ? 'text-green-600'
+                            : selectedOrder.payment?.paymentStatus === 'failed'
+                              ? 'text-red-600'
+                              : 'text-yellow-600'
+                        }`}
                       >
-                        {selectedOrder.payment?.paymentStatus || 'pending'}
+                        {{
+                          completed: 'Paid',
+                          refund_pending: 'Paid - refund being sent',
+                          refunded: 'Refunded',
+                          failed: 'Payment failed',
+                          pending: 'Awaiting payment',
+                        }[selectedOrder.payment?.paymentStatus] || 'Awaiting payment'}
                       </span>
                     </div>
                   </div>

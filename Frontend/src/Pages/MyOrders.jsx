@@ -363,6 +363,16 @@ const MyOrders = () => {
         order.payment?.paymentMethod ||
         'Cash',
       isPaid: order.payment?.paymentStatus === 'completed',
+      // What the buyer sees. A paid order that is being refunded is still a paid order, so it
+      // must never read "Unpaid" (it did for refund_pending / refunded).
+      paymentLabel:
+        {
+          completed: 'Paid',
+          refund_pending: 'Paid - refund on its way',
+          refunded: 'Refunded',
+          failed: 'Payment failed',
+        }[order.payment?.paymentStatus] ||
+        (order.payment?.paymentMethod === 'cash' ? 'Pay at pickup' : 'Awaiting payment'),
       items:
         order.items?.map((item) => ({
           quantity: item.quantity,
@@ -1007,7 +1017,7 @@ const MyOrders = () => {
                     </div>
                     <div>
                       <p className="text-gray-600">Payment Status</p>
-                      <p className="font-medium">{selectedOrder.isPaid ? 'Paid' : 'Unpaid'}</p>
+                      <p className="font-medium">{selectedOrder.paymentLabel}</p>
                     </div>
                   </div>
                 </div>
