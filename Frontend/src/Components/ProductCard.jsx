@@ -54,6 +54,29 @@ const ProductCard = memo(({ product, priority = false }) => {
           ? 'fast'
           : null;
 
+  const hasWindow = product.pickupTime && product.pickupTime !== 'Flexible';
+  // Pickup window and distance, with a leading dot when they follow other facts.
+  const whenWhere = (leadingDot) => (
+    <>
+      {hasWindow && (
+        <>
+          {leadingDot && <span aria-hidden="true">·</span>}
+          <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
+          <span className="shrink-0" aria-label={`Pickup ${product.pickupTime}`}>
+            {compactWindow(product.pickupTime)}
+          </span>
+        </>
+      )}
+      {product.distance != null && (
+        <>
+          {(leadingDot || hasWindow) && <span aria-hidden="true">·</span>}
+          <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
+          <span className="shrink-0">{product.distance} km</span>
+        </>
+      )}
+    </>
+  );
+
   const href = `/shop/${product.category?.toLowerCase() || 'all'}/${product._id}`;
   const open = () => {
     setSearchQuery('');
@@ -82,7 +105,7 @@ const ProductCard = memo(({ product, priority = false }) => {
     >
       {/* ── Photo ── */}
       <div className="relative overflow-hidden rounded-2xl border border-moringa/10 bg-moringa/5">
-        <div className="relative aspect-[2/1] overflow-hidden">
+        <div className="relative aspect-[4/3] overflow-hidden sm:aspect-[2/1]">
           <img
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
             src={optimizedImage(product.image?.[0], 640) || PLACEHOLDER_IMAGE}
@@ -110,11 +133,15 @@ const ProductCard = memo(({ product, priority = false }) => {
           )}
 
           {urgency && (
-            <div className="absolute left-3 top-3 z-10">
+            <div className="absolute left-2 right-12 top-2 z-10 flex sm:left-3 sm:right-auto sm:top-3">
               {urgency === 'expiry' ? (
-                <ExpiryCountdown until={product.availableUntil} variant="pill" />
+                <ExpiryCountdown
+                  until={product.availableUntil}
+                  variant="pill"
+                  className="max-w-full"
+                />
               ) : (
-                <span className="flex items-center gap-1 rounded-full bg-pepper-dark px-2.5 py-1 text-xs font-semibold text-white">
+                <span className="flex min-w-0 items-center gap-1 whitespace-nowrap rounded-full bg-pepper-dark px-2 py-0.5 text-xs font-semibold text-white sm:px-2.5 sm:py-1">
                   {urgency === 'fast' && <Flame className="h-3 w-3" aria-hidden="true" />}
                   {urgency === 'low' ? `Only ${qty} left` : 'Selling fast'}
                 </span>
@@ -127,26 +154,26 @@ const ProductCard = memo(({ product, priority = false }) => {
             onClick={onHeart}
             aria-pressed={saved}
             aria-label={saved ? `Remove ${product.name} from saved deals` : `Save ${product.name}`}
-            className="absolute right-3 top-3 z-20 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-white shadow-md transition hover:scale-105"
+            className="absolute right-1.5 top-1.5 z-20 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white shadow-md transition hover:scale-105 sm:right-3 sm:top-3 sm:h-11 sm:w-11"
           >
             <Heart
-              className={`h-5 w-5 ${saved ? 'fill-pepper-dark text-pepper-dark' : 'text-moringa'}`}
+              className={`h-4 w-4 sm:h-5 sm:w-5 ${saved ? 'fill-pepper-dark text-pepper-dark' : 'text-moringa'}`}
             />
           </button>
 
           {live && (
-            <div className="absolute bottom-3 right-3 z-20">
+            <div className="absolute bottom-2 right-2 z-20 sm:bottom-3 sm:right-3">
               {inCart === 0 ? (
                 <button
                   type="button"
                   onClick={() => addToCart(product._id)}
                   aria-label={`Add ${product.name || 'product'} to cart`}
-                  className="flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-white px-3.5 text-sm font-semibold text-char shadow-md hover:bg-fufu"
+                  className="flex h-8 cursor-pointer items-center gap-1 rounded-full bg-white px-3 text-xs font-semibold text-char shadow-md hover:bg-fufu sm:h-9 sm:gap-1.5 sm:px-3.5 sm:text-sm"
                 >
                   Add <Plus className="h-4 w-4" aria-hidden="true" />
                 </button>
               ) : (
-                <div className="flex h-9 items-center gap-3 rounded-full bg-white px-3 text-sm font-semibold text-char shadow-md">
+                <div className="flex h-8 items-center gap-2.5 rounded-full bg-white px-2.5 text-xs font-semibold text-char shadow-md sm:h-9 sm:gap-3 sm:px-3 sm:text-sm">
                   <button
                     type="button"
                     onClick={() => removeFromCart(product._id)}
@@ -172,15 +199,19 @@ const ProductCard = memo(({ product, priority = false }) => {
         </div>
 
         {discountPercent > 0 && (
-          <p className="flex items-center justify-center gap-2 bg-yellow/30 px-3 py-2.5 text-sm font-medium text-char">
-            <TicketPercent className="h-5 w-5 text-moringa" aria-hidden="true" />
-            {discountPercent}% off · save {rwf(price - offerPrice)}
+          <p className="flex items-center justify-center gap-1.5 truncate bg-yellow/30 px-2 py-1.5 text-xs font-medium text-char sm:gap-2 sm:px-3 sm:py-2.5 sm:text-sm">
+            <TicketPercent
+              className="h-4 w-4 shrink-0 text-moringa sm:h-5 sm:w-5"
+              aria-hidden="true"
+            />
+            {discountPercent}% off
+            <span className="hidden sm:inline"> · save {rwf(price - offerPrice)}</span>
           </p>
         )}
       </div>
 
       {/* ── Name and facts ── */}
-      <div className="pt-3">
+      <div className="pt-2 sm:pt-3">
         {/* The name is the card's link; its ::after stretches over the whole card
             so the card is one big tap target while the buttons stay separate. */}
         <a
@@ -190,7 +221,7 @@ const ProductCard = memo(({ product, priority = false }) => {
             e.preventDefault();
             open();
           }}
-          className="block truncate text-base font-semibold text-char after:absolute after:inset-0 after:content-[''] focus-visible:outline-none md:text-lg"
+          className="block truncate text-sm font-semibold text-char after:absolute after:inset-0 after:content-[''] focus-visible:outline-none sm:text-base md:text-lg"
         >
           {product.name || 'Product'}
         </a>
@@ -213,23 +244,15 @@ const ProductCard = memo(({ product, priority = false }) => {
           ) : (
             <span className="min-w-0 truncate">{product.vendor || 'Local shop'}</span>
           )}
-          {product.pickupTime && product.pickupTime !== 'Flexible' && (
-            <>
-              <span aria-hidden="true">·</span>
-              <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
-              <span className="shrink-0" aria-label={`Pickup ${product.pickupTime}`}>
-                {compactWindow(product.pickupTime)}
-              </span>
-            </>
-          )}
-          {product.distance != null && (
-            <>
-              <span aria-hidden="true">·</span>
-              <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
-              <span className="shrink-0">{product.distance} km</span>
-            </>
-          )}
+          {/* Wider screens: the pickup window and distance stay on this one line. */}
+          <span className="hidden min-w-0 items-center gap-1 sm:flex">{whenWhere(true)}</span>
         </p>
+        {/* Phones (two cards a row): they get their own line. */}
+        {(hasWindow || product.distance != null) && (
+          <p className="mt-0.5 flex min-w-0 items-center gap-1 whitespace-nowrap text-xs text-moringa-muted sm:hidden">
+            {whenWhere(false)}
+          </p>
+        )}
       </div>
     </article>
   );

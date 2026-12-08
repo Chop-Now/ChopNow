@@ -20,7 +20,10 @@ import {
   Shield,
   Heart,
   ArrowRight,
+  ArrowLeft,
   LogOut,
+  Menu,
+  ShoppingBag,
 } from 'lucide-react';
 import React, { useEffect } from 'react';
 import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
@@ -32,11 +35,14 @@ import SearchPanel from './shop/SearchPanel';
 import listingService from '../services/listingService';
 import CartDrawer from './cart/CartDrawer';
 
-const TABS = [
+// Phone menu (hamburger): the main destinations, then account and help.
+const MENU_LINKS = [
   { to: '/shop', label: 'Shop', Icon: ShopIcon },
-  { to: '/my-orders', label: 'Orders', Icon: ClipboardList },
-  { to: '/checkout', label: 'Cart', Icon: ShoppingCart },
-  { to: '/my-impact', label: 'Impact', Icon: Leaf },
+  { to: '/my-orders', label: 'My orders', Icon: ClipboardList, signedIn: true },
+  { to: '/my-impact', label: 'My impact', Icon: Leaf, signedIn: true },
+  { to: '/favorites', label: 'Saved deals', Icon: Heart, signedIn: true },
+  { to: '/notifications', label: 'Notifications', Icon: Bell, signedIn: true, badge: 'unread' },
+  { to: '/my-profile', label: 'My profile', Icon: User, signedIn: true },
 ];
 
 // Help and legal pages live here (and in the account menu) instead of a website footer.
@@ -48,85 +54,11 @@ const HELP_LINKS = [
   { to: '/privacy-policy', label: 'Privacy policy', Icon: Shield },
 ];
 
-// The current tab sits in a Now Yellow pill with a heavier icon and label, so
-// "where am I" is obvious at a glance (dark green vs. muted green was not).
-const tabIconClass = (active) =>
-  `relative flex h-8 w-14 items-center justify-center rounded-full transition-colors ${
-    active ? 'bg-yellow text-moringa' : 'text-moringa-muted'
-  }`;
-const tabLabelClass = (active) =>
-  active ? 'font-semibold text-moringa' : 'font-medium text-moringa-muted';
-
-/** Thumb-reach navigation for phones: the four main destinations plus Account. */
-const MobileTabBar = ({ cartCount, accountOpen, onAccount, onCart }) => {
-  const { pathname } = useLocation();
-
-  useEffect(() => {
-    // Pages reserve room for the bar so their last row isn't hidden behind it.
-    document.body.classList.add('has-tab-bar');
-    return () => document.body.classList.remove('has-tab-bar');
-  }, []);
-
-  const tabClass =
-    'flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs cursor-pointer';
-  const onProfile = pathname === '/my-profile';
-  const accountActive = accountOpen || onProfile;
-
-  return (
-    <nav
-      aria-label="Main"
-      className="pb-safe fixed inset-x-0 bottom-0 z-30 flex border-t border-surface-border bg-white md:hidden"
-    >
-      {TABS.map(({ to, label, Icon }) => (
-        <NavLink
-          key={to}
-          to={to}
-          className={tabClass}
-          // Cart opens the cart drawer; checkout is one tap further.
-          onClick={
-            label === 'Cart' && onCart
-              ? (e) => {
-                  e.preventDefault();
-                  onCart();
-                }
-              : undefined
-          }
-          aria-label={label === 'Cart' && cartCount > 0 ? `Cart, ${cartCount} items` : label}
-        >
-          {({ isActive }) => (
-            <>
-              <span className={tabIconClass(isActive)}>
-                <Icon className="h-6 w-6" strokeWidth={isActive ? 2.5 : 2} aria-hidden="true" />
-                {label === 'Cart' && cartCount > 0 && (
-                  <span className="absolute top-0 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-pepper px-1 text-xs font-semibold leading-none text-white">
-                    {cartCount > 99 ? '99+' : cartCount}
-                  </span>
-                )}
-              </span>
-              <span className={tabLabelClass(isActive)}>{label}</span>
-            </>
-          )}
-        </NavLink>
-      ))}
-      <button
-        type="button"
-        onClick={onAccount}
-        aria-haspopup="dialog"
-        aria-expanded={accountOpen}
-        aria-current={onProfile ? 'page' : undefined}
-        className={tabClass}
-      >
-        <span className={tabIconClass(accountActive)}>
-          <User className="h-6 w-6" strokeWidth={accountActive ? 2.5 : 2} aria-hidden="true" />
-        </span>
-        <span className={tabLabelClass(accountActive)}>Account</span>
-      </button>
-    </nav>
-  );
-};
-
-/** Bottom sheet: the phone-friendly replacement for a dropdown or side drawer. */
-const AccountSheet = ({ open, onClose, children }) => {
+/**
+ * Phone menu: slides in from the left (the hamburger sits left of the logo) over a
+ * dimmed page. Everything the old bottom tab bar and account sheet held is here.
+ */
+const MobileMenu = ({ open, onClose, children }) => {
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e) => e.key === 'Escape' && onClose();
@@ -139,28 +71,55 @@ const AccountSheet = ({ open, onClose, children }) => {
     };
   }, [open, onClose]);
 
-  if (!open) return null;
-
   return (
-    <div className="fixed inset-0 z-50 md:hidden">
-      <button
-        type="button"
-        aria-label="Close account menu"
-        onClick={onClose}
-        className="absolute inset-0 h-full w-full bg-black/40"
-      />
+    <div
+      className={`fixed inset-0 z-[60] md:hidden ${open ? 'visible' : 'pointer-events-none invisible'}`}
+      aria-hidden={!open}
+    >
       <div
+        onClick={onClose}
+        className={`absolute inset-0 bg-char/50 transition-opacity duration-300 ${open ? 'opacity-100' : 'opacity-0'}`}
+      />
+      <aside
+        id="shop-menu"
         role="dialog"
         aria-modal="true"
-        aria-label="Account"
-        className="pb-safe absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-2xl bg-white px-5 pt-3 pb-6 shadow-2xl"
+        aria-label="Menu"
+        className={`absolute inset-y-0 left-0 flex w-[85vw] max-w-sm flex-col bg-moringa text-fufu shadow-2xl transition-transform duration-300 ease-out ${
+          open ? 'translate-x-0' : '-translate-x-full'
+        }`}
       >
-        <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-gray-300" aria-hidden="true" />
-        {children}
-      </div>
+        <div className="flex items-center justify-between border-b border-fufu/10 px-5 py-4">
+          <Link
+            to="/"
+            onClick={onClose}
+            aria-label="ChopNow home"
+            className="flex items-center gap-2"
+          >
+            <img src={assets.logomarkyellow} alt="" className="h-7 w-7" />
+            <span className="font-wordmark text-xl font-extrabold tracking-tight text-fufu">
+              ChopNow
+            </span>
+          </Link>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close menu"
+            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-md text-fufu hover:bg-fufu/10"
+          >
+            <X size={22} strokeWidth={2} />
+          </button>
+        </div>
+        <div className="flex-1 overflow-y-auto px-3 py-4">{children}</div>
+      </aside>
     </div>
   );
 };
+
+const menuRow = (active) =>
+  `flex min-h-11 items-center gap-3 rounded-lg px-3 text-[15px] transition-colors ${
+    active ? 'bg-fufu/10 font-semibold text-yellow' : 'font-medium text-fufu hover:bg-fufu/10'
+  }`;
 
 const ROLE_MODES = [
   { role: 'consumer', label: 'Buyer', Icon: PersonStanding, to: '/shop' },
@@ -295,8 +254,28 @@ const AccountPanel = ({ user, availableRoles, activeRole, onClose, onSwitchRole,
   );
 };
 
-const PageNavbar = ({ onMobileFilterClick, hideTabBar = false, tabBarOnly = false }) => {
-  const [open, setOpen] = React.useState(false);
+/** Phone cart button: bag icon with the item count. Opens the cart drawer. */
+const CartIconButton = ({ count, onClick }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    aria-haspopup="dialog"
+    aria-label={count > 0 ? `Cart, ${count} items` : 'Cart'}
+    className="relative flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-moringa"
+  >
+    <ShoppingBag className="h-[22px] w-[22px]" strokeWidth={1.75} aria-hidden="true" />
+    {count > 0 && (
+      <span className="absolute right-0.5 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-yellow px-1 text-xs font-semibold text-char">
+        {count > 99 ? '99+' : count}
+      </span>
+    )}
+  </button>
+);
+
+const PageNavbar = ({ tabBarOnly = false }) => {
+  const [open, setOpen] = React.useState(false); // phone menu
+  const closeMenu = React.useCallback(() => setOpen(false), []);
+  const [mobileSearch, setMobileSearch] = React.useState(false);
   const [showProfileMenu, setShowProfileMenu] = React.useState(false);
   const navigate = useNavigate();
   const location = useLocation();
@@ -384,10 +363,20 @@ const PageNavbar = ({ onMobileFilterClick, hideTabBar = false, tabBarOnly = fals
         // Login). Full width and square: not the floating pill of the design
         // reference. Mobile keeps its own search row and bottom tab bar.
         <nav className="fixed top-0 left-0 right-0 z-30 box-border flex h-16 items-center gap-4 border-b border-surface-border bg-white px-4 sm:px-6 md:h-[72px] md:gap-6 md:px-8 lg:px-12">
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            aria-label="Open menu"
+            aria-controls="shop-menu"
+            aria-expanded={open}
+            className="-ml-2 flex h-11 w-11 cursor-pointer items-center justify-center rounded-md text-moringa md:hidden"
+          >
+            <Menu className="h-6 w-6" strokeWidth={2} aria-hidden="true" />
+          </button>
           <NavLink
             to="/"
             aria-label="ChopNow home"
-            className="flex min-h-11 shrink-0 items-center gap-2"
+            className="-ml-2 flex min-h-11 shrink-0 items-center gap-2 md:ml-0"
           >
             <img src={assets.logomarkgreen} alt="" className="h-7 w-7" />
             <span className="font-wordmark text-xl font-extrabold tracking-tight text-moringa">
@@ -562,192 +551,190 @@ const PageNavbar = ({ onMobileFilterClick, hideTabBar = false, tabBarOnly = fals
             </div>
           </div>
 
-          {/* Mobile: the main destinations live in the bottom tab bar; only the bell stays up here. */}
-          <button
-            type="button"
-            onClick={() => navigate('/notifications')}
-            aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
-            className="relative ml-auto flex items-center justify-center rounded-full md:hidden"
-          >
-            <Bell className="w-6 h-6" style={{ color: 'var(--color-textColor)' }} />
-            {unread > 0 && (
-              <span
-                aria-hidden="true"
-                className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-pepper-dark px-1 text-xs font-semibold text-white"
-              >
-                {unreadLabel}
-              </span>
-            )}
-          </button>
-        </nav>
-      )}
-
-      {/* Mobile Search Bar - Below Navbar */}
-      {!tabBarOnly && !hideSearch && (
-        <div
-          className="md:hidden sticky top-16 z-20 px-4 py-2 bg-white border-b"
-          style={{ borderColor: '#E5E5E5' }}
-        >
-          <div
-            className="flex items-center text-sm gap-2 pl-4 pr-1 rounded-full w-full"
-            style={{ border: '1px solid var(--color-moringa-muted)' }}
-          >
-            <Search className="w-4 h-4" style={{ color: 'var(--color-moringa-muted)' }} />
-            <input
-              onChange={(e) => setSearchQuery(e.target.value)}
-              value={searchQuery}
-              className="w-full bg-transparent outline-none text-sm"
-              style={{ color: 'var(--color-textColor)' }}
-              type="search"
-              enterKeyHint="search"
-              aria-label="Search products"
-              placeholder="Search products"
-            />
-            {onMobileFilterClick && (
-              <button
-                onClick={onMobileFilterClick}
-                className="flex items-center justify-center hover:opacity-70 transition-opacity"
-                aria-label="Filter and sort"
-              >
-                <Funnel className="w-4 h-4" style={{ color: 'var(--color-moringa-muted)' }} />
-              </button>
-            )}
+          {/* Phones: search and cart on the right; everything else is in the menu. */}
+          <div className="ml-auto flex items-center gap-1 md:hidden">
+            <button
+              type="button"
+              onClick={() => setMobileSearch(true)}
+              aria-label="Search"
+              className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-moringa"
+            >
+              <Search className="h-[22px] w-[22px]" strokeWidth={2} aria-hidden="true" />
+            </button>
+            <CartIconButton count={getTotalCartItems()} onClick={() => setCartOpen(true)} />
           </div>
-        </div>
-      )}
 
-      {!hideTabBar && (
-        <MobileTabBar
-          cartCount={getTotalCartItems()}
-          accountOpen={open}
-          onAccount={() => setOpen(true)}
-          onCart={() => setCartOpen(true)}
-        />
+          {/* Phones: the search icon turns the whole bar into a search field. */}
+          {mobileSearch && (
+            <div className="absolute inset-0 z-10 flex items-center gap-1 bg-white px-2 md:hidden">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileSearch(false);
+                  setSearchQuery('');
+                }}
+                aria-label="Close search"
+                className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-moringa"
+              >
+                <ArrowLeft className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
+              </button>
+              <input
+                autoFocus
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    listingService.recordSearch(searchQuery);
+                    e.currentTarget.blur();
+                    setMobileSearch(false);
+                    navigate('/shop');
+                  }
+                }}
+                type="search"
+                enterKeyHint="search"
+                aria-label="Search food, drinks and groceries"
+                placeholder="Type to search"
+                style={{ outline: 'none' }}
+                className="h-11 min-w-0 flex-1 bg-transparent text-[17px] text-char placeholder:text-moringa-muted/70 [&::-webkit-search-cancel-button]:appearance-none"
+              />
+              <CartIconButton count={getTotalCartItems()} onClick={() => setCartOpen(true)} />
+              <div className="absolute left-0 right-0 top-full px-3">
+                <SearchPanel
+                  query={searchQuery}
+                  onPick={(term) => {
+                    pickSearch(term);
+                    setMobileSearch(false);
+                  }}
+                  onOpen={(term) => {
+                    listingService.recordSearch(term);
+                    setMobileSearch(false);
+                  }}
+                  onClose={() => setMobileSearch(false)}
+                />
+              </div>
+            </div>
+          )}
+        </nav>
       )}
 
       <CartDrawer open={cartOpen} onClose={closeCart} />
 
-      <AccountSheet open={open} onClose={() => setOpen(false)}>
-        {isAuthenticated && user && (
-          <div className="mb-4">
-            <p className="text-base font-semibold" style={{ color: 'var(--color-textColor)' }}>
-              {user.firstName} {user.lastName}
-            </p>
-            <p className="text-sm break-all" style={{ color: 'var(--color-moringa-muted)' }}>
-              {user.email}
-            </p>
+      <MobileMenu open={open} onClose={closeMenu}>
+        {isAuthenticated && user ? (
+          <div className="mb-3 flex items-center gap-3 px-3 pb-3">
+            <Avatar
+              src={user?.avatar}
+              name={user?.firstName || user?.name || user?.email}
+              className="h-11 w-11 rounded-full"
+              textClassName="text-base"
+            />
+            <div className="min-w-0">
+              <p className="truncate text-[15px] font-semibold">
+                {user.firstName} {user.lastName}
+              </p>
+              <p className="truncate text-xs text-fufu/70">{user.email}</p>
+            </div>
+          </div>
+        ) : (
+          <div className="mb-3 grid grid-cols-2 gap-2 px-3 pb-3">
+            <Link
+              to="/login"
+              onClick={closeMenu}
+              className="flex h-11 items-center justify-center rounded-lg border border-fufu/40 text-[14px] font-semibold"
+            >
+              Log in
+            </Link>
+            <Link
+              to="/signup"
+              onClick={closeMenu}
+              className="flex h-11 items-center justify-center rounded-lg bg-yellow text-[14px] font-semibold text-char"
+            >
+              Sign up
+            </Link>
           </div>
         )}
 
+        <nav aria-label="Main" className="grid gap-0.5">
+          {MENU_LINKS.filter((l) => !l.signedIn || isAuthenticated).map(
+            ({ to, label, Icon, badge }) => (
+              <NavLink
+                key={to}
+                to={to}
+                onClick={closeMenu}
+                className={({ isActive }) => menuRow(isActive)}
+              >
+                <Icon className="h-5 w-5" aria-hidden="true" />
+                <span className="flex-1">{label}</span>
+                {badge === 'unread' && unread > 0 && (
+                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-pepper px-1.5 text-xs font-semibold text-white">
+                    {unreadLabel}
+                  </span>
+                )}
+              </NavLink>
+            )
+          )}
+        </nav>
+
         {isAuthenticated && availableRoles && availableRoles.length > 1 && (
-          <div className="mb-4">
-            <p className="text-xs font-medium mb-2" style={{ color: 'var(--color-moringa-muted)' }}>
+          <div className="mt-4 border-t border-fufu/10 px-3 pt-4">
+            <p className="mb-2 font-mono text-xs uppercase tracking-[0.15em] text-fufu/60">
               Switch mode
             </p>
-            <div className="grid gap-2">
-              {[
-                ['consumer', 'Buyer mode', PersonStanding, '/shop'],
-                ['business_owner', 'Business mode', Store, '/dashboard'],
-                ['rider', 'Rider mode', Bike, '/rider-dashboard'],
-              ]
-                .filter(([role]) => availableRoles.includes(role))
-                .map(([role, label, Icon, dest]) => (
+            <div className="grid gap-1.5">
+              {ROLE_MODES.filter(({ role }) => availableRoles.includes(role)).map(
+                ({ role, label, Icon, to }) => (
                   <button
                     key={role}
                     type="button"
                     onClick={async () => {
                       if (activeRole !== role) {
                         await switchRole(role);
-                        setOpen(false);
-                        navigate(dest);
+                        closeMenu();
+                        navigate(to);
                       }
                     }}
-                    className={`flex items-center gap-2 py-2.5 px-3 rounded-lg text-sm font-medium transition-all ${
-                      activeRole === role ? 'text-white' : 'bg-gray-100'
+                    aria-pressed={activeRole === role}
+                    className={`flex h-10 cursor-pointer items-center gap-2 rounded-lg px-3 text-[14px] font-medium ${
+                      activeRole === role ? 'bg-yellow text-char' : 'bg-fufu/10 text-fufu'
                     }`}
-                    style={{
-                      backgroundColor: activeRole === role ? 'var(--color-solid)' : undefined,
-                      color: activeRole === role ? 'white' : 'var(--color-textColor)',
-                    }}
                   >
-                    <Icon className="w-4 h-4" />
+                    <Icon className="h-4 w-4" aria-hidden="true" />
                     {label}
                   </button>
-                ))}
+                )
+              )}
             </div>
           </div>
         )}
 
-        <div className="grid gap-1 border-t pt-3" style={{ borderColor: '#E5E5E5' }}>
-          {isAuthenticated ? (
-            <>
-              <NavLink
-                to="/my-profile"
-                onClick={() => setOpen(false)}
-                className="flex min-h-11 items-center gap-3 text-sm font-medium"
-                style={{ color: 'var(--color-textColor)' }}
-              >
-                <User className="w-5 h-5" />
-                My profile
-              </NavLink>
-              <NavLink
-                to="/favorites"
-                onClick={() => setOpen(false)}
-                className="flex min-h-11 items-center gap-3 text-sm font-medium"
-                style={{ color: 'var(--color-textColor)' }}
-              >
-                <Heart className="w-5 h-5" />
-                Saved deals
-              </NavLink>
-              {HELP_LINKS.map(({ to, label, Icon }) => (
-                <NavLink
-                  key={to}
-                  to={to}
-                  onClick={() => setOpen(false)}
-                  className="flex min-h-11 items-center gap-3 text-sm"
-                  style={{ color: 'var(--color-moringa-muted)' }}
-                >
-                  <Icon className="w-5 h-5" />
-                  {label}
-                </NavLink>
-              ))}
-              <button
-                type="button"
-                onClick={() => {
-                  logout();
-                  setOpen(false);
-                  navigate('/login');
-                }}
-                className="flex items-center gap-3 text-sm font-medium"
-                style={{ color: 'var(--color-solidOne)' }}
-              >
-                <LogIn className="w-5 h-5 rotate-180" />
-                Log out
-              </button>
-            </>
-          ) : (
-            <>
-              <NavLink
-                to="/login"
-                onClick={() => setOpen(false)}
-                className="flex min-h-11 items-center gap-3 text-sm font-medium"
-                style={{ color: 'var(--color-textColor)' }}
-              >
-                <LogIn className="w-5 h-5" />
-                Log in
-              </NavLink>
-              <NavLink
-                to="/signup"
-                onClick={() => setOpen(false)}
-                className="flex min-h-11 items-center justify-center rounded-lg text-sm font-semibold text-white"
-                style={{ backgroundColor: 'var(--color-solid)' }}
-              >
-                Create an account
-              </NavLink>
-            </>
+        <div className="mt-4 grid gap-0.5 border-t border-fufu/10 pt-3">
+          {HELP_LINKS.map(({ to, label, Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              onClick={closeMenu}
+              className="flex min-h-10 items-center gap-3 rounded-lg px-3 text-[14px] text-fufu/80 hover:bg-fufu/10"
+            >
+              <Icon className="h-4 w-4" aria-hidden="true" />
+              {label}
+            </NavLink>
+          ))}
+          {isAuthenticated && (
+            <button
+              type="button"
+              onClick={() => {
+                logout();
+                closeMenu();
+                navigate('/login');
+              }}
+              className="mt-2 flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 text-[14px] font-semibold text-yellow hover:bg-fufu/10"
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              Log out
+            </button>
           )}
         </div>
-      </AccountSheet>
+      </MobileMenu>
     </>
   );
 };

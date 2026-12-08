@@ -6,13 +6,12 @@ import { DEFAULT_FILTERS, priceBounds } from '../Components/shop/filterLogic';
 import { PAGES } from '../seo/pages';
 import SEO from '../Components/SEO';
 import { useAppContext } from '../context/AppContext';
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 
 const Shop = () => {
   const { products } = useAppContext();
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const bounds = useMemo(() => priceBounds(products), [products]);
-  const productsRef = useRef();
 
   return (
     <div className="bg-white min-h-screen pt-16 md:pt-[72px]">
@@ -21,7 +20,7 @@ const Shop = () => {
         description={PAGES['/shop'].description}
         keywords="surplus food, discount food, food deals, Kigali, food near me"
       />
-      <PageNavbar onMobileFilterClick={() => productsRef.current?.openMobileSort()} />
+      <PageNavbar />
       <h1 className="sr-only">Shop surplus food deals</h1>
       {/* Categories and filters stay under the navbar while the deals scroll
           (desktop; on phones the tall tile strip would cover too much). */}
@@ -31,7 +30,7 @@ const Shop = () => {
       </div>
 
       <div className="mx-auto max-w-[1440px] px-6 pb-12 pt-6 md:px-8 lg:px-12 xl:px-16">
-        <Products ref={productsRef} filters={filters} setFilters={setFilters} />
+        <Products filters={filters} setFilters={setFilters} />
       </div>
     </div>
   );

@@ -66,3 +66,47 @@ export const priceBounds = (products) => {
 
 export const activeFilterCount = (f) =>
   (f.price ? 1 : 0) + (f.openNow ? 1 : 0) + (f.minRating > 0 ? 1 : 0) + (f.endingSoon ? 1 : 0);
+
+/**
+ * The deals the shop shows: in stock, in the category (if any), matching the search
+ * (deal or shop name) and the filters. Shared by the grid (Products.jsx) and the
+ * phone filter panel's "Show N deals" button, so the two always agree.
+ */
+export const visibleDeals = (products, { category, searchQuery, filters }, getCategoryBackend) => {
+  if (!Array.isArray(products)) return [];
+  let out = products.filter((p) => p?.inStock);
+  if (category && category.toLowerCase() !== 'all') {
+    const wanted = getCategoryBackend(category);
+    out = out.filter((p) => getCategoryBackend(p?.category) === wanted);
+  }
+  if (searchQuery) {
+    const q = searchQuery.toLowerCase();
+    out = out.filter(
+      (p) => p?.name?.toLowerCase()?.includes(q) || p?.vendor?.toLowerCase()?.includes(q)
+    );
+  }
+  return applyShopFilters(out, filters);
+};
+
+/** A sorted copy of [list] for one of SORT_OPTIONS. */
+export const sortDeals = (list, sortBy) => {
+  const out = [...list];
+  if (sortBy === 'Distance (Nearest First)') {
+    // Deals without a known distance (no location permission, or no shop location) go last.
+    return out.sort((a, b) => {
+      if (a?.distance == null && b?.distance == null) return 0;
+      if (a?.distance == null) return 1;
+      if (b?.distance == null) return -1;
+      return a.distance - b.distance;
+    });
+  }
+  if (sortBy === 'Price: Low to High')
+    return out.sort((a, b) => (a?.offerPrice || 0) - (b?.offerPrice || 0));
+  if (sortBy === 'Price: High to Low')
+    return out.sort((a, b) => (b?.offerPrice || 0) - (a?.offerPrice || 0));
+  if (sortBy === 'Date Posted')
+    return out.sort((a, b) => new Date(b?.createdAt || 0) - new Date(a?.createdAt || 0));
+  if (sortBy === 'A to Z') return out.sort((a, b) => (a?.name || '').localeCompare(b?.name || ''));
+  if (sortBy === 'Vendor Rating') return out.sort((a, b) => (b?.rating || 0) - (a?.rating || 0));
+  return out;
+};

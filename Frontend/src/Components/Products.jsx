@@ -1,28 +1,16 @@
-import React, { useEffect, useState, useImperativeHandle, forwardRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAppContext } from '../context/AppContext';
 import ProductCard from './ProductCard';
 import { getCategoryBackend } from '../utils/transforms';
-import {
-  DEFAULT_FILTERS,
-  SORT_OPTIONS,
-  activeFilterCount,
-  applyShopFilters,
-} from './shop/filterLogic';
+import { DEFAULT_FILTERS, activeFilterCount, visibleDeals, sortDeals } from './shop/filterLogic';
 
 // `filters` comes from the shop's filter chips (Components/shop/ShopFilters.jsx).
-const Products = forwardRef(({ filters, setFilters, category }, ref) => {
+const Products = ({ filters, setFilters, category }) => {
   const { sortBy } = filters;
-  const setSortBy = (option) => setFilters((f) => ({ ...f, sortBy: option }));
   const { products, searchQuery, productsLoading } = useAppContext();
   const [filteredProducts, setFilteredProducts] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
-  const [showMobileSort, setShowMobileSort] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
-
-  // Expose method to parent
-  useImperativeHandle(ref, () => ({
-    openMobileSort: () => setShowMobileSort(true),
-  }));
 
   // Check if mobile
   useEffect(() => {
@@ -35,58 +23,19 @@ const Products = forwardRef(({ filters, setFilters, category }, ref) => {
   // 12 fills three rows of four on wide screens
   const productsPerPage = isMobile ? 10 : 12;
 
-  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => {
     // Ensure products is an array before filtering
     if (!Array.isArray(products)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setFilteredProducts([]);
       return;
     }
 
-    let filtered = products.filter((product) => product?.inStock);
-
-    // Filter by category if provided
-    // The category tiles link to paths like /shop/vegetables while listings carry
-    // backend values like "fruit-veg", so compare both as backend categories.
-    if (category && category.toLowerCase() !== 'all') {
-      const wanted = getCategoryBackend(category);
-      filtered = filtered.filter((product) => getCategoryBackend(product?.category) === wanted);
-    }
-
-    // Filter by search query
-    if (searchQuery && searchQuery.length > 0) {
-      // Matches the deal's name or the shop's name (the search popup can pick a shop).
-      const q = searchQuery.toLowerCase();
-      filtered = filtered.filter(
-        (product) =>
-          product?.name?.toLowerCase()?.includes(q) || product?.vendor?.toLowerCase()?.includes(q)
-      );
-    }
-
-    // Price, open now, rating, ending soon
-    filtered = applyShopFilters(filtered, filters);
-
-    // Sort products
-    if (sortBy === 'Distance (Nearest First)') {
-      // Products without a known distance (no geolocation permission, or the
-      // listing's business has no location on file) sort to the end.
-      filtered = [...filtered].sort((a, b) => {
-        if (a?.distance == null && b?.distance == null) return 0;
-        if (a?.distance == null) return 1;
-        if (b?.distance == null) return -1;
-        return a.distance - b.distance;
-      });
-    } else if (sortBy === 'Price: Low to High') {
-      filtered = [...filtered].sort((a, b) => (a?.offerPrice || 0) - (b?.offerPrice || 0));
-    } else if (sortBy === 'Price: High to Low') {
-      filtered = [...filtered].sort((a, b) => (b?.offerPrice || 0) - (a?.offerPrice || 0));
-    } else if (sortBy === 'Date Posted') {
-      filtered = filtered.sort((a, b) => new Date(b?.createdAt || 0) - new Date(a?.createdAt || 0));
-    } else if (sortBy === 'A to Z') {
-      filtered = filtered.sort((a, b) => (a?.name || '').localeCompare(b?.name || ''));
-    } else if (sortBy === 'Vendor Rating') {
-      filtered = filtered.sort((a, b) => (b?.rating || 0) - (a?.rating || 0));
-    }
+    // Same rules as the phone filter panel's count (shop/filterLogic.js).
+    const filtered = sortDeals(
+      visibleDeals(products, { category, searchQuery, filters }, getCategoryBackend),
+      sortBy
+    );
 
     setFilteredProducts(filtered);
     setCurrentPage(1); // Reset to page 1 when filters change
@@ -153,69 +102,16 @@ const Products = forwardRef(({ filters, setFilters, category }, ref) => {
           </div>
         )}
 
-        {/* Mobile Sort Modal */}
-        {showMobileSort && (
-          <>
-            <div
-              className="fixed inset-0 bg-black/30 z-40 md:hidden"
-              onClick={() => setShowMobileSort(false)}
-            />
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-label="Sort by"
-              className="fixed bottom-0 left-0 right-0 max-h-[85dvh] overflow-y-auto bg-white rounded-t-2xl shadow-2xl z-50 md:hidden animate-slide-up pb-safe"
-            >
-              <div className="p-6">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg font-semibold" style={{ color: 'var(--color-textColor)' }}>
-                    Sort by
-                  </h3>
-                  <button
-                    onClick={() => setShowMobileSort(false)}
-                    aria-label="Close"
-                    className="text-gray-500"
-                  >
-                    ✕
-                  </button>
-                </div>
-
-                <div className="flex flex-col gap-3">
-                  {SORT_OPTIONS.map((option) => (
-                    <button
-                      key={option}
-                      onClick={() => {
-                        setSortBy(option);
-                        setShowMobileSort(false);
-                      }}
-                      className={`text-left px-4 py-3 rounded-lg transition ${
-                        sortBy === option ? 'font-semibold' : ''
-                      }`}
-                      style={{
-                        color: sortBy === option ? 'var(--color-solid)' : 'var(--color-textColor)',
-                        backgroundColor:
-                          sortBy === option ? 'rgba(0, 168, 107, 0.1)' : 'transparent',
-                      }}
-                    >
-                      {option}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </>
-        )}
-
         {/* Loading State: placeholder cards hold the grid's space so the page doesn't jump */}
         {productsLoading && (
           <div
-            className="mt-3 grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+            className="mt-3 grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-6 sm:gap-y-8 lg:grid-cols-3 xl:grid-cols-4"
             role="status"
             aria-label="Loading products"
           >
             {Array.from({ length: 8 }).map((_, i) => (
               <div key={i} className="animate-pulse">
-                <div className="aspect-[2/1] rounded-2xl bg-moringa/10" />
+                <div className="aspect-[4/3] rounded-2xl bg-moringa/10 sm:aspect-[2/1]" />
                 <div className="mt-3 h-5 w-2/3 rounded bg-moringa/10" />
                 <div className="mt-2 h-4 w-1/2 rounded bg-moringa/10" />
               </div>
@@ -256,7 +152,7 @@ const Products = forwardRef(({ filters, setFilters, category }, ref) => {
 
         {/* Product Grid */}
         {!productsLoading && currentProducts.length > 0 && (
-          <div className="mt-3 grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-6 sm:gap-y-8 lg:grid-cols-3 xl:grid-cols-4">
             {currentProducts.map((product, index) => (
               <ProductCard key={product._id || index} product={product} priority={index < 4} />
             ))}
@@ -341,7 +237,7 @@ const Products = forwardRef(({ filters, setFilters, category }, ref) => {
       </div>
     </>
   );
-});
+};
 
 Products.displayName = 'Products';
 

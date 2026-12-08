@@ -119,8 +119,12 @@ const ExpiryCountdown = ({ until, variant = 'pill', className = '' }) => {
       className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${pulse} ${className}`}
       style={{ backgroundColor: bg, color: text }}
     >
-      <Clock className="w-3 h-3" />
-      {label}
+      <Clock className="w-3 h-3 shrink-0" />
+      {/* Phones show just the time next to the clock; the words stay for screen readers. */}
+      <span className="truncate">
+        <span className="sr-only sm:not-sr-only">Expires in </span>
+        {timeStr}
+      </span>
     </div>
   );
 };
