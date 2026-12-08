@@ -174,7 +174,15 @@ api.interceptors.response.use(
       ) {
         // Don't retry refresh-token requests themselves
         if (originalRequest.url?.includes('/refresh-token')) {
-          forceLogout();
+          // The start-up check is silent: a visitor whose old login has expired is simply signed
+          // out and stays where they are (the landing page). Pages that need a login send them
+          // to /login themselves. Only a refresh that failed mid-use dumps the person on /login.
+          if (originalRequest.silent) {
+            clearAccessToken();
+            localStorage.removeItem('user');
+          } else {
+            forceLogout();
+          }
           return Promise.reject(error);
         }
 
