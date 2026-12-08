@@ -1,3 +1,4 @@
+import { formatPickupWindow } from '../utils/pickupWindow';
 import { track } from '../services/visitTracker';
 import React, { createContext, useContext, useEffect, useState, useRef, useCallback } from 'react';
 import toast from 'react-hot-toast';
@@ -504,10 +505,7 @@ const AppContextProvider = ({ children }) => {
             quantity: transformed.quantity || 0,
             inStock: transformed.isAvailable !== false,
             status: transformed.status || 'active',
-            pickupTime:
-              transformed.pickupFrom && transformed.pickupTo
-                ? `${new Date(transformed.pickupFrom).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} - ${new Date(transformed.pickupTo).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
-                : 'Flexible',
+            pickupTime: formatPickupWindow(transformed.pickupFrom, transformed.pickupTo),
             fulfillmentType: 'pickup',
             dietary: [],
             rating: transformed.rating || 0,
