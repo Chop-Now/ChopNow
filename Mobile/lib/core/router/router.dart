@@ -59,6 +59,7 @@ import '../../features/business/orders/vendor_order_detail_screen.dart';
 import '../../features/business/orders/verify_pickup_screen.dart';
 import '../../features/business/orders/pickup_confirmed_screen.dart';
 import '../../features/business/analytics/vendor_analytics_screen.dart';
+import '../../features/business/reports/vendor_reports_screen.dart';
 import '../../features/business/reviews/vendor_reviews_screen.dart';
 import '../../features/business/more/vendor_more_screen.dart';
 import '../../features/business/more/shop_profile_screen.dart';
@@ -276,6 +277,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
           path: '/business/reviews',
           builder: (_, __) => const VendorReviewsScreen()),
+      GoRoute(
+          path: '/business/reports',
+          builder: (_, __) => const VendorReportsScreen()),
       GoRoute(
           path: '/business/shop',
           builder: (_, __) => const ShopProfileScreen()),

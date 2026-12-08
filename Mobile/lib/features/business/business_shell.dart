@@ -21,7 +21,8 @@ class BusinessShell extends StatelessWidget {
     if (location.startsWith('/business/payouts')) return 3;
     if (location.startsWith('/business/more') ||
         location.startsWith('/business/analytics') ||
-        location.startsWith('/business/reviews')) {
+        location.startsWith('/business/reviews') ||
+        location.startsWith('/business/reports')) {
       return 4;
     }
     if (location.startsWith('/business/dashboard')) return 0;

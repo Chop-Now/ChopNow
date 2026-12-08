@@ -98,6 +98,14 @@ void main() {
       expect(routeFor(n('system')), isNull);
     });
 
+    test('a shop can open the complaint and its balance from the notifications', () {
+      expect(actionFor(n('dispute_opened')), NotifAction.viewReport);
+      expect(routeFor(n('dispute_opened')), '/business/reports');
+      expect(actionFor(n('payout_update')), NotifAction.viewPayouts);
+      expect(routeFor(n('payout_update')), '/business/payouts');
+      expect(actionLabel(NotifAction.viewReport), 'View report');
+    });
+
     test('pickup code only for a ready order', () {
       expect(hasPickupCode(n('order_ready', order: 'o1')), isTrue);
       expect(hasPickupCode(n('order_ready')), isFalse);

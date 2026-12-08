@@ -98,7 +98,20 @@ String notificationDetailTime(DateTime when, DateTime now) {
 
 /// What the small link at the bottom-right of a card says, if the
 /// notification can open something. Null means the card is not actionable.
-enum NotifAction { viewCode, viewOrder, receipt, review, viewDeal, viewImpact }
+enum NotifAction {
+  viewCode,
+  viewOrder,
+  receipt,
+  review,
+  viewDeal,
+  viewImpact,
+
+  /// A shop opens the complaint a customer filed (what, who, which order).
+  viewReport,
+
+  /// A shop opens its balance history (a refund taken, a payout update).
+  viewPayouts,
+}
 
 NotifAction? actionFor(AppNotification n) {
   switch (n.type) {
@@ -122,6 +135,11 @@ NotifAction? actionFor(AppNotification n) {
     case 'favorite_business_new_listing':
     case 'listing_back_in_stock':
       return n.listingId != null ? NotifAction.viewDeal : null;
+    // Only ever sent to a shop owner, so these open the shop's own screens.
+    case 'dispute_opened':
+      return NotifAction.viewReport;
+    case 'payout_update':
+      return NotifAction.viewPayouts;
     default:
       return null;
   }
@@ -134,6 +152,8 @@ String actionLabel(NotifAction a) => switch (a) {
       NotifAction.review => 'Review',
       NotifAction.viewDeal => 'View deal',
       NotifAction.viewImpact => 'My impact',
+      NotifAction.viewReport => 'View report',
+      NotifAction.viewPayouts => 'View balance',
     };
 
 /// The app route a notification opens. Null when it links to nothing.
@@ -146,6 +166,8 @@ String? routeFor(AppNotification n) {
     NotifAction.review => '/orders/${n.orderId}/review',
     NotifAction.viewDeal => '/listings/${n.listingId}',
     NotifAction.viewImpact => '/impact',
+    NotifAction.viewReport => '/business/reports',
+    NotifAction.viewPayouts => '/business/payouts',
   };
 }
 

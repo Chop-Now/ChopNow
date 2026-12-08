@@ -92,6 +92,9 @@ class AppEndpoints {
   // ── Disputes ─────────────────────────────────────────────────────────────
   static const String disputes = '/disputes';
   static const String disputeEvidence = '/disputes/evidence';
+
+  /// The complaints customers filed against the signed-in shop.
+  static const String disputesBusiness = '/disputes/business';
   static String disputeById(String id) => '/disputes/$id';
 
   // ── Analytics ────────────────────────────────────────────────────────────

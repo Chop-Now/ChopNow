@@ -149,6 +149,10 @@ class VendorMoreScreen extends ConsumerWidget {
                       label: 'Customer reviews',
                       onTap: () => context.push('/business/reviews')),
                   _Row(
+                      icon: Symbols.flag,
+                      label: 'Customer reports',
+                      onTap: () => context.push('/business/reports')),
+                  _Row(
                       icon: Symbols.notifications,
                       label: 'Notifications',
                       onTap: () => context.push('/profile/settings')),
