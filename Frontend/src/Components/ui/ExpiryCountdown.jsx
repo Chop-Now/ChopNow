@@ -62,7 +62,13 @@ const ExpiryCountdown = ({ until, variant = 'pill', className = '' }) => {
   }
 
   const { h, m, s, totalSec } = remaining;
-  const timeStr = h > 0 ? `${h}h ${pad(m)}m` : `${pad(m)}:${pad(s)}`;
+  // Two days or more reads better as days ("22d 2h") than as "530h 10m".
+  const timeStr =
+    h >= 48
+      ? `${Math.floor(h / 24)}d ${h % 24}h`
+      : h > 0
+        ? `${h}h ${pad(m)}m`
+        : `${pad(m)}:${pad(s)}`;
 
   // Urgency level
   let level;
