@@ -119,7 +119,7 @@ const DualRange = ({ min, max, step, value, onChange }) => {
           onChange={(e) => onChange([lo, Math.max(Number(e.target.value), lo + step)])}
         />
       </div>
-      <div className="mt-3 flex justify-between text-sm font-semibold text-char">
+      <div className="mt-2 flex justify-between text-[13px] font-semibold text-char">
         <span>{fmt(lo)}</span>
         <span>{fmt(hi)}</span>
       </div>
@@ -194,7 +194,7 @@ const DistanceButton = () => {
 /* ─────────────── Phones: "Filter | Sort" link and the side panel ─────────────── */
 
 const sheetChip = (on) =>
-  `flex h-9 cursor-pointer items-center rounded-full border px-4 text-[13px] transition-colors ${
+  `flex h-8 cursor-pointer items-center rounded-full border px-3 text-xs transition-colors ${
     on
       ? 'border-moringa bg-moringa font-semibold text-fufu'
       : 'border-moringa/20 bg-white text-char hover:border-moringa/50'
@@ -202,21 +202,21 @@ const sheetChip = (on) =>
 
 /** One fold-out section of the panel: title with + / −. */
 const Fold = ({ title, open, onToggle, children }) => (
-  <section className="border-b border-moringa/10 py-4">
+  <section className="border-b border-moringa/10 py-3">
     <button
       type="button"
       onClick={onToggle}
       aria-expanded={open}
       className="flex w-full cursor-pointer items-center justify-between text-left"
     >
-      <span className="text-[15px] font-semibold text-char">{title}</span>
+      <span className="text-sm font-semibold text-char">{title}</span>
       {open ? (
-        <Minus className="h-5 w-5 text-moringa" aria-hidden="true" />
+        <Minus className="h-4 w-4 text-moringa" aria-hidden="true" />
       ) : (
-        <Plus className="h-5 w-5 text-moringa" aria-hidden="true" />
+        <Plus className="h-4 w-4 text-moringa" aria-hidden="true" />
       )}
     </button>
-    {open && <div className="pt-4">{children}</div>}
+    {open && <div className="pt-3">{children}</div>}
   </section>
 );
 
@@ -283,9 +283,9 @@ const FilterPanel = ({ open, onClose, filters, setFilters, bounds, category }) =
         }`}
       >
         <header className="flex items-center justify-between px-5 pb-2 pt-5">
-          <h2 className="flex items-center gap-2.5 text-xl font-semibold tracking-tight text-moringa">
-            <SlidersHorizontal className="h-5 w-5" aria-hidden="true" />
-            Filters <span className="h-5 w-px bg-moringa" aria-hidden="true" /> Sort
+          <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-moringa">
+            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+            Filters <span className="h-4 w-px bg-moringa" aria-hidden="true" /> Sort
           </h2>
           <button
             type="button"
@@ -293,7 +293,7 @@ const FilterPanel = ({ open, onClose, filters, setFilters, bounds, category }) =
             aria-label="Close filters"
             className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-moringa hover:bg-moringa/5"
           >
-            <X className="h-6 w-6" strokeWidth={1.75} />
+            <X className="h-5 w-5" strokeWidth={1.75} />
           </button>
         </header>
 
@@ -306,6 +306,7 @@ const FilterPanel = ({ open, onClose, filters, setFilters, bounds, category }) =
                   type="button"
                   onClick={() => set({ sortBy: o })}
                   aria-pressed={draft.sortBy === o}
+                  data-compact
                   className={sheetChip(draft.sortBy === o)}
                 >
                   {o}
@@ -330,6 +331,7 @@ const FilterPanel = ({ open, onClose, filters, setFilters, bounds, category }) =
                 type="button"
                 onClick={() => set({ openNow: !draft.openNow })}
                 aria-pressed={draft.openNow}
+                data-compact
                 className={sheetChip(draft.openNow)}
               >
                 Open now
@@ -338,6 +340,7 @@ const FilterPanel = ({ open, onClose, filters, setFilters, bounds, category }) =
                 type="button"
                 onClick={() => set({ endingSoon: !draft.endingSoon })}
                 aria-pressed={draft.endingSoon}
+                data-compact
                 className={sheetChip(draft.endingSoon)}
               >
                 Ending soon
@@ -353,6 +356,7 @@ const FilterPanel = ({ open, onClose, filters, setFilters, bounds, category }) =
                   type="button"
                   onClick={() => set({ minRating: r.value })}
                   aria-pressed={draft.minRating === r.value}
+                  data-compact
                   className={sheetChip(draft.minRating === r.value)}
                 >
                   {r.label}
@@ -366,6 +370,7 @@ const FilterPanel = ({ open, onClose, filters, setFilters, bounds, category }) =
               type="button"
               onClick={requestNearby}
               disabled={locationStatus === 'locating'}
+              data-compact
               className={sheetChip(locationStatus === 'granted')}
             >
               {locationStatus === 'locating' ? (
@@ -381,11 +386,11 @@ const FilterPanel = ({ open, onClose, filters, setFilters, bounds, category }) =
           </Fold>
         </div>
 
-        <footer className="pb-safe flex gap-3 border-t border-moringa/10 px-5 py-4">
+        <footer className="flex gap-3 border-t border-moringa/10 px-5 pb-[max(1.5rem,calc(env(safe-area-inset-bottom)+0.75rem))] pt-4">
           <button
             type="button"
             onClick={() => setDraft(DEFAULT_FILTERS)}
-            className="h-12 flex-1 cursor-pointer rounded-lg border border-moringa text-[14px] font-semibold text-moringa hover:bg-moringa/5"
+            className="h-11 flex-1 cursor-pointer rounded-lg border border-moringa text-[13px] font-semibold text-moringa hover:bg-moringa/5"
           >
             Clear
           </button>
@@ -395,7 +400,7 @@ const FilterPanel = ({ open, onClose, filters, setFilters, bounds, category }) =
               setFilters(draft);
               onClose();
             }}
-            className="h-12 flex-[2] cursor-pointer rounded-lg bg-moringa text-[14px] font-semibold text-fufu hover:bg-moringa-dark"
+            className="h-11 flex-[2] cursor-pointer rounded-lg bg-moringa text-[13px] font-semibold text-fufu hover:bg-moringa-dark"
           >
             Show {count} {count === 1 ? 'deal' : 'deals'}
           </button>

@@ -60,7 +60,8 @@ const Stars = ({ value, size = 'h-4 w-4' }) => (
  * (same shop first, then same category) and the shop's customer reviews.
  */
 const ProductDetails = () => {
-  const { products, addToCart, updateCartItem, cartItems, isAuthenticated, user } = useAppContext();
+  const { products, addToCart, updateCartItem, removeFromCart, cartItems, isAuthenticated, user } =
+    useAppContext();
   const navigate = useNavigate();
   const { id } = useParams();
   const [photo, setPhoto] = useState(0);
@@ -371,65 +372,69 @@ const ProductDetails = () => {
               </p>
             )}
 
-            {/* Quantity + Add to cart (fixed bar on phones) */}
+            {/* Quantity + Add to cart (fixed bar on phones). Once this deal is in the cart the
+                stepper changes the cart itself and the button becomes Checkout. */}
             <div className="fixed inset-x-0 bottom-0 z-30 flex gap-3 border-t border-moringa/10 bg-surface px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 md:static md:mt-7 md:border-0 md:bg-transparent md:p-0">
               <div
                 role="group"
-                aria-label="Quantity"
-                className="flex h-14 shrink-0 items-center gap-3 rounded-full bg-moringa/5 px-3 sm:gap-4 sm:px-4"
+                aria-label={inCart > 0 ? 'Quantity in your cart' : 'Quantity'}
+                className="flex h-12 shrink-0 items-center rounded-full bg-moringa/5 px-1 sm:h-14"
               >
                 <button
                   type="button"
-                  onClick={() => setQty((q) => Math.max(1, q - 1))}
-                  disabled={qty <= 1}
+                  onClick={() =>
+                    inCart > 0 ? removeFromCart(product._id) : setQty((q) => Math.max(1, q - 1))
+                  }
+                  disabled={inCart === 0 && qty <= 1}
                   aria-label="One less"
-                  className="cursor-pointer text-char disabled:opacity-30"
+                  className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-char hover:bg-moringa/10 disabled:cursor-not-allowed disabled:opacity-30"
                 >
-                  <Minus className="h-5 w-5" />
+                  <Minus className="h-4 w-4" />
                 </button>
-                <span className="w-5 text-center font-semibold text-char" aria-live="polite">
-                  {qty}
+                <span
+                  className="w-7 text-center text-[15px] font-semibold tabular-nums text-char"
+                  aria-live="polite"
+                >
+                  {inCart > 0 ? inCart : qty}
                 </span>
                 <button
                   type="button"
-                  onClick={() => setQty((q) => Math.min(Math.max(room, 1), q + 1))}
-                  disabled={qty >= room}
+                  onClick={() =>
+                    inCart > 0
+                      ? updateCartItem(product._id, inCart + 1)
+                      : setQty((q) => Math.min(Math.max(room, 1), q + 1))
+                  }
+                  disabled={inCart > 0 ? room <= 0 : qty >= room}
                   aria-label="One more"
-                  className="cursor-pointer text-char disabled:opacity-30"
+                  className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-char hover:bg-moringa/10 disabled:cursor-not-allowed disabled:opacity-30"
                 >
-                  <Plus className="h-5 w-5" />
+                  <Plus className="h-4 w-4" />
                 </button>
               </div>
-              <button
-                type="button"
-                onClick={addQty}
-                disabled={!canBuy || room <= 0}
-                className="flex h-14 min-w-0 flex-1 cursor-pointer items-center justify-between gap-3 whitespace-nowrap rounded-full bg-moringa px-5 text-sm font-semibold text-fufu sm:px-6 transition hover:bg-moringa-dark disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <span>{room <= 0 && stock > 0 ? 'All in your cart' : 'Add to cart'}</span>
-                <span>{rwf(offerPrice * qty)}</span>
-              </button>
-              {/* Phones: this page hides the tab bar, so checkout lives here */}
-              {inCart > 0 && (
+              {inCart > 0 ? (
                 <button
                   type="button"
                   onClick={buyNow}
-                  className="h-14 shrink-0 cursor-pointer rounded-full border-2 border-moringa px-4 text-sm font-semibold text-moringa md:hidden"
+                  className="flex h-12 min-w-0 flex-1 cursor-pointer items-center justify-between gap-3 whitespace-nowrap rounded-full bg-moringa px-5 text-sm font-semibold text-fufu transition hover:bg-moringa-dark sm:h-14 sm:px-6"
                 >
-                  Checkout
+                  <span>Checkout</span>
+                  <span>{rwf(offerPrice * inCart)}</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={addQty}
+                  disabled={!canBuy || room <= 0}
+                  className="flex h-12 min-w-0 flex-1 cursor-pointer items-center justify-between gap-3 whitespace-nowrap rounded-full bg-moringa px-5 text-sm font-semibold text-fufu transition hover:bg-moringa-dark disabled:cursor-not-allowed disabled:opacity-50 sm:h-14 sm:px-6"
+                >
+                  <span>Add to cart</span>
+                  <span>{rwf(offerPrice * qty)}</span>
                 </button>
               )}
             </div>
             {inCart > 0 && (
               <p className="mt-3 hidden text-sm text-moringa-muted md:block">
-                {inCart} in your cart.{' '}
-                <button
-                  type="button"
-                  onClick={buyNow}
-                  className="cursor-pointer font-semibold text-moringa underline"
-                >
-                  Go to checkout
-                </button>
+                In your cart. Use − and + to change how many.
               </p>
             )}
 
