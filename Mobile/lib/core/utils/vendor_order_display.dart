@@ -69,7 +69,10 @@ String vendorPaymentWord(Json o) {
   final method = '${p['paymentMethod']}';
   final delivery = isDeliveryOrder(o);
   if (method == 'cash') return delivery ? 'Cash on delivery' : 'Cash on pickup';
-  final paid = '${p['paymentStatus']}' == 'completed';
+  final status = '${p['paymentStatus']}';
+  // A refunded order was still paid first: never call it "Awaiting payment".
+  if (status == 'refunded') return 'MoMo Refunded';
+  final paid = status == 'completed' || status == 'refund_pending';
   return paid ? 'MoMo Paid' : 'Awaiting payment';
 }
 
