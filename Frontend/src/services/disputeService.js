@@ -89,6 +89,16 @@ const disputeService = {
       throw error.response?.data || error;
     }
   },
+
+  // Email the shop owner a fresh copy of a complaint
+  resendShopEmail: async (id) => {
+    try {
+      const response = await api.post(`/api/disputes/${id}/resend-shop-email`);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error;
+    }
+  },
 };
 
 export default disputeService;

@@ -268,6 +268,9 @@ const orderSchema = new Schema(
         enum: ['pending', 'completed', 'failed', 'refund_pending', 'refunded'],
         default: 'pending',
       },
+      // How much has actually been paid back (set when a refund is recorded as
+      // sent). A part-refunded order stays 'completed' and carries this.
+      refundedAmount: { type: Number, default: 0, min: 0 },
     },
 
     // Timestamps for status changes

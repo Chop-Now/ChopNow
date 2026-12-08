@@ -191,7 +191,7 @@ const termsOfService = LegalDoc(
       LegalList([[LegalRun('Informal Resolution:', bold: true), LegalRun(' Contact our support team first to attempt to resolve the dispute informally.')], [LegalRun('Mediation:', bold: true), LegalRun(' If informal resolution fails, the parties agree to attempt mediation before pursuing other remedies.')], [LegalRun('Arbitration:', bold: true), LegalRun(' Any unresolved disputes shall be settled by binding arbitration in accordance with applicable laws.')]], ordered: true),
     ]),
     LegalSection(number: '14', title: 'Governing Law', blocks: [
-      LegalParagraph([LegalRun('These Terms shall be governed by and construed in accordance with the laws of the Federal Republic of Nigeria, without regard to its conflict of law provisions. You agree to submit to the exclusive jurisdiction of the courts located in Nigeria for the resolution of any disputes.')]),
+      LegalParagraph([LegalRun('These Terms shall be governed by and construed in accordance with the laws of the Republic of Rwanda, without regard to its conflict of law provisions. You agree to submit to the exclusive jurisdiction of the courts located in Rwanda for the resolution of any disputes.')]),
     ]),
     LegalSection(number: '15', title: 'Changes to These Terms', blocks: [
       LegalParagraph([LegalRun('We reserve the right to modify these Terms at any time. We will notify you of material changes by posting the updated Terms on this page and updating the "Last updated" date. Your continued use of the Service after changes become effective constitutes acceptance of the revised Terms.')]),

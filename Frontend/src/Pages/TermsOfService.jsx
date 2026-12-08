@@ -262,10 +262,9 @@ const TermsOfService = () => {
       <section className="mb-8">
         <h2 className="text-2xl font-semibold text-moringa mb-4">14. Governing Law</h2>
         <p className="text-moringa-muted leading-relaxed">
-          These Terms shall be governed by and construed in accordance with the laws of the Federal
-          Republic of Nigeria, without regard to its conflict of law provisions. You agree to submit
-          to the exclusive jurisdiction of the courts located in Nigeria for the resolution of any
-          disputes.
+          These Terms shall be governed by and construed in accordance with the laws of the Republic
+          of Rwanda, without regard to its conflict of law provisions. You agree to submit to the
+          exclusive jurisdiction of the courts located in Rwanda for the resolution of any disputes.
         </p>
       </section>
 

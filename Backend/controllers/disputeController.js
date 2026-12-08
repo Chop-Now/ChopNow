@@ -750,9 +750,11 @@ const updateRefundRequest = async (req, res) => {
       }
     }
 
-    // Once everything owed on the order has actually been paid back, mark it
-    // refunded.
-    if (status === 'completed') {
+    // Once nothing is left waiting, say how the order's payment ended up:
+    // paid back in full -> refunded; paid back in part (or the refund fell
+    // through) -> back to "completed" with the amount actually returned, so it
+    // never keeps reading "refund being sent".
+    {
       const [{ outstanding = 0, paidBack = 0 } = {}] = await RefundRequest.aggregate([
         { $match: { order: refund.order } },
         {
@@ -766,11 +768,18 @@ const updateRefundRequest = async (req, res) => {
         },
       ]);
       const order = await Order.findById(refund.order).select('pricing.total');
-      if (order && outstanding === 0 && paidBack >= order.pricing.total) {
-        await Order.updateOne(
-          { _id: refund.order },
-          { $set: { 'payment.paymentStatus': 'refunded' } }
-        );
+      if (order && outstanding === 0) {
+        if (paidBack >= order.pricing.total) {
+          await Order.updateOne(
+            { _id: refund.order },
+            { $set: { 'payment.paymentStatus': 'refunded', 'payment.refundedAmount': paidBack } }
+          );
+        } else {
+          await Order.updateOne(
+            { _id: refund.order, 'payment.paymentStatus': 'refund_pending' },
+            { $set: { 'payment.paymentStatus': 'completed', 'payment.refundedAmount': paidBack } }
+          );
+        }
       }
     }
 
@@ -809,6 +818,88 @@ const uploadEvidence = async (req, res) => {
   }
 };
 
+// One resend per dispute per minute, so a double click cannot send the same email twice.
+const lastShopResend = new Map();
+
+/**
+ * @desc    Email the shop owner a fresh copy of a complaint (and, when it is settled and the
+ *          settlement was recorded, how it ended). For a shop that never received the
+ *          original, or lost it.
+ * @route   POST /api/disputes/:id/resend-shop-email
+ * @access  Private (Admin, or the owner of the shop the complaint is about)
+ */
+const resendShopEmail = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: 'Invalid dispute id' });
+    }
+    const dispute = await Dispute.findById(req.params.id);
+    if (!dispute) return res.status(404).json({ message: 'Dispute not found' });
+
+    if (req.user.role !== 'admin') {
+      const business = await Business.findById(dispute.business).select('owner').lean();
+      if (!business || String(business.owner) !== String(req.user._id)) {
+        return res.status(403).json({ message: 'Not authorized to access this dispute' });
+      }
+    }
+
+    const key = String(dispute._id);
+    const last = lastShopResend.get(key);
+    if (last && Date.now() - last < 60 * 1000) {
+      return res
+        .status(429)
+        .json({ message: 'Already sent a moment ago. Please check your inbox.' });
+    }
+    lastShopResend.set(key, Date.now());
+
+    const order = await Order.findById(dispute.order).lean();
+    const to = await shopOwnerEmail(dispute.business);
+    if (!order || !to) {
+      return res.status(409).json({ message: 'There is no email address on file for this shop.' });
+    }
+    const customer = await User.findById(dispute.customer).select('firstName lastName').lean();
+    const customerName = personName(customer);
+
+    const sent = [];
+    const opened = await sendVendorComplaintOpenedEmail(to.email, to.businessName, {
+      order,
+      dispute,
+      customerName,
+    });
+    if (opened) sent.push('complaint');
+
+    // Only describe the outcome when we know it. A refund settled before we recorded who paid
+    // would otherwise be described as "ChopNow covered it", which we cannot know.
+    const r = dispute.resolution;
+    const isRefund = r?.action === 'full_refund' || r?.action === 'partial_refund';
+    if (r?.action && (!isRefund || r.fundedBy)) {
+      const resolved = await sendVendorComplaintResolvedEmail(to.email, to.businessName, {
+        order,
+        dispute,
+        customerName,
+        refundAmount: isRefund ? r.amount : 0,
+        fundedBy: r.fundedBy,
+        vendorDeduction: r.vendorDeduction || 0,
+        orderCompleted: order.status === 'completed',
+      });
+      if (resolved) sent.push('outcome');
+    }
+
+    if (sent.length === 0) {
+      lastShopResend.delete(key);
+      return res
+        .status(502)
+        .json({ message: 'The email could not be sent. Please try again later.' });
+    }
+    res.json({ sent, message: `Sent ${sent.join(' and ')} email to the shop owner.` });
+  } catch (error) {
+    logger.error({ err: error }, 'Resend shop email error');
+    res.status(500).json({
+      message: process.env.NODE_ENV === 'production' ? 'Internal server error' : error.message,
+    });
+  }
+};
+
 module.exports = {
   uploadEvidence,
   createDispute,
@@ -820,4 +911,5 @@ module.exports = {
   getDisputeStats,
   getRefundRequests,
   updateRefundRequest,
+  resendShopEmail,
 };

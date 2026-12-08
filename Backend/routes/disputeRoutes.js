@@ -9,6 +9,7 @@ const {
   getBusinessDisputes,
   getAdminDisputes,
   getDisputeById,
+  resendShopEmail,
   resolveDispute,
   getDisputeStats,
   getRefundRequests,
@@ -41,6 +42,12 @@ router.get('/admin', protect, authorize('admin'), getAdminDisputes);
 // Must come before /:id, or 'refund-requests' would be parsed as a dispute id.
 router.get('/refund-requests', protect, authorize('admin'), getRefundRequests);
 router.patch('/refund-requests/:id', protect, authorize('admin'), updateRefundRequest);
+router.post(
+  '/:id/resend-shop-email',
+  protect,
+  authorize('admin', 'business_owner'),
+  resendShopEmail
+);
 router.get('/:id', protect, getDisputeById);
 router.patch('/:id/resolve', protect, authorize('admin'), resolveDispute);
 

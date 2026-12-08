@@ -270,6 +270,27 @@ describe('GET /api/v1/disputes/refund-requests - ops queue', () => {
     expect((await Order.findById(order._id)).payment.paymentStatus).toBe('refunded');
   });
 
+  it('settles a part-refunded order back to completed with the amount paid back', async () => {
+    const { dispute, order } = await createDisputedOrder();
+    const adminToken = await createAdmin();
+    await request(app)
+      .patch(`/api/v1/disputes/${dispute._id}/resolve`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ action: 'partial_refund', amount: 1000 });
+    expect((await Order.findById(order._id)).payment.paymentStatus).toBe('refund_pending');
+
+    const refund = await RefundRequest.findOne({ dispute: dispute._id });
+    const res = await request(app)
+      .patch(`/api/v1/disputes/refund-requests/${refund._id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ status: 'completed' });
+    expect(res.status).toBe(200);
+
+    const settled = await Order.findById(order._id);
+    expect(settled.payment.paymentStatus).toBe('completed');
+    expect(settled.payment.refundedAmount).toBe(1000);
+  });
+
   it('should reject an invalid refund outcome', async () => {
     const adminToken = await createAdmin();
     const { dispute } = await createDisputedOrder();
@@ -364,6 +385,32 @@ describe('the shop is told everything about a complaint (transparency emails)', 
     expect(details.order.orderNumber).toBe(order.orderNumber);
     expect(details.dispute.description).toContain('spoilt');
     expect(details.customerName).toContain(consumer.firstName);
+  });
+
+  it('can send the shop a fresh copy of a complaint, once a minute, and only for staff or the shop', async () => {
+    const { dispute, order, consumerToken } = await createDisputedOrder();
+    const adminToken = await createAdmin();
+    emailService.sendVendorComplaintOpenedEmail.mockClear();
+
+    const denied = await request(app)
+      .post(`/api/v1/disputes/${dispute._id}/resend-shop-email`)
+      .set('Authorization', `Bearer ${consumerToken}`);
+    expect(denied.status).toBe(403);
+    expect(emailService.sendVendorComplaintOpenedEmail).not.toHaveBeenCalled();
+
+    const res = await request(app)
+      .post(`/api/v1/disputes/${dispute._id}/resend-shop-email`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    expect(res.body.sent).toEqual(['complaint']);
+    const [, , details] = emailService.sendVendorComplaintOpenedEmail.mock.calls[0];
+    expect(details.order.orderNumber).toBe(order.orderNumber);
+
+    const again = await request(app)
+      .post(`/api/v1/disputes/${dispute._id}/resend-shop-email`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(again.status).toBe(429);
+    expect(emailService.sendVendorComplaintOpenedEmail).toHaveBeenCalledTimes(1);
   });
 
   it("emails the shop what was taken, why and how it was worked out when it is the shop's fault", async () => {

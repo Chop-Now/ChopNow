@@ -748,13 +748,16 @@ const OrdersTable = ({ title, statusFilter }) => {
                               : 'text-yellow-600'
                         }`}
                       >
-                        {{
-                          completed: 'Paid',
-                          refund_pending: 'Paid - refund being sent',
-                          refunded: 'Refunded',
-                          failed: 'Payment failed',
-                          pending: 'Awaiting payment',
-                        }[selectedOrder.payment?.paymentStatus] || 'Awaiting payment'}
+                        {selectedOrder.payment?.paymentStatus === 'completed' &&
+                        Number(selectedOrder.payment?.refundedAmount) > 0
+                          ? `Paid - ${Number(selectedOrder.payment.refundedAmount).toLocaleString()} ${selectedOrder.pricing?.currency || 'RWF'} refunded`
+                          : {
+                              completed: 'Paid',
+                              refund_pending: 'Paid - refund being sent',
+                              refunded: 'Refunded',
+                              failed: 'Payment failed',
+                              pending: 'Awaiting payment',
+                            }[selectedOrder.payment?.paymentStatus] || 'Awaiting payment'}
                       </span>
                     </div>
                   </div>
