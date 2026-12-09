@@ -1150,15 +1150,13 @@ export const CustomerComplaints = () => {
                   >
                     View details
                   </button>
-                  {!adminMode && (
-                    <button
-                      type="button"
-                      onClick={() => handleEmailCopy(issue.id)}
-                      className="flex min-h-11 items-center justify-center gap-1 px-3 py-2 border border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-100 rounded-lg text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                    >
-                      Email me a copy
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => handleEmailCopy(issue.id)}
+                    className="flex min-h-11 items-center justify-center gap-1 px-3 py-2 border border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-100 rounded-lg text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  >
+                    {adminMode ? 'Email shop a copy' : 'Email me a copy'}
+                  </button>
                   {issue.actions.map((action, idx) => (
                     <React.Fragment key={idx}>{getActionButton(action, issue)}</React.Fragment>
                   ))}
