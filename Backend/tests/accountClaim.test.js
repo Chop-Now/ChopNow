@@ -30,6 +30,12 @@ const loginWith = (password) =>
 
 describe('an unverified account claimed by its real owner', () => {
   it('loses the earlier registrant password and sessions after an emailed-code login', async () => {
+    // Production runs with verification not required, which is what lets an unverified
+    // password login work at all (and so what makes the claim attack possible).
+    const settings = await PlatformSettings.getSettings();
+    settings.requireEmailVerification = false;
+    await settings.save();
+
     const reg = await attackerRegisters();
     expect(reg.status).toBe(201);
     const attackerToken = reg.body.token;
