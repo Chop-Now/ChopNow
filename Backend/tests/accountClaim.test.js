@@ -23,7 +23,7 @@ const emailedCode = (sender) => sender.mock.calls.at(-1)[2];
 const attackerRegisters = () =>
   request(app)
     .post('/api/v1/users/register')
-    .send({ email: VICTIM, password: 'AttackerPass1', firstName: 'Mallory', lastName: 'X' });
+    .send({ email: VICTIM, password: 'AttackerPass1', firstName: 'Mallory', lastName: 'Mallory' });
 
 const loginWith = (password) =>
   request(app).post('/api/v1/users/login').send({ email: VICTIM, password });
@@ -133,7 +133,7 @@ describe('Apple sign-up and the registrations switch', () => {
       email: 'new.apple@example.com',
       password: 'AttackerPass1',
       firstName: 'Mallory',
-      lastName: 'X',
+      lastName: 'Mallory',
     });
     expect(reg.status).toBe(201);
 
