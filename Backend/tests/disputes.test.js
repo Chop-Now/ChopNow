@@ -291,6 +291,33 @@ describe('GET /api/v1/disputes/refund-requests - ops queue', () => {
     expect(settled.payment.refundedAmount).toBe(1000);
   });
 
+  it('lets an admin correct the note on a settled refund without touching the money or status', async () => {
+    const { dispute, order } = await createDisputedOrder();
+    const adminToken = await createAdmin();
+    await request(app)
+      .patch(`/api/v1/disputes/${dispute._id}/resolve`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ action: 'full_refund' });
+    const refund = await RefundRequest.findOne({ dispute: dispute._id });
+    const patch = (body) =>
+      request(app)
+        .patch(`/api/v1/disputes/refund-requests/${refund._id}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send(body);
+
+    // Still waiting: a note alone is refused (it must be settled with a status).
+    expect((await patch({ notes: 'too early' })).status).toBe(400);
+
+    expect((await patch({ status: 'completed', notes: '0795758542' })).status).toBe(200);
+    const fixed = await patch({ notes: '0794758542' });
+    expect(fixed.status).toBe(200);
+
+    const after = await RefundRequest.findById(refund._id);
+    expect(after.notes).toBe('0794758542');
+    expect(after.status).toBe('completed');
+    expect((await Order.findById(order._id)).payment.paymentStatus).toBe('refunded');
+  });
+
   it('should reject an invalid refund outcome', async () => {
     const adminToken = await createAdmin();
     const { dispute } = await createDisputedOrder();

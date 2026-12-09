@@ -246,6 +246,24 @@ export const RefundRequests = () => {
     }
   };
 
+  // Fix a mistyped note on a refund that is already settled (money and status stay as they are).
+  const editNote = async (refund) => {
+    const note = window.prompt('Note for this refund:', refund.notes || '');
+    if (note === null) return;
+    setBusyId(refund._id);
+    try {
+      await disputeService.updateRefundRequest(refund._id, { notes: note });
+      toast.success('Note updated');
+      setRefunds((prev) =>
+        prev.map((r) => (r._id === refund._id ? { ...r, notes: note.trim() } : r))
+      );
+    } catch (error) {
+      toast.error(error.message || 'Failed to update the note');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const fmt = (n) => `RWF ${Math.round(n || 0).toLocaleString()}`;
 
   return (
@@ -334,15 +352,24 @@ export const RefundRequests = () => {
                   </button>
                 </div>
               ) : (
-                <span
-                  className={`text-xs font-semibold px-2 py-1 rounded ${
-                    refund.status === 'completed'
-                      ? 'bg-green-100 text-green-700'
-                      : 'bg-red-100 text-red-700'
-                  }`}
-                >
-                  {refund.status === 'completed' ? 'Refunded' : 'Failed'}
-                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => editNote(refund)}
+                    disabled={busyId === refund._id}
+                    className="px-2 py-1 text-xs rounded border border-slate-200 dark:border-slate-600 disabled:opacity-50"
+                  >
+                    Edit note
+                  </button>
+                  <span
+                    className={`text-xs font-semibold px-2 py-1 rounded ${
+                      refund.status === 'completed'
+                        ? 'bg-green-100 text-green-700'
+                        : 'bg-red-100 text-red-700'
+                    }`}
+                  >
+                    {refund.status === 'completed' ? 'Refunded' : 'Failed'}
+                  </span>
+                </div>
               )}
             </div>
           ))}

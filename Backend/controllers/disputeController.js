@@ -709,11 +709,31 @@ async function notifyRefundOutcome(refund, status) {
 const updateRefundRequest = async (req, res) => {
   try {
     const { status, notes } = req.body;
-    if (!['completed', 'failed'].includes(status)) {
-      return res.status(400).json({ message: "Status must be 'completed' or 'failed'" });
-    }
     if (!mongoose.isValidObjectId(req.params.id)) {
       return res.status(400).json({ message: 'Invalid refund request id' });
+    }
+
+    // A note alone (no status) corrects the free-text record on an already settled refund,
+    // e.g. a mistyped mobile-money reference. It never changes the money or the status.
+    if (status === undefined) {
+      if (typeof notes !== 'string' || notes.length > 500) {
+        return res.status(400).json({ message: 'Provide a note of up to 500 characters' });
+      }
+      const edited = await RefundRequest.findOneAndUpdate(
+        { _id: req.params.id, status: { $in: ['completed', 'failed'] } },
+        { $set: { notes: notes.trim() } },
+        { new: true }
+      );
+      if (!edited) {
+        return res
+          .status(400)
+          .json({ message: 'Only a settled refund can have its note edited here' });
+      }
+      return res.json({ message: 'Note updated', refundRequest: edited });
+    }
+
+    if (!['completed', 'failed'].includes(status)) {
+      return res.status(400).json({ message: "Status must be 'completed' or 'failed'" });
     }
 
     // Only a pending refund can be settled, and only once - two admins clicking
