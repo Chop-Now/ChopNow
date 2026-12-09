@@ -651,10 +651,11 @@ describe('Email verification (C12)', () => {
   it('should verify the account from a valid /verify-email token, then allow login', async () => {
     await registerUser();
     const user = await User.findOne({ email: validUser.email }).select('+verificationToken');
+    // The link carries the raw token; the database holds only its hash.
+    const rawToken = emailedCode(emailService.sendVerificationEmail);
+    expect(user.verificationToken).not.toBe(rawToken);
 
-    const verify = await request(app).get(
-      `/api/v1/users/verify-email?token=${user.verificationToken}`
-    );
+    const verify = await request(app).get(`/api/v1/users/verify-email?token=${rawToken}`);
     expect(verify.status).toBe(200);
     expect((await User.findById(user._id)).emailVerified).toBe(true);
 

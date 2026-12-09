@@ -432,9 +432,9 @@ const initiatePayment = async (req, res) => {
       },
       'pawaPay initiation failed'
     );
+    // The provider's own wording stays in our log; the customer gets a plain message.
     return res.status(500).json({
-      message: 'Failed to initiate mobile money payment',
-      error: pawapayError?.message || error.message,
+      message: 'We could not start the mobile money payment. Please try again in a moment.',
     });
   }
 };
@@ -462,6 +462,20 @@ const handleWebhook = async (req, res) => {
 
     if (!depositId || !status) {
       return res.status(400).json({ error: 'Missing depositId or status' });
+    }
+
+    // The callback is signed, but still never mark an order paid for less than was asked for.
+    // pawaPay sends the amount as a string; a callback without one is judged on its signature alone.
+    const reported = Number(req.body.depositedAmount ?? req.body.amount);
+    if (status === 'COMPLETED' && Number.isFinite(reported) && depositId) {
+      const expected = await Payment.findOne({ depositId }).select('amount').lean();
+      if (expected && reported < expected.amount) {
+        logger.error(
+          { depositId, expected: expected.amount, reported },
+          'pawaPay callback amount is lower than the payment requested - NOT applied, check by hand'
+        );
+        return res.status(200).json({ message: 'Callback held: amount mismatch' });
+      }
     }
 
     // Only final outcomes change anything; pawaPay can also send non-final
@@ -585,7 +599,7 @@ const getPaymentStatus = async (req, res) => {
     });
   } catch (error) {
     logger.error({ err: error.message }, 'Get payment status failed');
-    return res.status(500).json({ message: error.message });
+    return res.status(500).json({ message: 'Could not check the payment right now.' });
   }
 };
 

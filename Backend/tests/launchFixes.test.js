@@ -283,7 +283,7 @@ describe('payout details', () => {
     const owner = await User.findById(business.owner);
     await User.updateOne(
       { _id: owner._id },
-      { otpCode: hashCode('654321'), otpExpires: new Date(Date.now() + 60 * 1000) }
+      { otpCode: hashCode('654321', 'sensitive'), otpExpires: new Date(Date.now() + 60 * 1000) }
     );
     const verified = await request(app)
       .post('/api/v1/users/verify-sensitive-change-otp')

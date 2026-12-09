@@ -8,7 +8,7 @@ const TermsOfService = () => {
       path="/terms-of-service"
       crumb="Terms of Service"
       title="Terms of Service"
-      updated={<>Last updated: February 13, 2026</>}
+      updated={<>Last updated: December 9, 2026</>}
     >
       {/* Introduction */}
       <section className="mb-8">

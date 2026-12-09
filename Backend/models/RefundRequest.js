@@ -93,4 +93,36 @@ refundRequestSchema.index({ status: 1, createdAt: -1 }); // Ops queue
 refundRequestSchema.index({ order: 1 });
 refundRequestSchema.index({ dispute: 1 });
 
+// Refunds are paid back by hand, so the team is emailed the moment one is queued. Done from the
+// model so every way a refund can be queued (a resolved report, a cancelled paid order, money
+// arriving for an order that can no longer take it) tells them, and never blocks the caller.
+refundRequestSchema.pre('save', function markNew() {
+  this.$locals.wasNew = this.isNew;
+});
+refundRequestSchema.post('save', function tellOps(doc) {
+  if (!doc.$locals?.wasNew || process.env.NODE_ENV === 'test') return;
+  // Wait a moment: the save may be inside a transaction that is still open, and an email must
+  // never go out for a refund that then rolled back.
+  setTimeout(async () => {
+    try {
+      const RefundRequest = mongoose.model('RefundRequest');
+      const saved = await RefundRequest.findOne({ _id: doc._id, status: 'pending_manual' })
+        .populate('order', 'orderNumber')
+        .populate('payment', 'payerPhoneNumber')
+        .lean();
+      if (!saved) return;
+      const { sendOpsRefundQueuedEmail } = require('../utils/emailService');
+      await sendOpsRefundQueuedEmail(process.env.CONTACT_INBOX || 'chopnow.app@gmail.com', {
+        orderNumber: saved.order?.orderNumber || String(saved.order),
+        amount: saved.amount,
+        currency: saved.currency,
+        payerPhone: saved.payment?.payerPhoneNumber,
+        reason: saved.reason,
+      });
+    } catch (err) {
+      require('../utils/logger').error({ err }, 'Could not email the team about a queued refund');
+    }
+  }, 3000).unref();
+});
+
 module.exports = mongoose.model('RefundRequest', refundRequestSchema);

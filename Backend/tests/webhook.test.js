@@ -99,6 +99,25 @@ describe('POST /api/v1/payments/webhook - idempotency (H9)', () => {
     expect(updatedOrder.status).toBe('pending_payment');
   });
 
+  it('holds a COMPLETED callback that reports less money than was asked for', async () => {
+    const { order, depositId } = await createPendingMobileMoneyOrder();
+
+    const res = await request(app)
+      .post('/api/v1/payments/webhook')
+      .send({ depositId, status: 'COMPLETED', amount: String(order.pricing.total - 1) });
+    expect(res.status).toBe(200);
+    expect(res.body.message).toMatch(/amount mismatch/i);
+    expect((await Order.findById(order._id)).status).toBe('pending_payment');
+    expect((await Payment.findOne({ depositId })).status).toBe('pending');
+
+    // The right amount (as pawaPay sends it, a string) goes through.
+    const ok = await request(app)
+      .post('/api/v1/payments/webhook')
+      .send({ depositId, status: 'COMPLETED', amount: String(order.pricing.total) });
+    expect(ok.status).toBe(200);
+    expect((await Order.findById(order._id)).status).toBe('paid');
+  });
+
   it('should ignore non-final statuses instead of failing the order', async () => {
     const { order, depositId } = await createPendingMobileMoneyOrder();
 

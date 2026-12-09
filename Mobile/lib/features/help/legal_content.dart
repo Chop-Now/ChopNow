@@ -51,7 +51,7 @@ class FaqItem {
 
 const privacyPolicy = LegalDoc(
   title: 'Privacy Policy',
-  updated: 'February 13, 2026',
+  updated: 'December 9, 2026',
   sections: [
     LegalSection(number: '1', title: 'Introduction', blocks: [
       LegalParagraph([LegalRun('ChopNow ("we," "us," or "our") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your personal information when you use our website, mobile applications, and related services (collectively, the "Service").')]),
@@ -78,7 +78,7 @@ const privacyPolicy = LegalDoc(
       LegalList([[LegalRun('Vendors can see Consumer names and order details to fulfill orders.')], [LegalRun('Consumers can see Vendor business information, ratings, and reviews.')], [LegalRun('Your reviews and ratings are publicly visible on the platform.')]]),
       LegalHeading('4.2 With Service Providers'),
       LegalParagraph([LegalRun('We share information with trusted third-party service providers who assist us in operating our Service, including:')]),
-      LegalList([[LegalRun('Payment processors (for handling transactions)')], [LegalRun('Cloud hosting providers (for data storage)')], [LegalRun('Analytics providers (for usage analysis)')], [LegalRun('Email service providers (for communications)')], [LegalRun('Customer support tools')]]),
+      LegalList([[LegalRun('Mobile money payment processors (to collect and refund payments)')], [LegalRun('Delivery partners (when you choose delivery, they receive your name, phone number and drop-off address so a rider can bring your order)')], [LegalRun('Cloud hosting and database providers (for data storage)')], [LegalRun('Image storage providers (for shop photos and, privately, identity documents)')], [LegalRun('Map and address-search providers (an address you type is sent to find its location)')], [LegalRun('Push notification and crash-reporting providers (to alert you and fix faults)')], [LegalRun('Analytics providers (for usage analysis)')], [LegalRun('Email service providers (for communications)')], [LegalRun('Customer support tools')]]),
       LegalHeading('4.3 For Legal Reasons'),
       LegalParagraph([LegalRun('We may disclose your information if required by law or if we believe disclosure is necessary to:')]),
       LegalList([[LegalRun('Comply with legal obligations or court orders.')], [LegalRun('Protect the rights, property, or safety of ChopNow, our users, or the public.')], [LegalRun('Detect, prevent, or address fraud, security, or technical issues.')]]),
@@ -129,7 +129,7 @@ const privacyPolicy = LegalDoc(
 
 const termsOfService = LegalDoc(
   title: 'Terms of Service',
-  updated: 'February 13, 2026',
+  updated: 'December 9, 2026',
   sections: [
     LegalSection(number: '1', title: 'Introduction', blocks: [
       LegalParagraph([LegalRun('Welcome to ChopNow! These Terms of Service ("Terms") govern your access to and use of the ChopNow platform, including our website, mobile applications, and related services (collectively, the "Service"). ChopNow is a food rescue marketplace that connects consumers with businesses offering surplus food at discounted prices, helping to reduce food waste across Africa.')]),

@@ -14,26 +14,47 @@ const APP_URL = process.env.FRONTEND_URL || 'https://www.chopnow.app';
 /**
  * Send email using Brevo or SendGrid
  */
-const sendEmail = async (to, subject, html, { replyTo } = {}) => {
+const SEND_TIMEOUT_MS = 10000;
+
+// Where a reply to a system email lands. Defaults to the inbox that already receives the
+// Contact page, so a reply is never sent to the no-reply address.
+const REPLY_TO = () => process.env.CONTACT_INBOX || 'chopnow.app@gmail.com';
+
+// A network error, a timeout, a 429 or a 5xx is worth one more try; a 4xx (bad address, bad
+// key) will fail the same way again.
+const isRetryable = (error) => {
+  const status = error?.response?.status;
+  return !status || status === 429 || status >= 500;
+};
+
+const postToBrevo = (payload) =>
+  axios.post('https://api.brevo.com/v3/smtp/email', payload, {
+    timeout: SEND_TIMEOUT_MS,
+    headers: {
+      'api-key': process.env.BREVO_API_KEY,
+      'content-type': 'application/json',
+    },
+  });
+
+const sendEmail = async (to, subject, html, { replyTo = REPLY_TO() } = {}) => {
   try {
     // ── Use Brevo API if Key is Configured ──
     if (process.env.BREVO_API_KEY) {
-      const response = await axios.post(
-        'https://api.brevo.com/v3/smtp/email',
-        {
-          sender: { name: FROM_NAME, email: FROM_EMAIL },
-          to: [{ email: to }],
-          subject,
-          htmlContent: html,
-          ...(replyTo ? { replyTo: { email: replyTo } } : {}),
-        },
-        {
-          headers: {
-            'api-key': process.env.BREVO_API_KEY,
-            'content-type': 'application/json',
-          },
-        }
-      );
+      const payload = {
+        sender: { name: FROM_NAME, email: FROM_EMAIL },
+        to: [{ email: to }],
+        subject,
+        htmlContent: html,
+        ...(replyTo ? { replyTo: { email: replyTo } } : {}),
+      };
+      let response;
+      try {
+        response = await postToBrevo(payload);
+      } catch (firstError) {
+        if (!isRetryable(firstError)) throw firstError;
+        logger.warn({ status: firstError?.response?.status }, 'Email send failed, retrying once');
+        response = await postToBrevo(payload);
+      }
       return response.status === 201 || response.status === 200;
     }
 
@@ -841,7 +862,8 @@ const sendRefundCompletedEmail = async (email, name, order, amount) => {
       eyebrow: 'Refund',
       lead: 'The money is on its way back to you.',
       tag: `Order ${order.orderNumber}`,
-    })
+    }),
+    { replyTo: REPLY_TO() }
   );
 };
 
@@ -888,7 +910,8 @@ const sendVendorComplaintOpenedEmail = async (
       lead: 'Here is a copy of the report, for your records.',
       tag: dispute.ticketNumber || `Order ${order.orderNumber}`,
       reason: 'You are getting this email because you manage a shop on ChopNow.',
-    })
+    }),
+    { replyTo: REPLY_TO() }
   );
 };
 
@@ -1107,6 +1130,37 @@ const sendBusinessRescindedEmail = async (email, businessName, ownerName, reason
 };
 
 /**
+ * Tell the team a refund is waiting to be paid back by hand. Refunds are not automatic: until
+ * someone sends the money and marks it done, the customer is waiting.
+ */
+const sendOpsRefundQueuedEmail = async (
+  inbox,
+  { orderNumber, amount, currency, payerPhone, reason }
+) => {
+  const content = `
+    ${p('A refund was queued and needs to be paid back to the customer by hand.')}
+    ${detailsCard([
+      ['Order number', orderNumber],
+      ['Amount', `${currency || 'RWF'} ${(amount ?? 0).toLocaleString()}`],
+      payerPhone ? ['Pay back to', `+${String(payerPhone).replace(/^\+/, '')}`] : null,
+      reason ? ['Reason', reason] : null,
+    ])}
+    ${p('Open the admin dashboard, go to Problems, then Refunds, send the money from the mobile money account, and mark the refund as sent. The customer is told automatically.')}
+    ${button(`${APP_URL}/admin`, 'Open admin')}
+  `;
+  return sendEmail(
+    inbox,
+    `Refund to pay: ${currency || 'RWF'} ${(amount ?? 0).toLocaleString()} - order #${orderNumber}`,
+    emailTemplate('A refund is waiting', content, {
+      eyebrow: 'Action needed',
+      tag: `Order ${orderNumber}`,
+      reason: 'Internal notice for the ChopNow team.',
+      signoff: false,
+    })
+  );
+};
+
+/**
  * A message typed into the public Contact page, delivered to the support inbox.
  * Replying to the email answers the sender directly.
  */
@@ -1179,6 +1233,7 @@ module.exports = {
   sendRefundCompletedEmail,
   sendVendorComplaintOpenedEmail,
   sendVendorComplaintResolvedEmail,
+  sendOpsRefundQueuedEmail,
   sendVendorInterest,
   sendVendorOrderReminderEmail,
   sendContactMessage,

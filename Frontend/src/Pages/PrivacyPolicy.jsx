@@ -8,7 +8,7 @@ const PrivacyPolicy = () => {
       path="/privacy-policy"
       crumb="Privacy Policy"
       title="Privacy Policy"
-      updated={<>Last updated: February 13, 2026</>}
+      updated={<>Last updated: December 9, 2026</>}
     >
       {/* Introduction */}
       <section className="mb-8">
@@ -169,8 +169,17 @@ const PrivacyPolicy = () => {
           our Service, including:
         </p>
         <ul className="list-disc pl-6 text-moringa-muted space-y-2 mb-4">
-          <li>Payment processors (for handling transactions)</li>
-          <li>Cloud hosting providers (for data storage)</li>
+          <li>Mobile money payment processors (to collect and refund payments)</li>
+          <li>
+            Delivery partners (when you choose delivery, they receive your name, phone number and
+            drop-off address so a rider can bring your order)
+          </li>
+          <li>Cloud hosting and database providers (for data storage)</li>
+          <li>Image storage providers (for shop photos and, privately, identity documents)</li>
+          <li>
+            Map and address-search providers (an address you type is sent to find its location)
+          </li>
+          <li>Push notification and crash-reporting providers (to alert you and fix faults)</li>
           <li>Analytics providers (for usage analysis)</li>
           <li>Email service providers (for communications)</li>
           <li>Customer support tools</li>

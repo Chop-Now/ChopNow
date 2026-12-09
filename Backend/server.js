@@ -403,6 +403,30 @@ const quoteLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+// Signing in with Google or Apple: there is no email in the body to key on, so it is per connection.
+const socialLoginLimiter = rateLimit({
+  store: new HybridRateLimitStore('socialLoginLimiter'),
+  keyGenerator: clientIpKey,
+  windowMs: 15 * 60 * 1000,
+  max: isProduction ? 40 : 1000,
+  message: { message: 'Too many sign-in attempts, please try again in a few minutes.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// A signed-in person asking for an emailed code (password change, payout details): a handful per
+// hour is plenty, and it stops a stolen session from being used to flood the owner's inbox or to
+// guess the current password. Keyed by account (optionalAuth has already identified them).
+const accountCodeRequestLimiter = rateLimit({
+  store: new HybridRateLimitStore('accountCodeRequestLimiter'),
+  keyGenerator: (req) => (req.user ? `user|${req.user._id}` : `ip|${clientIpKey(req)}`),
+  windowMs: 60 * 60 * 1000,
+  max: isProduction ? 8 : 1000,
+  message: { message: 'Too many code requests, please try again later.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 // Apply general API limiter
 app.use('/api', apiLimiter);
 
@@ -473,6 +497,10 @@ const strictUserRouteLimits = {
   '/resend-verification': passwordResetLimiter,
   '/send-otp': otpLimiter,
   '/verify-otp': otpLimiter,
+  '/google-login': socialLoginLimiter,
+  '/apple-login': socialLoginLimiter,
+  '/profile/password/request-otp': accountCodeRequestLimiter,
+  '/request-sensitive-change-otp': accountCodeRequestLimiter,
 };
 for (const prefix of USER_ROUTE_PREFIXES) {
   for (const [path, limiter] of Object.entries(strictUserRouteLimits)) {

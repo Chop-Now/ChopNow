@@ -42,6 +42,61 @@ const _client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 // future new entry point can never grant a self-registering user either role.
 const SELF_REGISTERABLE_ROLES = ['consumer', 'business_owner'];
 
+// Verification links carry a random token; only its SHA-256 is stored, so a read of the
+// database never hands anyone a live link. Tokens issued before this change were stored as-is,
+// so the lookup accepts either form for the 24 hours they stay valid.
+const hashVerificationToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
+
+// Compared against when an account does not exist, so "no such email" costs the same time as
+// "wrong password" and login timing does not reveal which emails are registered.
+const DUMMY_PASSWORD_HASH = bcrypt.hashSync('chopnow-timing-pad', 12);
+
+/**
+ * Sign-up logs the person in before the email is confirmed, so someone could register an
+ * address that is not theirs, set a password, and wait for the real owner to arrive through
+ * Google, Apple or an emailed login code. Those routes prove the owner holds the address, so
+ * on an account whose email was never verified we throw away whatever password and sessions
+ * the earlier registrant set. The owner gets a fresh session and can set a password with
+ * "Forgot password".
+ * @returns {Promise<number>} the account's new tokenVersion
+ */
+async function neutralizeUnverifiedCredentials(user) {
+  const salt = await bcrypt.genSalt(12);
+  const passwordHash = await bcrypt.hash(crypto.randomBytes(24).toString('hex'), salt);
+  const tokenVersion = (user.tokenVersion || 0) + 1;
+  await User.updateOne(
+    { _id: user._id },
+    {
+      $set: {
+        passwordHash,
+        tokenVersion,
+        refreshSessions: [],
+        verificationToken: null,
+        verificationTokenExpires: null,
+      },
+    }
+  );
+  logger.warn(
+    { userId: user._id },
+    'Unverified account claimed by its email owner - old credentials revoked'
+  );
+  return tokenVersion;
+}
+
+// New accounts through Google / Apple obey the admin "allow new registrations" switch too.
+async function registrationsOpen() {
+  try {
+    return (await PlatformSettings.getSettings()).allowNewRegistrations !== false;
+  } catch {
+    return true;
+  }
+}
+
+const REGISTRATIONS_CLOSED = {
+  message: 'New registrations are currently disabled. Please try again later.',
+  registrationDisabled: true,
+};
+
 // Generate JWT Access Token (short-lived).
 // tokenVersion is embedded so it can be compared against the user's current
 // tokenVersion at verification time (see middleware/auth.js) - bumping the
@@ -150,7 +205,7 @@ const registerUser = async (req, res) => {
       activeRole: initialActiveRole,
       firstName,
       lastName,
-      verificationToken,
+      verificationToken: hashVerificationToken(verificationToken),
       verificationTokenExpires,
     });
 
@@ -220,12 +275,14 @@ const loginUser = async (req, res) => {
       });
     if (!user) {
       logger.warn('Login attempt - user not found');
+      await bcrypt.compare(String(password), DUMMY_PASSWORD_HASH);
       return invalid();
     }
 
     // Check if password hash exists
     if (!user.passwordHash) {
       logger.warn({ userId: user._id }, 'Login attempt - user has no password (Google-only)');
+      await bcrypt.compare(String(password), DUMMY_PASSWORD_HASH);
       return invalid();
     }
 
@@ -566,7 +623,7 @@ const verifyEmail = async (req, res) => {
     }
 
     const user = await User.findOne({
-      verificationToken: token,
+      verificationToken: { $in: [hashVerificationToken(token), token] },
       verificationTokenExpires: { $gt: Date.now() },
     }).select('+verificationToken +verificationTokenExpires');
 
@@ -614,25 +671,21 @@ const resendVerificationEmail = async (req, res) => {
     }
 
     const verificationToken = crypto.randomBytes(32).toString('hex');
-    user.verificationToken = verificationToken;
+    user.verificationToken = hashVerificationToken(verificationToken);
     user.verificationTokenExpires = new Date(Date.now() + 24 * 60 * 60 * 1000);
     await user.save();
 
-    const sent = await sendVerificationEmail(
+    // Sent in the background so the answer takes the same time whether or not the account
+    // exists, and never reports whether the address was accepted.
+    sendVerificationEmail(
       user.email,
       `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email,
       verificationToken
-    );
-
-    if (sent) {
-      logger.info({ email: user.email }, 'Verification email sent successfully');
-    } else {
-      logger.error(
-        { email: user.email },
-        'Failed to send verification email (service error or address rejected)'
-      );
-    }
-    // Always return 200 to avoid leaking whether the email was accepted
+    )
+      .then((sent) => {
+        if (!sent) logger.error({ userId: user._id }, 'Failed to send verification email');
+      })
+      .catch((err) => logger.error({ err }, 'Failed to send verification email'));
     res.json(genericResponse);
   } catch (error) {
     res.status(500).json({
@@ -663,7 +716,7 @@ const forgotPassword = async (req, res) => {
       'If your email is registered, we have sent a 6-digit verification code to it.';
 
     if (!user) {
-      logger.info({ email: normalizedEmail }, 'Password reset requested for non-existent email');
+      logger.info('Password reset requested for non-existent email');
       return res.json({ message: successMessage });
     }
 
@@ -674,21 +727,18 @@ const forgotPassword = async (req, res) => {
     user.resetPasswordExpires = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes
     await user.save();
 
-    const sent = await sendPasswordResetOTPEmail(
+    // Sent in the background: the answer then takes the same time whether or not the account
+    // exists. Always 200, so a mail-service failure never leaks (or 500s).
+    sendPasswordResetOTPEmail(
       user.email,
       `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email,
       resetOtp
-    );
-
-    if (sent) {
-      logger.info({ email: normalizedEmail }, 'Password reset OTP code sent successfully');
-    } else {
-      logger.error(
-        { email: normalizedEmail },
-        'Failed to send password reset OTP email (email service error or address rejected)'
-      );
-    }
-    // Always return 200 to prevent email enumeration and avoid 500 on email service failures
+    )
+      .then((sent) => {
+        if (sent) logger.info({ userId: user._id }, 'Password reset code sent');
+        else logger.error({ userId: user._id }, 'Failed to send password reset code email');
+      })
+      .catch((err) => logger.error({ err }, 'Failed to send password reset code email'));
     res.json({ message: successMessage });
   } catch (error) {
     logger.error({ err: error }, 'Forgot password error');
@@ -841,13 +891,15 @@ const sendOTP = async (req, res) => {
     user.codeFailedAttempts = 0;
     await user.save();
 
-    const sent = await sendOTPEmail(
+    sendOTPEmail(
       user.email,
       `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email,
       otpCode
-    );
-
-    if (!sent) logger.error({ userId: user._id }, 'Failed to send login code email');
+    )
+      .then((sent) => {
+        if (!sent) logger.error({ userId: user._id }, 'Failed to send login code email');
+      })
+      .catch((err) => logger.error({ err }, 'Failed to send login code email'));
     res.json(genericResponse);
   } catch (error) {
     res.status(500).json({
@@ -890,10 +942,12 @@ const verifyOTP = async (req, res) => {
 
     // Clear OTP. Receiving and entering a code sent to this inbox proves the
     // user controls the address, so it also counts as email verification.
+    const wasUnverified = !user.emailVerified;
     user.otpCode = undefined;
     user.otpExpires = undefined;
     user.emailVerified = true;
     await user.save();
+    if (wasUnverified) user.tokenVersion = await neutralizeUnverifiedCredentials(user);
 
     const refreshTokenValue = await issueRefreshToken(user._id, user.tokenVersion);
     const csrfToken = setAuthCookies(res, refreshTokenValue);
@@ -972,6 +1026,7 @@ const googleLogin = async (req, res) => {
     }).select('+tokenVersion');
 
     if (!user) {
+      if (!(await registrationsOpen())) return res.status(403).json(REGISTRATIONS_CLOSED);
       // Create new user if not exists
       // For Google users, we set a dummy passwordHash since they authenticate via Google
       const salt = await bcrypt.genSalt(12);
@@ -993,17 +1048,19 @@ const googleLogin = async (req, res) => {
 
       logger.info({ userId: user._id }, 'New user registered via Google');
     } else {
+      // Check if suspended
+      if (user.status === 'suspended') {
+        return res.status(403).json({ message: 'Account suspended' });
+      }
+
       // If user exists but doesn't have googleId linked, link it
       if (!user.googleId) {
+        const wasUnverified = !user.emailVerified;
         user.googleId = googleId;
         if (!user.avatar) user.avatar = avatar;
         if (email_verified && !user.emailVerified) user.emailVerified = true;
         await user.save();
-      }
-
-      // Check if suspended
-      if (user.status === 'suspended') {
-        return res.status(403).json({ message: 'Account suspended' });
+        if (wasUnverified) user.tokenVersion = await neutralizeUnverifiedCredentials(user);
       }
     }
 
@@ -1074,6 +1131,7 @@ const appleLogin = async (req, res) => {
     let user = await User.findOne({ $or: lookup }).select('+tokenVersion');
 
     if (!user) {
+      if (!(await registrationsOpen())) return res.status(403).json(REGISTRATIONS_CLOSED);
       if (!email || !emailVerified) {
         return res.status(400).json({
           message:
@@ -1101,9 +1159,13 @@ const appleLogin = async (req, res) => {
         return res.status(403).json({ message: 'Account suspended' });
       }
       if (!user.appleId) {
+        const wasUnverified = !user.emailVerified;
         user.appleId = appleId;
         if (emailVerified && !user.emailVerified) user.emailVerified = true;
         await user.save();
+        if (wasUnverified && emailVerified) {
+          user.tokenVersion = await neutralizeUnverifiedCredentials(user);
+        }
       }
     }
 
@@ -1415,7 +1477,7 @@ const requestPasswordChangeOTP = async (req, res) => {
 
     // Generate 6-digit OTP
     const otpCode = generateCode();
-    user.otpCode = hashCode(otpCode); // only the hash is stored; the code goes by email
+    user.otpCode = hashCode(otpCode, 'password'); // only the hash is stored; the code goes by email
     user.otpExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
     user.codeFailedAttempts = 0;
     await user.save();
@@ -1459,7 +1521,7 @@ const changePassword = async (req, res) => {
     );
 
     // Verify OTP
-    if (!user.otpCode || !codeMatches(user.otpCode, otp)) {
+    if (!user.otpCode || !codeMatches(user.otpCode, otp, 'password')) {
       if (user.otpCode) await recordFailedCodeAttempt(user.email);
       return res.status(400).json({ message: 'Invalid OTP' });
     }
@@ -1523,7 +1585,7 @@ const requestSensitiveChangeOTP = async (req, res) => {
 
     // Generate 6-digit OTP
     const otpCode = generateCode();
-    user.otpCode = hashCode(otpCode); // only the hash is stored; the code goes by email
+    user.otpCode = hashCode(otpCode, 'sensitive'); // only the hash is stored; the code goes by email
     user.otpExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
     user.codeFailedAttempts = 0;
     await user.save();
@@ -1564,7 +1626,7 @@ const verifySensitiveChangeOTP = async (req, res) => {
     const user = await User.findById(req.user._id).select('+otpCode +otpExpires');
 
     // Verify OTP
-    if (!user.otpCode || !codeMatches(user.otpCode, otp)) {
+    if (!user.otpCode || !codeMatches(user.otpCode, otp, 'sensitive')) {
       if (user.otpCode) await recordFailedCodeAttempt(user.email);
       return res.status(400).json({ message: 'Invalid OTP' });
     }

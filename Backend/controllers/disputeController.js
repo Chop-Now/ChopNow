@@ -770,8 +770,10 @@ const updateRefundRequest = async (req, res) => {
       const order = await Order.findById(refund.order).select('pricing.total');
       if (order && outstanding === 0) {
         if (paidBack >= order.pricing.total) {
+          // Only an order that was waiting on a refund becomes "refunded". A refund for a
+          // duplicate payment leaves the order (paid once, rightly) as it was.
           await Order.updateOne(
-            { _id: refund.order },
+            { _id: refund.order, 'payment.paymentStatus': 'refund_pending' },
             { $set: { 'payment.paymentStatus': 'refunded', 'payment.refundedAmount': paidBack } }
           );
         } else {
