@@ -14,65 +14,65 @@ dependencies:
   flutter_riverpod: ^2.5.1
 
   # Navigation
-  go_router: ^14.2.0
+  go_router: ^17.5.0
 
   # HTTP & networking
-  dio: ^5.4.3
+  dio: ^5.11.1
   pretty_dio_logger: ^1.4.0
 
   # Secure storage (JWT tokens)
-  flutter_secure_storage: ^9.2.2
+  flutter_secure_storage: ^11.2.0
 
   # Google Sign-In
-  google_sign_in: ^6.2.1
+  google_sign_in: ^7.2.0
 
   # Firebase (push notifications)
-  firebase_core: ^3.3.0
-  firebase_messaging: ^15.1.0
+  firebase_core: ^5.2.0
+  firebase_messaging: ^17.1.0
 
   # Real-time (Socket.io)
-  socket_io_client: ^2.0.3+1
+  socket_io_client: ^3.1.6
 
   # Maps & Location
-  flutter_map: ^8.0.0
-  latlong2: ^0.9.1
-  geolocator: ^13.0.1
-  geocoding: ^3.0.0
+  flutter_map: ^8.4.0
+  latlong2: ^0.10.1
+  geolocator: ^14.0.1
+  geocoding: ^5.0.1
 
   # Camera & image
-  image_picker: ^1.1.2
+  image_picker: ^1.2.4
 
   # Image display
 
   # Local notifications
-  flutter_local_notifications: ^17.2.2
+  flutter_local_notifications: ^23.0.4
 
   # Charts
 
   # QR Code
   qr_flutter: ^4.1.0
-  mobile_scanner: ^7.4.0
+  mobile_scanner: ^7.5.0
 
   # Animations
 
   # UI utilities
-  flutter_svg: ^2.0.10
-  intl: ^0.19.0
+  flutter_svg: ^2.5.1
+  intl: ^0.20.3
 
   # Sharing
-  share_plus: ^10.0.0
-  url_launcher: ^6.3.0
+  share_plus: ^13.3.1
+  url_launcher: ^6.3.3
 
   # Utilities
-  local_auth: ^3.0.1
-  shared_preferences: ^2.5.5
-  connectivity_plus: ^7.1.1
-  flutter_native_splash: ^2.4.1
-  firebase_crashlytics: ^4.3.10
-  sign_in_with_apple: ^7.0.1
+  local_auth: ^3.0.2
+  shared_preferences: ^2.5.6
+  connectivity_plus: ^7.3.1
+  flutter_native_splash: ^2.4.8
+  firebase_crashlytics: ^6.1.0
+  sign_in_with_apple: ^8.2.0
   crypto: ^3.0.8
   material_symbols_icons: ^4.2960.0
-  file_picker: ^11.0.3
+  file_picker: ^13.4.1
 
 dev_dependencies:
   flutter_test:
@@ -83,16 +83,16 @@ dev_dependencies:
   # instead of hitting a real platform channel. Already resolved transitively
   # through firebase_core; declared directly so the version is pinned and
   # `flutter analyze` doesn't flag it as an undeclared import.
-  firebase_core_platform_interface: ^6.0.2
+  firebase_core_platform_interface: ^8.2.0
   # Test-only: lets tests fake GeolocatorPlatform.instance for
   # active_delivery_screen_test.dart's M28 tracking-failure banner (see
   # test/helpers/fake_geolocator.dart). Also already resolved transitively.
-  geolocator_platform_interface: ^4.2.6
-  flutter_lints: ^4.0.0
+  geolocator_platform_interface: ^4.4.1
+  flutter_lints: ^6.0.0
   build_runner: ^2.4.12
   riverpod_generator: ^2.4.3
   json_serializable: ^6.8.0
-  freezed: ^2.5.7
+  freezed: ^3.1.0
   custom_lint: ^0.7.3
   riverpod_lint: ^2.6.4
   flutter_launcher_icons: ^0.14.1
