@@ -41,6 +41,12 @@ void main() {
       expect(windowLabel((from: null, until: until)), 'until 7:30 pm');
       expect(windowLabel((from: from, until: null)), isNull);
       expect(windowLabel(null), isNull);
+      expect(
+          windowLabel((
+            from: DateTime(2026, 12, 10, 15, 6),
+            until: DateTime(2026, 12, 13, 16, 6)
+          )),
+          '10 Dec, 3:06 pm – 13 Dec, 4:06 pm');
 
       final now = DateTime(2026, 11, 22, 18, 5);
       expect(closesInLabel((from: from, until: until), now), 'Closes in 1h 25m');

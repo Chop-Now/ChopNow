@@ -89,9 +89,16 @@ String? windowLabel(PickupWindow? w) {
   final until = w?.until;
   if (until == null) return null;
   final from = w!.from;
-  return from == null
-      ? 'until ${clockLabel(until)}'
-      : '${clockLabel(from)} – ${clockLabel(until)}';
+  if (from == null) return 'until ${clockLabel(until)}';
+  final a = from.toLocal();
+  final b = until.toLocal();
+  // A window that runs past midnight needs its days, or "3:06 pm – 4:06 pm"
+  // would read as one afternoon.
+  if (a.year != b.year || a.month != b.month || a.day != b.day) {
+    return '${a.day} ${_months[a.month - 1]}, ${clockLabel(a)} – '
+        '${b.day} ${_months[b.month - 1]}, ${clockLabel(b)}';
+  }
+  return '${clockLabel(from)} – ${clockLabel(until)}';
 }
 
 /// "Closes in 1h 25m" / "Closes in 45m"; null once it has closed or is unknown.

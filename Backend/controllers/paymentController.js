@@ -7,6 +7,7 @@ const logger = require('../utils/logger');
 const { verifySignature } = require('../utils/pawapaySignatures');
 const { sendNewOrderNotifications } = require('./orderController');
 const RefundRequest = require('../models/RefundRequest');
+const Notification = require('../models/Notification');
 const socketManager = require('../socket');
 
 const isPawapayProduction = () => process.env.PAWAPAY_ENVIRONMENT === 'production';
@@ -189,6 +190,22 @@ const applyDepositOutcome = async ({
   for (const order of paidOrders) {
     logger.info({ orderNumber: order.orderNumber, depositId }, 'Order marked as paid.');
     setImmediate(() => {
+      // Tell the customer the money arrived (the order notification that follows says the
+      // shop has the order). Failing to notify never affects the payment itself.
+      Notification.createNotification({
+        user: order.customer,
+        title: 'Payment received',
+        message: `We received your payment of RWF ${Number(order.pricing?.total || 0).toLocaleString('en-US')} for order #${order.orderNumber}. Thank you!`,
+        type: 'payment_success',
+        relatedOrder: order._id,
+        relatedBusiness: order.business,
+        link: '/my-orders',
+        metadata: {
+          orderNumber: order.orderNumber,
+          orderTotal: order.pricing?.total,
+          currency: order.pricing?.currency,
+        },
+      }).catch((err) => logger.error({ err }, 'Failed to send payment received notification'));
       sendNewOrderNotifications(order._id).catch((err) =>
         logger.error({ err }, 'Failed to send paid order notifications')
       );

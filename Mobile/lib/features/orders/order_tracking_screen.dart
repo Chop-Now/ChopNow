@@ -136,7 +136,8 @@ class _OrderTrackingScreenState extends ConsumerState<OrderTrackingScreen> {
       return OrderDetailScreen(orderId: widget.orderId, clock: widget.clock);
     }
 
-    return Scaffold(
+    return OrderBackToList(
+        child: Scaffold(
       backgroundColor: CnColors.surface,
       body: Column(
         children: [
@@ -186,7 +187,7 @@ class _OrderTrackingScreenState extends ConsumerState<OrderTrackingScreen> {
           ),
         ],
       ),
-    );
+    ));
   }
 
   Map<String, dynamic>? _deliveryDoc(Order o) {

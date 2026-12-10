@@ -178,7 +178,15 @@ class _ReceiptState extends State<_Receipt>
     }
     final label = windowLabel(w);
     if (label == null) return null;
-    final day = (w!.from ?? w.until!).toLocal();
+    final f = w!.from?.toLocal();
+    final u = w.until?.toLocal();
+    // A window over several days already names its days.
+    if (f != null &&
+        u != null &&
+        (f.year != u.year || f.month != u.month || f.day != u.day)) {
+      return label;
+    }
+    final day = (w.from ?? w.until!).toLocal();
     final today = day.year == widget.now.year &&
         day.month == widget.now.month &&
         day.day == widget.now.day;
@@ -454,12 +462,12 @@ class _ReceiptState extends State<_Receipt>
                   if (delivery && !cash)
                     CnButton.dark(
                       label: 'Track order',
-                      onPressed: () => _openOrderPage(context, '/orders/${o.id}/tracking'),
+                      onPressed: () => context.go('/orders/${o.id}/tracking'),
                     )
                   else
                     CnButton.dark(
                       label: 'View order',
-                      onPressed: () => _openOrderPage(context, '/orders/${o.id}'),
+                      onPressed: () => context.go('/orders/${o.id}'),
                     ),
                   const SizedBox(height: 10),
                   if (delivery && !cash)
@@ -468,7 +476,7 @@ class _ReceiptState extends State<_Receipt>
                       background: CnColors.surfaceContainerLow,
                       foreground: CnColors.primaryContainer,
                       shadow: const [],
-                      onPressed: () => _openOrderPage(context, '/orders/${o.id}'),
+                      onPressed: () => context.go('/orders/${o.id}'),
                     ),
                   CnInlineLink(
                     label: 'Back to home',
@@ -615,13 +623,4 @@ class ReceiptTime {
     if (from == null) return 'until ${clock(u)}';
     return '${clock(from.toLocal())} – ${clock(u)}';
   }
-}
-
-/// Opens an order page with the Orders list underneath it, so the phone's own
-/// Back button returns to the list instead of closing the app (the payment
-/// pages that led here are not worth going back to).
-void _openOrderPage(BuildContext context, String path) {
-  final router = GoRouter.of(context);
-  router.go('/orders');
-  router.push(path);
 }

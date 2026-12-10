@@ -480,3 +480,24 @@ class _HelpSheet extends ConsumerWidget {
     );
   }
 }
+
+
+/// Wraps an order page so the phone's own Back button returns to the Orders
+/// list when the page was opened with nothing under it (after paying, from a
+/// notification), instead of closing the app.
+class OrderBackToList extends StatelessWidget {
+  const OrderBackToList({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: context.canPop(),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) context.go('/orders');
+      },
+      child: child,
+    );
+  }
+}

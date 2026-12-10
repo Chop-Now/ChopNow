@@ -21,6 +21,7 @@ const Payment = require('../models/Payment');
 const Order = require('../models/Order');
 const Listing = require('../models/Listing');
 const RefundRequest = require('../models/RefundRequest');
+const Notification = require('../models/Notification');
 const { createConsumer, createBusinessOwnerWithBusiness, createListing } = require('./fixtures');
 
 async function createPendingMobileMoneyOrder({ quantity = 2, startingStock = 5 } = {}) {
@@ -252,5 +253,24 @@ describe('POST /api/v1/payments/webhook - idempotency (H9)', () => {
     const updatedOrder = await Order.findById(order._id);
     expect(updatedOrder.status).toBe('paid');
     expect(updatedOrder.payment.paymentStatus).toBe('completed');
+  });
+
+  it('should tell the customer the payment arrived (payment_success notification)', async () => {
+    const { order, depositId } = await createPendingMobileMoneyOrder();
+
+    await request(app)
+      .post('/api/v1/payments/webhook')
+      .send({ depositId, status: 'COMPLETED', providerTransactionId: 'ptx-notify' });
+
+    // The notification is sent just after the response, so give it a moment.
+    const placed = await Order.findById(order._id).lean();
+    let note = null;
+    for (let i = 0; i < 20 && !note; i += 1) {
+      note = await Notification.findOne({ user: placed.customer, type: 'payment_success' }).lean();
+      if (!note) await new Promise((r) => setTimeout(r, 100));
+    }
+    expect(note).toBeTruthy();
+    expect(note.message).toContain(order.orderNumber);
+    expect(String(note.relatedOrder)).toBe(String(order._id));
   });
 });

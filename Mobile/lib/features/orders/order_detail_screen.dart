@@ -34,7 +34,8 @@ class OrderDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(orderDetailProvider(orderId));
-    return Scaffold(
+    return OrderBackToList(
+        child: Scaffold(
       backgroundColor: CnColors.surface,
       body: Column(
         children: [
@@ -65,7 +66,7 @@ class OrderDetailScreen extends ConsumerWidget {
           ),
         ],
       ),
-    );
+    ));
   }
 }
 

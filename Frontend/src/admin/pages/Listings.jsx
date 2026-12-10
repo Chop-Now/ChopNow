@@ -202,6 +202,24 @@ export const AllListings = () => {
     return 'open';
   };
 
+  // The pickup window as the apps show it (Kigali time): "10 Dec, 3:06 pm - 13 Dec, 4:06 pm".
+  const windowText = (product) => {
+    const from = product?.timeWindow?.availableFrom;
+    const until = product?.timeWindow?.availableUntil;
+    if (!from && !until) return 'Not set';
+    const fmt = (v) =>
+      new Date(v).toLocaleString('en-GB', {
+        timeZone: 'Africa/Kigali',
+        day: 'numeric',
+        month: 'short',
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true,
+      });
+    if (from && until) return `${fmt(from)} - ${fmt(until)}`;
+    return until ? `Until ${fmt(until)}` : `From ${fmt(from)}`;
+  };
+
   // Toggle product status
   const handleToggleStatus = async (productId, currentStatus) => {
     try {
@@ -576,7 +594,7 @@ export const AllListings = () => {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span className="text-xs text-slate-600 dark:text-slate-400">
-                      {product.pickupTime || 'Flexible'}
+                      {windowText(product)}
                     </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
