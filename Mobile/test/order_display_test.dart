@@ -143,6 +143,17 @@ void main() {
       expect(order(orderJson(status: 'cancelled')).refundLabel, isNull);
     });
 
+    test('a part refund is read from refundedAmount and never claims the full total', () {
+      final part = order(orderJson(refundedAmount: 1000));
+      expect(part.isPartlyRefunded, isTrue);
+      expect(part.refundedAmount, 1000);
+      // Nothing paid back yet, or everything paid back, is not a part refund.
+      expect(order(orderJson()).isPartlyRefunded, isFalse);
+      expect(order(orderJson(refundedAmount: 4000)).isPartlyRefunded, isFalse);
+      expect(order(orderJson(status: 'cancelled', paymentStatus: 'refunded')).isPartlyRefunded,
+          isFalse);
+    });
+
     test('delivery details', () {
       final eta = DateTime.utc(2026, 11, 22, 16, 30);
       final o = order(deliveryOrderJson(eta: eta));

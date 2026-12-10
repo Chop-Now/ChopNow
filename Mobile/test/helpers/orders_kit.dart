@@ -13,6 +13,7 @@ Map<String, dynamic> orderJson({
   String fulfillment = 'pickup',
   String method = 'mobile_money',
   String paymentStatus = 'completed',
+  num refundedAmount = 0,
   String shop = 'Brioche Bakery Kigali',
   String shopId = 'b1',
   String shopType = 'bakery',
@@ -51,7 +52,11 @@ Map<String, dynamic> orderJson({
       'tax': tax,
       'total': subtotal + deliveryFee + tax,
     },
-    'payment': {'paymentMethod': method, 'paymentStatus': paymentStatus},
+    'payment': {
+      'paymentMethod': method,
+      'paymentStatus': paymentStatus,
+      if (refundedAmount > 0) 'refundedAmount': refundedAmount,
+    },
     if (code != null) 'pickupDetails': {'pickupCode': code, ...?pickedUp},
     if (code == null && pickedUp != null) 'pickupDetails': pickedUp,
     'business': {

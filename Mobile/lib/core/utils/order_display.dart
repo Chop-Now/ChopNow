@@ -305,6 +305,17 @@ extension OrderDisplay on Order {
   /// Mobile-money has really been taken (so a cancel means a refund).
   bool get paidByMobileMoney => isMobileMoney && paymentStatus == 'completed';
 
+  /// What the server has actually paid back so far (0 when nothing). A
+  /// part-refunded order stays 'completed' and carries this amount.
+  num get refundedAmount {
+    final v = _payment['refundedAmount'];
+    return v is num && v > 0 ? v : 0;
+  }
+
+  /// Some of the money went back, but not all of it.
+  bool get isPartlyRefunded =>
+      paymentStatus == 'completed' && refundedAmount > 0 && refundedAmount < total;
+
   /// "Mobile Money" / "Cash on pickup" / "Cash on delivery".
   String get paymentLabel {
     if (isCash) return isDelivery ? 'Cash on delivery' : 'Cash on pickup';

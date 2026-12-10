@@ -29,7 +29,7 @@ final ordersProvider = FutureProvider<List<Order>>((ref) async {
 
 // ── The person's own reviews, as the server sent them ───────────────────────
 final myReviewListProvider =
-    FutureProvider<List<Map<String, dynamic>>>((ref) async {
+    FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   final response = await ApiClient.instance.get(AppEndpoints.myReviews);
   final data = response.data;
   final list = data is List
@@ -50,7 +50,7 @@ String? _orderIdOf(Map<String, dynamic> r) {
 }
 
 // ── Orders the person has already reviewed (order id -> stars) ───────────────
-final myReviewsProvider = FutureProvider<Map<String, int>>((ref) async {
+final myReviewsProvider = FutureProvider.autoDispose<Map<String, int>>((ref) async {
   final list = await ref.watch(myReviewListProvider.future);
   final out = <String, int>{};
   for (final r in list) {
@@ -63,7 +63,7 @@ final myReviewsProvider = FutureProvider<Map<String, int>>((ref) async {
 
 // ── What the shop answered to those reviews (order id -> reply) ──────────────
 final myReviewRepliesProvider =
-    FutureProvider<Map<String, String>>((ref) async {
+    FutureProvider.autoDispose<Map<String, String>>((ref) async {
   final list = await ref.watch(myReviewListProvider.future);
   final out = <String, String>{};
   for (final r in list) {

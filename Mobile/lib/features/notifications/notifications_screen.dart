@@ -29,7 +29,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+    // Always ask the server when the screen opens: a cached list from earlier
+    // in the session would hide what happened since (order accepted, refund...).
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load(refresh: true));
   }
 
   /// [refresh] asks the server again (a FutureProvider keeps its last error

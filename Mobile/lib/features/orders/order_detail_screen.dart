@@ -819,6 +819,8 @@ class _Receipt extends StatelessWidget {
       state = 'REFUNDED';
     } else if (order.paymentStatus == 'refund_pending') {
       state = 'REFUND ON ITS WAY';
+    } else if (order.isPartlyRefunded) {
+      state = 'PART REFUNDED';
     } else if (order.paidByMobileMoney) {
       state = 'PAID';
     } else if (order.isCancelled && !order.paidByMobileMoney) {
@@ -890,6 +892,13 @@ class _Receipt extends StatelessWidget {
           const Divider(height: 1, color: CnColors.hairline),
           const SizedBox(height: 12),
           _row(order.totalLabel, rwf(order.total), bold: true),
+          if (order.isPartlyRefunded) ...[
+            const SizedBox(height: 8),
+            _row('Refunded to Mobile Money', '-${rwf(order.refundedAmount)}'),
+            const SizedBox(height: 8),
+            _row('You paid in the end', rwf(order.total - order.refundedAmount),
+                bold: true),
+          ],
         ],
       ),
     );

@@ -94,9 +94,15 @@ const RESOLUTION_MESSAGES = {
 };
 const notifyDisputeResolved = async (dispute) => {
   const order = await Order.findById(dispute.order).select('orderNumber');
+  const action = dispute.resolution?.action;
+  const refundAmount = Number(dispute.resolution?.amount);
+  // Say how much is coming back when the admin recorded an amount.
   const outcome =
-    RESOLUTION_MESSAGES[dispute.resolution?.action] ||
-    'Our team has reviewed your report and closed it.';
+    action === 'partial_refund' && refundAmount > 0
+      ? `You will receive a partial refund of RWF ${refundAmount.toLocaleString('en-US')}.`
+      : action === 'full_refund' && refundAmount > 0
+        ? `You will be refunded in full (RWF ${refundAmount.toLocaleString('en-US')}).`
+        : RESOLUTION_MESSAGES[action] || 'Our team has reviewed your report and closed it.';
   const comment = dispute.resolution?.comment ? ` ${dispute.resolution.comment}` : '';
   await Notification.createNotification({
     user: dispute.customer,
