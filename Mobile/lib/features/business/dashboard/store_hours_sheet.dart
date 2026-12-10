@@ -114,6 +114,16 @@ class _HoursSheetState extends ConsumerState<_HoursSheet> {
   /// to remember to press Save), and is undone again if the server says no.
   Future<void> _setAccepting(bool value) async {
     if (_pausing) return;
+    // Pausing stops every new order at once, so a stray tap must not do it.
+    if (!value) {
+      final ok = await showCnConfirm(context,
+          title: 'Pause new orders?',
+          message:
+              'Customers will still see your shop but cannot order until you turn this back on. Orders already placed are not affected.',
+          cancelLabel: 'Keep taking orders',
+          confirmLabel: 'Pause orders');
+      if (!ok || !mounted) return;
+    }
     setState(() {
       _pausing = true;
       _accepting = value;

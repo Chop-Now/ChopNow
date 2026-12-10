@@ -503,15 +503,22 @@ Future<TimeOfDayLite?> pickTime(
   return t == null ? null : TimeOfDayLite(t.hour, t.minute);
 }
 
-/// Opens the calendar for the pickup day (today up to 30 days ahead).
+/// Opens the calendar for a start or end day: [first] (today by default) up to
+/// 60 days ahead. [help] is the title shown on the calendar.
 Future<DateTime?> pickDay(
-    BuildContext context, DateTime now, DateTime? current) {
+    BuildContext context, DateTime now, DateTime? current,
+    {DateTime? first, String? help}) {
+  final today = DateTime(now.year, now.month, now.day);
+  final start = first == null ? today : DateTime(first.year, first.month, first.day);
+  var initial = current ?? now;
+  initial = DateTime(initial.year, initial.month, initial.day);
+  if (initial.isBefore(start)) initial = start;
   return showDatePicker(
     context: context,
-    initialDate: current ?? now,
-    firstDate: DateTime(now.year, now.month, now.day)
-        .subtract(const Duration(days: 0)),
-    lastDate: now.add(const Duration(days: 30)),
+    helpText: help,
+    initialDate: initial,
+    firstDate: start,
+    lastDate: today.add(const Duration(days: 60)),
   );
 }
 

@@ -65,7 +65,11 @@ class GoogleAuthService {
     if (d.contains('ApiException: 7')) {
       return 'No connection. Check your internet and try again.';
     }
-    return 'Google sign-in failed. Please try again, or use your email and password.';
+    // Add the short Google error number (never anything about the account) so a
+    // failure on a real phone can be told apart from another one.
+    final n = RegExp(r'ApiException: (-?\d+)').firstMatch(d)?.group(1);
+    final suffix = n == null ? (code.isEmpty ? '' : ' (error $code)') : ' (error $n)';
+    return 'Google sign-in failed$suffix. Please try again, or use your email and password.';
   }
 
   static Future<void> signOut() => _googleSignIn.signOut();

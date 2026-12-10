@@ -52,6 +52,7 @@ class ListingDraft {
     this.stock = '10',
     this.unit = 'items',
     this.day,
+    this.endDay,
     this.from,
     this.to,
     this.allergens = const [],
@@ -70,8 +71,11 @@ class ListingDraft {
   final String stock;
   final String unit;
 
-  /// Any moment on the pickup day (Kigali).
+  /// Any moment on the day the listing goes live (Kigali).
   final DateTime? day;
+
+  /// Any moment on the day it ends (Kigali); the start day when null.
+  final DateTime? endDay;
   final TimeOfDayLite? from;
   final TimeOfDayLite? to;
   final List<String> allergens;
@@ -95,6 +99,7 @@ class ListingDraft {
     String? stock,
     String? unit,
     DateTime? day,
+    DateTime? endDay,
     TimeOfDayLite? from,
     TimeOfDayLite? to,
     List<String>? allergens,
@@ -113,6 +118,7 @@ class ListingDraft {
         stock: stock ?? this.stock,
         unit: unit ?? this.unit,
         day: day ?? this.day,
+        endDay: endDay ?? this.endDay,
         from: from ?? this.from,
         to: to ?? this.to,
         allergens: allergens ?? this.allergens,
@@ -197,7 +203,7 @@ Future<ListingSaved> saveNewListing(
   if (from == null || to == null || day == null || category == null) {
     throw const ListingSaveException('Fill in the details first.');
   }
-  final window = pickupWindowFor(day, from, to);
+  final window = pickupWindowFor(day, from, to, endDay: d.endDay);
 
   final body = listingPayload(
     businessId: shops.first.id,

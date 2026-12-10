@@ -243,13 +243,53 @@ class TimeOfDayLite {
   int get hashCode => Object.hash(hour, minute);
 }
 
-/// The instants for a pickup window on a Kigali calendar day. [day] is any
-/// moment on that Kigali day.
-({DateTime from, DateTime until}) pickupWindowFor(DateTime day, TimeOfDayLite from, TimeOfDayLite to) {
-  final k = kigaliTime(day);
-  DateTime at(TimeOfDayLite t) =>
-      DateTime.utc(k.year, k.month, k.day, t.hour, t.minute).subtract(const Duration(hours: 2));
-  return (from: at(from), until: at(to));
+/// The instants a listing is live: it starts on [day] at [from] and ends on
+/// [endDay] (the same day when null) at [to]. Each day is any moment on that
+/// Kigali day.
+({DateTime from, DateTime until}) pickupWindowFor(
+  DateTime day,
+  TimeOfDayLite from,
+  TimeOfDayLite to, {
+  DateTime? endDay,
+}) {
+  DateTime at(DateTime d, TimeOfDayLite t) {
+    final k = kigaliTime(d);
+    return DateTime.utc(k.year, k.month, k.day, t.hour, t.minute).subtract(const Duration(hours: 2));
+  }
+
+  return (from: at(day, from), until: at(endDay ?? day, to));
+}
+
+/// "Today, 11 Dec", "Tomorrow, 12 Dec" or "Tue 15 Dec" for a moment, in Kigali.
+String dayLabel(DateTime t, DateTime now) {
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  final a = kigaliTime(t), b = kigaliTime(now), n = kigaliTime(now.add(const Duration(days: 1)));
+  final date = '${a.day} ${months[a.month - 1]}';
+  if (a.year == b.year && a.month == b.month && a.day == b.day) return 'Today, $date';
+  if (a.year == n.year && a.month == n.month && a.day == n.day) return 'Tomorrow, $date';
+  return '${days[a.weekday - 1]} $date';
+}
+
+/// How long a listing stays live, in words: "5-hour window", "Live for 4 days".
+String liveForLabel(DateTime from, DateTime until) {
+  final m = until.difference(from).inMinutes;
+  if (m <= 0) return '';
+  if (m < 24 * 60) {
+    final h = m / 60;
+    return '${h == h.roundToDouble() ? h.round() : h.toStringAsFixed(1)}-hour window';
+  }
+  final days = (m / (24 * 60)).floor();
+  final hours = ((m - days * 24 * 60) / 60).round();
+  final d = 'Live for $days ${days == 1 ? 'day' : 'days'}';
+  return hours == 0 ? d : '$d, $hours ${hours == 1 ? 'hour' : 'hours'}';
+}
+
+/// The day a new listing should start on: today, unless the default closing
+/// time has already passed, then tomorrow.
+DateTime defaultStartDay(DateTime now, TimeOfDayLite to) {
+  final k = kigaliTime(now);
+  return k.hour * 60 + k.minute >= to.minutes ? now.add(const Duration(days: 1)) : now;
 }
 
 class ListingFormProblems {
@@ -328,7 +368,7 @@ ListingFormProblems step1Problems({
 
 /// Checks the pickup window. [now] is the current instant. Null when fine.
 String? windowProblem(DateTime from, DateTime until, DateTime now) {
-  if (!until.isAfter(from)) return 'Closing time must be after opening time.';
+  if (!until.isAfter(from)) return 'The end must be after the start. Check the dates and times.';
   if (!until.isAfter(now)) return 'That window has already ended. Pick a later time or day.';
   return null;
 }
@@ -409,3 +449,26 @@ String unitSingular(String unit) => switch (unit) {
 
 /// What a shopper saves per unit, in RWF, or null when there is no discount.
 num? savingPerUnit(num original, num offer) => (original > 0 && offer >= 0 && offer < original) ? original - offer : null;
+
+
+/// One line for a listing's window, in Kigali time. A same-day window reads
+/// "Pickup today, 5:00 PM – 7:00 PM"; one that runs for days names both ends:
+/// "Live today, 12:00 AM until Tue 15 Dec, 7:00 PM".
+String windowLine(DateTime from, DateTime until, DateTime now) {
+  String day(DateTime t) {
+    final l = dayLabel(t, now);
+    return l.startsWith('Today') ? 'today' : l.startsWith('Tomorrow') ? 'tomorrow' : l;
+  }
+
+  String clock(DateTime t) {
+    final k = kigaliTime(t);
+    final h = k.hour % 12 == 0 ? 12 : k.hour % 12;
+    return '$h:${k.minute.toString().padLeft(2, '0')} ${k.hour < 12 ? 'AM' : 'PM'}';
+  }
+
+  final a = kigaliTime(from), b = kigaliTime(until);
+  if (a.year == b.year && a.month == b.month && a.day == b.day) {
+    return 'Pickup ${day(from)}, ${clock(from)} – ${clock(until)}';
+  }
+  return 'Live ${day(from)}, ${clock(from)} until ${day(until)}, ${clock(until)}';
+}

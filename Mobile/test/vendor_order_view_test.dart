@@ -136,6 +136,15 @@ void main() {
       expect(fulfillmentLine(o(fulfillment: 'delivery'), now), 'Delivery');
     });
 
+    test('a window that runs for days names both ends', () {
+      final x = o(items: [
+        item('A', 1, '2026-11-26T15:00:00Z', '2026-11-30T20:00:00Z'),
+      ]);
+      expect(fulfillmentLine(x, now), 'Pickup Today 17:00 – 30 Nov 22:00');
+      final w = orderWindow(x)!;
+      expect(windowSentence(w, now), 'Today, 5:00 PM – 30 Nov, 10:00 PM');
+    });
+
     test('window sentence and closes-in', () {
       final w = orderWindow(o())!;
       expect(windowSentence(w, now), 'Today, 5:00 PM – 7:30 PM');

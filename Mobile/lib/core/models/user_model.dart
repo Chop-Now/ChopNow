@@ -41,6 +41,8 @@ class UserAddress {
   }
 
   Map<String, dynamic> toJson() => {
+        // Without the id a rebuilt user (role switch) has addresses that all look the same.
+        if (id != null) '_id': id,
         'label': label,
         'street': street,
         if (city != null) 'city': city,

@@ -294,6 +294,14 @@ void main() {
       await tapIt(t, find.text('Store Controls'));
       expect(find.text('Take new orders'), findsOneWidget);
       await tapIt(t, find.byType(CnSwitch));
+      // A stray tap must not pause the shop: it asks first, and nothing is sent yet.
+      expect(find.text('PAUSE NEW ORDERS?'), findsOneWidget);
+      expect(_sent('PUT', AppEndpoints.businessById('b1')), isEmpty);
+      await tapIt(t, find.text('Keep taking orders'));
+      expect(_sent('PUT', AppEndpoints.businessById('b1')), isEmpty);
+      expect(find.text('Customers can order from you.'), findsOneWidget);
+      await tapIt(t, find.byType(CnSwitch));
+      await tapIt(t, find.text('Pause orders'));
       final body =
           _sent('PUT', AppEndpoints.businessById('b1')).single.data as Map;
       expect(body, {'acceptingOrders': false});
@@ -310,6 +318,7 @@ void main() {
       await open(t, const VendorDashboardScreen(clock: clock));
       await tapIt(t, find.text('Store Controls'));
       await tapIt(t, find.byType(CnSwitch));
+      await tapIt(t, find.text('Pause orders'));
       expect(find.text('Could not update the shop'), findsOneWidget);
       expect(find.text('Customers can order from you.'), findsOneWidget);
       await closeOrderSocket(t);
@@ -650,8 +659,9 @@ void main() {
       expect(find.text('STEP 2 OF 2'), findsOneWidget);
       expect(find.text('5:00 PM'), findsWidgets);
       expect(find.text('7:00 PM'), findsWidgets);
-      expect(
-          find.textContaining('2-hour evening pickup window'), findsOneWidget);
+      expect(find.textContaining('2-hour window'), findsOneWidget);
+      expect(find.text('Goes live'), findsOneWidget);
+      expect(find.text('Ends'), findsOneWidget);
       expect(find.text('Sourdough Loaf'), findsOneWidget);
       expect(find.text('-60%'), findsOneWidget);
       expect(find.text('BAKERY & BREADS · KG 9 AVE'), findsOneWidget);
@@ -685,6 +695,29 @@ void main() {
       expect(c.read(listingDraftProvider).dietary, ['vegetarian', 'halal']);
       await tapIt(t, find.text('Vegetarian'));
       expect(c.read(listingDraftProvider).dietary, ['halal']);
+      await closeOrderSocket(t);
+    });
+
+    testWidgets('a start date and a later end date are saved as one window',
+        (t) async {
+      serverAcceptsListing();
+      final c = await start(t);
+      // Goes live on the 28th at 5 PM, ends on the 30th at 10 PM (Kigali).
+      c.read(listingDraftProvider.notifier).update((d) => d.copyWith(
+            day: DateTime.utc(2026, 11, 28, 10),
+            endDay: DateTime.utc(2026, 11, 30, 10),
+            from: const TimeOfDayLite(17, 0),
+            to: const TimeOfDayLite(22, 0),
+          ));
+      await settle(t);
+      expect(find.textContaining('Live for 2 days'), findsOneWidget);
+      await tapIt(t, find.text('Dairy'));
+      await tapIt(t, find.text('Publish listing'));
+      final post = _sent('POST', AppEndpoints.listings).single.data as Map;
+      final w = post['timeWindow'] as Map;
+      expect(w['availableFrom'], '2026-11-28T15:00:00.000Z',
+          reason: 'goes live on the START date, not the end date');
+      expect(w['availableUntil'], '2026-11-30T20:00:00.000Z');
       await closeOrderSocket(t);
     });
 

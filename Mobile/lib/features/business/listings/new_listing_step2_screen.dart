@@ -39,9 +39,10 @@ class _NewListingStep2State extends ConsumerState<NewListingStep2Screen> {
     final d = ref.read(listingDraftProvider);
     if (d.from == null || d.to == null || d.day == null) {
       final w = defaultWindow(widget.clock());
+      final start = defaultStartDay(widget.clock(), w.to);
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        ref.read(listingDraftProvider.notifier).update(
-            (x) => x.copyWith(day: widget.clock(), from: w.from, to: w.to));
+        ref.read(listingDraftProvider.notifier).update((x) =>
+            x.copyWith(day: start, endDay: start, from: w.from, to: w.to));
       });
     }
   }
@@ -63,15 +64,36 @@ class _NewListingStep2State extends ConsumerState<NewListingStep2Screen> {
     setState(() => _problem = null);
   }
 
-  Future<void> _day() async {
+  /// The day the listing goes live. If it is moved past the end day, the end
+  /// day follows it, so the end can never come before the start.
+  Future<void> _startDay() async {
     final now = widget.clock();
     final d = ref.read(listingDraftProvider);
     final picked = await pickDay(
-        context, now, d.day == null ? null : kigaliTimeLocal(d.day!));
+        context, now, d.day == null ? null : kigaliTimeLocal(d.day!),
+        help: 'Day the listing goes live');
+    if (picked == null) return;
+    final start = kigaliNoon(picked);
+    ref.read(listingDraftProvider.notifier).update((x) {
+      final end = x.endDay;
+      final endBefore = end == null || kigaliTimeLocal(end).isBefore(picked);
+      return x.copyWith(day: start, endDay: endBefore ? start : end);
+    });
+    setState(() => _problem = null);
+  }
+
+  /// The day the listing ends (never before the start day).
+  Future<void> _endDay() async {
+    final now = widget.clock();
+    final d = ref.read(listingDraftProvider);
+    final start = d.day ?? now;
+    final picked = await pickDay(context, now,
+        kigaliTimeLocal(d.endDay ?? start),
+        first: kigaliTimeLocal(start), help: 'Day the listing ends');
     if (picked == null) return;
     ref
         .read(listingDraftProvider.notifier)
-        .update((x) => x.copyWith(day: kigaliNoon(picked)));
+        .update((x) => x.copyWith(endDay: kigaliNoon(picked)));
     setState(() => _problem = null);
   }
 
@@ -99,12 +121,13 @@ class _NewListingStep2State extends ConsumerState<NewListingStep2Screen> {
     final fallback = defaultWindow(now);
     final from = d0.from ?? fallback.from,
         to = d0.to ?? fallback.to,
-        day = d0.day ?? now;
+        day = d0.day ?? defaultStartDay(now, fallback.to),
+        endDay = d0.endDay ?? day;
     // What the screen shows is what gets saved.
     ref
         .read(listingDraftProvider.notifier)
-        .update((x) => x.copyWith(day: day, from: from, to: to));
-    final w = pickupWindowFor(day, from, to);
+        .update((x) => x.copyWith(day: day, endDay: endDay, from: from, to: to));
+    final w = pickupWindowFor(day, from, to, endDay: endDay);
     final issue = windowProblem(w.from, w.until, now);
     if (issue != null) {
       setState(() => _problem = issue);
@@ -148,12 +171,12 @@ class _NewListingStep2State extends ConsumerState<NewListingStep2Screen> {
     final now = widget.clock();
     final from = d.from ?? const TimeOfDayLite(17, 0);
     final to = d.to ?? const TimeOfDayLite(19, 0);
-    final day = d.day ?? now;
-    final w = pickupWindowFor(day, from, to);
-    final hours = (to.minutes - from.minutes) / 60;
-    final hint = hours <= 0
-        ? 'Closing time must be after opening time'
-        : '${hours == hours.roundToDouble() ? hours.round() : hours.toStringAsFixed(1)}-hour ${from.hour >= 16 ? 'evening ' : ''}pickup window';
+    final day = d.day ?? defaultStartDay(now, to);
+    final w = pickupWindowFor(day, from, to, endDay: d.endDay ?? day);
+    final live = liveForLabel(w.from, w.until);
+    final hint = live.isEmpty
+        ? 'The end must be after the start. Check the dates and times.'
+        : live;
 
     // The chips: the five quick ones, then anything typed by hand.
     bool has(String x) =>
@@ -180,38 +203,61 @@ class _NewListingStep2State extends ConsumerState<NewListingStep2Screen> {
               padding: const EdgeInsets.fromLTRB(
                   CnSpace.margin, CnSpace.md + 4, CnSpace.margin, CnSpace.xl),
               children: [
-                const _SectionTitle('Pickup window'),
-                const SizedBox(height: 10),
+                const _SectionTitle('When is it available?'),
+                const SizedBox(height: 4),
+                Text(
+                    'Customers can see and order this listing from the start until the end.',
+                    style: CnText.labelMd.copyWith(
+                        color: CnColors.onSurfaceVariant,
+                        fontWeight: FontWeight.w400)),
+                const SizedBox(height: CnSpace.md),
+                const FormLabel('Goes live', required: true),
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const FormLabel('From', required: true),
-                          PickerBox(
-                            value: from.label,
-                            icon: Symbols.schedule,
-                            onTap: () => _time(true),
-                            semanticsLabel: 'From time, ${from.label}',
-                          ),
-                        ],
+                      flex: 3,
+                      child: PickerBox(
+                        value: dayLabel(w.from, now),
+                        icon: Symbols.edit_calendar,
+                        onTap: _startDay,
+                        semanticsLabel:
+                            'Start date, ${dayLabel(w.from, now)}. Change day',
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const FormLabel('To', required: true),
-                          PickerBox(
-                            value: to.label,
-                            icon: Symbols.schedule,
-                            onTap: () => _time(false),
-                            semanticsLabel: 'To time, ${to.label}',
-                          ),
-                        ],
+                      flex: 2,
+                      child: PickerBox(
+                        value: from.label,
+                        icon: Symbols.schedule,
+                        onTap: () => _time(true),
+                        semanticsLabel: 'Start time, ${from.label}',
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: CnSpace.md),
+                const FormLabel('Ends', required: true),
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 3,
+                      child: PickerBox(
+                        value: dayLabel(w.until, now),
+                        icon: Symbols.edit_calendar,
+                        onTap: _endDay,
+                        semanticsLabel:
+                            'End date, ${dayLabel(w.until, now)}. Change day',
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 2,
+                      child: PickerBox(
+                        value: to.label,
+                        icon: Symbols.schedule,
+                        onTap: () => _time(false),
+                        semanticsLabel: 'End time, ${to.label}',
                       ),
                     ),
                   ],
@@ -219,23 +265,9 @@ class _NewListingStep2State extends ConsumerState<NewListingStep2Screen> {
                 const SizedBox(height: 6),
                 Text(hint,
                     style: CnText.labelMd.copyWith(
-                        color: hours <= 0
+                        color: live.isEmpty
                             ? CnColors.error
                             : CnColors.onSurfaceVariant,
-                        fontWeight: FontWeight.w400)),
-                const SizedBox(height: CnSpace.md),
-                const FormLabel('Available until', required: true),
-                PickerBox(
-                  value: untilLabel(w.until, now),
-                  icon: Symbols.edit_calendar,
-                  onTap: _day,
-                  semanticsLabel:
-                      'Available until, ${untilLabel(w.until, now)}. Change day',
-                ),
-                const SizedBox(height: 6),
-                Text('Customers see your listing during this window.',
-                    style: CnText.labelMd.copyWith(
-                        color: CnColors.onSurfaceVariant,
                         fontWeight: FontWeight.w400)),
                 const SizedBox(height: CnSpace.md),
                 const _SectionTitle('Allergen information'),
@@ -496,7 +528,7 @@ class _Preview extends ConsumerWidget {
                         .copyWith(color: CnColors.primaryContainer)),
                 const SizedBox(height: 2),
                 Text(
-                  'Pickup ${_dayWord(window.from, now).toLowerCase()}, ${kigaliClockUpper(window.from)} – ${kigaliClockUpper(window.until)}',
+                  windowLine(window.from, window.until, now),
                   style: CnText.labelMd.copyWith(
                       color: CnColors.onSurfaceVariant,
                       fontWeight: FontWeight.w400),
@@ -542,29 +574,4 @@ class _Preview extends ConsumerWidget {
       ),
     );
   }
-}
-
-String _dayWord(DateTime t, DateTime now) {
-  final a = t.toUtc().add(const Duration(hours: 2)),
-      b = now.toUtc().add(const Duration(hours: 2));
-  if (a.year == b.year && a.month == b.month && a.day == b.day) return 'Today';
-  final n = b.add(const Duration(days: 1));
-  if (a.year == n.year && a.month == n.month && a.day == n.day) {
-    return 'Tomorrow';
-  }
-  const m = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec'
-  ];
-  return '${a.day} ${m[a.month - 1]}';
 }

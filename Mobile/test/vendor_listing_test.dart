@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:chopnow/core/utils/vendor_dashboard.dart' show kigaliTime;
 import 'package:chopnow/core/utils/vendor_listing.dart';
 
 Map<String, dynamic> l({
@@ -171,6 +172,47 @@ void main() {
       // 23:30 UTC is 01:30 the next day in Kigali.
       final w = pickupWindowFor(DateTime.utc(2026, 11, 26, 23, 30), const TimeOfDayLite(8, 0), const TimeOfDayLite(10, 0));
       expect(w.from, DateTime.utc(2026, 11, 27, 6));
+    });
+
+    test('a start day and a later end day make a multi-day window', () {
+      final w = pickupWindowFor(
+        DateTime.utc(2026, 12, 11, 10),
+        const TimeOfDayLite(17, 0),
+        const TimeOfDayLite(22, 0),
+        endDay: DateTime.utc(2026, 12, 15, 10),
+      );
+      expect(w.from, DateTime.utc(2026, 12, 11, 15));
+      expect(w.until, DateTime.utc(2026, 12, 15, 20));
+    });
+
+    test('day and live-for labels', () {
+      final n = DateTime.utc(2026, 12, 11, 10);
+      expect(dayLabel(DateTime.utc(2026, 12, 11, 15), n), 'Today, 11 Dec');
+      expect(dayLabel(DateTime.utc(2026, 12, 12, 15), n), 'Tomorrow, 12 Dec');
+      expect(dayLabel(DateTime.utc(2026, 12, 15, 15), n), 'Tue 15 Dec');
+      expect(liveForLabel(DateTime.utc(2026, 12, 11, 15), DateTime.utc(2026, 12, 11, 20)), '5-hour window');
+      expect(liveForLabel(DateTime.utc(2026, 12, 11, 15), DateTime.utc(2026, 12, 15, 20)), 'Live for 4 days, 5 hours');
+      expect(liveForLabel(DateTime.utc(2026, 12, 11, 15), DateTime.utc(2026, 12, 11, 15)), '');
+    });
+
+    test('window line names both ends when the window runs for days', () {
+      final n = DateTime.utc(2026, 12, 11, 8);
+      expect(windowLine(DateTime.utc(2026, 12, 11, 15), DateTime.utc(2026, 12, 11, 17), n),
+          'Pickup today, 5:00 PM – 7:00 PM');
+      expect(windowLine(DateTime.utc(2026, 12, 10, 22), DateTime.utc(2026, 12, 15, 17), n),
+          'Live today, 12:00 AM until Tue 15 Dec, 7:00 PM');
+      expect(windowLine(DateTime.utc(2026, 12, 12, 7), DateTime.utc(2026, 12, 12, 10), n),
+          'Pickup tomorrow, 9:00 AM – 12:00 PM');
+    });
+
+    test('a new listing starts tomorrow once todays closing time has passed', () {
+      // 23:30 Kigali, default closing 19:00: start tomorrow.
+      final late = DateTime.utc(2026, 12, 11, 21, 30);
+      final d = defaultStartDay(late, const TimeOfDayLite(19, 0));
+      expect(kigaliTime(d).day, 12);
+      // 10:00 Kigali: today.
+      final morning = DateTime.utc(2026, 12, 11, 8);
+      expect(kigaliTime(defaultStartDay(morning, const TimeOfDayLite(19, 0))).day, 11);
     });
 
     test('problems: end before start, or already over', () {

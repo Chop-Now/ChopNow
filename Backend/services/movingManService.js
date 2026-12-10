@@ -134,8 +134,10 @@ const failureFor = (status, body) => {
       );
     }
     case 'NOT_ACCEPTING_ORDERS':
+      logger.warn({ code, status }, 'Moving Man is not taking orders right now');
       return new CourierError(code, UNAVAILABLE, { status: 503 });
     case 'RATE_LIMITED':
+      logger.warn({ code, status }, 'Moving Man rate-limited us');
       return new CourierError(code, UNAVAILABLE, { status: 503 });
     case 'UNAUTHORIZED':
     case 'CLIENT_DISABLED':
@@ -144,6 +146,7 @@ const failureFor = (status, body) => {
       logger.error({ code, status }, 'Moving Man refused our credentials');
       return new CourierError(code, UNAVAILABLE, { status: 503 });
     default:
+      logger.warn({ code, status }, 'Moving Man returned an unexpected answer');
       return new CourierError(code || 'COURIER_ERROR', UNAVAILABLE, { status: 503 });
   }
 };

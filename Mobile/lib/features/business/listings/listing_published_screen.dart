@@ -47,7 +47,7 @@ class ListingPublishedScreen extends ConsumerWidget {
     ].join(' · ').toUpperCase();
     final pickup = (from == null || until == null)
         ? null
-        : 'Pickup ${_day(from, now).toLowerCase()}, ${kigaliClockUpper(from)} – ${kigaliClockUpper(until)}';
+        : windowLine(from, until, now);
     final top = MediaQuery.of(context).padding.top;
 
     return Scaffold(
@@ -239,13 +239,4 @@ class ListingPublishedScreen extends ConsumerWidget {
       ),
     );
   }
-}
-
-String _day(DateTime t, DateTime now) {
-  final a = t.toUtc().add(const Duration(hours: 2)), b = now.toUtc().add(const Duration(hours: 2));
-  if (a.year == b.year && a.month == b.month && a.day == b.day) return 'Today';
-  final n = b.add(const Duration(days: 1));
-  if (a.year == n.year && a.month == n.month && a.day == n.day) return 'Tomorrow';
-  const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return '${a.day} ${m[a.month - 1]}';
 }

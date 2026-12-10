@@ -144,6 +144,11 @@ String _hhmm(DateTime t) {
   return '${k.hour.toString().padLeft(2, '0')}:${k.minute.toString().padLeft(2, '0')}';
 }
 
+bool _sameKigaliDay(DateTime a, DateTime b) {
+  final x = kigaliTime(a), y = kigaliTime(b);
+  return x.year == y.year && x.month == y.month && x.day == y.day;
+}
+
 String _dayWord(DateTime t, DateTime now) {
   final a = kigaliTime(t), b = kigaliTime(now);
   if (a.year == b.year && a.month == b.month && a.day == b.day) return 'Today';
@@ -187,6 +192,10 @@ String fulfillmentLine(Json o, DateTime now) {
   }
   final w = orderWindow(o);
   if (w == null) return 'Pickup';
+  if (!_sameKigaliDay(w.from, w.until)) {
+    // A window that runs for days: name both ends so it is not read as one day.
+    return 'Pickup ${_dayWord(w.from, now)} ${_hhmm(w.from)} – ${_dayWord(w.until, now)} ${_hhmm(w.until)}';
+  }
   return 'Pickup ${_dayWord(w.from, now)} ${_hhmm(w.from)} – ${_hhmm(w.until)}';
 }
 
@@ -198,6 +207,9 @@ String windowSentence(({DateTime from, DateTime until}) w, DateTime now) {
     return '$h:${k.minute.toString().padLeft(2, '0')} ${k.hour < 12 ? 'AM' : 'PM'}';
   }
 
+  if (!_sameKigaliDay(w.from, w.until)) {
+    return '${_dayWord(w.from, now)}, ${t(w.from)} – ${_dayWord(w.until, now)}, ${t(w.until)}';
+  }
   return '${_dayWord(w.from, now)}, ${t(w.from)} – ${t(w.until)}';
 }
 

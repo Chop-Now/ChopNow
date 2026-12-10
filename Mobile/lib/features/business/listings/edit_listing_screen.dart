@@ -122,6 +122,7 @@ class _EditFormState extends ConsumerState<_EditForm> {
   late bool _paused;
   late bool _delivery;
   late DateTime _day;
+  late DateTime _endDay;
   late TimeOfDayLite _from;
   late TimeOfDayLite _to;
   bool _windowTouched = false;
@@ -150,13 +151,15 @@ class _EditFormState extends ConsumerState<_EditForm> {
     final until = closesAt(l), from = opensAt(l);
     if (widget.relist || until == null || from == null) {
       final w = defaultWindow(now);
-      _day = now;
+      _day = defaultStartDay(now, w.to);
+      _endDay = _day;
       _from = w.from;
       _to = w.to;
       _windowTouched = widget.relist;
     } else {
       final f = kigaliTime(from), u = kigaliTime(until);
-      _day = until;
+      _day = from;
+      _endDay = until;
       _from = TimeOfDayLite(f.hour, f.minute);
       _to = TimeOfDayLite(u.hour, u.minute);
     }
@@ -184,14 +187,15 @@ class _EditFormState extends ConsumerState<_EditForm> {
   }
 
   Future<void> _editWindow() async {
-    final r = await showCnSheet<({DateTime day, TimeOfDayLite from, TimeOfDayLite to})>(
+    final r = await showCnSheet<({DateTime day, DateTime endDay, TimeOfDayLite from, TimeOfDayLite to})>(
       context,
-      title: 'Pickup window',
-      builder: (_) => _WindowSheet(day: _day, from: _from, to: _to, clock: widget.clock),
+      title: 'When is it available?',
+      builder: (_) => _WindowSheet(day: _day, endDay: _endDay, from: _from, to: _to, clock: widget.clock),
     );
     if (r != null && mounted) {
       setState(() {
         _day = r.day;
+        _endDay = r.endDay;
         _from = r.from;
         _to = r.to;
         _windowTouched = true;
@@ -220,7 +224,7 @@ class _EditFormState extends ConsumerState<_EditForm> {
       setState(() => _problem = 'Set how many you have left (at least 1).');
       return;
     }
-    final w = pickupWindowFor(_day, _from, _to);
+    final w = pickupWindowFor(_day, _from, _to, endDay: _endDay);
     if (_windowTouched || publish) {
       final issue = windowProblem(w.from, w.until, widget.clock());
       if (issue != null) {
@@ -323,7 +327,7 @@ class _EditFormState extends ConsumerState<_EditForm> {
     final off = discountPercent(original, offer);
     final unit = '${(l['inventory'] is Map ? (l['inventory'] as Map)['unit'] : null) ?? 'item'}';
     final plain = unit == 'item' || unit == 'items';
-    final w = pickupWindowFor(_day, _from, _to);
+    final w = pickupWindowFor(_day, _from, _to, endDay: _endDay);
     final p = _submitted
         ? step1Problems(
             hasPhoto: true,
@@ -554,11 +558,20 @@ class _EditFormState extends ConsumerState<_EditForm> {
               Text(plain ? 'remaining' : '$unit remaining',
                   style: CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
               const SizedBox(height: CnSpace.md),
-              const FormLabel('Pickup Window'),
+              const FormLabel('Goes live'),
               PickerBox(
-                value: '${kigaliClockUpper(w.from)} to ${kigaliClockUpper(w.until)}'.toLowerCase(),
+                value: '${dayLabel(w.from, now)} · ${kigaliClockUpper(w.from)}',
+                icon: Symbols.edit_calendar,
                 onTap: _editWindow,
-                semanticsLabel: 'Pickup window, ${kigaliClockUpper(w.from)} to ${kigaliClockUpper(w.until)}. Edit',
+                semanticsLabel: 'Goes live ${dayLabel(w.from, now)} at ${kigaliClockUpper(w.from)}. Edit',
+              ),
+              const SizedBox(height: CnSpace.md),
+              const FormLabel('Ends'),
+              PickerBox(
+                value: '${dayLabel(w.until, now)} · ${kigaliClockUpper(w.until)}',
+                icon: Symbols.edit_calendar,
+                onTap: _editWindow,
+                semanticsLabel: 'Ends ${dayLabel(w.until, now)} at ${kigaliClockUpper(w.until)}. Edit',
               ),
               const SizedBox(height: 6),
               Text(
@@ -691,9 +704,10 @@ class _SwitchRow extends StatelessWidget {
 }
 
 class _WindowSheet extends StatefulWidget {
-  const _WindowSheet({required this.day, required this.from, required this.to, required this.clock});
+  const _WindowSheet({required this.day, required this.endDay, required this.from, required this.to, required this.clock});
 
   final DateTime day;
+  final DateTime endDay;
   final TimeOfDayLite from;
   final TimeOfDayLite to;
   final DateTime Function() clock;
@@ -704,6 +718,7 @@ class _WindowSheet extends StatefulWidget {
 
 class _WindowSheetState extends State<_WindowSheet> {
   late DateTime _day = widget.day;
+  late DateTime _endDay = widget.endDay;
   late TimeOfDayLite _from = widget.from;
   late TimeOfDayLite _to = widget.to;
   String? _problem;
@@ -722,69 +737,110 @@ class _WindowSheetState extends State<_WindowSheet> {
     }
   }
 
-  Future<void> _pickDay() async {
-    final k = kigaliTime(_day);
-    final picked = await pickDay(context, widget.clock(), DateTime(k.year, k.month, k.day));
-    if (picked != null) setState(() => _day = kigaliNoon(picked));
+  DateTime _local(DateTime t) {
+    final k = kigaliTime(t);
+    return DateTime(k.year, k.month, k.day);
+  }
+
+  /// Moving the start past the end drags the end along, so it never comes first.
+  Future<void> _pickStart() async {
+    final picked = await pickDay(context, widget.clock(), _local(_day), help: 'Day the listing goes live');
+    if (picked == null) return;
+    setState(() {
+      _day = kigaliNoon(picked);
+      if (_local(_endDay).isBefore(picked)) _endDay = _day;
+      _problem = null;
+    });
+  }
+
+  Future<void> _pickEnd() async {
+    final picked = await pickDay(context, widget.clock(), _local(_endDay), first: _local(_day), help: 'Day the listing ends');
+    if (picked == null) return;
+    setState(() {
+      _endDay = kigaliNoon(picked);
+      _problem = null;
+    });
   }
 
   void _done() {
-    final w = pickupWindowFor(_day, _from, _to);
+    final w = pickupWindowFor(_day, _from, _to, endDay: _endDay);
     final issue = windowProblem(w.from, w.until, widget.clock());
     if (issue != null) {
       setState(() => _problem = issue);
       return;
     }
-    Navigator.pop(context, (day: _day, from: _from, to: _to));
+    Navigator.pop(context, (day: _day, endDay: _endDay, from: _from, to: _to));
   }
 
   @override
   Widget build(BuildContext context) {
     final now = widget.clock();
-    final w = pickupWindowFor(_day, _from, _to);
+    final w = pickupWindowFor(_day, _from, _to, endDay: _endDay);
+    final live = liveForLabel(w.from, w.until);
     return Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const FormLabel('Goes live'),
+        Row(
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const FormLabel('From'),
-                      PickerBox(value: _from.label, onTap: () => _time(true), semanticsLabel: 'From time, ${_from.label}'),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const FormLabel('To'),
-                      PickerBox(value: _to.label, onTap: () => _time(false), semanticsLabel: 'To time, ${_to.label}'),
-                    ],
-                  ),
-                ),
-              ],
+            Expanded(
+              flex: 3,
+              child: PickerBox(
+                value: dayLabel(w.from, now),
+                icon: Symbols.edit_calendar,
+                onTap: _pickStart,
+                semanticsLabel: 'Start date, ${dayLabel(w.from, now)}. Change day',
+              ),
             ),
-            const SizedBox(height: 12),
-            const FormLabel('Day'),
-            PickerBox(
-              value: untilLabel(w.until, now),
-              icon: Symbols.edit_calendar,
-              onTap: _pickDay,
-              semanticsLabel: 'Pickup day, ${untilLabel(w.until, now)}',
+            const SizedBox(width: 12),
+            Expanded(
+              flex: 2,
+              child: PickerBox(
+                value: _from.label,
+                icon: Symbols.schedule,
+                onTap: () => _time(true),
+                semanticsLabel: 'Start time, ${_from.label}',
+              ),
             ),
-            if (_problem != null) ...[
-              const SizedBox(height: 12),
-              CnBanner.error(_problem!),
-            ],
-            const SizedBox(height: CnSpace.md),
-            CnButton.dark(label: 'Save window', onPressed: _done),
           ],
+        ),
+        const SizedBox(height: 12),
+        const FormLabel('Ends'),
+        Row(
+          children: [
+            Expanded(
+              flex: 3,
+              child: PickerBox(
+                value: dayLabel(w.until, now),
+                icon: Symbols.edit_calendar,
+                onTap: _pickEnd,
+                semanticsLabel: 'End date, ${dayLabel(w.until, now)}. Change day',
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              flex: 2,
+              child: PickerBox(
+                value: _to.label,
+                icon: Symbols.schedule,
+                onTap: () => _time(false),
+                semanticsLabel: 'End time, ${_to.label}',
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(live.isEmpty ? 'The end must be after the start.' : live,
+            style: CnText.labelMd.copyWith(
+                color: live.isEmpty ? CnColors.error : CnColors.onSurfaceVariant, fontWeight: FontWeight.w400)),
+        if (_problem != null) ...[
+          const SizedBox(height: 12),
+          CnBanner.error(_problem!),
+        ],
+        const SizedBox(height: CnSpace.md),
+        CnButton.dark(label: 'Save', onPressed: _done),
+      ],
     );
   }
 }
