@@ -56,7 +56,7 @@ describe('POST /api/v1/users/google-login', () => {
     expect(res.body).not.toHaveProperty('token');
   });
 
-  it('should call verifyIdToken with our own GOOGLE_CLIENT_ID as the required audience', async () => {
+  it('should call verifyIdToken with only our own client ids (web + mobile) as the audience', async () => {
     mockVerifyIdToken.mockResolvedValue({ getPayload: () => VALID_PAYLOAD });
 
     await request(app)
@@ -66,9 +66,14 @@ describe('POST /api/v1/users/google-login', () => {
     expect(mockVerifyIdToken).toHaveBeenCalledWith(
       expect.objectContaining({
         idToken: 'a-valid-token-for-our-client',
-        audience: process.env.GOOGLE_CLIENT_ID,
+        audience: expect.arrayContaining([
+          process.env.GOOGLE_CLIENT_ID,
+          '369024297315-bopdf7jqbtgcfa6r9visauts8ao07i81.apps.googleusercontent.com',
+        ]),
       })
     );
+    const { audience } = mockVerifyIdToken.mock.calls[0][0];
+    expect(audience).toHaveLength(2);
   });
 
   it('should log the user in and issue tokens when the ID token verifies successfully', async () => {

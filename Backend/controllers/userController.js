@@ -35,6 +35,22 @@ const {
 
 const _client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
+// Google ID tokens are bound to the OAuth client that asked for them. The website signs in
+// with GOOGLE_CLIENT_ID; the mobile app asks Google for a token with the Firebase project's
+// "Web" client as the server client id (Mobile/lib/core/services/google_auth_service.dart).
+// Both are ours, so both are accepted as the audience. Client ids are public identifiers.
+// GOOGLE_MOBILE_CLIENT_IDS (comma separated) overrides the built-in mobile id.
+const MOBILE_GOOGLE_CLIENT_IDS = (
+  process.env.GOOGLE_MOBILE_CLIENT_IDS ||
+  '369024297315-bopdf7jqbtgcfa6r9visauts8ao07i81.apps.googleusercontent.com'
+)
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+
+const googleAudiences = () =>
+  [process.env.GOOGLE_CLIENT_ID, ...MOBILE_GOOGLE_CLIENT_IDS].filter(Boolean);
+
 // Roles a person can grant themselves through public registration. 'admin' must
 // only ever be created out-of-band (scripts/makeAdmin.js); 'rider' is only granted
 // by an admin approving a rider application (see reviewRider) after KYC review.
@@ -995,7 +1011,7 @@ const googleLogin = async (req, res) => {
     try {
       const ticket = await _client.verifyIdToken({
         idToken,
-        audience: process.env.GOOGLE_CLIENT_ID,
+        audience: googleAudiences(),
       });
       googlePayload = ticket.getPayload();
     } catch (verifyError) {
