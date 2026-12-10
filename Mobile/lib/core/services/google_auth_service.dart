@@ -1,5 +1,7 @@
 import 'dart:io' show Platform;
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 /// GoogleAuthService — wraps google_sign_in to obtain an ID token, mirroring
@@ -30,11 +32,49 @@ class GoogleAuthService {
   /// send to the backend, or null if the user cancelled or no ID token came
   /// back (e.g. Play Services unavailable).
   static Future<String?> signIn() async {
-    final account = await _googleSignIn.signIn();
-    if (account == null) return null;
-    final auth = await account.authentication;
-    return auth.idToken;
+    try {
+      final account = await _googleSignIn.signIn();
+      if (account == null) return null;
+      final auth = await account.authentication;
+      final token = auth.idToken;
+      if (token == null || token.isEmpty) {
+        throw const GoogleSignInProblem(
+            'Google did not return a sign-in token. Please try again.');
+      }
+      return token;
+    } on PlatformException catch (e) {
+      // Only the error code is logged (never the account or token).
+      if (kDebugMode) debugPrint('Google sign-in failed: ${e.code}');
+      throw GoogleSignInProblem(friendlyMessage(e.code, e.message));
+    }
+  }
+
+  /// Plain words for the codes the Google plugin reports.
+  @visibleForTesting
+  static String friendlyMessage(String code, [String? detail]) {
+    final d = detail ?? '';
+    if (code == GoogleSignIn.kNetworkError || d.contains('NETWORK_ERROR')) {
+      return 'No connection. Check your internet and try again.';
+    }
+    if (code == GoogleSignIn.kSignInCanceledError) {
+      return 'Google sign-in was cancelled.';
+    }
+    if (d.contains('ApiException: 10') || d.contains('DEVELOPER_ERROR')) {
+      return 'Google sign-in is not available in this version of the app. Please use your email and password, or update the app.';
+    }
+    if (d.contains('ApiException: 7')) {
+      return 'No connection. Check your internet and try again.';
+    }
+    return 'Google sign-in failed. Please try again, or use your email and password.';
   }
 
   static Future<void> signOut() => _googleSignIn.signOut();
+}
+
+/// A Google sign-in failure with a message that is safe to show.
+class GoogleSignInProblem implements Exception {
+  const GoogleSignInProblem(this.message);
+  final String message;
+  @override
+  String toString() => message;
 }

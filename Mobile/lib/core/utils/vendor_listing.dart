@@ -212,7 +212,7 @@ String timingLabel(Json l, DateTime now) {
     case ListingTab.all:
     case null:
       if (from != null && from.isAfter(now)) {
-        return 'Opens in ${_duration(from.difference(now))} (${kigaliClock(from)})';
+        return 'Opens in ${_duration(from.difference(now))} (${kigaliClock(from)}), hidden until then';
       }
       if (until == null) return 'Live now';
       return 'Closes in ${_duration(until.difference(now))} (${kigaliClock(until)})';

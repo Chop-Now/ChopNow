@@ -59,7 +59,7 @@ void main() {
       await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
       expect(find.text('PAY WITH\nMOBILE MONEY.'), findsOneWidget);
-      expect(find.text('MTN Mobile Money'), findsOneWidget);
+      expect(find.text('MTN MoMo'), findsOneWidget);
       expect(find.text('Airtel Money'), findsOneWidget);
       expect(find.text('Pay in person'), findsNothing);
       expect(find.text('Get started'), findsOneWidget);

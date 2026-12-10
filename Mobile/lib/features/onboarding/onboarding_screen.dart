@@ -439,7 +439,9 @@ class _FulfilmentCard extends StatelessWidget {
   }
 }
 
-/// Slide 3: the ways to pay.
+/// Slide 3: the ways to pay, as two operator cards with a coloured badge and
+/// an icon instead of plain words. Drawn in the operators' colours (MTN yellow,
+/// Airtel red) with Material icons; the operators' own logo artwork is not used.
 class _PaymentArt extends StatelessWidget {
   const _PaymentArt();
 
@@ -447,65 +449,129 @@ class _PaymentArt extends StatelessWidget {
   Widget build(BuildContext context) {
     return const Padding(
       padding: EdgeInsets.symmetric(horizontal: CnSpace.margin),
-      child: Wrap(
-        alignment: WrapAlignment.center,
-        spacing: 10,
-        runSpacing: 12,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          _PayChip(
-            label: 'MTN Mobile Money',
-            background: CnColors.secondaryContainer,
-            foreground: CnColors.primaryContainer,
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _PayCard(
+                    badge: CnColors.secondaryContainer,
+                    badgeIcon: Symbols.smartphone,
+                    iconColor: CnColors.primaryContainer,
+                    name: 'MTN MoMo',
+                    note: 'Mobile Money',
+                  ),
+                ),
+                SizedBox(width: 12),
+                Expanded(
+                  child: _PayCard(
+                    badge: CnColors.tertiaryContainer,
+                    badgeIcon: Symbols.account_balance_wallet,
+                    iconColor: Colors.white,
+                    name: 'Airtel Money',
+                    note: 'Mobile Money',
+                  ),
+                ),
+              ],
+            ),
           ),
-          _PayChip(
-            label: 'Airtel Money',
-            background: CnColors.tertiaryContainer,
-            foreground: Colors.white,
-          ),
+          SizedBox(height: 14),
+          _SecureLine(),
           // "Pay in person" is switched off (AppFeatures.payInPerson).
-          // _PayChip(
-          //   label: 'Pay in person',
-          //   background: CnColors.surfaceContainerLowest,
-          //   foreground: CnColors.primaryContainer,
-          // ),
         ],
       ),
     );
   }
 }
 
-class _PayChip extends StatelessWidget {
-  const _PayChip({
-    required this.label,
-    required this.background,
-    required this.foreground,
+class _PayCard extends StatelessWidget {
+  const _PayCard({
+    required this.badge,
+    required this.badgeIcon,
+    required this.iconColor,
+    required this.name,
+    required this.note,
   });
 
-  final String label;
-  final Color background;
-  final Color foreground;
+  final Color badge;
+  final IconData badgeIcon;
+  final Color iconColor;
+  final String name;
+  final String note;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 44,
-      padding: const EdgeInsets.symmetric(horizontal: 18),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(CnRadius.full),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            label,
-            style: CnText.labelLg.copyWith(
-              fontWeight: FontWeight.w700,
-              color: foreground,
-            ),
+    return Semantics(
+      container: true,
+      label: '$name, $note',
+      child: ExcludeSemantics(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
+          decoration: BoxDecoration(
+            color: CnColors.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(CnRadius.lg),
+            border: Border.all(color: CnColors.outlineVariant),
+            boxShadow: CnShadow.sm,
           ),
-        ],
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: badge,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Icon(badgeIcon, size: 32, fill: 0, weight: 500, color: iconColor),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                name,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: CnText.titleSm.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: CnColors.primaryContainer,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                note,
+                textAlign: TextAlign.center,
+                style:
+                    CnText.labelMd.copyWith(color: CnColors.onSurfaceVariant),
+              ),
+            ],
+          ),
+        ),
       ),
+    );
+  }
+}
+
+class _SecureLine extends StatelessWidget {
+  const _SecureLine();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        const Icon(Symbols.lock, size: 16, color: CnColors.secondaryContainer),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            'Secure payment on your phone. No card needed.',
+            textAlign: TextAlign.center,
+            style: CnText.labelMd.copyWith(color: CnColors.primaryFixedDim),
+          ),
+        ),
+      ],
     );
   }
 }

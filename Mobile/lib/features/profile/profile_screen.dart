@@ -74,8 +74,16 @@ class ProfileScreen extends ConsumerWidget {
                     if (user != null && _switchable(user).length > 1)
                       HairlineRow(
                         icon: Symbols.swap_horiz,
-                        label: 'Switch role',
+                        label: _switchable(user).contains('business_owner')
+                            ? 'Switch to business account'
+                            : 'Switch role',
                         onTap: () => _showRoleSwitcher(context, ref, user),
+                      )
+                    else if (user != null && !isVendor)
+                      HairlineRow(
+                        icon: Symbols.storefront,
+                        label: 'Open a business account',
+                        onTap: () => context.push('/sell'),
                       ),
                   ],
                 ),

@@ -47,6 +47,7 @@ Listing _meal() => const Listing(
       offerPrice: 5000,
       quantity: 5,
       photos: [],
+      fulfillment: 'delivery',
     );
 
 Map<String, dynamic> _quote({
@@ -574,7 +575,9 @@ void main() {
       await _pump(tester, delivery: true, addresses: const []);
       expect(find.text('Add a delivery address to continue.'), findsOneWidget);
       await _tap(tester, find.text('Add address'));
-      expect(find.text('ROUTE:/profile/addresses'), findsOneWidget);
+      // The add form opens in place; no trip to the My addresses page.
+      expect(find.text('ADD ADDRESS'), findsOneWidget);
+      expect(find.text('ROUTE:/profile/addresses'), findsNothing);
     });
 
     testWidgets('picking another saved address asks for a new price',

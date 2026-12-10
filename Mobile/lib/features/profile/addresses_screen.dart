@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -57,14 +58,16 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
                 for (final a in addresses) ...[
                   _AddressCard(
                     address: a,
-                    onEdit: () => _showAddressSheet(context, existing: a),
+                    onEdit: () => showAddressSheet(context, ref, existing: a),
                     onDelete: () => _deleteAddress(a),
+                    onMakeDefault:
+                        a.isDefault || a.id == null ? null : () => _makeDefault(a),
                   ),
                   const SizedBox(height: 12),
                 ],
                 CnButton.dark(
                   label: 'Add Address',
-                  onPressed: () => _showAddressSheet(context),
+                  onPressed: () => showAddressSheet(context, ref),
                 ),
                 if (addresses.isEmpty) ...[
                   const SizedBox(height: 16),
@@ -78,239 +81,18 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
     );
   }
 
-  /// [longitude, latitude] for a typed address, or null when it cannot be
-  /// found. It never guesses: a made-up spot would be priced and sent a rider.
-  Future<List<double>?> _resolveCoordinates(String street, String city) async {
+
+  Future<void> _makeDefault(UserAddress a) async {
     try {
-      final query = '$street, $city';
-      final locations = await locationFromAddress(query);
-      if (locations.isNotEmpty) {
-        return [locations.first.longitude, locations.first.latitude];
-      }
+      await ref
+          .read(authProvider.notifier)
+          .updateAddress(a.id!, {'isDefault': true});
+      HapticFeedback.selectionClick();
     } catch (e) {
-      if (kDebugMode) debugPrint('Geocoding failed for a saved address');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(e.toString().replaceAll('Exception: ', ''))));
     }
-    return null;
-  }
-
-  Future<List<double>> _fillWithCurrentLocation(
-    TextEditingController streetCtrl,
-    TextEditingController cityCtrl,
-    void Function(void Function()) ss,
-  ) async {
-    bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-    if (!serviceEnabled) {
-      throw Exception(
-          'Location services are off. Turn them on or type the street.');
-    }
-
-    LocationPermission permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
-      if (permission == LocationPermission.denied) {
-        throw Exception('Location permission denied.');
-      }
-    }
-
-    if (permission == LocationPermission.deniedForever) {
-      throw Exception('Location permissions are permanently denied.');
-    }
-
-    final position = await Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
-    );
-
-    final placemarks =
-        await placemarkFromCoordinates(position.latitude, position.longitude);
-    if (placemarks.isNotEmpty) {
-      final pm = placemarks.first;
-      final street = [pm.street, pm.subLocality, pm.locality]
-          .where((s) => s != null && s.isNotEmpty)
-          .join(', ');
-      final city = pm.subAdministrativeArea ??
-          pm.administrativeArea ??
-          pm.locality ??
-          'Kigali';
-      ss(() {
-        streetCtrl.text = street.isEmpty ? 'Unnamed Street' : street;
-        cityCtrl.text = city.isEmpty ? 'Kigali' : city;
-      });
-    } else {
-      ss(() {
-        streetCtrl.text =
-            'Location near Lat: ${position.latitude.toStringAsFixed(4)}';
-        cityCtrl.text = 'Kigali';
-      });
-    }
-    return [position.longitude, position.latitude];
-  }
-
-  void _showAddressSheet(BuildContext context, {UserAddress? existing}) {
-    final labelCtrl = TextEditingController(text: existing?.label ?? '');
-    final streetCtrl = TextEditingController(text: existing?.street ?? '');
-    final cityCtrl = TextEditingController(text: existing?.city ?? '');
-    bool isLoading = false;
-    String? error;
-    // The exact point from "Autofill GPS", used while the street text is left
-    // as filled in (typing a different address means looking it up again).
-    List<double>? gpsCoords;
-    String? gpsStreet;
-
-    showCnSheet<void>(
-      context,
-      title: existing == null ? 'Add address' : 'Edit address',
-      builder: (_) => StatefulBuilder(
-        builder: (ctx, ss) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            CnButton.outlined(
-              label: 'Autofill GPS',
-              leading: Symbols.my_location,
-              onPressed: isLoading
-                  ? null
-                  : () async {
-                      ss(() {
-                        isLoading = true;
-                        error = null;
-                      });
-                      try {
-                        gpsCoords = await _fillWithCurrentLocation(
-                            streetCtrl, cityCtrl, ss);
-                        gpsStreet = streetCtrl.text;
-                        HapticFeedback.selectionClick();
-                      } catch (e) {
-                        ss(() {
-                          error = e.toString().replaceAll('Exception: ', '');
-                        });
-                      } finally {
-                        ss(() {
-                          isLoading = false;
-                        });
-                      }
-                    },
-            ),
-            const SizedBox(height: 16),
-            CnTextField(
-              label: 'Label',
-              controller: labelCtrl,
-              hint: 'Home, Work, Other…',
-              style: CnFieldStyle.card,
-              height: 56,
-            ),
-            const SizedBox(height: 12),
-            CnTextField(
-              label: 'Street Address',
-              controller: streetCtrl,
-              hint: 'KN 5 Rd, Nyarugenge',
-              style: CnFieldStyle.card,
-              height: 56,
-            ),
-            const SizedBox(height: 12),
-            CnTextField(
-              label: 'City',
-              controller: cityCtrl,
-              hint: 'Kigali',
-              style: CnFieldStyle.card,
-              height: 56,
-            ),
-            if (error != null) ...[
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: CnColors.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(CnRadius.base),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(Symbols.location_on,
-                        size: 22, color: CnColors.primaryContainer),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(error!,
-                          style: CnText.bodyMd
-                              .copyWith(color: CnColors.primaryContainer)),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-            const SizedBox(height: 18),
-            CnButton.dark(
-              label: existing == null ? 'Add Address' : 'Save Changes',
-              loading: isLoading,
-              onPressed: isLoading
-                  ? null
-                  : () async {
-                      if (streetCtrl.text.trim().isEmpty) {
-                        ss(() {
-                          error = 'Street address is required';
-                        });
-                        return;
-                      }
-                      ss(() {
-                        isLoading = true;
-                        error = null;
-                      });
-                      try {
-                        final streetVal = streetCtrl.text.trim();
-                        final cityVal = cityCtrl.text.trim().isEmpty
-                            ? 'Kigali'
-                            : cityCtrl.text.trim();
-                        // Keep the spot already on file when only the label
-                        // changed; use the GPS point when the street is as
-                        // filled in; otherwise look it up.
-                        final unchanged = existing != null &&
-                            streetVal == existing.street &&
-                            cityVal == (existing.city ?? 'Kigali') &&
-                            deliverySpotProblem(existing.coordinates) == null;
-                        final coords = unchanged
-                            ? existing.coordinates
-                            : (gpsCoords != null && streetVal == gpsStreet)
-                                ? gpsCoords
-                                : await _resolveCoordinates(streetVal, cityVal);
-                        final spotIssue = coords == null
-                            ? 'We could not find that address on the map. Tap "Autofill GPS" while you are there, or add more detail (street and area).'
-                            : deliverySpotProblem(coords);
-                        if (spotIssue != null) {
-                          ss(() {
-                            error = spotIssue;
-                            isLoading = false;
-                          });
-                          return;
-                        }
-                        final data = {
-                          'label': labelCtrl.text.trim().isEmpty
-                              ? 'Home'
-                              : labelCtrl.text.trim(),
-                          'street': streetVal,
-                          'city': cityVal,
-                          'coordinates': coords,
-                        };
-                        if (existing == null) {
-                          await ref
-                              .read(authProvider.notifier)
-                              .addAddress(data);
-                        } else {
-                          await ref
-                              .read(authProvider.notifier)
-                              .updateAddress(existing.id!, data);
-                        }
-                        HapticFeedback.heavyImpact();
-                        if (ctx.mounted) Navigator.pop(ctx);
-                      } catch (e) {
-                        ss(() {
-                          error = e.toString().replaceAll('Exception: ', '');
-                          isLoading = false;
-                        });
-                      }
-                    },
-            ),
-          ],
-        ),
-      ),
-    );
   }
 
   Future<void> _deleteAddress(UserAddress a) async {
@@ -336,8 +118,12 @@ class _AddressCard extends StatelessWidget {
   final UserAddress address;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
+  final VoidCallback? onMakeDefault;
   const _AddressCard(
-      {required this.address, required this.onEdit, required this.onDelete});
+      {required this.address,
+      required this.onEdit,
+      required this.onDelete,
+      this.onMakeDefault});
 
   @override
   Widget build(BuildContext context) {
@@ -431,10 +217,13 @@ class _AddressCard extends StatelessWidget {
           const SizedBox(height: 4),
           Padding(
             padding: const EdgeInsets.only(left: 2),
-            child: Row(
+            child: Wrap(
+              spacing: 22,
               children: [
                 link('Edit', CnColors.primaryContainer, onEdit),
-                const SizedBox(width: 22),
+                if (onMakeDefault != null)
+                  link('Set as default', CnColors.primaryContainer,
+                      onMakeDefault!),
                 link('Delete', CnColors.tertiaryContainer, onDelete),
               ],
             ),
@@ -511,4 +300,260 @@ class _EmptyAddresses extends StatelessWidget {
           ],
         ),
       );
+}
+
+// ── Shared add / edit sheet ───────────────────────────────────────────────────
+/// [longitude, latitude] for a typed address, or null when it cannot be
+/// found. It never guesses: a made-up spot would be priced and sent a rider.
+Future<List<double>?> _resolveAddressCoordinates(String street, String city) async {
+  try {
+    final query = '$street, $city';
+    final locations =
+        await locationFromAddress(query).timeout(const Duration(seconds: 12));
+    if (locations.isNotEmpty) {
+      return [locations.first.longitude, locations.first.latitude];
+    }
+  } catch (e) {
+    if (kDebugMode) debugPrint('Geocoding failed for a saved address');
+  }
+  return null;
+}
+
+Future<List<double>> _fillWithCurrentLocation(
+  TextEditingController streetCtrl,
+  TextEditingController cityCtrl,
+  void Function(void Function()) ss,
+) async {
+  bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+  if (!serviceEnabled) {
+    throw Exception(
+        'Location services are off. Turn them on or type the street.');
+  }
+
+  LocationPermission permission = await Geolocator.checkPermission();
+  if (permission == LocationPermission.denied) {
+    permission = await Geolocator.requestPermission();
+    if (permission == LocationPermission.denied) {
+      throw Exception('Location permission denied.');
+    }
+  }
+
+  if (permission == LocationPermission.deniedForever) {
+    throw Exception('Location permissions are permanently denied.');
+  }
+
+  final Position position;
+  try {
+    position = await Geolocator.getCurrentPosition(
+      locationSettings: const LocationSettings(
+        accuracy: LocationAccuracy.high,
+        timeLimit: Duration(seconds: 20),
+      ),
+    );
+  } on TimeoutException {
+    throw Exception(
+        'We could not get your location. Try again, or type the street.');
+  }
+
+  // Turning a point into a street name needs the phone's address service,
+  // which can be slow or missing. Never leave the sheet spinning for it.
+  List<Placemark> placemarks = const [];
+  try {
+    placemarks = await placemarkFromCoordinates(
+            position.latitude, position.longitude)
+        .timeout(const Duration(seconds: 8));
+  } catch (_) {
+    placemarks = const [];
+  }
+  if (placemarks.isNotEmpty) {
+    final pm = placemarks.first;
+    final street = [pm.street, pm.subLocality, pm.locality]
+        .where((s) => s != null && s.isNotEmpty)
+        .join(', ');
+    final city = pm.subAdministrativeArea ??
+        pm.administrativeArea ??
+        pm.locality ??
+        'Kigali';
+    ss(() {
+      streetCtrl.text = street.isEmpty ? 'Unnamed Street' : street;
+      cityCtrl.text = city.isEmpty ? 'Kigali' : city;
+    });
+  } else {
+    ss(() {
+      streetCtrl.text =
+          'Location near Lat: ${position.latitude.toStringAsFixed(4)}';
+      cityCtrl.text = 'Kigali';
+    });
+  }
+  return [position.longitude, position.latitude];
+}
+
+/// The add / edit address sheet, shared by My addresses and the cart.
+Future<void> showAddressSheet(BuildContext context, WidgetRef ref,
+    {UserAddress? existing}) {
+  final labelCtrl = TextEditingController(text: existing?.label ?? '');
+  final streetCtrl = TextEditingController(text: existing?.street ?? '');
+  final cityCtrl = TextEditingController(text: existing?.city ?? '');
+  bool isLoading = false;
+  String? error;
+  // The exact point from "Autofill GPS", used while the street text is left
+  // as filled in (typing a different address means looking it up again).
+  List<double>? gpsCoords;
+  String? gpsStreet;
+
+  return showCnSheet<void>(
+    context,
+    title: existing == null ? 'Add address' : 'Edit address',
+    builder: (_) => StatefulBuilder(
+      builder: (ctx, ss) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CnButton.outlined(
+            label: 'Autofill GPS',
+            leading: Symbols.my_location,
+            onPressed: isLoading
+                ? null
+                : () async {
+                    ss(() {
+                      isLoading = true;
+                      error = null;
+                    });
+                    try {
+                      gpsCoords = await _fillWithCurrentLocation(
+                          streetCtrl, cityCtrl, ss);
+                      gpsStreet = streetCtrl.text;
+                      HapticFeedback.selectionClick();
+                    } catch (e) {
+                      ss(() {
+                        error = e.toString().replaceAll('Exception: ', '');
+                      });
+                    } finally {
+                      ss(() {
+                        isLoading = false;
+                      });
+                    }
+                  },
+          ),
+          const SizedBox(height: 16),
+          CnTextField(
+            label: 'Label',
+            controller: labelCtrl,
+            hint: 'Home, Work, Other…',
+            style: CnFieldStyle.card,
+            height: 56,
+          ),
+          const SizedBox(height: 12),
+          CnTextField(
+            label: 'Street Address',
+            controller: streetCtrl,
+            hint: 'KN 5 Rd, Nyarugenge',
+            style: CnFieldStyle.card,
+            height: 56,
+          ),
+          const SizedBox(height: 12),
+          CnTextField(
+            label: 'City',
+            controller: cityCtrl,
+            hint: 'Kigali',
+            style: CnFieldStyle.card,
+            height: 56,
+          ),
+          if (error != null) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: CnColors.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(CnRadius.base),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Symbols.location_on,
+                      size: 22, color: CnColors.primaryContainer),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(error!,
+                        style: CnText.bodyMd
+                            .copyWith(color: CnColors.primaryContainer)),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 18),
+          CnButton.dark(
+            label: existing == null ? 'Add Address' : 'Save Changes',
+            loading: isLoading,
+            onPressed: isLoading
+                ? null
+                : () async {
+                    if (streetCtrl.text.trim().isEmpty) {
+                      ss(() {
+                        error = 'Street address is required';
+                      });
+                      return;
+                    }
+                    ss(() {
+                      isLoading = true;
+                      error = null;
+                    });
+                    try {
+                      final streetVal = streetCtrl.text.trim();
+                      final cityVal = cityCtrl.text.trim().isEmpty
+                          ? 'Kigali'
+                          : cityCtrl.text.trim();
+                      // Keep the spot already on file when only the label
+                      // changed; use the GPS point when the street is as
+                      // filled in; otherwise look it up.
+                      final unchanged = existing != null &&
+                          streetVal == existing.street &&
+                          cityVal == (existing.city ?? 'Kigali') &&
+                          deliverySpotProblem(existing.coordinates) == null;
+                      final coords = unchanged
+                          ? existing.coordinates
+                          : (gpsCoords != null && streetVal == gpsStreet)
+                              ? gpsCoords
+                              : await _resolveAddressCoordinates(streetVal, cityVal);
+                      final spotIssue = coords == null
+                          ? 'We could not find that address on the map. Tap "Autofill GPS" while you are there, or add more detail (street and area).'
+                          : deliverySpotProblem(coords);
+                      if (spotIssue != null) {
+                        ss(() {
+                          error = spotIssue;
+                          isLoading = false;
+                        });
+                        return;
+                      }
+                      final data = {
+                        'label': labelCtrl.text.trim().isEmpty
+                            ? 'Home'
+                            : labelCtrl.text.trim(),
+                        'street': streetVal,
+                        'city': cityVal,
+                        'coordinates': coords,
+                      };
+                      if (existing == null) {
+                        await ref
+                            .read(authProvider.notifier)
+                            .addAddress(data);
+                      } else {
+                        await ref
+                            .read(authProvider.notifier)
+                            .updateAddress(existing.id!, data);
+                      }
+                      HapticFeedback.heavyImpact();
+                      if (ctx.mounted) Navigator.pop(ctx);
+                    } catch (e) {
+                      ss(() {
+                        error = e.toString().replaceAll('Exception: ', '');
+                        isLoading = false;
+                      });
+                    }
+                  },
+          ),
+        ],
+      ),
+    ),
+  );
 }

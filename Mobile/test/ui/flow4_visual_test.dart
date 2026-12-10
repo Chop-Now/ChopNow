@@ -108,8 +108,8 @@ void main() {
   }
 
   final cartItems = [
-    listingJson('a', 'Artisanal Sourdough Loaf', price: 1800, original: 4500),
-    listingJson('b', 'Butter Croissants Box (2x)', price: 2200, original: 5000, shopId: 'b1'),
+    listingJson('a', 'Artisanal Sourdough Loaf', price: 1800, original: 4500, fulfillment: 'delivery'),
+    listingJson('b', 'Butter Croissants Box (2x)', price: 2200, original: 5000, shopId: 'b1', fulfillment: 'delivery'),
   ];
 
   snap('01_product', () => ListingDetailScreen(listingId: 'a', clock: () => kNow), height: 1900);

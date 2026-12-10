@@ -83,7 +83,7 @@ final _cases = <_Case>[
   const _Case('cart empty', _cart),
   _Case('cart pickup', _cart, cart: [listingJson('a', 'Artisanal Sourdough'), listingJson('b', 'Butter Croissants Box', price: 2200, original: 5000, shopId: 'b1'), listingJson('c', 'Hass Avocados', shop: 'Kimironko Farmers Market', shopId: 'b2', category: 'fruit-veg')]),
   _Case('cart long names', _cart, cart: [_longShop]),
-  _Case('cart delivery', _cart, delivery: true, signedIn: true, cart: [listingJson('a', 'Artisanal Sourdough')]),
+  _Case('cart delivery', _cart, delivery: true, signedIn: true, cart: [listingJson('a', 'Artisanal Sourdough', fulfillment: 'delivery')]),
   _Case('cart delivery long address', _cart, delivery: true, signedIn: true, longAddress: true, cart: [_longShop]),
 ];
 

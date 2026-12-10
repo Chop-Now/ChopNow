@@ -129,6 +129,12 @@ class _CustomerAccountScreenState extends ConsumerState<CustomerAccountScreen> {
       await ref
           .read(authProvider.notifier)
           .loginWithGoogle(idToken, preferredRole: 'consumer');
+    } catch (e) {
+      if (mounted) {
+        setState(() => _socialError = e is GoogleSignInProblem
+            ? e.message
+            : 'Google sign-up failed. Please try again.');
+      }
     } finally {
       if (mounted) setState(() => _googleBusy = false);
     }

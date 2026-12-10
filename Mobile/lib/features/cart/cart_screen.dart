@@ -17,6 +17,7 @@ import '../../ui/widgets/cn_image.dart';
 import '../../ui/widgets/cn_top_bar.dart';
 import '../home/discovery_header.dart';
 import '../../ui/widgets/cn_sheet.dart';
+import 'address_picker.dart';
 
 /// Cart (Stitch: "Cart - Pickup" and "Cart - Delivery"): your items grouped by
 /// shop, a Pickup / Delivery switch, where and when to collect or where it
@@ -62,8 +63,12 @@ class _CartScreenState extends ConsumerState<CartScreen> {
   @override
   Widget build(BuildContext context) {
     final items = ref.watch(cartProvider);
-    final fulfillment = ref.watch(fulfillmentProvider);
+    final fulfillment = ref.watch(effectiveFulfillmentProvider);
+    final pickupOnly = ref.watch(pickupOnlyShopsProvider);
     final user = ref.watch(currentUserProvider);
+    final selectedId = ref.watch(selectedAddressIdProvider);
+    final address = resolveDeliveryAddress(
+        user?.addresses ?? const <UserAddress>[], selectedId);
     final now = widget.clock();
     final count = items.fold<int>(0, (s, i) => s + i.quantity);
 
@@ -138,16 +143,21 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                       const SizedBox(height: 16),
                       _Toggle(
                         value: fulfillment,
+                        deliveryOff: pickupOnly.isNotEmpty,
                         onChanged: (v) {
                           HapticFeedback.selectionClick();
                           ref.read(fulfillmentProvider.notifier).state = v;
                         },
                       ),
+                      if (pickupOnly.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        _PickupOnlyNote(shops: pickupOnly),
+                      ],
                       const SizedBox(height: 16),
                       if (delivery) ...[
                         const _CourierBanner(),
                         const SizedBox(height: 16),
-                        _AddressCard(user: user, notes: _notes),
+                        _AddressCard(address: address, notes: _notes),
                         const SizedBox(height: 16),
                       ],
                       for (final e in shops.entries) ...[
@@ -172,8 +182,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
             _CheckoutBar(
               total: total,
               delivery: delivery,
-              needsAddress:
-                  delivery && (user == null || user.addresses.isEmpty),
+              needsAddress: delivery && address == null,
             ),
         ],
       ),
@@ -183,25 +192,31 @@ class _CartScreenState extends ConsumerState<CartScreen> {
 
 // ── Pieces ────────────────────────────────────────────────────────────────────
 class _Toggle extends StatelessWidget {
-  const _Toggle({required this.value, required this.onChanged});
+  const _Toggle(
+      {required this.value, required this.onChanged, this.deliveryOff = false});
 
   final String value;
   final ValueChanged<String> onChanged;
+
+  /// A shop in the cart is pickup only: the Delivery side is greyed out.
+  final bool deliveryOff;
 
   @override
   Widget build(BuildContext context) {
     Widget seg(String key, IconData icon, String label) {
       final on = value == key;
+      final off = deliveryOff && key == 'delivery';
       return Expanded(
         child: Semantics(
           button: true,
           selected: on,
-          label: label,
+          enabled: !off,
+          label: off ? '$label, not available for this cart' : label,
           excludeSemantics: true,
-          onTap: () => onChanged(key),
+          onTap: off ? null : () => onChanged(key),
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: () => onChanged(key),
+            onTap: off ? null : () => onChanged(key),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 150),
               constraints: const BoxConstraints(minHeight: 44),
@@ -217,7 +232,12 @@ class _Toggle extends StatelessWidget {
                     label,
                     style: CnText.labelLg.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: on ? Colors.white : CnColors.primaryContainer,
+                      color: on
+                          ? Colors.white
+                          : off
+                              ? CnColors.onSurfaceVariant
+                                  .withValues(alpha: 0.45)
+                              : CnColors.primaryContainer,
                     ),
                   ),
                 ],
@@ -240,6 +260,45 @@ class _Toggle extends StatelessWidget {
           seg('pickup', Symbols.storefront, 'Pickup'),
           seg('delivery', Symbols.two_wheeler, 'Delivery'),
         ],
+      ),
+    );
+  }
+}
+
+class _PickupOnlyNote extends StatelessWidget {
+  const _PickupOnlyNote({required this.shops});
+
+  final List<String> shops;
+
+  @override
+  Widget build(BuildContext context) {
+    final who = shops.length == 1
+        ? '${shops.first} only does pickup'
+        : '${shops.join(', ')} only do pickup';
+    return Semantics(
+      container: true,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: CnColors.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(CnRadius.base),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(Symbols.storefront,
+                size: 20, color: CnColors.primaryContainer),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                '$who, so delivery is not available for this cart. Collect it from the shop, or remove that item to have the rest delivered.',
+                style: CnText.bodyMd.copyWith(
+                    color: CnColors.primaryContainer,
+                    fontWeight: FontWeight.w400),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -299,20 +358,19 @@ class _CourierBanner extends StatelessWidget {
 }
 
 class _AddressCard extends ConsumerWidget {
-  const _AddressCard({required this.user, required this.notes});
+  const _AddressCard({required this.address, required this.notes});
 
-  final AppUser? user;
+  final UserAddress? address;
   final TextEditingController notes;
-
-  UserAddress? get _address {
-    final list = user?.addresses ?? const <UserAddress>[];
-    if (list.isEmpty) return null;
-    return list.firstWhere((a) => a.isDefault, orElse: () => list.first);
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final a = _address;
+    final a = address;
+    void choose() {
+      HapticFeedback.selectionClick();
+      chooseDeliveryAddress(context, ref);
+    }
+
     return Container(
       padding: const EdgeInsets.all(CnSpace.md),
       decoration: BoxDecoration(
@@ -336,57 +394,89 @@ class _AddressCard extends ConsumerWidget {
                 label: a == null ? 'Add address' : 'Edit address',
                 color: CnColors.secondary,
                 style: CnText.labelMd,
-                onTap: () => context.push('/profile/addresses'),
+                onTap: () => a == null
+                    ? addDeliveryAddress(context, ref)
+                    : editDeliveryAddress(context, ref),
               ),
             ],
           ),
           const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: CnColors.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(CnRadius.base),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: const BoxDecoration(
-                      color: CnColors.surfaceContainer, shape: BoxShape.circle),
-                  child: Icon(a == null ? Symbols.add_location : Symbols.home,
-                      size: 18, color: CnColors.onSurface),
+          Semantics(
+            button: true,
+            label: a == null
+                ? 'Add where we should deliver'
+                : 'Delivering to ${a.label}, ${a.street}. Tap to choose another address',
+            excludeSemantics: true,
+            onTap: choose,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: choose,
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 56),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: CnColors.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(CnRadius.base),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: a == null
-                      ? Text(
-                          'Add where we should deliver',
-                          style: CnText.bodySemibold
-                              .copyWith(color: CnColors.onSurface),
-                        )
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              a.street,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
+                child: Row(
+                  children: [
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: const BoxDecoration(
+                          color: CnColors.surfaceContainer,
+                          shape: BoxShape.circle),
+                      child: Icon(
+                          a == null
+                              ? Symbols.add_location
+                              : (a.label.toLowerCase() == 'work'
+                                  ? Symbols.work
+                                  : Symbols.home),
+                          size: 18,
+                          color: CnColors.onSurface),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: a == null
+                          ? Text(
+                              'Add where we should deliver',
                               style: CnText.bodySemibold
                                   .copyWith(color: CnColors.onSurface),
+                            )
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  a.label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: CnText.labelMd.copyWith(
+                                      color: CnColors.onSurfaceVariant),
+                                ),
+                                Text(
+                                  a.street,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: CnText.bodySemibold
+                                      .copyWith(color: CnColors.onSurface),
+                                ),
+                                Text(
+                                  a.city ?? 'Kigali',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: CnText.bodyMd.copyWith(
+                                      color: CnColors.onSurfaceVariant,
+                                      fontWeight: FontWeight.w400),
+                                ),
+                              ],
                             ),
-                            Text(
-                              a.city ?? 'Kigali',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: CnText.bodyMd.copyWith(
-                                  color: CnColors.onSurfaceVariant,
-                                  fontWeight: FontWeight.w400),
-                            ),
-                          ],
-                        ),
+                    ),
+                    const SizedBox(width: 8),
+                    const Icon(Symbols.chevron_right,
+                        size: 22, color: CnColors.primaryContainer),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
           const SizedBox(height: 12),
@@ -901,7 +991,7 @@ class _Summary extends StatelessWidget {
   }
 }
 
-class _CheckoutBar extends StatelessWidget {
+class _CheckoutBar extends ConsumerWidget {
   const _CheckoutBar(
       {required this.total,
       required this.delivery,
@@ -912,7 +1002,7 @@ class _CheckoutBar extends StatelessWidget {
   final bool needsAddress;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: CnColors.surface.withValues(alpha: 0.97),
@@ -961,7 +1051,7 @@ class _CheckoutBar extends StatelessWidget {
                       trailing: Symbols.arrow_forward,
                       shadow: CnShadow.md,
                       onPressed: needsAddress
-                          ? () => context.push('/profile/addresses')
+                          ? () => addDeliveryAddress(context, ref)
                           : () => context.push('/checkout'),
                     ),
                   ),

@@ -487,7 +487,8 @@ void main() {
 
   // ───────────────────────── Cart ─────────────────────────
   group('Cart', () {
-    final sourdough = listingJson('a', 'Artisanal Sourdough', quantity: 5);
+    final sourdough = listingJson('a', 'Artisanal Sourdough',
+        quantity: 5, fulfillment: 'delivery');
     final croissants = listingJson('b', 'Butter Croissants Box', price: 2200, original: 5000, quantity: 3);
     final avocados = listingJson('c', 'Hass Avocados',
         shop: 'Kimironko Farmers Market', shopId: 'b2', category: 'fruit-veg', price: 1800, original: 4500);
@@ -596,8 +597,112 @@ void main() {
       await _tap(tester, find.text('Delivery'));
       expect(find.text('Add where we should deliver'), findsOneWidget);
       expect(find.text('Add a delivery address to continue.'), findsOneWidget);
+      // Checkout without an address opens the add-address form right here
+      // (no detour through the My addresses page).
       await _tap(tester, find.text('Checkout'));
-      expect(find.text('ROUTE:/profile/addresses'), findsOneWidget);
+      expect(find.text('ADD ADDRESS'), findsOneWidget);
+      expect(find.text('ROUTE:/profile/addresses'), findsNothing);
+    });
+
+    testP('a pickup-only shop greys out Delivery and says why', (tester) async {
+      await AuthService.saveAccessToken('t');
+      final pie = listingJson('p', 'Pickup Pie', shop: 'Corner Bakery', shopId: 'b9');
+      await _pumpCart(tester, items: [sourdough, pie]);
+      final container = ProviderScope.containerOf(tester.element(find.byType(CartScreen)));
+      expect(find.textContaining('Corner Bakery only does pickup'), findsOneWidget);
+      await _tap(tester, find.text('Delivery'));
+      // The tap does nothing: no courier banner, still pickup.
+      expect(find.text('CHOPNOW COURIER'), findsNothing);
+      expect(container.read(effectiveFulfillmentProvider), 'pickup');
+      // Even if a stale choice said delivery, the cart stays on pickup.
+      container.read(fulfillmentProvider.notifier).state = 'delivery';
+      await _settle(tester);
+      expect(find.text('CHOPNOW COURIER'), findsNothing);
+      expect(container.read(effectiveFulfillmentProvider), 'pickup');
+    });
+
+    testP('removing the pickup-only item brings Delivery back', (tester) async {
+      await AuthService.saveAccessToken('t');
+      final pie = listingJson('p', 'Pickup Pie', shop: 'Corner Bakery', shopId: 'b9');
+      await _pumpCart(tester, items: [sourdough, pie]);
+      final container = ProviderScope.containerOf(tester.element(find.byType(CartScreen)));
+      container.read(cartProvider.notifier).removeItem('p');
+      await _settle(tester);
+      expect(find.textContaining('only does pickup'), findsNothing);
+      await _tap(tester, find.text('Delivery'));
+      expect(container.read(effectiveFulfillmentProvider), 'delivery');
+      expect(find.text('CHOPNOW COURIER'), findsOneWidget);
+    });
+
+    testP('tapping the address lets you pick another for this order only', (tester) async {
+      _calls = installFakeApi(extra: (o) {
+        if (o.path == AppEndpoints.profile) {
+          return FakeResponse(200, {
+            'user': {
+              ...userJson(),
+              'addresses': [
+                {'_id': 'a1', 'label': 'Home', 'street': 'KG 674 St, Kimironko', 'isDefault': true},
+                {'_id': 'a2', 'label': 'Work', 'street': 'KN 4 Ave, Nyarugenge'},
+              ],
+            },
+          });
+        }
+        return null;
+      });
+      await AuthService.saveAccessToken('t');
+      await _pumpCart(tester, items: [sourdough]);
+      await _tap(tester, find.text('Delivery'));
+      expect(find.text('KG 674 St, Kimironko'), findsOneWidget);
+      await _tap(tester, find.text('KG 674 St, Kimironko'));
+      expect(find.text('DELIVER TO'), findsOneWidget);
+      await _tap(tester, find.text('Work'));
+      expect(find.text('KN 4 Ave, Nyarugenge'), findsOneWidget);
+      expect(find.text('KG 674 St, Kimironko'), findsNothing);
+      final container = ProviderScope.containerOf(tester.element(find.byType(CartScreen)));
+      expect(container.read(selectedAddressIdProvider), 'a2');
+      // The default is untouched: no request changed it.
+      expect(_calls.where((c) => c.method == 'PUT'), isEmpty);
+    });
+
+    testP('Edit address asks which address to edit, then opens its form', (tester) async {
+      _calls = installFakeApi(extra: (o) {
+        if (o.path == AppEndpoints.profile) {
+          return FakeResponse(200, {
+            'user': {
+              ...userJson(),
+              'addresses': [
+                {'_id': 'a1', 'label': 'Home', 'street': 'KG 674 St, Kimironko', 'isDefault': true},
+                {'_id': 'a2', 'label': 'Work', 'street': 'KN 4 Ave, Nyarugenge'},
+              ],
+            },
+          });
+        }
+        return null;
+      });
+      await AuthService.saveAccessToken('t');
+      await _pumpCart(tester, items: [sourdough]);
+      await _tap(tester, find.text('Delivery'));
+      await _tap(tester, find.text('Edit address'));
+      expect(find.text('EDIT WHICH ADDRESS?'), findsOneWidget);
+      await _tap(tester, find.text('Work'));
+      expect(find.text('EDIT ADDRESS'), findsOneWidget);
+      expect(find.text('Save Changes'), findsOneWidget);
+    });
+
+    testP('with no address, tapping the address card opens the add form', (tester) async {
+      _calls = installFakeApi(extra: (o) {
+        if (o.path == AppEndpoints.profile) {
+          return FakeResponse(200, {
+            'user': {...userJson(), 'addresses': <dynamic>[]},
+          });
+        }
+        return null;
+      });
+      await AuthService.saveAccessToken('t');
+      await _pumpCart(tester, items: [sourdough]);
+      await _tap(tester, find.text('Delivery'));
+      await _tap(tester, find.text('Add where we should deliver'));
+      expect(find.text('ADD ADDRESS'), findsOneWidget);
     });
 
     testP('Checkout opens checkout', (tester) async {

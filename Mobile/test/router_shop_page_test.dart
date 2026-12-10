@@ -18,4 +18,28 @@ void main() {
       expect(isPublicShopPage('/business//profile'), isFalse);
     });
   });
+
+  group('isGuestBrowsable', () {
+    test('a guest can browse, read help and answer the location question', () {
+      for (final p in [
+        '/home',
+        '/browse',
+        '/search',
+        '/listings/l1',
+        '/location/allow',
+        '/location/off',
+        '/help',
+        '/legal/privacy',
+        '/sell',
+      ]) {
+        expect(isGuestBrowsable(p), isTrue, reason: p);
+      }
+    });
+
+    test('account pages still need a login', () {
+      for (final p in ['/cart', '/checkout', '/orders', '/profile', '/profile/addresses']) {
+        expect(isGuestBrowsable(p), isFalse, reason: p);
+      }
+    });
+  });
 }

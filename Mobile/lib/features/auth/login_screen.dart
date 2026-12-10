@@ -120,9 +120,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       final idToken = await GoogleAuthService.signIn();
       if (idToken == null) return; // cancelled
       await ref.read(authProvider.notifier).loginWithGoogle(idToken);
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
-        setState(() => _localError = 'Google sign-in failed. Please try again.');
+        setState(() => _localError = e is GoogleSignInProblem
+            ? e.message
+            : 'Google sign-in failed. Please try again.');
       }
     } finally {
       if (mounted) setState(() => _googleBusy = false);

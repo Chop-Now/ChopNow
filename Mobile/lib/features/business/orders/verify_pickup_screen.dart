@@ -217,7 +217,7 @@ class _VerifyPickupScreenState extends ConsumerState<VerifyPickupScreen> {
                                                     CnColors.primaryContainer,
                                                 shape: BoxShape.circle)),
                                         const SizedBox(width: 6),
-                                        Text('CAMERA ACTIVE',
+                                        Text('SCAN THE CODE',
                                             style: CnText.labelMd.copyWith(
                                                 color:
                                                     CnColors.primaryContainer,
@@ -231,8 +231,8 @@ class _VerifyPickupScreenState extends ConsumerState<VerifyPickupScreen> {
                                   right: 4,
                                   child: _RoundIcon(
                                       icon: _torch
-                                          ? Symbols.flash_off
-                                          : Symbols.local_fire_department,
+                                          ? Symbols.flashlight_off
+                                          : Symbols.flashlight_on,
                                       label: 'Toggle flashlight',
                                       onTap: _flash),
                                 ),

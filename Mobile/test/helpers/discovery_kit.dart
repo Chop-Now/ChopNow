@@ -32,6 +32,8 @@ Map<String, dynamic> listingJson(
   String? shopType,
   double? shopRating,
   int shopReviews = 0,
+  // 'pickup' or 'delivery' (the server's default is pickup); omitted when null.
+  String? fulfillment,
 }) =>
     {
       '_id': id,
@@ -40,6 +42,7 @@ Map<String, dynamic> listingJson(
       'category': category,
       'pricing': {'price': price, 'originalPrice': original},
       'inventory': {'quantity': quantity},
+      if (fulfillment != null) 'fulfillment': fulfillment,
       'images': const <String>[],
       'timeWindow': {
         'availableFrom':

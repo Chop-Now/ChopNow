@@ -93,10 +93,14 @@ bool isPublicShopPage(String path) =>
     RegExp(r'^/business/[^/]+/profile/?$').hasMatch(path);
 
 /// Screens a signed-out guest may open: browse and view listings and vendors.
-bool _isGuestBrowsable(String path) =>
+@visibleForTesting
+bool isGuestBrowsable(String path) =>
     path == '/home' ||
     path.startsWith('/browse') ||
     path == '/search' ||
+    // The first-run "find food near you" question and "Location is off" are
+    // asked of guests too; without this they were thrown to the login screen.
+    path.startsWith('/location/') ||
     path.startsWith('/listings/') ||
     isPublicShopPage(path) ||
     // Public information anyone may read before signing up: help, contact,
@@ -179,7 +183,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         if (publicPaths.any((p) => path.startsWith(p))) return null;
         // "Continue as guest": browsing is open to everyone, anything that
         // needs an account (cart, orders, profile...) asks for a login.
-        if (_isGuestBrowsable(path)) return null;
+        if (isGuestBrowsable(path)) return null;
         return '/auth/login';
       }
 

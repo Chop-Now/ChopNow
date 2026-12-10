@@ -56,6 +56,15 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
 
   bool get _signedIn => ref.read(authProvider) is AuthAuthenticated;
 
+  /// The address to resend to. The route's own copy can be lost when the page
+  /// rebuilds after the profile is re-read, so fall back to the signed-in
+  /// account's address.
+  String get _email {
+    if (widget.args.email.trim().isNotEmpty) return widget.args.email.trim();
+    final state = ref.read(authProvider);
+    return state is AuthAuthenticated ? state.user.email : '';
+  }
+
   void _startCooldown() {
     _timer?.cancel();
     setState(() => _cooldown = _cooldownSeconds);
@@ -68,6 +77,11 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
 
   Future<void> _resend() async {
     if (_resending || _cooldown > 0) return;
+    if (_email.isEmpty) {
+      setState(() => _problem =
+          'We could not find your email address. Please log in again.');
+      return;
+    }
     setState(() {
       _resending = true;
       _problem = null;
@@ -76,7 +90,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
     try {
       await ApiClient.instance.post(
         AppEndpoints.resendVerification,
-        data: {'email': widget.args.email},
+        data: {'email': _email},
       );
       if (!mounted) return;
       setState(() => _notice = 'A new link is on its way. Check your inbox.');
@@ -138,7 +152,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
               children: [
                 const TextSpan(text: 'We sent a verification link to\n'),
                 TextSpan(
-                  text: widget.args.email,
+                  text: _email,
                   style: CnText.titleSm.copyWith(color: CnColors.primary),
                 ),
               ],

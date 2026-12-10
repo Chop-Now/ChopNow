@@ -216,7 +216,13 @@ class _ListingCard extends StatelessWidget {
     final off = discountPercent(original, offer);
     final photo = Listing.fromJson(listing).firstPhoto;
     final soldOut = tab == ListingTab.soldOut;
+    // Active, but its pickup window has not opened: customers cannot see it yet.
+    final opens = opensAt(listing);
+    final scheduled =
+        tab == ListingTab.active && opens != null && opens.isAfter(now);
     final (pillBg, pillFg) = switch (tab) {
+      ListingTab.active when scheduled =>
+        (CnColors.surfaceContainer, CnColors.primaryContainer),
       ListingTab.active => (CnColors.secondaryContainer, CnColors.primaryContainer),
       ListingTab.soldOut => (CnColors.tertiaryContainer, Colors.white),
       ListingTab.expired => (CnColors.errorContainer, CnColors.onErrorContainer),
@@ -224,6 +230,7 @@ class _ListingCard extends StatelessWidget {
       _ => (CnColors.surfaceContainer, CnColors.onSurfaceVariant),
     };
     final pillText = switch (tab) {
+      ListingTab.active when scheduled => 'Scheduled',
       ListingTab.active => 'Active',
       ListingTab.soldOut => 'Sold out',
       ListingTab.expired => 'Expired',

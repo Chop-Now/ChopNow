@@ -25,6 +25,7 @@ import '../../ui/widgets/cn_banner.dart';
 import '../../ui/widgets/cn_button.dart';
 import '../../ui/widgets/cn_phone_input.dart';
 import '../payment/mobile_money_screens.dart';
+import 'address_picker.dart';
 import '../payment/payment_session.dart';
 
 /// Payment (Stitch: "Payment" and "Choose how to pay"): the server's price for
@@ -62,20 +63,19 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   bool _phonePrefilled = false;
 
   // Starts on whatever was chosen in the cart.
-  late final String _deliveryType = ref.read(fulfillmentProvider);
+  late final String _deliveryType = ref.read(effectiveFulfillmentProvider);
   bool _busy = false;
   String? _error;
-  String? _selectedAddressId;
 
   // The courier can take up to ~10 s per shop to price a delivery, so a delivery
   // quote or checkout is given far longer than the app's usual 30 s.
   static const _courierTimeout = Duration(seconds: 90);
 
-  UserAddress? _selectedAddress() => ref
-      .read(currentUserProvider)
-      ?.addresses
-      .where((a) => a.id == _selectedAddressId)
-      .firstOrNull;
+  // The address for THIS order: the one picked in the cart (or here), else the
+  // default. Kept in a provider so the cart and checkout always agree.
+  UserAddress? _selectedAddress() => resolveDeliveryAddress(
+      ref.read(currentUserProvider)?.addresses ?? const <UserAddress>[],
+      ref.read(selectedAddressIdProvider));
 
   /// A delivery is priced by the courier for the exact spot, so a different
   /// spot is a different quote.
@@ -286,11 +286,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     // ask the courier for a price twice on the first open.
     final user = ref.watch(currentUserProvider);
     final addresses = user?.addresses ?? const <UserAddress>[];
-    if (_selectedAddressId == null && addresses.isNotEmpty) {
-      _selectedAddressId = addresses
-          .firstWhere((a) => a.isDefault, orElse: () => addresses.first)
-          .id;
-    }
+    ref.watch(selectedAddressIdProvider); // rebuild (and re-quote) when the picked address changes
 
     final signature = _signature(cartItems);
     if (cartItems.isNotEmpty && signature != _quotedFor) {
@@ -382,12 +378,13 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                 if (delivery) ...[
                   _DeliveryCard(
                     addresses: addresses,
-                    selectedId: _selectedAddressId,
+                    selectedId: selectedAddr?.id,
                     onSelect: (id) {
                       HapticFeedback.selectionClick();
-                      setState(() => _selectedAddressId = id);
+                      ref.read(selectedAddressIdProvider.notifier).state = id;
+                      setState(() {});
                     },
-                    onAdd: () => context.push('/profile/addresses'),
+                    onAdd: () => addDeliveryAddress(context, ref),
                     phone: _recipientPhoneCtrl,
                     phoneProblem: phoneProblem,
                     onPhoneChanged: () => setState(() {}),

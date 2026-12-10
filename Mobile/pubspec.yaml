@@ -1,7 +1,7 @@
 name: chopnow
 description: ChopNow — Rescue food, save money, sustain tomorrow.
 publish_to: 'none'
-version: 1.0.0+2
+version: 1.0.0+3
 
 environment:
   sdk: '>=3.4.0 <4.0.0'

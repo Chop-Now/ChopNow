@@ -133,7 +133,7 @@ Future<void> _pumpCheckout(
       addresses: addresses,
     ),
   );
-  c.read(cartProvider.notifier).addItem(Listing.fromJson(listingJson('a', 'Artisanal Sourdough')));
+  c.read(cartProvider.notifier).addItem(Listing.fromJson(listingJson('a', 'Artisanal Sourdough', fulfillment: 'delivery')));
   await _settle(t);
   await act?.call();
   await _settle(t);
