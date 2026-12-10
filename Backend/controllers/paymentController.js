@@ -9,6 +9,7 @@ const { sendNewOrderNotifications } = require('./orderController');
 const RefundRequest = require('../models/RefundRequest');
 const Notification = require('../models/Notification');
 const socketManager = require('../socket');
+const { initiationRejectionMessage } = require('../utils/paymentMessages');
 
 const isPawapayProduction = () => process.env.PAWAPAY_ENVIRONMENT === 'production';
 
@@ -435,7 +436,7 @@ const initiatePayment = async (req, res) => {
       response.data?.failureReason?.failureMessage || `Status ${response.data?.status}`
     );
     return res.status(400).json({
-      message: 'Payment initiation rejected by pawaPay',
+      message: initiationRejectionMessage(response.data?.failureReason, correspondent),
       details: response.data,
     });
   } catch (error) {
