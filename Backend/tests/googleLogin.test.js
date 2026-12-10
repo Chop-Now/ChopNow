@@ -17,6 +17,11 @@ jest.mock('google-auth-library', () => ({
   })),
 }));
 
+// The website's client id; the app's own id is built in. Set before the app loads
+// so the test does not depend on the CI environment having one.
+process.env.GOOGLE_CLIENT_ID =
+  process.env.GOOGLE_CLIENT_ID || 'web-client-id.apps.googleusercontent.com';
+
 const request = require('supertest');
 const app = require('./app');
 
