@@ -188,18 +188,43 @@ export const AllListings = () => {
     }
   };
 
+  // Customers only see an active listing while "now" is inside its pickup window.
+  // 'open' | 'upcoming' | 'ended' | 'unknown'
+  const windowState = (product) => {
+    const from = product?.timeWindow?.availableFrom || product?.pickupFrom;
+    const until = product?.timeWindow?.availableUntil || product?.pickupTo;
+    const start = from ? new Date(from).getTime() : NaN;
+    const end = until ? new Date(until).getTime() : NaN;
+    const now = Date.now();
+    if (!Number.isNaN(end) && end <= now) return 'ended';
+    if (!Number.isNaN(start) && start > now) return 'upcoming';
+    if (Number.isNaN(start) && Number.isNaN(end)) return 'unknown';
+    return 'open';
+  };
+
   // Toggle product status
   const handleToggleStatus = async (productId, currentStatus) => {
     try {
       const newStatus = currentStatus === 'active' ? 'inactive' : 'active';
       await listingService.updateListing(productId, { status: newStatus });
+      const changed = products.find((p) => p._id === productId);
 
       setProducts((prev) =>
         prev.map((product) =>
           product._id === productId ? { ...product, status: newStatus } : product
         )
       );
-      toast.success(`Listing ${newStatus === 'active' ? 'activated' : 'deactivated'}`);
+      const ws = newStatus === 'active' ? windowState(changed) : 'open';
+      if (ws === 'ended') {
+        toast(
+          'Activated, but its pickup window has ended, so customers cannot see it. Edit the pickup window to show it again.',
+          { duration: 8000 }
+        );
+      } else if (ws === 'upcoming') {
+        toast('Activated. Customers will see it when its pickup window opens.', { duration: 6000 });
+      } else {
+        toast.success(`Listing ${newStatus === 'active' ? 'activated' : 'deactivated'}`);
+      }
     } catch (error) {
       toast.error('Failed to update status');
     }
@@ -574,6 +599,16 @@ export const AllListings = () => {
                           product.status.slice(1).replace('_', ' ')
                         : 'Unknown'}
                     </span>
+                    {product.status === 'active' && windowState(product) === 'ended' && (
+                      <span className="mt-1 block text-[11px] font-medium text-red-700">
+                        Pickup window ended: hidden from customers
+                      </span>
+                    )}
+                    {product.status === 'active' && windowState(product) === 'upcoming' && (
+                      <span className="mt-1 block text-[11px] font-medium text-amber-700">
+                        Not open yet: hidden until the window starts
+                      </span>
+                    )}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center gap-2">
