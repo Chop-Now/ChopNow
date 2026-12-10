@@ -618,12 +618,12 @@ export const AllListings = () => {
                         : 'Unknown'}
                     </span>
                     {product.status === 'active' && windowState(product) === 'ended' && (
-                      <span className="mt-1 block text-[11px] font-medium text-red-700">
+                      <span className="mt-1 block text-xs font-medium text-red-700">
                         Pickup window ended: hidden from customers
                       </span>
                     )}
                     {product.status === 'active' && windowState(product) === 'upcoming' && (
-                      <span className="mt-1 block text-[11px] font-medium text-amber-700">
+                      <span className="mt-1 block text-xs font-medium text-amber-700">
                         Not open yet: hidden until the window starts
                       </span>
                     )}
