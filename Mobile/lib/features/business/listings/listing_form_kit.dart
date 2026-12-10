@@ -519,3 +519,54 @@ Future<DateTime?> pickDay(
 /// calendar day in Kigali (noon, so the day cannot slip across midnight).
 DateTime kigaliNoon(DateTime pickedLocalDate) => DateTime.utc(
     pickedLocalDate.year, pickedLocalDate.month, pickedLocalDate.day, 10);
+
+/// "How can customers get it?" Pickup is always on; the switch adds delivery,
+/// which a courier prices and carries at checkout.
+class DeliveryOption extends StatelessWidget {
+  const DeliveryOption({super.key, required this.value, required this.onChanged});
+
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: CnColors.outlineVariant),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Offer delivery too',
+                      style: CnText.bodySemibold.copyWith(color: CnColors.primary)),
+                  const SizedBox(height: 2),
+                  Text(
+                    value
+                        ? 'Customers can collect it or have it delivered. A courier prices the delivery at checkout.'
+                        : 'Pickup only. Customers collect it from your shop.',
+                    style: CnText.labelMd.copyWith(
+                        color: CnColors.onSurfaceVariant,
+                        fontWeight: FontWeight.w400),
+                  ),
+                ],
+              ),
+            ),
+            Semantics(
+              label: 'Offer delivery too',
+              toggled: value,
+              child: Switch.adaptive(
+                value: value,
+                onChanged: onChanged,
+                activeThumbColor: CnColors.primaryContainer,
+                activeTrackColor: CnColors.secondaryContainer,
+              ),
+            ),
+          ],
+        ),
+      );
+}

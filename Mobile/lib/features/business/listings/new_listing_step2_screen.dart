@@ -329,6 +329,15 @@ class _NewListingStep2State extends ConsumerState<NewListingStep2Screen> {
                       ),
                   ],
                 ),
+                const SizedBox(height: CnSpace.md),
+                const _SectionTitle('How customers get it'),
+                const SizedBox(height: 10),
+                DeliveryOption(
+                  value: d.delivery,
+                  onChanged: (v) => ref
+                      .read(listingDraftProvider.notifier)
+                      .update((x) => x.copyWith(delivery: v)),
+                ),
                 const SizedBox(height: CnSpace.lg),
                 Text('CUSTOMER PREVIEW',
                     style: CnText.monoCustom(

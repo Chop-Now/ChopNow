@@ -688,6 +688,20 @@ void main() {
       await closeOrderSocket(t);
     });
 
+    testWidgets('delivery switch is off by default and is sent when turned on',
+        (t) async {
+      serverAcceptsListing();
+      final c = await start(t);
+      expect(c.read(listingDraftProvider).delivery, isFalse);
+      await tapIt(t, find.text('Dairy'));
+      await tapIt(t, find.byType(Switch));
+      expect(c.read(listingDraftProvider).delivery, isTrue);
+      await tapIt(t, find.text('Publish listing'));
+      final post = _sent('POST', AppEndpoints.listings).single.data as Map;
+      expect(post['fulfillment'], 'delivery');
+      await closeOrderSocket(t);
+    });
+
     testWidgets('Publish makes the listing, uploads the photo, then goes live',
         (t) async {
       serverAcceptsListing();

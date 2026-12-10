@@ -220,6 +220,16 @@ void main() {
       expect((p['timeWindow'] as Map)['availableUntil'], '2026-11-26T17:00:00.000Z');
       expect((p['nutritionalInfo'] as Map)['allergens'], ['Gluten']);
       expect(p.containsKey('status'), isFalse);
+      expect(p['fulfillment'], 'pickup');
+    });
+
+    test('delivery switch sends fulfillment delivery', () {
+      final p = listingPayload(
+        businessId: 'b1', name: 'Sourdough', description: 'Fresh', category: 'baked-goods',
+        original: 4500, offer: 1800, stock: 10, unit: 'loaves', from: from, until: until,
+        allergens: const [], dietary: const [], delivery: true,
+      );
+      expect(p['fulfillment'], 'delivery');
     });
 
     test('draft adds the status; update leaves out business and status', () {

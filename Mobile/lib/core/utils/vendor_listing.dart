@@ -371,6 +371,7 @@ Json listingPayload({
   required DateTime until,
   required List<String> allergens,
   required List<String> dietary,
+  bool delivery = false,
   bool draft = false,
   bool forUpdate = false,
 }) =>
@@ -387,6 +388,8 @@ Json listingPayload({
       },
       'nutritionalInfo': {'allergens': allergens},
       'dietary': dietary,
+      // Pickup is always possible; "delivery" also lets customers ask for a courier.
+      'fulfillment': delivery ? 'delivery' : 'pickup',
       if (draft && !forUpdate) 'status': 'draft',
     };
 

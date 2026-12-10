@@ -120,6 +120,7 @@ class _EditFormState extends ConsumerState<_EditForm> {
   late int _stock;
   late bool _soldOut;
   late bool _paused;
+  late bool _delivery;
   late DateTime _day;
   late TimeOfDayLite _from;
   late TimeOfDayLite _to;
@@ -144,6 +145,7 @@ class _EditFormState extends ConsumerState<_EditForm> {
     _stock = widget.relist ? 0 : stockOf(l);
     _soldOut = !widget.relist && _status == 'sold_out';
     _paused = !widget.relist && _status == 'inactive';
+    _delivery = '${l['fulfillment']}' == 'delivery';
     final now = widget.clock();
     final until = closesAt(l), from = opensAt(l);
     if (widget.relist || until == null || from == null) {
@@ -258,6 +260,7 @@ class _EditFormState extends ConsumerState<_EditForm> {
             'availableFrom': w.from.toUtc().toIso8601String(),
             'availableUntil': w.until.toUtc().toIso8601String(),
           },
+        'fulfillment': _delivery ? 'delivery' : 'pickup',
         'status': status,
       });
       ref.invalidate(vendorListingsProvider);
@@ -472,6 +475,12 @@ class _EditFormState extends ConsumerState<_EditForm> {
                     hintStyle: CnText.bodyLg.copyWith(color: CnColors.outline),
                   ),
                 ),
+              ),
+              const SizedBox(height: CnSpace.md),
+              const FormLabel('How customers get it'),
+              DeliveryOption(
+                value: _delivery,
+                onChanged: (v) => setState(() => _delivery = v),
               ),
               if (!relist) ...[
                 const SizedBox(height: CnSpace.lg),

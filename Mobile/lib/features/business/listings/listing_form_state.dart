@@ -56,6 +56,7 @@ class ListingDraft {
     this.to,
     this.allergens = const [],
     this.dietary = const [],
+    this.delivery = false,
     this.createdId,
     this.photoUploaded = false,
   });
@@ -76,6 +77,9 @@ class ListingDraft {
   final List<String> allergens;
   final List<String> dietary;
 
+  /// The shop also offers delivery (pickup is always available).
+  final bool delivery;
+
   /// Set once the server has made the listing, so a retry never makes a second.
   final String? createdId;
   final bool photoUploaded;
@@ -95,6 +99,7 @@ class ListingDraft {
     TimeOfDayLite? to,
     List<String>? allergens,
     List<String>? dietary,
+    bool? delivery,
     String? createdId,
     bool? photoUploaded,
   }) =>
@@ -112,6 +117,7 @@ class ListingDraft {
         to: to ?? this.to,
         allergens: allergens ?? this.allergens,
         dietary: dietary ?? this.dietary,
+        delivery: delivery ?? this.delivery,
         createdId: createdId ?? this.createdId,
         photoUploaded: photoUploaded ?? this.photoUploaded,
       );
@@ -206,6 +212,7 @@ Future<ListingSaved> saveNewListing(
     until: window.until,
     allergens: d.allergens,
     dietary: d.dietary,
+    delivery: d.delivery,
     draft: true,
     forUpdate: d.createdId != null,
   );
