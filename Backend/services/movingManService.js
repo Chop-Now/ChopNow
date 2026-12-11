@@ -146,7 +146,19 @@ const failureFor = (status, body) => {
       logger.error({ code, status }, 'Moving Man refused our credentials');
       return new CourierError(code, UNAVAILABLE, { status: 503 });
     default:
-      logger.warn({ code, status }, 'Moving Man returned an unexpected answer');
+      // Their own reason helps us (and them) find out why a booking was turned down. It is an
+      // error description, never customer data, but keep it short anyway.
+      logger.warn(
+        {
+          code,
+          status,
+          reason: clip(body?.error?.message, 200),
+          fields: fields
+            .slice(0, 3)
+            .map((f) => clip(`${f?.field || ''}: ${f?.message || ''}`, 120)),
+        },
+        'Moving Man returned an unexpected answer'
+      );
       return new CourierError(code || 'COURIER_ERROR', UNAVAILABLE, { status: 503 });
   }
 };
