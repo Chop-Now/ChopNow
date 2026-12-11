@@ -154,7 +154,7 @@ class VendorMoreScreen extends ConsumerWidget {
                       onTap: () => context.push('/business/reports')),
                   _Row(
                       icon: Symbols.notifications,
-                      label: 'Notifications',
+                      label: 'Notification settings',
                       onTap: () => context.push('/profile/settings')),
                 ]),
                 const _Section('Support & Kigali Desk'),

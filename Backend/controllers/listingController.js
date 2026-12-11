@@ -330,7 +330,7 @@ const getListingById = async (req, res) => {
   try {
     const listing = await Listing.findById(req.params.id).populate(
       'business',
-      'name type address contact media deliverySettings location'
+      'name type address contact media deliverySettings location acceptingOrders'
     );
 
     if (!listing) {

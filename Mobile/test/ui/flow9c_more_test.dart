@@ -412,7 +412,7 @@ void main() {
         'Payout method': '/business/payouts',
         'Analytics': '/business/analytics',
         'Customer reviews': '/business/reviews',
-        'Notifications': '/profile/settings',
+        'Notification settings': '/profile/settings',
         'Help and FAQ': '/help',
         'Contact us': '/contact',
         'Terms of Service': '/legal/terms',
