@@ -33,7 +33,7 @@ final listingsProvider =
 );
 
 // ── Single Listing Provider ───────────────────────────────────────────────────
-final listingDetailProvider = FutureProvider.family<Listing, String>(
+final listingDetailProvider = FutureProvider.autoDispose.family<Listing, String>(
   (ref, id) async {
     final response = await ApiClient.instance.get(AppEndpoints.listingById(id));
     final data = response.data;

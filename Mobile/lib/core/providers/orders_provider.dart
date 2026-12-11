@@ -80,7 +80,7 @@ final myReviewRepliesProvider =
 // The server does not send a listing's pickup window with an order, so it is
 // read from the listings themselves. [listingIdsKey] is `Order.listingIdsKey`.
 final orderPickupWindowProvider =
-    FutureProvider.family<PickupWindow?, String>((ref, listingIdsKey) async {
+    FutureProvider.autoDispose.family<PickupWindow?, String>((ref, listingIdsKey) async {
   if (listingIdsKey.isEmpty) return null;
   final windows = <PickupWindow>[];
   for (final id in listingIdsKey.split(',')) {
