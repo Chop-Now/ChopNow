@@ -173,11 +173,29 @@ notificationSchema.statics.createNotification = async function (data) {
         pushData.relatedBusiness = notification.relatedBusiness.toString();
       }
 
-      await sendMulticastPushNotification(user.fcmTokens, {
+      const result = await sendMulticastPushNotification(user.fcmTokens, {
         title: notification.title,
         body: notification.message,
         data: pushData,
       });
+      logger.info(
+        {
+          type: notification.type,
+          phones: user.fcmTokens.length,
+          delivered: result?.successCount,
+          failed: result?.failureCount,
+        },
+        'Push sent'
+      );
+    } else {
+      logger.info(
+        {
+          type: notification.type,
+          pushOn: !!push,
+          phones: user.fcmTokens ? user.fcmTokens.length : 0,
+        },
+        'Push skipped'
+      );
     }
 
     // Mark as sent after successful delivery
