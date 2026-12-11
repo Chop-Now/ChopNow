@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:chopnow/core/api/api_endpoints.dart';
+import 'package:chopnow/core/providers/auth_provider.dart';
 import 'package:chopnow/core/providers/vendor_provider.dart';
 import 'package:chopnow/core/utils/vendor_listing.dart';
 import 'package:chopnow/features/business/dashboard/vendor_dashboard_screen.dart';
@@ -153,6 +154,9 @@ void main() {
     _uploads.clear();
     _uploadError = null;
     _calls = installFakeApi(extra: (o) async {
+      if (o.method == 'POST' && o.path == AppEndpoints.switchRole) {
+        return const FakeResponse(200, {'success': true});
+      }
       final custom = await _override?.call(o);
       if (custom != null) return custom;
       if (o.method == 'GET' && o.path == AppEndpoints.myBusinesses) {
@@ -195,6 +199,26 @@ void main() {
       expect(find.text('To prepare'), findsOneWidget);
       expect(find.text('Surplus left'), findsOneWidget);
       expect(find.text('10'), findsOneWidget);
+      await closeOrderSocket(t);
+    });
+
+    testWidgets(
+        'a shop list refused before the role switch is read again after it',
+        (t) async {
+      // The server refuses /businesses/my while the account is in customer
+      // mode. That failure used to stay cached and greet the owner with
+      // "We couldn't load your shop" right after switching.
+      var fail = true;
+      _override = (o) async => (fail && o.path == AppEndpoints.myBusinesses)
+          ? const FakeResponse(403, {'message': 'Not allowed for this role'})
+          : null;
+      final c = await open(t, const VendorDashboardScreen(clock: clock));
+      expect(find.text("We couldn't load your shop"), findsOneWidget);
+      fail = false;
+      unawaited(c.read(authProvider.notifier).switchRole('business_owner'));
+      await settle(t);
+      await t.pump(const Duration(seconds: 2));
+      expect(find.text('BRIOCHE ARTISAN BAKERY'), findsOneWidget);
       await closeOrderSocket(t);
     });
 

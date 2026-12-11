@@ -12,6 +12,7 @@ import '../utils/vendor_payouts.dart';
 
 export '../utils/order_helpers.dart' show Json;
 import '../services/socket_service.dart';
+import 'auth_provider.dart' show activeRoleProvider;
 import 'business_provider.dart';
 
 List<Json> _items(dynamic data, List<String> keys) {
@@ -32,6 +33,7 @@ List<Json> _items(dynamic data, List<String> keys) {
 /// The signed-in shop's orders (newest first, up to 100): the dashboard, the
 /// order list and the payout screens all read this one list.
 final vendorOrdersProvider = FutureProvider<List<Json>>((ref) async {
+  ref.watch(activeRoleProvider); // see myBusinessesProvider
   final res = await ApiClient.instance.get(AppEndpoints.orders, queryParameters: {'limit': 100});
   return _items(res.data, const ['orders', 'data']);
 });

@@ -4,19 +4,15 @@ import '../api/api_client.dart';
 import '../api/api_endpoints.dart';
 import '../api/api_exception.dart';
 import '../models/business_model.dart';
+import 'auth_provider.dart';
 
 // ── My businesses ─────────────────────────────────────────────────────────────
 final myBusinessesProvider = FutureProvider<List<Business>>((ref) async {
-  // Right after "Switch to business account" the first read has failed on a
-  // real phone (it worked on the next try), so one quiet retry before the owner
-  // sees "We couldn't load your shop".
-  Response<dynamic> res;
-  try {
-    res = await ApiClient.instance.get(AppEndpoints.myBusinesses);
-  } on DioException {
-    await Future<void>.delayed(const Duration(milliseconds: 1500));
-    res = await ApiClient.instance.get(AppEndpoints.myBusinesses);
-  }
+  // Read again whenever the active role changes: this list is refused while the
+  // account is in customer mode, and that failure used to stay cached, so the
+  // dashboard said "We couldn't load your shop" right after switching.
+  ref.watch(activeRoleProvider);
+  final res = await ApiClient.instance.get(AppEndpoints.myBusinesses);
   final data = res.data;
   final List items;
   if (data is List) {
