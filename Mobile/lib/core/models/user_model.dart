@@ -85,6 +85,46 @@ class AppUser {
 
   String get fullName => '$firstName $lastName'.trim();
 
+  /// A copy with a new address list; everything else about the person is kept.
+  AppUser copyWithAddresses(List<UserAddress> addresses) => AppUser(
+        id: id,
+        firstName: firstName,
+        lastName: lastName,
+        email: email,
+        phone: phone,
+        avatar: avatar,
+        roles: roles,
+        activeRole: activeRole,
+        addresses: addresses,
+        isEmailVerified: isEmailVerified,
+        isActive: isActive,
+        riderStatus: riderStatus,
+        riderDetails: riderDetails,
+      );
+
+  /// What the app should hold after adding, editing or deleting an address.
+  /// The server answers these calls with only `{message, addresses}`, not the whole
+  /// person. Building a user from that wiped the saved name, id and roles until the app
+  /// was restarted (the Profile then offered "Open a business account" to a shop owner).
+  /// A reply that does carry the whole person is still used as it is.
+  static AppUser afterAddressChange(AppUser current, dynamic data) {
+    if (data is Map<String, dynamic>) {
+      final inner = data['user'] ?? data['data'];
+      final whole = inner is Map<String, dynamic> ? inner : data;
+      if ((whole['_id'] ?? whole['id']) != null) {
+        return AppUser.fromJson(whole);
+      }
+      final list = whole['addresses'] ?? data['addresses'];
+      if (list is List) {
+        return current.copyWithAddresses(list
+            .whereType<Map>()
+            .map((a) => UserAddress.fromJson(Map<String, dynamic>.from(a)))
+            .toList());
+      }
+    }
+    return current;
+  }
+
   factory AppUser.fromJson(Map<String, dynamic> json) {
     return AppUser(
       id: json['_id'] ?? json['id'] ?? '',

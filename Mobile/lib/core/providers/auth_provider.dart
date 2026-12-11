@@ -452,8 +452,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
     try {
       final res = await ApiClient.instance
           .post(AppEndpoints.addresses, data: addressData);
-      final user = AppUser.fromJson(_extractUser(res.data));
       final current = state as AuthAuthenticated;
+      final user = AppUser.afterAddressChange(current.user, res.data);
       state = AuthAuthenticated(user: user, token: current.token);
     } on DioException catch (e) {
       throw ApiException.fromDioError(e);
@@ -465,8 +465,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
     try {
       final res = await ApiClient.instance
           .put(AppEndpoints.address(addressId), data: data);
-      final user = AppUser.fromJson(_extractUser(res.data));
       final current = state as AuthAuthenticated;
+      final user = AppUser.afterAddressChange(current.user, res.data);
       state = AuthAuthenticated(user: user, token: current.token);
     } on DioException catch (e) {
       throw ApiException.fromDioError(e);
@@ -477,8 +477,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
     try {
       final res =
           await ApiClient.instance.delete(AppEndpoints.address(addressId));
-      final user = AppUser.fromJson(_extractUser(res.data));
       final current = state as AuthAuthenticated;
+      final user = AppUser.afterAddressChange(current.user, res.data);
       state = AuthAuthenticated(user: user, token: current.token);
     } on DioException catch (e) {
       throw ApiException.fromDioError(e);
