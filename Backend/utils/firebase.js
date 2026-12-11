@@ -146,6 +146,20 @@ const sendMulticastPushNotification = async (tokens, { title, body, data = {} })
       { successCount: response.successCount, failureCount: response.failureCount },
       'Multicast push notifications sent'
     );
+    if (response.failureCount > 0) {
+      // Why a phone did not get its push (an old token, a wrong sender, a blocked key...).
+      // Only the error codes are logged, never the tokens.
+      logger.warn(
+        {
+          successCount: response.successCount,
+          failureCount: response.failureCount,
+          codes: [
+            ...new Set(response.responses.filter((r) => !r.success).map((r) => r.error?.code)),
+          ],
+        },
+        'Some push notifications were not delivered'
+      );
+    }
     return {
       success: true,
       successCount: response.successCount,
