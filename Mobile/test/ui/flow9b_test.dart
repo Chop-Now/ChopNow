@@ -341,6 +341,19 @@ void main() {
       await closeOrderSocket(t);
     });
 
+    testWidgets(
+        'an admin rescinding the shop while the app is open moves the owner to the review screen',
+        (t) async {
+      await open(t, const VendorDashboardScreen(clock: clock));
+      expect(_nav.last, isNot('/business/pending-review'));
+      _shop = shopJson(verification: 'pending');
+      // The feed re-reads the shop every 45 seconds.
+      await t.pump(const Duration(seconds: 46));
+      await settle(t);
+      expect(_nav.last, '/business/pending-review');
+      await closeOrderSocket(t);
+    });
+
     testWidgets('a shop not yet verified is sent to verification', (t) async {
       _shop = shopJson(verification: 'unverified');
       await open(t, const VendorDashboardScreen(clock: clock));

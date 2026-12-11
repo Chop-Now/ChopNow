@@ -36,21 +36,22 @@ class VendorDashboardScreen extends ConsumerStatefulWidget {
 }
 
 class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
-  bool _gated = false;
+  // The stage this screen last acted on. A change (the admin rescinds or approves the
+  // shop while the app is open) is acted on again; the same stage is not.
+  VerificationStage? _gatedFor;
 
   /// An unverified shop goes to verification; a newly approved one sees "You
   /// are approved" once.
   void _gate(Business b) {
-    if (_gated) return;
     final stage = stageOf(b);
+    if (_gatedFor == stage) return;
+    _gatedFor = stage;
     if (stage == VerificationStage.pending ||
         stage == VerificationStage.needsAction) {
-      _gated = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) context.go('/business/pending-review');
       });
     } else if (stage == VerificationStage.details) {
-      _gated = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) context.go('/business/verify');
       });
@@ -58,7 +59,6 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
       approvalSeen(b.id).then((seen) {
         if (!seen && mounted) context.go('/business/approved');
       });
-      _gated = true;
     }
   }
 

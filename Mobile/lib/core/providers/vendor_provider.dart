@@ -54,7 +54,11 @@ final vendorOrderFeedProvider = Provider<void>((ref) {
   void refresh(Map<String, dynamic> _) => reload();
   final a = socket.newOrderStream.listen(refresh);
   final b = socket.orderStatusStream.listen(refresh);
-  final timer = Timer.periodic(const Duration(seconds: 45), (_) => reload());
+  final timer = Timer.periodic(const Duration(seconds: 45), (_) {
+    reload();
+    // The shop's own record too: an admin can rescind or reject it while the app is open.
+    ref.invalidate(myBusinessesProvider);
+  });
   ref.onDispose(() {
     a.cancel();
     b.cancel();
