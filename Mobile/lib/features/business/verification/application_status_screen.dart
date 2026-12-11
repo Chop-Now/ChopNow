@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,13 +19,56 @@ import 'verification_state.dart';
 
 /// Stitch flow 9A: what happens after the application is sent. Waiting
 /// ("Application pending review") or not approved ("Action required").
-class ApplicationStatusScreen extends ConsumerWidget {
-  const ApplicationStatusScreen({super.key, this.clock = DateTime.now});
+class ApplicationStatusScreen extends ConsumerStatefulWidget {
+  const ApplicationStatusScreen({
+    super.key,
+    this.clock = DateTime.now,
+    this.refreshEvery = const Duration(seconds: 15),
+  });
 
   final DateTime Function() clock;
 
+  /// How often the shop is re-read while the application is being reviewed, so
+  /// the screen moves on by itself when the team approves (or asks for more).
+  final Duration refreshEvery;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ApplicationStatusScreen> createState() =>
+      _ApplicationStatusScreenState();
+}
+
+class _ApplicationStatusScreenState
+    extends ConsumerState<ApplicationStatusScreen>
+    with WidgetsBindingObserver {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _timer = Timer.periodic(widget.refreshEvery, (_) => _refresh());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refresh();
+  }
+
+  void _refresh() {
+    if (!mounted) return;
+    ref.invalidate(myBusinessesProvider);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final clock = widget.clock;
     final shop = ref.watch(myShopProvider);
     return Scaffold(
       backgroundColor: CnColors.surface,

@@ -2,6 +2,7 @@ const Business = require('../models/Business');
 const Listing = require('../models/Listing');
 const { findBusinessDeletionBlocker } = require('../services/accountService');
 const User = require('../models/User');
+const Notification = require('../models/Notification');
 const { notifyPayee } = require('../services/ledgerService');
 
 const PAYOUT_FIELDS = [
@@ -862,6 +863,27 @@ const getPendingBusinesses = async (req, res) => {
  * @route   PATCH /api/businesses/:id/approve
  * @access  Private (admin)
  */
+// Tell a shop's owner, inside the app (and by push when they allow it), what the review team
+// decided. The application screen promises "we will notify you in the app", so every decision
+// - approved, not approved, more information needed - leaves a notification as well as an email.
+// A failure here must never undo the decision itself.
+async function notifyShopOwner(business, { title, message, link }) {
+  const ownerId = business.owner?._id || business.owner;
+  if (!ownerId) return;
+  try {
+    await Notification.createNotification({
+      user: ownerId,
+      title,
+      message,
+      type: 'system',
+      relatedBusiness: business._id,
+      link,
+    });
+  } catch (err) {
+    logger.error({ err, businessId: business._id }, 'Failed to notify shop owner of review result');
+  }
+}
+
 const approveBusiness = async (req, res) => {
   try {
     const { message } = req.body;
@@ -904,6 +926,12 @@ const approveBusiness = async (req, res) => {
 
     await business.save();
 
+    await notifyShopOwner(business, {
+      title: 'You are approved!',
+      message: `${business.name} is now live on ChopNow. You can list surplus food.`,
+      link: '/business/dashboard',
+    });
+
     // Send approval email to business owner
     if (business.owner && business.owner.email) {
       const ownerName =
@@ -917,7 +945,7 @@ const approveBusiness = async (req, res) => {
           message || ''
         );
         logger.info(
-          { businessId: business._id, email: business.owner.email },
+          { businessId: business._id, ownerId: business.owner._id },
           'Business approval email sent'
         );
       } catch (emailError) {
@@ -967,6 +995,11 @@ const rejectBusiness = async (req, res) => {
     business.verification.reviewedBy = req.user._id;
 
     await business.save();
+    await notifyShopOwner(business, {
+      title: 'Application not approved',
+      message: `We could not approve ${business.name} yet. Open the app to see why and update your details.`,
+      link: '/business/pending-review',
+    });
     // An inactive shop's listings must not stay up for sale in public browse
     await Listing.updateMany({ business: business._id, status: 'active' }, { status: 'inactive' });
 
@@ -983,7 +1016,7 @@ const rejectBusiness = async (req, res) => {
           reason || ''
         );
         logger.info(
-          { businessId: business._id, email: business.owner.email },
+          { businessId: business._id, ownerId: business.owner._id },
           'Business rejection email sent'
         );
       } catch (emailError) {
@@ -1032,6 +1065,12 @@ const requestMoreInfo = async (req, res) => {
 
     await business.save();
 
+    await notifyShopOwner(business, {
+      title: 'We need a little more information',
+      message: `Open the app to see what we need to finish reviewing ${business.name}.`,
+      link: '/business/pending-review',
+    });
+
     // Send info request email to business owner
     if (business.owner && business.owner.email) {
       const ownerName =
@@ -1045,7 +1084,7 @@ const requestMoreInfo = async (req, res) => {
           message || ''
         );
         logger.info(
-          { businessId: business._id, email: business.owner.email },
+          { businessId: business._id, ownerId: business.owner._id },
           'Business info request email sent'
         );
       } catch (emailError) {
@@ -1116,7 +1155,7 @@ const rescindBusiness = async (req, res) => {
           reason || ''
         );
         logger.info(
-          { businessId: business._id, email: business.owner.email },
+          { businessId: business._id, ownerId: business.owner._id },
           'Business rescind email sent'
         );
       } catch (emailError) {
@@ -1138,6 +1177,7 @@ const rescindBusiness = async (req, res) => {
 };
 
 module.exports = {
+  notifyShopOwner,
   createBusiness,
   getBusinesses,
   getBusinessById,

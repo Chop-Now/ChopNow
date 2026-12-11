@@ -408,6 +408,18 @@ void main() {
       await closeOrderSocket(t);
     });
 
+    testWidgets('pending: reads the shop again and moves on by itself once approved', (t) async {
+      _shop = shopJson(verification: 'pending', extra: {'submittedAt': DateTime.now().toUtc().toIso8601String()});
+      await open(t, const ApplicationStatusScreen(refreshEvery: Duration(seconds: 5)));
+      expect(find.text('APPLICATION PENDING REVIEW.'), findsOneWidget);
+      // The team approves while the screen is open.
+      _shop = shopJson(verification: 'approved');
+      await t.pump(const Duration(seconds: 6));
+      await settle(t);
+      expect(_nav.last, '/business/dashboard');
+      await closeOrderSocket(t);
+    });
+
     testWidgets('not approved: the reviewer\'s words, and Update my details', (t) async {
       _shop = shopJson(
           verification: 'rejected',
