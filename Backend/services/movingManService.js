@@ -16,7 +16,7 @@
  */
 const logger = require('../utils/logger');
 
-const BASE_URL = () => process.env.MOVING_MAN_BASE_URL || 'https://movingman.online';
+const BASE_URL = () => process.env.MOVING_MAN_BASE_URL || 'https://book.movingman.online';
 // Their guide says most calls take 5-10 s and asks for a 120 s timeout when booking. A quote
 // is shown to someone waiting at checkout, so it gives up sooner.
 const QUOTE_TIMEOUT_MS = 40_000;
