@@ -1,7 +1,15 @@
 const admin = require('firebase-admin');
 const logger = require('./logger');
+
 const fs = require('fs');
 const path = require('path');
+
+// High priority wakes a sleeping Android phone straight away (normal priority can wait minutes in
+// Doze). The channel is the app's own high-importance one, so the notification makes its sound.
+const ANDROID_DELIVERY = {
+  priority: 'high',
+  notification: { channelId: 'chopnow_high_importance' },
+};
 
 let isDryRun = true;
 
@@ -80,6 +88,7 @@ const sendPushNotification = async (token, { title, body, data = {} }) => {
   const message = {
     notification: { title, body },
     data: stringifiedData,
+    android: ANDROID_DELIVERY,
     token,
   };
 
@@ -137,6 +146,7 @@ const sendMulticastPushNotification = async (tokens, { title, body, data = {} })
   const message = {
     notification: { title, body },
     data: stringifiedData,
+    android: ANDROID_DELIVERY,
     tokens: activeTokens,
   };
 
