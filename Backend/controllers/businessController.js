@@ -1142,6 +1142,12 @@ const rescindBusiness = async (req, res) => {
     // An inactive shop's listings must not stay up for sale in public browse
     await Listing.updateMany({ business: business._id, status: 'active' }, { status: 'inactive' });
 
+    await notifyShopOwner(business, {
+      title: 'Your approval is on hold',
+      message: `${business.name} is back in review for now, so it is not visible to customers. Open the app to see why.`,
+      link: '/business/pending-review',
+    });
+
     // Send rescind email to business owner
     if (business.owner && business.owner.email) {
       const ownerName =
