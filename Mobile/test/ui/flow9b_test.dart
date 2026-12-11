@@ -374,6 +374,9 @@ void main() {
           ? const FakeResponse(500, {'message': 'down'})
           : null;
       await open(t, const VendorDashboardScreen(clock: clock));
+      // The provider quietly retries once (1.5 s) before giving up.
+      await t.pump(const Duration(seconds: 2));
+      await t.pump();
       expect(find.text("We couldn't load your shop"), findsOneWidget);
       fail = false;
       await tapIt(t, find.text('Try again'));

@@ -7,7 +7,16 @@ import '../models/business_model.dart';
 
 // ── My businesses ─────────────────────────────────────────────────────────────
 final myBusinessesProvider = FutureProvider<List<Business>>((ref) async {
-  final res = await ApiClient.instance.get(AppEndpoints.myBusinesses);
+  // Right after "Switch to business account" the first read has failed on a
+  // real phone (it worked on the next try), so one quiet retry before the owner
+  // sees "We couldn't load your shop".
+  Response<dynamic> res;
+  try {
+    res = await ApiClient.instance.get(AppEndpoints.myBusinesses);
+  } on DioException {
+    await Future<void>.delayed(const Duration(milliseconds: 1500));
+    res = await ApiClient.instance.get(AppEndpoints.myBusinesses);
+  }
   final data = res.data;
   final List items;
   if (data is List) {
