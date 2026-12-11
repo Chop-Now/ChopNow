@@ -1037,7 +1037,8 @@ const cancelOrder = async (req, res) => {
     }
 
     // Someone cancelling on the customer's behalf (the vendor, or an admin) says why
-    const byStaff = !isCustomer;
+    // The shop owner counts as the shop even when the same account also placed the order
+    const byStaff = isVendor || !isCustomer;
     const staffReason =
       typeof req.body?.reason === 'string' ? req.body.reason.trim().slice(0, 300) : '';
     const refundNote =

@@ -93,4 +93,22 @@ describe('PUT /api/v1/orders/:id/cancel (H15)', () => {
     expect(String(refund.payment)).toBe(String(payment._id));
     expect((await Order.findById(order._id)).payment.paymentStatus).toBe('refund_pending');
   });
+
+  it('lets a shop owner cancel a preparing order even when the same account placed it', async () => {
+    const { order, vendorToken, business } = await placeOrder();
+    // The owner is also the customer on this order (testing their own shop).
+    await Order.findByIdAndUpdate(order._id, {
+      customer: business.owner,
+      status: 'preparing',
+    });
+
+    const res = await request(app)
+      .put(`/api/v1/orders/${order._id}/cancel`)
+      .set('Authorization', `Bearer ${vendorToken}`)
+      .send({ reason: 'Out of stock' });
+    expect(res.status).toBe(200);
+    const saved = await Order.findById(order._id);
+    expect(saved.status).toBe('cancelled');
+    expect(saved.cancellation.by).toBe('vendor');
+  });
 });
