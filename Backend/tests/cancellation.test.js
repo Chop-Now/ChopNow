@@ -35,7 +35,7 @@ async function placeOrder(paymentMethod = 'cash') {
       fulfillmentType: 'pickup',
       payment: { paymentMethod },
     });
-  return { order: res.body, listing, token, vendorToken };
+  return { order: res.body, listing, token, vendorToken, business };
 }
 
 describe('PUT /api/v1/orders/:id/cancel (H15)', () => {
