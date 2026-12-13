@@ -419,6 +419,15 @@ void main() {
       await settle(t);
       expect(_nav.visited, isEmpty, reason: 'already allowed');
 
+      // Android reports "denied" for a phone that was never asked (Android 13+).
+      _nav = Nav();
+      status = AuthorizationStatus.denied;
+      await open(t, host, overrides: notif());
+      signIn(r);
+      unawaited(maybeShowNotificationPrimer(ctx, r));
+      await settle(t);
+      expect(_nav.last, '/notifications/allow', reason: 'denied-before-asked is still asked once');
+
       _nav = Nav();
       status = AuthorizationStatus.notDetermined;
       await open(t, host, overrides: notif());

@@ -384,8 +384,11 @@ Future<void> maybeShowNotificationPrimer(BuildContext context, WidgetRef ref) as
   if (ref.read(authProvider) is! AuthAuthenticated) return;
   if (await notificationPrimerSeen()) return;
   try {
+    // Android never says "not asked yet": until the person answers, the push
+    // library reports "denied". So ask anyone who is not already allowed; the
+    // "seen" flag above keeps this to once.
     final status = await ref.read(notificationStatusProvider)();
-    if (status != AuthorizationStatus.notDetermined) return;
+    if (status == AuthorizationStatus.authorized || status == AuthorizationStatus.provisional) return;
   } catch (_) {
     return;
   }

@@ -40,7 +40,13 @@ void main() {
     installFakeFirebase();
     FakeSecureStorage.install();
     ApiClient.instance.httpClientAdapter =
-        FakeHttpClientAdapter((options) => handler(options));
+        FakeHttpClientAdapter((options) =>
+            // After a sign-in the app reads the full profile in the background
+            // (the sign-in answer has no addresses). These tests are about the
+            // sign-in itself, so that read just fails quietly.
+            options.path == AppEndpoints.profile
+                ? const FakeResponse(404, {'message': 'not stubbed'})
+                : handler(options));
     // Default: nothing is stubbed until a test sets `handler`; anything that
     // doesn't override it fails loudly instead of hanging.
     handler = (options) => throw StateError(

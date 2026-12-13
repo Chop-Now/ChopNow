@@ -13,6 +13,7 @@ import '../../../ui/cn_tokens.dart';
 import '../../../ui/widgets/cn_header_panel.dart';
 import '../../../ui/widgets/cn_button.dart';
 import '../../profile/account_kit.dart';
+import '../../system/system_flows.dart' show maybeShowNotificationPrimer;
 import '../verification/verification_kit.dart';
 import '../verification/verification_state.dart';
 import '../widgets/vendor_order_actions.dart';
@@ -57,7 +58,14 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
       });
     } else {
       approvalSeen(b.id).then((seen) {
-        if (!seen && mounted) context.go('/business/approved');
+        if (!mounted) return;
+        if (!seen) {
+          context.go('/business/approved');
+        } else {
+          // A shop needs push for new orders, so ask once here too (it was
+          // only ever asked on the customer home).
+          maybeShowNotificationPrimer(context, ref);
+        }
       });
     }
   }

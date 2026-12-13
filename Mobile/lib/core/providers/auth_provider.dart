@@ -214,7 +214,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
         'password': password,
         if (phone != null && phone.isNotEmpty) 'phone': phone,
       });
-      await _saveAndSetState(res.data);
+      // A new account has no saved addresses, so no profile read is needed.
+      await _saveAndSetState(res.data, readProfile: false);
     } on DioException catch (e) {
       state = AuthError(ApiException.fromDioError(e).message);
     } catch (e) {
@@ -534,6 +535,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
   Future<void> _saveAndSetState(
     dynamic responseData, {
     String? preferredRole,
+    bool readProfile = true,
   }) async {
     final token = responseData['token'] as String?;
     final refreshToken = responseData['refreshToken'] as String?;
@@ -564,6 +566,16 @@ class AuthNotifier extends StateNotifier<AuthState> {
       } catch (_) {
         // If switch fails silently, continue with original role
       }
+    }
+
+    // The sign-in answer carries a trimmed user (no saved addresses, no phone);
+    // read the full profile so My addresses and "Deliver to" are right straight
+    // away. If that read fails the trimmed user is still fine (it is re-read later).
+    if (readProfile && token != null && token.isNotEmpty) {
+      try {
+        final profileRes = await ApiClient.instance.get(AppEndpoints.profile);
+        user = AppUser.fromJson(_extractUser(profileRes.data));
+      } catch (_) {}
     }
 
     state = AuthAuthenticated(user: user, token: token ?? '');
