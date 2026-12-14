@@ -7,6 +7,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/models/notification_model.dart';
 import '../../core/providers/notifications_provider.dart';
+import '../../core/providers/orders_provider.dart';
 import '../../core/utils/notification_display.dart';
 import '../../ui/cn_tokens.dart';
 import '../../ui/widgets/cn_button.dart';
@@ -167,6 +168,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                   CnSpace.margin - 4, 0, CnSpace.margin - 4, 12),
               child: NotificationCard(
                 notification: n,
+                alreadyReviewed: n.orderId != null &&
+                    (ref.watch(myReviewsProvider).valueOrNull ??
+                            const <String, int>{})
+                        .containsKey(n.orderId),
                 now: DateTime.now(),
                 onTap: () {
                   HapticFeedback.selectionClick();
@@ -441,7 +446,11 @@ class NotificationCard extends StatelessWidget {
     required this.onTap,
     required this.onAction,
     required this.onDelete,
+    this.alreadyReviewed = false,
   });
+
+  /// The person has already reviewed this order, so "Review" is not offered again.
+  final bool alreadyReviewed;
 
   final AppNotification notification;
   final DateTime now;
@@ -453,7 +462,9 @@ class NotificationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final n = notification;
     final style = notificationStyle(n);
-    final action = actionFor(n);
+    final rawAction = actionFor(n);
+    final action =
+        (alreadyReviewed && rawAction == NotifAction.review) ? null : rawAction;
     final when = n.createdAt;
 
     return Dismissible(

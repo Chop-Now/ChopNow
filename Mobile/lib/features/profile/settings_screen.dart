@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -138,13 +139,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 HairlineCard(
                   child: Column(
                     children: [
-                      _SwitchRow(
-                        label: 'Push notifications',
-                        value: _push,
-                        onChanged: (v) => _toggle(
-                            'push', v, (x) => setState(() => _push = x)),
-                      ),
-                      Container(height: 1, color: CnColors.outlineVariant),
+                      // iOS push is switched off for now (see NotificationService),
+                      // so the toggle would promise something the app doesn't do.
+                      if (defaultTargetPlatform != TargetPlatform.iOS) ...[
+                        _SwitchRow(
+                          label: 'Push notifications',
+                          value: _push,
+                          onChanged: (v) => _toggle(
+                              'push', v, (x) => setState(() => _push = x)),
+                        ),
+                        Container(height: 1, color: CnColors.outlineVariant),
+                      ],
                       _SwitchRow(
                         label: 'Email notifications',
                         value: _email,

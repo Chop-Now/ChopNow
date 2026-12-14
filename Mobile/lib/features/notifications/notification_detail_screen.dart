@@ -101,7 +101,12 @@ class _Detail extends ConsumerWidget {
     final n = notification;
     final when = n.createdAt;
     final route = routeFor(n);
-    final action = actionFor(n);
+    final rawAction = actionFor(n);
+    final reviewed = n.orderId != null &&
+        (ref.watch(myReviewsProvider).valueOrNull ?? const <String, int>{})
+            .containsKey(n.orderId);
+    final action =
+        (reviewed && rawAction == NotifAction.review) ? null : rawAction;
     final subtitle = [
       if (when != null) notificationDetailTime(when, now),
       if (n.businessName != null) n.businessName!,
