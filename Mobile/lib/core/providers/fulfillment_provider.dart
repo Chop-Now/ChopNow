@@ -13,24 +13,18 @@ final fulfillmentProvider = StateProvider<String>((ref) => 'pickup');
 /// screen and sent with the delivery.
 final deliveryNotesProvider = StateProvider<String>((ref) => '');
 
-/// The names of the shops in the cart that only do pickup. Delivery is possible
-/// only when this is empty, so nobody fills in the delivery details just to be
-/// told at the end that a shop does not deliver.
-final pickupOnlyShopsProvider = Provider<List<String>>((ref) {
-  final names = <String>[];
-  for (final i in ref.watch(cartProvider)) {
-    if (i.listing.offersDelivery) continue;
-    final name =
-        i.listing.businessName.isEmpty ? 'a shop' : i.listing.businessName;
-    if (!names.contains(name)) names.add(name);
-  }
-  return names;
-});
+/// The names of the items in the cart that are pickup only (the shop decides
+/// this per item). Delivery is possible only when this is empty, so nobody fills
+/// in the delivery details just to be told at the end that it cannot be sent.
+final pickupOnlyItemsProvider = Provider<List<String>>((ref) => [
+      for (final i in ref.watch(cartProvider))
+        if (!i.listing.offersDelivery) i.listing.title,
+    ]);
 
 /// What the cart and checkout actually use: the person's choice, but always
-/// `pickup` while any shop in the cart is pickup only.
+/// `pickup` while any item in the cart is pickup only.
 final effectiveFulfillmentProvider = Provider<String>((ref) =>
-    ref.watch(pickupOnlyShopsProvider).isNotEmpty
+    ref.watch(pickupOnlyItemsProvider).isNotEmpty
         ? 'pickup'
         : ref.watch(fulfillmentProvider));
 

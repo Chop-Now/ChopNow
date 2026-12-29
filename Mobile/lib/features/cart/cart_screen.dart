@@ -64,7 +64,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
   Widget build(BuildContext context) {
     final items = ref.watch(cartProvider);
     final fulfillment = ref.watch(effectiveFulfillmentProvider);
-    final pickupOnly = ref.watch(pickupOnlyShopsProvider);
+    final pickupOnly = ref.watch(pickupOnlyItemsProvider);
     final user = ref.watch(currentUserProvider);
     final selectedId = ref.watch(selectedAddressIdProvider);
     final address = resolveDeliveryAddress(
@@ -151,7 +151,9 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                       ),
                       if (pickupOnly.isNotEmpty) ...[
                         const SizedBox(height: 10),
-                        _PickupOnlyNote(shops: pickupOnly),
+                        _PickupOnlyNote(
+                            names: pickupOnly,
+                            wholeCart: pickupOnly.length == items.length),
                       ],
                       const SizedBox(height: 16),
                       if (delivery) ...[
@@ -266,15 +268,24 @@ class _Toggle extends StatelessWidget {
 }
 
 class _PickupOnlyNote extends StatelessWidget {
-  const _PickupOnlyNote({required this.shops});
+  const _PickupOnlyNote({required this.names, required this.wholeCart});
 
-  final List<String> shops;
+  final List<String> names;
+
+  /// Nothing would be left to deliver without these items.
+  final bool wholeCart;
 
   @override
   Widget build(BuildContext context) {
-    final who = shops.length == 1
-        ? '${shops.first} only does pickup'
-        : '${shops.join(', ')} only do pickup';
+    final one = names.length == 1;
+    final what = switch (names.length) {
+      1 => '${names.first} is',
+      2 => '${names.first} and ${names.last} are',
+      _ => '${names.length} items are',
+    };
+    final rest = wholeCart
+        ? ''
+        : ', or remove ${one ? 'it' : 'them'} to have the rest delivered';
     return Semantics(
       container: true,
       child: Container(
@@ -291,7 +302,7 @@ class _PickupOnlyNote extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                '$who, so delivery is not available for this cart. Collect it from the shop, or remove that item to have the rest delivered.',
+                '$what pickup only, so this cart cannot be delivered. Collect your order yourself$rest.',
                 style: CnText.bodyMd.copyWith(
                     color: CnColors.primaryContainer,
                     fontWeight: FontWeight.w400),
