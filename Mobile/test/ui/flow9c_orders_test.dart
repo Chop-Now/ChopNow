@@ -8,8 +8,10 @@ import 'package:chopnow/features/business/orders/vendor_orders_screen.dart';
 import 'package:chopnow/features/business/orders/verify_pickup_screen.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -556,6 +558,106 @@ void main() {
       await tapIt(t, find.text('Book the rider'));
       expect(find.textContaining('courier could not take this order'),
           findsOneWidget);
+      await closeOrderSocket(t);
+    });
+
+    testWidgets('waits as long as the courier may need, longer than other calls',
+        (t) async {
+      _orders = [vOrder(id: 'd1', status: 'confirmed', type: 'delivery')];
+      await open(t, const VendorOrderDetailScreen(orderId: 'd1', clock: clock));
+      await tapIt(t, find.text('Send out for delivery'));
+      await tapIt(t, find.text('Book the rider'));
+      expect(_sent('PUT', AppEndpoints.orderStatus('d1')).single.receiveTimeout,
+          greaterThan(const Duration(seconds: 150)));
+      await closeOrderSocket(t);
+    });
+
+    testWidgets('says it is booking, and cannot be tapped away or sent twice',
+        (t) async {
+      final answer = Completer<FakeResponse>();
+      _orders = [vOrder(id: 'd1', status: 'confirmed', type: 'delivery')];
+      _override = (o) => o.method == 'PUT' ? answer.future : null;
+      await open(t, const VendorOrderDetailScreen(orderId: 'd1', clock: clock));
+      await tapIt(t, find.text('Send out for delivery'));
+      await t.tap(find.text('Book the rider'));
+      await t.pump(const Duration(milliseconds: 600));
+      expect(find.text('BOOKING A RIDER'), findsOneWidget);
+      await t.binding.handlePopRoute();
+      await t.tapAt(const Offset(5, 5));
+      await t.pump(const Duration(milliseconds: 600));
+      expect(find.text('BOOKING A RIDER'), findsOneWidget);
+
+      answer.complete(const FakeResponse(200, {}));
+      await settle(t);
+      await t.pump(const Duration(milliseconds: 600));
+      expect(find.text('BOOKING A RIDER'), findsNothing);
+      expect(
+          find.textContaining('courier rider has been booked'), findsWidgets);
+      expect(_sent('PUT', AppEndpoints.orderStatus('d1')).length, 1);
+      await closeOrderSocket(t);
+    });
+
+    testWidgets(
+        'no answer in time: says a rider may be coming, and reads the order again',
+        (t) async {
+      _orders = [vOrder(id: 'd1', status: 'confirmed', type: 'delivery')];
+      _override = (o) async {
+        if (o.method != 'PUT') return null;
+        throw DioException(
+            requestOptions: o, type: DioExceptionType.receiveTimeout);
+      };
+      await open(t, const VendorOrderDetailScreen(orderId: 'd1', clock: clock));
+      final reads = _sent('GET', AppEndpoints.orders).length;
+      await tapIt(t, find.text('Send out for delivery'));
+      await tapIt(t, find.text('Book the rider'));
+      expect(find.text('BOOKING A RIDER'), findsNothing);
+      expect(find.textContaining('may still be on the way'), findsOneWidget);
+      // It stays until read: the shop may have put the phone down meanwhile.
+      await t.pump(const Duration(seconds: 30));
+      expect(find.text('RIDER NOT CONFIRMED'), findsOneWidget);
+      await tapIt(t, find.text('OK'));
+      expect(find.text('RIDER NOT CONFIRMED'), findsNothing);
+      expect(_sent('GET', AppEndpoints.orders).length, greaterThan(reads));
+      await closeOrderSocket(t);
+    });
+
+    testWidgets('a screen that is gone when the answer comes causes no error',
+        (t) async {
+      final answer = Completer<FakeResponse>();
+      _orders = [vOrder(id: 'd1', status: 'confirmed', type: 'delivery')];
+      _override = (o) => o.method == 'PUT' ? answer.future : null;
+      await open(t, const VendorOrderDetailScreen(orderId: 'd1', clock: clock));
+      await tapIt(t, find.text('Send out for delivery'));
+      await t.tap(find.text('Book the rider'));
+      await t.pump(const Duration(milliseconds: 600));
+      GoRouter.of(t.element(find.byType(VendorOrderDetailScreen)))
+          .go('/business/more');
+      await settle(t);
+      answer.complete(const FakeResponse(200, {}));
+      await settle(t);
+      expect(t.takeException(), isNull);
+      expect(find.textContaining("couldn't update the order"), findsNothing);
+      expect(
+          find.textContaining('courier rider has been booked'), findsWidgets);
+      await closeOrderSocket(t);
+    });
+
+    testWidgets('a real order number is shown in full beside a long status',
+        (t) async {
+      _orders = [
+        vOrder(
+            id: 'd1',
+            number: 'ORD-20261229-4938FC70',
+            status: 'out_for_delivery',
+            type: 'delivery',
+            courierRef: 'MM-2026-0042')
+      ];
+      await open(t, const VendorOrderDetailScreen(orderId: 'd1', clock: clock),
+          size: const Size(411, 3200));
+      final text = t.renderObject<RenderParagraph>(find.descendant(
+          of: numberText('#ORD-20261229-4938FC70'),
+          matching: find.byType(RichText)));
+      expect(text.didExceedMaxLines, isFalse);
       await closeOrderSocket(t);
     });
 

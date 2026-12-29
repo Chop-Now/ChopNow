@@ -27,6 +27,9 @@ class AppConstants {
   // Timeouts
   static const Duration connectTimeout = Duration(seconds: 30);
   static const Duration receiveTimeout = Duration(seconds: 30);
+  /// Anything that waits on the courier: a little longer than the server itself
+  /// waits (150 s), so the server's own answer always arrives first.
+  static const Duration courierTimeout = Duration(seconds: 160);
 
   // Pagination
   static const int pageSize = 20;

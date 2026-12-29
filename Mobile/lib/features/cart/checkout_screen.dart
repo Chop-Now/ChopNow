@@ -17,6 +17,7 @@ import '../../core/providers/cart_provider.dart';
 import '../../core/providers/fulfillment_provider.dart';
 import '../../core/providers/orders_provider.dart';
 import '../../core/utils/app_features.dart';
+import '../../core/utils/constants.dart';
 import '../../core/utils/delivery_spot.dart';
 import '../../core/utils/listing_display.dart';
 import '../../ui/cn_tokens.dart';
@@ -67,9 +68,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   bool _busy = false;
   String? _error;
 
-  // The courier can take up to ~10 s per shop to price a delivery, so a delivery
-  // quote or checkout is given far longer than the app's usual 30 s.
-  static const _courierTimeout = Duration(seconds: 90);
+  // The courier can take over a minute to price a delivery when it is slow, so a
+  // delivery quote or checkout is given far longer than the app's usual 30 s.
+  static const _courierTimeout = AppConstants.courierTimeout;
 
   // The address for THIS order: the one picked in the cart (or here), else the
   // default. Kept in a provider so the cart and checkout always agree.

@@ -215,7 +215,11 @@ class _ReceiptState extends State<_Receipt>
     }
     final c = raw['courier'];
     final mins = c is Map ? c['estMinutes'] : null;
-    if (mins is num && mins > 0) return 'About ${mins.round()} minutes';
+    // The courier's minutes are the ride itself; the shop still has to accept
+    // and prepare the food first.
+    if (mins is num && mins > 0) {
+      return 'About ${mins.round()} min once it is sent out';
+    }
     return null;
   }
 

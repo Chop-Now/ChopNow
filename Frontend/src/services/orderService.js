@@ -45,8 +45,8 @@ const orderService = {
   // Update order status (for business owner/admin)
   updateOrderStatus: async (id, status) => {
     try {
-      // Sending a delivery order out books the courier, which can take about ten seconds.
-      const response = await api.put(`/api/orders/${id}/status`, { status }, { timeout: 90000 });
+      // Sending a delivery order out books the courier, which can take two minutes.
+      const response = await api.put(`/api/orders/${id}/status`, { status }, { timeout: 160000 });
       return response.data;
     } catch (error) {
       throw error.response?.data || error;

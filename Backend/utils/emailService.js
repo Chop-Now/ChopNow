@@ -1161,6 +1161,47 @@ const sendOpsRefundQueuedEmail = async (
 };
 
 /**
+ * Tell the team a paid delivery order could not get a rider. The customer has paid and is waiting,
+ * and only the shop saw the error.
+ */
+const sendOpsCourierFailedEmail = async (
+  inbox,
+  { orderNumber, shopName, shopPhone, recipientPhone, address, code, uncertain }
+) => {
+  const content = `
+    ${p(
+      uncertain
+        ? 'The courier did not answer in time for a paid delivery order, so a rider may or may not be on the way.'
+        : 'A paid delivery order could not get a rider. The customer has paid and is waiting.'
+    )}
+    ${detailsCard([
+      ['Order number', orderNumber],
+      ['Shop', shopName],
+      shopPhone ? ['Shop phone', shopPhone] : null,
+      address ? ['Deliver to', address] : null,
+      recipientPhone ? ['Customer phone', recipientPhone] : null,
+      ['Courier said', code],
+    ])}
+    ${p(
+      uncertain
+        ? 'Ask Moving Man whether they have this order number before anyone cancels it. The shop can tap Send out for delivery again: the same order is never booked twice.'
+        : 'Ask Moving Man what is wrong, then have the shop tap Send out for delivery again. If no rider can come, cancel the order so the customer gets their money back.'
+    )}
+    ${button(`${APP_URL}/admin`, 'Open admin')}
+  `;
+  return sendEmail(
+    inbox,
+    `${uncertain ? 'Check the rider' : 'No rider'} for paid order #${orderNumber}`,
+    emailTemplate(uncertain ? 'Is a rider coming?' : 'No rider for a paid order', content, {
+      eyebrow: 'Action needed',
+      tag: `Order ${orderNumber}`,
+      reason: 'Internal notice for the ChopNow team.',
+      signoff: false,
+    })
+  );
+};
+
+/**
  * A message typed into the public Contact page, delivered to the support inbox.
  * Replying to the email answers the sender directly.
  */
@@ -1234,6 +1275,7 @@ module.exports = {
   sendVendorComplaintOpenedEmail,
   sendVendorComplaintResolvedEmail,
   sendOpsRefundQueuedEmail,
+  sendOpsCourierFailedEmail,
   sendVendorInterest,
   sendVendorOrderReminderEmail,
   sendContactMessage,

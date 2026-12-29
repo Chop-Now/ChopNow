@@ -11,7 +11,8 @@
  */
 const redis = require('../config/redis');
 
-const LOCK_SECONDS = 60;
+// Longer than the slowest request it guards (a checkout may wait 150 s for the courier's price).
+const LOCK_SECONDS = 180;
 const memoryLocks = new Map(); // key -> expiry time (ms)
 
 async function acquire(key) {

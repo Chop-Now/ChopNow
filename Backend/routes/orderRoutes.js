@@ -16,6 +16,7 @@ const {
 } = require('../controllers/orderController');
 const { protect, authorize } = require('../middleware/auth');
 const { singleFlight } = require('../middleware/singleFlight');
+const { waitForCourier } = require('../middleware/courierWait');
 const { requireVerifiedEmail } = require('../middleware/requireVerifiedEmail');
 const { validateCreateOrder, validateUpdateOrderStatus } = require('../middleware/validation');
 
@@ -49,6 +50,7 @@ const { validateCreateOrder, validateUpdateOrderStatus } = require('../middlewar
  */
 router.post(
   '/',
+  waitForCourier,
   protect,
   requireVerifiedEmail,
   singleFlight('place-order'),
@@ -60,9 +62,10 @@ router.post(
 // one payment). Input is validated in services/checkoutService.js.
 // The quote is public (it only prices public listings) so the cart can show
 // real totals before sign-in.
-router.post('/quote', quoteCheckout);
+router.post('/quote', waitForCourier, quoteCheckout);
 router.post(
   '/checkout',
+  waitForCourier,
   protect,
   requireVerifiedEmail,
   singleFlight('place-order'),
@@ -98,6 +101,7 @@ router.get('/:id', protect, getOrderById);
 // Business owner and admin routes
 router.put(
   '/:id/status',
+  waitForCourier,
   protect,
   authorize('business_owner', 'admin'),
   validateUpdateOrderStatus,

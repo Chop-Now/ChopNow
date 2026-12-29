@@ -18,6 +18,7 @@ const {
   sendOrderCancelledEmail,
   sendVendorOrderNotification,
   sendVendorOrderCancelledEmail,
+  sendOpsCourierFailedEmail,
 } = require('../utils/emailService');
 
 const { recordOrderImpact } = require('../services/impactService');
@@ -538,6 +539,56 @@ const getOrderById = async (req, res) => {
   }
 };
 
+// A booking takes two minutes at most. One that has run longer was cut off (a restart), so it no
+// longer holds the order.
+const BOOKING_HOLD_MS = 3 * 60 * 1000;
+const COURIER_ALERT_EVERY_MS = 30 * 60 * 1000;
+// Answers after which a rider may have been booked all the same.
+const UNCERTAIN_BOOKING_CODES = ['UNREACHABLE', 'UPSTREAM_UNAVAILABLE'];
+
+/** Matches orders that are not having a rider booked at this very moment. */
+const noBookingInProgress = () => ({
+  $or: [
+    { courierBookingStartedAt: { $exists: false } },
+    { courierBookingStartedAt: { $lt: new Date(Date.now() - BOOKING_HOLD_MS) } },
+  ],
+});
+const isBookingInProgress = (order) =>
+  !!order.courierBookingStartedAt &&
+  Date.now() - order.courierBookingStartedAt.getTime() <= BOOKING_HOLD_MS;
+
+/**
+ * Email the team that a paid order has no rider: once, then at most every 30 minutes while the shop
+ * keeps trying. Never throws; the shop is answered whatever happens to the email.
+ */
+const alertTeamNoRider = async (order, businessDoc, code) => {
+  try {
+    const claimed = await Order.updateOne(
+      {
+        _id: order._id,
+        $or: [
+          { courierAlertSentAt: { $exists: false } },
+          { courierAlertSentAt: { $lt: new Date(Date.now() - COURIER_ALERT_EVERY_MS) } },
+        ],
+      },
+      { $set: { courierAlertSentAt: new Date() } }
+    );
+    if (!claimed.modifiedCount) return;
+    const dd = order.deliveryDetails || {};
+    sendOpsCourierFailedEmail(process.env.CONTACT_INBOX || 'chopnow.app@gmail.com', {
+      orderNumber: order.orderNumber,
+      shopName: businessDoc.name,
+      shopPhone: businessDoc.contact?.phone || businessDoc.phone,
+      recipientPhone: dd.recipientPhone,
+      address: [dd.address?.street, dd.address?.city].filter(Boolean).join(', '),
+      code,
+      uncertain: UNCERTAIN_BOOKING_CODES.includes(code),
+    }).catch((err) => logger.error({ err, orderId: order._id }, 'No-rider email failed'));
+  } catch (err) {
+    logger.error({ err, orderId: order._id }, 'Could not tell the team an order has no rider');
+  }
+};
+
 /**
  * Books the courier rider for a delivery order that is being sent out. Moving Man never books the
  * same order number twice, so asking again (a double click, a retry after a timeout) is safe.
@@ -671,16 +722,41 @@ const updateOrderStatus = async (req, res) => {
       courier.isConfigured() &&
       !order.courier?.bookingReference
     ) {
+      // Hold the order first: booking is slow, and a customer who cancelled meanwhile would be
+      // refunded with a rider already on the way.
+      const held = await Order.findOneAndUpdate(
+        {
+          _id: order._id,
+          status: { $nin: TERMINAL_ORDER_STATUSES },
+          'courier.bookingReference': { $exists: false },
+          ...noBookingInProgress(),
+        },
+        { $set: { courierBookingStartedAt: new Date() } },
+        { new: true }
+      );
+      if (!held) {
+        return res.status(409).json({
+          message:
+            'This order is already being sent out, or it has just changed. Please check it again in a minute.',
+          code: 'COURIER_BOOKING_IN_PROGRESS',
+        });
+      }
       try {
         const booked = await bookCourierForOrder(order, businessDoc);
         courierFields = Object.fromEntries(
           Object.entries(booked).map(([key, value]) => [`courier.${key}`, value])
         );
       } catch (err) {
+        await Order.updateOne({ _id: order._id }, { $unset: { courierBookingStartedAt: '' } });
+        await alertTeamNoRider(order, businessDoc, err.code || 'COURIER_ERROR');
         if (err instanceof courier.CourierError) {
           logger.warn({ orderId: order._id, code: err.code }, 'Courier booking failed');
           return res.status(err.status === 503 ? 503 : 422).json({
-            message: err.userMessage,
+            message: UNCERTAIN_BOOKING_CODES.includes(err.code)
+              ? 'The courier did not answer in time, so a rider may still be on the way. We have told the ChopNow team. You can try again in a few minutes: the same order is never booked twice.'
+              : err.status === 503
+                ? 'The courier cannot take this order right now. We have told the ChopNow team. Please try again in a few minutes.'
+                : err.userMessage,
             code: 'COURIER_BOOKING_FAILED',
           });
         }
@@ -709,6 +785,10 @@ const updateOrderStatus = async (req, res) => {
             ...(timestampField ? { [`statusTimestamps.${timestampField}`]: new Date() } : {}),
             ...courierFields,
           },
+          // The rider is booked and recorded in this same write, so the hold can go.
+          ...(courierFields['courier.bookingReference']
+            ? { $unset: { courierBookingStartedAt: '' } }
+            : {}),
         },
         { new: true }
       );
@@ -894,6 +974,8 @@ const cancelOrderAndRestoreInventory = async (
         _id: order._id,
         status: { $in: fromStatuses },
         'courier.bookingReference': { $exists: false },
+        // ...nor one whose rider is being booked right now.
+        ...noBookingInProgress(),
       },
       {
         $set: {
@@ -1033,6 +1115,14 @@ const cancelOrder = async (req, res) => {
         message:
           'A delivery rider has already been booked for this order, so it can no longer be cancelled. If something is wrong, contact support.',
         code: 'COURIER_BOOKED',
+      });
+    }
+
+    if (isBookingInProgress(order)) {
+      return res.status(409).json({
+        message:
+          'A delivery rider is being booked for this order right now, so it cannot be cancelled. Please check it again in a few minutes.',
+        code: 'COURIER_BOOKING_IN_PROGRESS',
       });
     }
 
