@@ -619,7 +619,11 @@ void main() {
       final pie = listingJson('p', 'Pickup Pie', shop: 'Corner Bakery', shopId: 'b9');
       await _pumpCart(tester, items: [sourdough, pie]);
       final container = ProviderScope.containerOf(tester.element(find.byType(CartScreen)));
-      expect(find.textContaining('Corner Bakery only does pickup'), findsOneWidget);
+      // Names the item: the same shop may well deliver its other food.
+      expect(
+          find.text('Pickup Pie is pickup only, so this cart cannot be delivered. '
+              'Collect your order yourself, or remove it to have the rest delivered.'),
+          findsOneWidget);
       await _tap(tester, find.text('Delivery'));
       // The tap does nothing: no courier banner, still pickup.
       expect(find.text('CHOPNOW COURIER'), findsNothing);
@@ -631,6 +635,19 @@ void main() {
       expect(container.read(effectiveFulfillmentProvider), 'pickup');
     });
 
+    testP('a cart of only pickup food does not offer to deliver the rest',
+        (tester) async {
+      await AuthService.saveAccessToken('t');
+      await _pumpCart(tester, items: [
+        listingJson('p', 'Pickup Pie', shop: 'Corner Bakery', shopId: 'b9'),
+        listingJson('q', 'Pickup Bun', shop: 'Corner Bakery', shopId: 'b9'),
+      ]);
+      expect(
+          find.text('Pickup Pie and Pickup Bun are pickup only, so this cart '
+              'cannot be delivered. Collect your order yourself.'),
+          findsOneWidget);
+    });
+
     testP('removing the pickup-only item brings Delivery back', (tester) async {
       await AuthService.saveAccessToken('t');
       final pie = listingJson('p', 'Pickup Pie', shop: 'Corner Bakery', shopId: 'b9');
@@ -638,7 +655,7 @@ void main() {
       final container = ProviderScope.containerOf(tester.element(find.byType(CartScreen)));
       container.read(cartProvider.notifier).removeItem('p');
       await _settle(tester);
-      expect(find.textContaining('only does pickup'), findsNothing);
+      expect(find.textContaining('pickup only'), findsNothing);
       await _tap(tester, find.text('Delivery'));
       expect(container.read(effectiveFulfillmentProvider), 'delivery');
       expect(find.text('CHOPNOW COURIER'), findsOneWidget);

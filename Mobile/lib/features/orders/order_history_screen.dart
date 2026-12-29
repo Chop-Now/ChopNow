@@ -627,7 +627,8 @@ class _OrderRow extends ConsumerWidget {
         foreground: Colors.white,
         shadow: const [],
         textStyle: CnText.bodySemibold.copyWith(fontWeight: FontWeight.w700),
-        label: 'Track live courier',
+        // The courier shares no live position, so none is promised.
+        label: 'Track order',
         height: 44,
         onPressed: () => context.push('/orders/${order.id}/tracking'),
       );

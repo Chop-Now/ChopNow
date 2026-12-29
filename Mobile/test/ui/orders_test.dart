@@ -121,7 +121,7 @@ void main() {
       expect(find.text('View pickup QR & details'), findsOneWidget);
       expect(find.text('On the way'), findsOneWidget);
       expect(find.text('Arrives about 2:15 pm'), findsOneWidget);
-      expect(find.text('Track live courier'), findsOneWidget);
+      expect(find.text('Track order'), findsOneWidget);
       // What the order is, and where it is from.
       expect(find.text('Artisanal Sourdough Loaf x1 +1 more'), findsWidgets);
       expect(find.textContaining('BAKERY'), findsWidgets);
@@ -135,7 +135,7 @@ void main() {
       _serve(deliveryOrderJson(eta: kNow.add(const Duration(minutes: 15))));
       await openHistory(t);
 
-      await tapIt(t, find.text('Track live courier'));
+      await tapIt(t, find.text('Track order'));
       expect(_nav.last, '/orders/o2/tracking');
       await closeOrderSocket(t);
     });
@@ -175,7 +175,7 @@ void main() {
 
       await t.enterText(find.byType(TextField), 'meze');
       await settle(t);
-      expect(find.text('Track live courier'), findsOneWidget);
+      expect(find.text('Track order'), findsOneWidget);
       expect(find.text('View pickup QR & details'), findsNothing);
 
       await t.enterText(find.byType(TextField), 'zzz');
@@ -183,7 +183,7 @@ void main() {
       expect(find.text('No orders match'), findsOneWidget);
       await tapIt(t, find.text('Clear filters'));
       expect(find.text('View pickup QR & details'), findsOneWidget);
-      expect(find.text('Track live courier'), findsOneWidget);
+      expect(find.text('Track order'), findsOneWidget);
       await closeOrderSocket(t);
     });
 
