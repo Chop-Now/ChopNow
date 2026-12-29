@@ -547,6 +547,15 @@ void main() {
       expect(find.text('ROUTE:/orders/o1/tracking'), findsOneWidget);
     });
 
+    testWidgets("the courier's minutes are the ride, not a promise from now",
+        (tester) async {
+      final o = order(fulfillment: 'delivery')
+        ..['courier'] = {'distanceKm': 3.9, 'estMinutes': 8};
+      (o['deliveryDetails'] as Map).remove('estimatedDeliveryTime');
+      await pump(tester, json: o);
+      expect(find.text('About 8 min once it is sent out'), findsOneWidget);
+    });
+
     testWidgets('pay in person: order placed with the amount to bring',
         (tester) async {
       await pump(tester, json: order(method: 'cash'));

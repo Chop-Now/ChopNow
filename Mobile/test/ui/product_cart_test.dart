@@ -279,6 +279,16 @@ void main() {
       expect(find.text('View cart (2 items • RWF 3,600)'), findsOneWidget);
     });
 
+    testP('food that can be delivered is never said to need picking up',
+        (tester) async {
+      await AuthService.saveAccessToken('t');
+      await _pumpProduct(tester,
+          product: {..._product(), 'fulfillment': 'delivery'});
+      await _tap(tester, find.text('Add to cart'));
+      expect(find.textContaining('must be picked up'), findsNothing);
+      expect(find.textContaining('have it delivered'), findsOneWidget);
+    });
+
     testP('View cart opens the cart; Keep browsing closes the sheet',
         (tester) async {
       await AuthService.saveAccessToken('t');

@@ -27,13 +27,13 @@ Future<bool> runVendorAction(
   // (with its `ref`) may be gone by the time the courier answers.
   final container = ProviderScope.containerOf(context, listen: false);
 
-  void say(String text, {bool error = false, int seconds = 3}) {
+  void say(String text, {bool error = false}) {
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(SnackBar(
       content: Text(text),
       behavior: SnackBarBehavior.floating,
       backgroundColor: error ? CnColors.error : CnColors.primaryContainer,
-      duration: Duration(seconds: seconds),
+      duration: const Duration(seconds: 3),
     ));
   }
 
@@ -110,14 +110,30 @@ Future<bool> runVendorAction(
     // rider was booked: never tell the shop it failed. Read the order again.
     final noAnswer =
         e.code == null && (e.statusCode == null || e.statusCode! >= 500);
-    say(
-      noAnswer
-          ? 'We lost touch while booking, so a rider may still be on the way. Check this order again in a minute before you try again.'
-          : e.message,
-      error: true,
-      seconds: 8,
-    );
+    final words = noAnswer
+        ? 'We lost touch while booking, so a rider may still be on the way. Check this order again in a minute before you try again.'
+        : e.message;
     container.invalidate(vendorOrdersProvider);
+    if (context.mounted) {
+      // Stays until it is read: the shop may have put the phone down meanwhile.
+      await showDialog<void>(
+        context: context,
+        useRootNavigator: false,
+        builder: (dialog) => CnDialog(
+          title: 'Rider not confirmed',
+          message: words,
+          actions: [
+            CnDialogButton(
+              label: 'OK',
+              kind: CnDialogKind.primary,
+              onTap: () => Navigator.pop(dialog),
+            ),
+          ],
+        ),
+      );
+    } else {
+      say(words, error: true);
+    }
     return false;
   } catch (_) {
     say("We couldn't update the order. Please try again.", error: true);

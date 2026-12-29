@@ -119,9 +119,13 @@ class _AddedSheet extends ConsumerWidget {
                         TextSpan(text: 'Pickup note: ', style: CnText.bodySemibold.copyWith(color: CnColors.primaryContainer)),
                         const TextSpan(text: 'Orders from '),
                         TextSpan(text: listing.businessName),
-                        TextSpan(text: window.startsWith('until ') ? ' must be picked up ' : ' must be picked up between '),
+                        // Delivery is chosen in the cart, so food that offers it need not be collected.
+                        TextSpan(
+                            text: (listing.offersDelivery ? ' can be picked up ' : ' must be picked up ') +
+                                (window.startsWith('until ') ? '' : 'between ')),
                         TextSpan(text: window),
-                        TextSpan(text: area == null ? '.' : ' in $area.'),
+                        TextSpan(text: area == null ? '' : ' in $area'),
+                        TextSpan(text: listing.offersDelivery ? ', or you can have it delivered.' : '.'),
                       ],
                     ),
                   ),

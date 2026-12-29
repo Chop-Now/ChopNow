@@ -8,6 +8,7 @@ import 'package:chopnow/features/business/orders/vendor_orders_screen.dart';
 import 'package:chopnow/features/business/orders/verify_pickup_screen.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -611,6 +612,11 @@ void main() {
       await tapIt(t, find.text('Book the rider'));
       expect(find.text('BOOKING A RIDER'), findsNothing);
       expect(find.textContaining('may still be on the way'), findsOneWidget);
+      // It stays until read: the shop may have put the phone down meanwhile.
+      await t.pump(const Duration(seconds: 30));
+      expect(find.text('RIDER NOT CONFIRMED'), findsOneWidget);
+      await tapIt(t, find.text('OK'));
+      expect(find.text('RIDER NOT CONFIRMED'), findsNothing);
       expect(_sent('GET', AppEndpoints.orders).length, greaterThan(reads));
       await closeOrderSocket(t);
     });
@@ -633,6 +639,25 @@ void main() {
       expect(find.textContaining("couldn't update the order"), findsNothing);
       expect(
           find.textContaining('courier rider has been booked'), findsWidgets);
+      await closeOrderSocket(t);
+    });
+
+    testWidgets('a real order number is shown in full beside a long status',
+        (t) async {
+      _orders = [
+        vOrder(
+            id: 'd1',
+            number: 'ORD-20261229-4938FC70',
+            status: 'out_for_delivery',
+            type: 'delivery',
+            courierRef: 'MM-2026-0042')
+      ];
+      await open(t, const VendorOrderDetailScreen(orderId: 'd1', clock: clock),
+          size: const Size(411, 3200));
+      final text = t.renderObject<RenderParagraph>(find.descendant(
+          of: numberText('#ORD-20261229-4938FC70'),
+          matching: find.byType(RichText)));
+      expect(text.didExceedMaxLines, isFalse);
       await closeOrderSocket(t);
     });
 

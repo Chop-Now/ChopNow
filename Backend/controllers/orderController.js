@@ -754,7 +754,9 @@ const updateOrderStatus = async (req, res) => {
           return res.status(err.status === 503 ? 503 : 422).json({
             message: UNCERTAIN_BOOKING_CODES.includes(err.code)
               ? 'The courier did not answer in time, so a rider may still be on the way. We have told the ChopNow team. You can try again in a few minutes: the same order is never booked twice.'
-              : err.userMessage,
+              : err.status === 503
+                ? 'The courier cannot take this order right now. We have told the ChopNow team. Please try again in a few minutes.'
+                : err.userMessage,
             code: 'COURIER_BOOKING_FAILED',
           });
         }
