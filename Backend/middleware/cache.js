@@ -126,7 +126,8 @@ const cacheBusinesses = cacheMiddleware({
 const cacheBusiness = cacheMiddleware({
   keyGenerator: (req) => cache.keys.business(req.params.id),
   ttl: cache.TTL.MEDIUM,
-  bypass: (req) => isAdminUser(req.user),
+  // A signed-in reader may be the shop's owner, whose view holds payout details and the balance
+  bypass: (req) => Boolean(req.user),
 });
 
 /**

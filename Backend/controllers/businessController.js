@@ -29,14 +29,19 @@ const { missingForApproval } = require('../utils/businessReadiness');
 const { normalizeRwandaMobile } = require('../utils/phone');
 const { KYC_FOLDER, withPresentedDocuments } = require('../utils/kycDocuments');
 
-// Fields that must never reach the public business endpoints (payout details, KYC
+// Fields that must never reach the public business endpoints (payout details, balance, KYC
 // documents, reviewer notes). `.lean()` skips the model's toJSON masking, so they are
 // left out explicitly. verification.status stays public for the "verified" badge.
 const PUBLIC_BUSINESS_FIELDS =
   '-payoutInfo -verification.documents -verification.notes -verification.rejectionReason ' +
-  '-verification.infoRequestMessage -verification.approvalMessage -verification.reviewedBy';
+  '-verification.infoRequestMessage -verification.approvalMessage -verification.reviewedBy ' +
+  '-stats.balance -stats.lastPayoutRequestedAt';
 const stripPrivateBusinessFields = (business) => {
   delete business.payoutInfo;
+  if (business.stats) {
+    delete business.stats.balance;
+    delete business.stats.lastPayoutRequestedAt;
+  }
   if (business.verification) business.verification = { status: business.verification.status };
   return business;
 };
