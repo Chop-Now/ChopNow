@@ -8,6 +8,7 @@
  * - C5: simulated payments are never allowed in pawaPay production, whatever
  *   PAYMENT_TEST_MODE says.
  */
+const axios = require('axios');
 const mongoose = require('mongoose');
 const request = require('supertest');
 const app = require('./app');
@@ -77,6 +78,64 @@ describe('pendingPaymentExpiryJob', () => {
     expect(updatedOrder.payment.paymentStatus).toBe('refund_pending');
     expect(await RefundRequest.countDocuments({ order: order._id })).toBe(1);
     expect((await Payment.findOne({ depositId })).status).toBe('completed');
+  });
+});
+
+describe('pendingPaymentExpiryJob asks pawaPay before cancelling', () => {
+  const saved = {};
+  const KEYS = ['PAWAPAY_ENVIRONMENT', 'PAYMENT_TEST_MODE', 'PAWAPAY_API_KEY'];
+  let stale;
+  let ask;
+
+  beforeEach(async () => {
+    stale = await stalePendingOrder();
+    KEYS.forEach((k) => (saved[k] = process.env[k]));
+    process.env.PAWAPAY_ENVIRONMENT = 'sandbox';
+    process.env.PAYMENT_TEST_MODE = 'false';
+    process.env.PAWAPAY_API_KEY = 'test-key';
+    ask = jest.spyOn(axios, 'get');
+  });
+  afterEach(() => {
+    ask.mockRestore();
+    KEYS.forEach((k) => {
+      if (saved[k] === undefined) delete process.env[k];
+      else process.env[k] = saved[k];
+    });
+  });
+  const answer = (status) => ask.mockResolvedValue({ data: { status: 'FOUND', data: { status } } });
+  const orderStatus = async () => (await Order.findById(stale.order._id)).status;
+
+  it('keeps an order that was paid but whose callback never arrived', async () => {
+    answer('COMPLETED');
+    await expirePendingPayments();
+
+    expect(await orderStatus()).toBe('paid');
+    expect((await Payment.findOne({ depositId: stale.depositId })).status).toBe('completed');
+    expect((await Listing.findById(stale.listing._id)).inventory.quantity).toBe(3);
+    expect(await RefundRequest.countDocuments()).toBe(0);
+  });
+
+  it('cancels when pawaPay says the payment failed or was never made', async () => {
+    answer('FAILED');
+    await expirePendingPayments();
+    expect(await orderStatus()).toBe('cancelled');
+  });
+
+  it.each([
+    ['is still processing it', () => answer('PROCESSING')],
+    ['cannot be reached', () => ask.mockRejectedValue(new Error('timeout'))],
+  ])('waits while pawaPay %s, then gives the stock back after 2 hours', async (_name, setUp) => {
+    setUp();
+    await expirePendingPayments();
+    expect(await orderStatus()).toBe('pending_payment');
+
+    await Order.collection.updateOne(
+      { _id: new mongoose.Types.ObjectId(stale.order._id) },
+      { $set: { createdAt: new Date(Date.now() - 3 * 60 * 60 * 1000) } }
+    );
+    await expirePendingPayments();
+    expect(await orderStatus()).toBe('cancelled');
+    expect((await Listing.findById(stale.listing._id)).inventory.quantity).toBe(5);
   });
 });
 
