@@ -535,6 +535,48 @@ const handleWebhook = async (req, res) => {
 };
 
 /**
+ * Asks pawaPay what happened to a payment we still hold as pending, and applies a final answer
+ * through the same claim-once path as the webhook (applyDepositOutcome), so racing the webhook or
+ * another caller can't apply it twice.
+ *
+ * @returns {Promise<{payment: object, certain: boolean}>} the payment as it now stands. `certain` is
+ *   false when money may still arrive: pawaPay could not be reached or is still processing it.
+ */
+const reconcilePendingPayment = async (payment) => {
+  const apiKey = process.env.PAWAPAY_API_KEY;
+  // Test mode payments are simulated locally; there's nothing to ask.
+  if (!apiKey || isPaymentTestMode()) return { payment, certain: true };
+
+  const baseUrl = isPawapayProduction()
+    ? 'https://api.pawapay.io'
+    : 'https://api.sandbox.pawapay.io';
+  try {
+    const response = await axios.get(`${baseUrl}/v2/deposits/${payment.depositId}`, {
+      headers: { Authorization: `Bearer ${apiKey}` },
+      timeout: 5000,
+    });
+    if (response.data?.status === 'NOT_FOUND') return { payment, certain: true };
+    const remote = response.data?.status === 'FOUND' ? response.data.data : null;
+    const completed = remote?.status === 'COMPLETED';
+    const failed = remote?.status === 'FAILED' || remote?.status === 'REJECTED';
+    if (!completed && !failed) return { payment, certain: false };
+
+    const { payment: claimed } = await applyDepositOutcome({
+      depositId: payment.depositId,
+      completed,
+      providerTransactionId: remote.providerTransactionId,
+      failureReason: remote.failureReason,
+    });
+    // Whether we won the claim or lost it to a concurrent request / the webhook, report the
+    // payment's real current state.
+    return { payment: claimed || (await Payment.findById(payment._id)), certain: true };
+  } catch (apiErr) {
+    logger.error({ err: apiErr.message }, 'Failed to check status from pawaPay directly');
+    return { payment, certain: false };
+  }
+};
+
+/**
  * @desc    Get payment status for a specific order (polling fallback)
  * @route   GET /api/payments/status/:orderId
  * @access  Private
@@ -567,46 +609,10 @@ const getPaymentStatus = async (req, res) => {
     }
 
     // --- Active status check fallback ---
-    // If the local status is still pending, we actively fetch the latest status from pawaPay
-    // to handle webhook delivery delays, missing webhook configurations, or signature verification mismatches.
+    // While the local status is pending, ask pawaPay directly: this covers webhook delays, missing
+    // webhook configuration and signature verification mismatches.
     if (payment.status === 'pending') {
-      const isProduction = process.env.PAWAPAY_ENVIRONMENT === 'production';
-      const baseUrl = isProduction ? 'https://api.pawapay.io' : 'https://api.sandbox.pawapay.io';
-      const apiKey = process.env.PAWAPAY_API_KEY;
-
-      // Test mode payments are simulated locally; there's nothing to poll.
-      if (apiKey && !isPaymentTestMode()) {
-        try {
-          const response = await axios.get(`${baseUrl}/v2/deposits/${payment.depositId}`, {
-            headers: {
-              Authorization: `Bearer ${apiKey}`,
-            },
-            timeout: 5000,
-          });
-
-          if (response.data && response.data.status === 'FOUND' && response.data.data) {
-            const remote = response.data.data;
-            const isCompleted = remote.status === 'COMPLETED';
-            const isFailed = remote.status === 'FAILED' || remote.status === 'REJECTED';
-
-            if (isCompleted || isFailed) {
-              // Same claim-once path as the webhook (H9) - see applyDepositOutcome.
-              // A poll racing the webhook or another poll can't double-apply.
-              const { payment: claimed } = await applyDepositOutcome({
-                depositId: payment.depositId,
-                completed: isCompleted,
-                providerTransactionId: remote.providerTransactionId,
-                failureReason: remote.failureReason,
-              });
-              // Whether we won the claim or lost it to a concurrent request /
-              // the webhook, report the Payment's real current state.
-              payment = claimed || (await Payment.findById(payment._id));
-            }
-          }
-        } catch (apiErr) {
-          logger.error({ err: apiErr.message }, 'Failed to check status from pawaPay directly');
-        }
-      }
+      ({ payment } = await reconcilePendingPayment(payment));
     }
 
     return res.status(200).json({
@@ -625,5 +631,6 @@ module.exports = {
   initiatePayment,
   handleWebhook,
   getPaymentStatus,
+  reconcilePendingPayment,
   isPaymentTestMode,
 };

@@ -20,7 +20,7 @@ const buyerFAQs = [
   {
     question: 'How do I pick up my order?',
     answer:
-      "After you pay, your order shows a pickup code and QR code in My Orders, with the business's address. Head there during the pickup window, show the code to the vendor, and collect your food. You can also choose delivery where a vendor offers it.",
+      "After you pay, your order shows a pickup code and QR code in My Orders, with the business's address. Head there during the pickup window, show the code to the vendor, and collect your food.",
   },
   {
     question: "Can I choose what's in my order?",
@@ -75,7 +75,7 @@ const MORE_FAQS = [
     group: 'Delivery',
     question: 'Is delivery available?',
     answer:
-      'Yes, from shops that offer it. Choose Delivery in your cart and set your drop-off spot on the map. The delivery fee is worked out for that address and shown before you pay. Otherwise you can collect from the shop.',
+      'Delivery is coming soon. For now, collect your order from the shop during its pickup window. When delivery opens, the price for your address will be shown before you pay.',
   },
   {
     group: 'Vendors',

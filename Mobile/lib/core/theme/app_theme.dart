@@ -1,3 +1,4 @@
+// ignore: undefined_shown_name, unused_import
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import '../../ui/cn_tokens.dart';
