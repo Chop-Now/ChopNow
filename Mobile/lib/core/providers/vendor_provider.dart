@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import '../api/api_client.dart';
 import '../api/api_endpoints.dart';
 import '../api/api_exception.dart';
+import '../utils/constants.dart';
 import '../utils/order_helpers.dart' show Json, VendorAction;
 import '../utils/vendor_payouts.dart';
 
@@ -92,7 +93,14 @@ class VendorOrderService {
       };
 
   Future<void> setStatus(String orderId, String status) =>
-      _run(() => ApiClient.instance.put(AppEndpoints.orderStatus(orderId), data: {'status': status}));
+      _run(() => ApiClient.instance.put(
+            AppEndpoints.orderStatus(orderId),
+            data: {'status': status},
+            // Sending an order out books the courier, which can take two minutes.
+            options: status == 'out_for_delivery'
+                ? Options(receiveTimeout: AppConstants.courierTimeout)
+                : null,
+          ));
 
   Future<void> cancel(String orderId, {String? reason}) => _run(() => ApiClient.instance
       .put(AppEndpoints.cancelOrder(orderId), data: {if (reason != null && reason.isNotEmpty) 'reason': reason}));

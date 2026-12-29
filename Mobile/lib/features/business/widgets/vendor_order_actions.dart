@@ -23,14 +23,17 @@ Future<bool> runVendorAction(
   final id = '${order['_id'] ?? order['id']}';
   final service = ref.read(vendorOrderServiceProvider);
   final messenger = ScaffoldMessenger.of(context);
+  // Kept from the start: booking a rider can take two minutes, and the screen
+  // (with its `ref`) may be gone by the time the courier answers.
+  final container = ProviderScope.containerOf(context, listen: false);
 
-  void say(String text, {bool error = false}) {
+  void say(String text, {bool error = false, int seconds = 3}) {
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(SnackBar(
       content: Text(text),
       behavior: SnackBarBehavior.floating,
       backgroundColor: error ? CnColors.error : CnColors.primaryContainer,
-      duration: const Duration(seconds: 3),
+      duration: Duration(seconds: seconds),
     ));
   }
 
@@ -71,8 +74,12 @@ Future<bool> runVendorAction(
         )) {
           return false;
         }
+        if (!context.mounted) return false;
         HapticFeedback.mediumImpact();
-        await service.setStatus(id, VendorOrderService.statusFor(action));
+        await _whileBooking(
+          context,
+          () => service.setStatus(id, VendorOrderService.statusFor(action)),
+        );
         say('Sent out: a courier rider has been booked');
       case VendorAction.markDelivered:
         if (!await confirm('Mark as delivered?', 'Only do this once the customer has received the food.', 'Delivered')) {
@@ -92,14 +99,60 @@ Future<bool> runVendorAction(
           _ => 'Marked as ready for pickup',
         });
     }
-    ref.invalidate(vendorOrdersProvider);
+    container.invalidate(vendorOrdersProvider);
     return true;
   } on ApiException catch (e) {
-    say(e.message, error: true);
+    if (action != VendorAction.sendOut) {
+      say(e.message, error: true);
+      return false;
+    }
+    // Without an answer in the server's own words, nobody knows whether the
+    // rider was booked: never tell the shop it failed. Read the order again.
+    final noAnswer =
+        e.code == null && (e.statusCode == null || e.statusCode! >= 500);
+    say(
+      noAnswer
+          ? 'We lost touch while booking, so a rider may still be on the way. Check this order again in a minute before you try again.'
+          : e.message,
+      error: true,
+      seconds: 8,
+    );
+    container.invalidate(vendorOrdersProvider);
     return false;
   } catch (_) {
     say("We couldn't update the order. Please try again.", error: true);
     return false;
+  }
+}
+
+/// Runs [book] behind a notice that stays until it is done: the shop sees that
+/// something is happening, and cannot send the order twice or cancel it halfway.
+Future<void> _whileBooking(BuildContext context, Future<void> Function() book) async {
+  final navigator = Navigator.of(context);
+  final notice = DialogRoute<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => const PopScope(
+      canPop: false,
+      child: CnDialog(
+        title: 'Booking a rider',
+        message:
+            'We are asking the courier for a rider. This can take up to two minutes. Please keep ChopNow open.',
+        content: Padding(
+          padding: EdgeInsets.symmetric(vertical: 8),
+          child: LinearProgressIndicator(
+            color: CnColors.primaryContainer,
+            backgroundColor: CnColors.surfaceContainerLow,
+          ),
+        ),
+      ),
+    ),
+  );
+  navigator.push(notice);
+  try {
+    await book();
+  } finally {
+    if (notice.isActive) navigator.removeRoute(notice);
   }
 }
 

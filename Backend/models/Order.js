@@ -291,6 +291,12 @@ const orderSchema = new Schema(
     // Set once the vendor has been reminded that a paid order is waiting for them
     vendorReminderSentAt: { type: Date },
 
+    // Set while a courier rider is being booked (it can take two minutes), so the order cannot be
+    // cancelled or booked a second time meanwhile. Cleared as soon as the courier answers.
+    courierBookingStartedAt: { type: Date },
+    // When the team was last emailed that this order could not get a rider
+    courierAlertSentAt: { type: Date },
+
     // Who called the order off and why (only set once it is cancelled).
     cancellation: {
       by: { type: String, enum: ['customer', 'vendor', 'admin', 'system'] },
